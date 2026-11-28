@@ -3,7 +3,7 @@
 ## 共享组件与视觉
 
 - 设置界面以 `apps/desktop-mygo` 为准，结果窗复用 `apps/result-ui`，共享原生能力放在 `modules/nativeui`。采用现有 MyGo 组件、Solar Linear 图标、主题与双语资源；不自绘近似控件或另造设计系统，不回退到旧 Rust/React 布局。
-- 视觉按 `visual-design` 技能执行：黑白灰占主体，强调色保持近黑（深色模式近白），只标核心操作；浅色主文字 `#181818`、次要文字 `#666666`（`#6A6A6A` 在灰色选中面上低于 4.5:1，略加深），面板行之间保留一条对比足够的细线。间距一律取 4 的倍数；圆角 8–40：条目/小按钮 8、控件 12、面板/弹出层 16、对话框 24，仅 16 DIP 复选框用 4 以免看成单选圆点。令牌集中在 `modules/nativeui/design`、`kit/layout.go`、悬停提示 `style.json`、截图工具栏适配与托盘菜单样式，改色先改这些源。
+- 颜色、字号、间距、圆角、尺寸、说明文字分类和验收清单以 [界面设计规范](../界面设计规范.md) 为准；本页只写行为约定。改令牌时同一提交内同步规范和所有使用面。
 - 保留底色色块分区、轻边界、圆角和行内留白。设置内容使用 `kit.Panel`，带标题的组之间使用 `kit.GroupGap`；提示靠近所解释的内容。单行输入使用 `kit.TextInput`，控件选中态不加粗。
 - 页面级折叠组使用 `kit.Disclosure`，标题与面板行左右各 `kit.RowPadX`（24 DIP）对齐；页面手写的面板行同样使用 `kit.RowPadY`/`kit.RowPadX`；内容用 `kit.Row`、`kit.Toggle`、`kit.Stack` 等行组件，避免裸字段造成第二套缩进。行内次级选项使用 `ui.Collapsible`。
 - 先核对成熟开源实现，优先直接复用，再用现有组件组装或必要微调；记录来源、版本、许可和改编范围。设计参考 `open-claude-ui`、[impeccable](https://github.com/pbakaus/impeccable) 的 polish/distill/clarify/onboard 与 [unslop](https://github.com/heydamir/unslop) 的审查规则，不将参考规则描述为复制了代码或素材。

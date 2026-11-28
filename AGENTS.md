@@ -23,7 +23,7 @@
 | --- | --- |
 | 外部项目引入、依赖升级、来源与许可证 | `docs/repository.md`、`docs/working-rules/architecture-performance.md` |
 | 仓库清理、目录、构建输出、Git 跟踪 | `docs/repository.md` |
-| 页面、图标、布局、导航、快捷键、主题、语言、状态反馈 | `docs/working-rules/ui.md` |
+| 页面、图标、布局、导航、快捷键、主题、语言、状态反馈 | `docs/working-rules/ui.md`；视觉取值与验收按 `docs/界面设计规范.md` |
 | AI 服务、账号、模型、网关、OCR/翻译结果、对话 | `docs/working-rules/ai-results.md` |
 | 截图选区、标注、工具栏、保存、划词工具栏 | `docs/working-rules/capture-selection.md` |
 | 安装、更新、卸载、进程退出 | `docs/working-rules/installation-processes.md` |
