@@ -10,6 +10,7 @@
 | `build/` | 可复现构建、验证、打包脚本 | 是 |
 | `.github/` | CI、PR 和 Issue 模板 | 是 |
 | `docs/` | 按主题组织的架构、维护及用户文档；由 `docs/README.md` 按需导航 | 是 |
+| `docs/images/readme/` | README 长期使用的四张界面预览及来源清单；只保留适合公开的示例画面 | 是 |
 | `third_party/` | 复用代码、来源锁定与许可证 | 是 |
 | `_temp/<任务>/` | 临时脚本、构建、候选包、测试输出、旧备份、一次性工具与下载、截图和日志 | 否 |
 | `dist/release/` | 唯一正式安装器、SHA-256 与 release-info.json | 否 |

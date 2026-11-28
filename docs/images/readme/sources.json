@@ -1,0 +1,79 @@
+{
+  "capturedOn": "2026-11-28",
+  "language": "zh-CN",
+  "theme": "light",
+  "sourceCommit": "98e3bdebc6cdd115aca80e257959ae691f3e467d",
+  "notes": "Sample settings only. Window captures and production-page renders are identified individually. Crops remove only unused bottom space; no controls or text were changed.",
+  "images": [
+    {
+      "file": "home.png",
+      "source": "dist/reports/visual-redesign-20261128/screenshots/live-home.png",
+      "captureType": "isolated native application window",
+      "sourceSize": [
+        1266,
+        833
+      ],
+      "crop": null,
+      "size": [
+        1266,
+        833
+      ],
+      "sha256": "fa88f06874e06ff645c12a388ced6e734443a53055fbc9c7a5053cbe4bf5dabc"
+    },
+    {
+      "file": "capture.png",
+      "source": "dist/reports/visual-redesign-20261128/screenshots/capture-0-light-1000.png",
+      "captureType": "production page rendered with test settings",
+      "sourceSize": [
+        1000,
+        1600
+      ],
+      "crop": [
+        0,
+        0,
+        1000,
+        1000
+      ],
+      "size": [
+        1000,
+        1000
+      ],
+      "sha256": "c43df25bffab17bbcd1da3933cffe62dc283a5e80199109bbc7327611952d802"
+    },
+    {
+      "file": "ai-services.png",
+      "source": "dist/reports/visual-redesign-20261128/screenshots/aiservices-1-light-1000.png",
+      "captureType": "production page rendered with test settings",
+      "sourceSize": [
+        1000,
+        1600
+      ],
+      "crop": [
+        0,
+        0,
+        1000,
+        1000
+      ],
+      "size": [
+        1000,
+        1000
+      ],
+      "sha256": "df5260216e6beb84117a5dffa9e0888c79f1926b11ead03b90b253b8f7f0fd82"
+    },
+    {
+      "file": "settings.png",
+      "source": "dist/reports/visual-redesign-20261128/screenshots/live-settings.png",
+      "captureType": "isolated native application window",
+      "sourceSize": [
+        1266,
+        833
+      ],
+      "crop": null,
+      "size": [
+        1266,
+        833
+      ],
+      "sha256": "347bfcb8dffd53402bbb76be1e7361b5ed59d0fffbbd966afed644124b4b0c0e"
+    }
+  ]
+}

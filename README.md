@@ -1,34 +1,117 @@
+<div align="center">
+
+<img src="internal/branding/logo.png" alt="WinOne Logo" width="96">
+
 # WinOne
 
-Windows 工具集，提供截图、OCR、翻译、划词助手、快捷助手、互传、学习、窗口置顶和程序管理。
+截图、识字、翻译与桌面管理，常用工具放在一起。
 
-main 的 AI 服务仅保留常用、自定义供应商、账号供应商、本地网关；使用偏好的全部功能已并入常用。Chat、OneBot、闪聊及其他 AI 服务已移除；完整版本保存在 [`codex/archive-full-20261112`](https://github.com/OUBIGFA/WinOne/tree/codex/archive-full-20261112)。实施和审核记录见[模块精简验收](docs/module-removal-20261112.md)和[AI 基座与常用设置更新](docs/ai-base-update-20261113.md)。
+![Platform](https://img.shields.io/badge/platform-Windows%2011%20x64-555555) ![Version](https://img.shields.io/badge/version-0.0.1%20preview-555555) [![License](https://img.shields.io/badge/license-GPLv3-555555)](LICENSE)
 
-当前版本为 **0.0.1**。使用方法见[使用说明](docs/使用说明.md)，已验证范围见[开发状态](docs/development.md)。
+简体中文 | [English](README.en.md)
 
-- 仓库内固定安装器：`dist/release/WinOne-setup.exe`。
-- 后续迭代只更新此安装器及 SHA-256，由用户自行安装验证。
-- 项目调试不修改电脑上的真实安装、真实配置或其他软件文件；自动化验证使用仓库内隔离目录。
+</div>
 
-## 本地构建
+## 界面预览
 
-需要 Windows 11、Go 1.26.2（Host/模块）与 1.27.3（MyGo）、Node.js 24 和 .NET 10 SDK。运行：
+[![WinOne 首页：按需开启截图助手、划词助手、快捷助手、程序管理和便捷功能](docs/images/readme/home.png)](docs/images/readme/home.png)
 
-```powershell
-./build/build.ps1
-```
+<details>
+<summary>截图设置：复制、贴图、原位翻译与连续采集</summary>
 
-Go 未加入 PATH 时使用 `-GoExe <go.exe路径>`。构建还需传入已准备的 OCR 运行时与锁定的 Magpie、账号适配器源码等参数，见[打包与安装](docs/打包与安装.md)。输出位于 `_temp/build/current/`，验证后更新仓库内的固定安装器。
+[![截图设置：截图后处理、原位翻译、连续采集和保存位置](docs/images/readme/capture.png)](docs/images/readme/capture.png)
 
-本机已整理的复用资源位于 `dist/resources/`。先运行 `. ./build/use-local-resources.ps1`，再用 `./build/build.ps1 @WinOneBuildParameters` 构建；资源目录与版本见[目录约定](docs/repository.md)。
+</details>
 
-运行需要 Windows 11 x64 和 WebView2 Runtime。构建、测试和候选包放在 `_temp/<任务>/`，不进入 Git。文档从[按需索引](docs/README.md)选择，不要求每次通读。
+<details>
+<summary>AI 服务：管理供应商与选择模型</summary>
 
-只检查源码时运行 `./build/test-source.ps1`（Go 未加入 PATH 时传入 `-GoExe`）。此入口供 Windows CI 和本地使用，验证 Host、根 Go 模块、WinTray、systray 与保留的第三方来源；不需要预装 OCR/Magpie 运行时。源码、构建、许可及产物按改动范围验证，具体见[交付检查说明](docs/repository.md#交付检查范围)；源码检查通过不代表未执行的运行验收通过。
+[![AI 服务设置：示例供应商、模型列表与连接设置](docs/images/readme/ai-services.png)](docs/images/readme/ai-services.png)
 
-- [当前架构与性能约定](docs/working-rules/architecture-performance.md)
-- [调研依据与来源](docs/调研依据.md)
-- [目录与发布约定](docs/repository.md)
-- [开发状态](docs/development.md)
+</details>
 
-面向 Windows 11 x64，设置与结果窗使用 MyGo 原生 UI，截图继续复用现有原生画布和工具栏。按适用 GPL 要求开源发布。
+<details>
+<summary>外观设置：主题、语言与起始页面</summary>
+
+[![外观设置：深浅主题、中英文界面、侧栏和起始页面](docs/images/readme/settings.png)](docs/images/readme/settings.png)
+
+</details>
+
+四张预览使用中文界面与示例设置，点击图片可查看原图。
+
+## 项目说明
+
+WinOne 是面向 Windows 11 的桌面工具集。截取屏幕、提取图片文字、翻译选中的内容，或管理常用程序，都可以从同一个入口完成。
+
+在首页按需开启功能，平时通过快捷键或托盘菜单调用。界面支持简体中文和英文，主题可选浅色、深色或跟随系统。
+
+## 可以用来做什么
+
+- **截图与录制**：框选屏幕，添加箭头、文字、序号或马赛克；支持滚动长截图、视频和 GIF 录制。
+- **提取与翻译文字**：识别图片中的文字，连续采集多个区域，修改识别结果后复制；也可翻译截图或贴在屏幕上的图片。
+- **划词与快速提问**：选中文字后翻译、解释或继续提问；用快捷助手直接输入问题，或运行自定义指令。
+- **英语学习**：查看选中单词的释义、例句和发音，整理需要复习的词条。
+- **管理程序**：添加常用程序，设置启动顺序、时间计划和托盘收纳方式。
+- **桌面便捷操作**：让指定窗口保持在最前面，配置鼠标手势和文件、文件夹链接。
+- **设备间传文件**：通过互联助手发送文件、文件夹或文字，也可在局域网中分享文件。
+
+## 下载与上手
+
+适用于 **Windows 11 x64**。部分功能需要 **Microsoft Edge WebView2 Runtime**。
+
+目前为 **0.0.1 开发预览版**，尚未在 GitHub 公开发布安装包。请在 [Releases](https://github.com/OUBIGFA/WinOne/releases) 查看后续可下载版本。
+
+取得安装包后：
+
+1. 运行安装器，按提示完成安装。
+2. 从开始菜单打开 **WinOne**，进入首页。
+3. 开启“截图助手”，按 `Shift + A` 并拖动鼠标框选区域，确认截图工具栏出现。
+4. 添加标注后，在选区内双击，图片即复制到剪贴板；保存图片可使用工具栏上的保存按钮。
+
+需要翻译或 AI 问答时，先打开“AI 服务”，添加供应商或登录支持的账号，再选择日常使用的模型。
+
+## 按需使用
+
+### 常用快捷键
+
+相关功能开启后可使用以下默认快捷键；已有自定义设置会保留。
+
+| 操作 | 默认快捷键 |
+| --- | --- |
+| 打开 WinOne | `Alt + A` |
+| 开始截图 | `Shift + A` |
+| 识别选区文字并复制 | `Shift + C` |
+| 截图翻译 | `Alt + Shift + A` |
+| 打开快捷助手 | `Ctrl + Shift + Q` |
+| 切换鼠标所在窗口的置顶状态 | `Alt + Q` |
+
+可在对应功能的快捷键设置中改键；“打开 WinOne”位于“设置 → 启动与快捷键”。
+
+### 在图片中显示译文
+
+在“截图助手 → 截图后”中开启“截图与贴图原位翻译”，然后保存。这个选项默认关闭。
+
+开启后，点击截图工具栏或贴图上的“翻译”，译文才会显示在图片中，不会自动翻译新截图或贴图。按 `Tab` 对照原图与译图。贴图中可按住 `Shift` 拖选范围，只翻译局部文字。
+
+### 按习惯调整
+
+- 在“设置”中切换语言和主题，选择起始页面及侧栏显示方式。
+- 在划词助手或快捷助手中调整功能按钮的顺序、显示状态和自定义指令。
+- 在“AI 服务”中管理多个供应商和模型；需要供其他应用使用时，可按需开启本地网关。
+- 关闭设置窗口后，已开启的功能继续在托盘运行。需要结束程序时，从托盘菜单选择“退出 WinOne”。
+
+## 注意
+
+- 截图和本地文字识别无需连接 AI 服务。在线翻译、AI 问答和在线朗读需要网络；相应服务可能要求账号或密钥，并按其规则计费。
+- 在线服务会接收你提交的文字；图片是否发送取决于所选功能和模型。处理私密内容前，请确认所用服务。
+- 截图时默认连续采集文字的选项处于关闭状态，可在“截图助手 → 截图后”中开启。
+- 更新前先退出 WinOne，再运行新安装器覆盖安装。在线更新尚未开放。
+- 当前仍为开发预览版。更多显示器、HDR 和长时间使用场景仍需验证，已验证范围见[开发状态](docs/development.md)。
+
+## 来源与许可
+
+WinOne 以 [GNU GPL v3](LICENSE) 发布。第三方代码、模型和素材保留各自的版权与许可。
+
+感谢 Tools3000、ShareX、WinTray、Magpie、MyGo、RapidOCRLite、Umi-OCR、SnapFind 等开源项目。完整来源与许可说明见[第三方声明](THIRD-PARTY-NOTICES.md)。
+
+更多项目资料见[文档索引](docs/README.md)。
