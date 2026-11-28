@@ -157,9 +157,9 @@ it("keeps module selection while switching between review tabs",async()=>{
  await user.click(screen.getByRole("tab",{name:"导入内容"}));
  await user.click(screen.getByRole("checkbox",{name:"截图助手"}));
  await user.click(screen.getByRole("tab",{name:"详细设置"}));
- expect(screen.getByText("所选内容没有可预览的模块设置。")).toBeTruthy();
+ expect(screen.getByText("所选内容没有可预览的模块设置")).toBeTruthy();
  await user.click(screen.getByRole("tab",{name:"本机路径"}));
- expect(screen.getByText("所选内容无需指定本机路径。")).toBeTruthy();
+ expect(screen.getByText("所选内容无需指定本机路径")).toBeTruthy();
  expect(native.call.mock.calls.every(([method])=>method==="import.preview")).toBe(true);
 });
 it("requires a fresh review after a failed apply",async()=>{

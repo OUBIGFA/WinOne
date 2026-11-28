@@ -94,7 +94,7 @@ func migrationDanger(path, own string) ([]string, error) {
 	warnings := []string{}
 	for _, name := range []string{"APPDATA", "LOCALAPPDATA", "ProgramFiles", "ProgramFiles(x86)", "ProgramData"} {
 		if p := os.Getenv(name); filepath.IsAbs(p) && migrationWithin(path, p) {
-			warnings = append(warnings, "应用或配置目录：请先退出相关程序。占用检查无法保证服务、驱动或内存映射不会继续写入。")
+			warnings = append(warnings, "应用或配置目录：请先退出相关程序；占用检查无法保证服务、驱动或内存映射不会继续写入")
 			break
 		}
 	}

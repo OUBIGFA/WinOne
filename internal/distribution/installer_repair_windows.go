@@ -58,7 +58,7 @@ func InstallCurrentPackage(r InstallerUpdate) (err error) {
 	}
 	defer func() {
 		if err != nil {
-			err = fmt.Errorf("安装未完成：%w；本次备份：%s。可直接重新运行当前或更新的安装包", err, work)
+			err = fmt.Errorf("安装未完成：%w；本次备份：%s；可直接重新运行当前或更新的安装包", err, work)
 		}
 	}()
 	reportUpgradeProgress(r.Progress, "verifying")

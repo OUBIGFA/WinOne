@@ -213,7 +213,7 @@ func TestKeyboardDependsOnAutomatic(t *testing.T) {
 	document["automatic"] = false
 	_, _, p, tt := setup(t, "selection", "disabled", document)
 	click(t, tt, "常规")
-	if !tt.HasText("划词助手已关闭") || !tt.HasText("启用“划词后显示工具栏”后，可同时支持键盘选取。") {
+	if !tt.HasText("划词助手已关闭") || !tt.HasText("启用“划词后显示工具栏”后，可同时支持键盘选取") {
 		t.Fatalf("texts %q", tt.Texts())
 	}
 	click(t, tt, "键盘选中文字后也显示")
@@ -221,7 +221,7 @@ func TestKeyboardDependsOnAutomatic(t *testing.T) {
 		t.Fatal("a disabled switch does not change")
 	}
 	click(t, tt, "划词后显示工具栏")
-	if tt.HasText("启用“划词后显示工具栏”后，可同时支持键盘选取。") {
+	if tt.HasText("启用“划词后显示工具栏”后，可同时支持键盘选取") {
 		t.Fatal("the dependency note goes once the toolbar shows")
 	}
 	click(t, tt, "键盘选中文字后也显示")
@@ -399,7 +399,7 @@ func TestDropFilesAppendsNames(t *testing.T) {
 	}
 	drop := func(paths ...string) {
 		t.Helper()
-		at, ok := tt.Find("每行一个程序文件名，例如 notepad.exe。")
+		at, ok := tt.Find("每行一个程序文件名，例如 notepad.exe")
 		if !ok || !tt.DropFiles(at.X+at.W/2, at.Y, paths...) {
 			t.Fatal("the exclusion list takes dropped files")
 		}
@@ -411,7 +411,7 @@ func TestDropFilesAppendsNames(t *testing.T) {
 		t.Fatalf("excluded %q", p.excluded)
 	}
 	drop(folder)
-	if !tt.HasText("此处只接收文件，原内容已保留。") || p.excluded != "notepad.exe\nCode.exe" {
+	if !tt.HasText("此处只接收文件，原内容已保留") || p.excluded != "notepad.exe\nCode.exe" {
 		t.Fatalf("folder drop %q", tt.Texts())
 	}
 }

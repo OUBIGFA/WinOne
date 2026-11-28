@@ -91,7 +91,7 @@ it('cancels the pending login when its settings panel closes',async()=>{
  });
  const {unmount}=render(<AIAccounts agent="codex" disabled={false} onBusy={()=>{}}/>);
  const login=await screen.findByRole('button',{name:'登录'});await waitFor(()=>expect(login.hasAttribute('disabled')).toBe(false));
- await userEvent.click(login);await screen.findByText('正在等待账号授权…');unmount();
+ await userEvent.click(login);await screen.findByText('正在等待账号授权');unmount();
  await waitFor(()=>expect(canceled).toContain('owned-login'));
 });
 
@@ -103,7 +103,7 @@ it('shows and copies a device code for entry on the provider website',async()=>{
  await user.click(await screen.findByRole('button',{name:'登录'}));
  const code=await screen.findByLabelText('设备授权码');expect((code as HTMLInputElement).readOnly).toBe(true);
  await user.click(screen.getByRole('button',{name:'复制设备码'}));expect(copy).toHaveBeenCalledWith('HFPM-MCLY');
- expect(screen.getByText('在登录页面输入或确认此设备码，完成后会自动更新登录状态。')).toBeTruthy();
+ expect(screen.getByText('在登录页面输入或确认此设备码，完成后会自动更新登录状态')).toBeTruthy();
  expect(screen.queryByRole('button',{name:'提交'})).toBeNull();
 });
 
@@ -155,7 +155,7 @@ it('keeps a waiting login recoverable when automatic browser opening fails',asyn
  });
  const user=userEvent.setup();render(<AIAccounts agent="factory" provider="factory-account" catalog={[{id:'factory',name:'Factory'}]} disabled={false} onBusy={()=>{}}/>);
  await user.click(await screen.findByRole('button',{name:'登录'}));
- await screen.findByText('无法自动打开登录页面。可重试打开，或复制链接到浏览器继续。');
+ await screen.findByText('无法自动打开登录页面；可重试打开，或复制链接到浏览器继续');
  expect(screen.getByRole('button',{name:'复制登录链接'})).toBeTruthy();
  expect(api.captureCall.mock.calls.some(([method])=>method==='ai.accounts.signin.cancel')).toBe(false);
 });
@@ -172,7 +172,7 @@ it('blocks repeated submissions until validation and clears secrets on completio
  await user.click(await screen.findByRole('button',{name:'登录'}));
  const input=await screen.findByLabelText('Cline API key');await user.type(input,'private-fixture{Enter}{Enter}');
  expect(submissions).toBe(1);expect((input as HTMLInputElement).disabled).toBe(true);
- finished=true;await screen.findByText('登录成功，可获取模型列表。');expect(screen.queryByDisplayValue('private-fixture')).toBeNull();
+ finished=true;await screen.findByText('登录成功，可获取模型列表');expect(screen.queryByDisplayValue('private-fixture')).toBeNull();
 });
 
 it('cancels a login that starts after the panel has closed',async()=>{

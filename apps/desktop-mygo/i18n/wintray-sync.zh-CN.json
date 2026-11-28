@@ -5,7 +5,7 @@
   "wintray.installedAll": "全部应用",
   "wintray.installedDesktop": "桌面程序",
   "wintray.installedStore": "商店应用",
-  "wintray.installedLoading": "正在读取应用列表…",
+  "wintray.installedLoading": "正在读取应用列表",
   "wintray.installedFailed": "无法读取应用列表，请重新读取",
   "wintray.installedEmpty": "未找到匹配的应用",
   "wintray.installedRefresh": "重新读取",

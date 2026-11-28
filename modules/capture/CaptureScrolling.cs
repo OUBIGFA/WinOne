@@ -84,7 +84,7 @@ internal sealed partial class CaptureOperations
             catch (InvalidOperationException error) when (error.Message == "WinOne.ScrollingTargetChanged") { notice = "scrollTargetChanged"; }
             cancellation.ThrowIfCancellationRequested();
             var image = source.TakeResult();
-            if (image is null) throw new InvalidOperationException(english ? "No scrolling image was captured. Select the area again." : "未生成滚动截图，请重新选择区域。");
+            if (image is null) throw new InvalidOperationException(english ? "No scrolling image was captured; Select the area again" : "未生成滚动截图，请重新选择区域");
             notice ??= ScrollStopRequested ? "scrollStopped" : outcome == ScrollingCaptureStatus.Successful ? null : "scrollPartial";
             try { return new(CapturedFrame.Own(image, new Rectangle(Point.Empty, image.Size)), settings, notice); }
             catch { image.Dispose(); throw; }

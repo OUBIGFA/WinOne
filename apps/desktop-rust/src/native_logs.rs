@@ -62,7 +62,7 @@ impl App {
                 match &reply.result {
                     Ok(value) => match serde_json::from_value::<Logs>(value.clone()) {
                         Ok(logs) => self.logs.data = Some(logs),
-                        Err(_) => self.logs.error = self.tr("无法读取日志结果，请刷新重试。", "Cannot read the log response. Refresh to retry."),
+                        Err(_) => self.logs.error = self.tr("无法读取日志结果，请刷新重试", "Cannot read the log response; Refresh to retry"),
                     },
                     Err(error) => self.logs.error = error.to_string(),
                 }
@@ -70,7 +70,7 @@ impl App {
             Task::LogFolder { .. } => {
                 self.logs.opening = false;
                 let result = reply.result.as_ref().map_err(|error| error.to_string())
-                    .and_then(|value| value["path"].as_str().ok_or_else(|| self.tr("日志文件夹不可用。", "The log folder is unavailable.")))
+                    .and_then(|value| value["path"].as_str().ok_or_else(|| self.tr("日志文件夹不可用", "The log folder is unavailable")))
                     .and_then(|path| crate::dialogs::open_folder(self.window, path));
                 if let Err(error) = result { self.logs.error = error; }
             }
@@ -90,7 +90,7 @@ impl App {
         widgets::enable(refresh, !self.logs.loading && !self.logs.opening);
         widgets::enable(open, !self.logs.opening && self.logs.data.as_ref().is_some_and(|data| data.folder_available));
         let mut y = 246+offset;
-        if self.logs.loading { self.label(&self.tr("正在读取日志…", "Loading logs…"), y, false)?; y += 48; }
+        if self.logs.loading { self.label(&self.tr("正在读取日志", "Loading logs"), y, false)?; y += 48; }
         if !self.logs.error.is_empty() { self.label(&self.logs.error.clone(), y, false)?; y += 48; }
         // Copy just the display strings before creating controls, not another
         // editable draft. Native edit controls provide selection and copying.

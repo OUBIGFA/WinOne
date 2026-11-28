@@ -19,7 +19,7 @@ internal static class NativeTextStatus
     internal static void ShowRecognizing(Rectangle selection, bool dark, bool english)
     {
         Dismiss();
-        var status = form = new StatusForm(selection, NativeStyle.For(dark), english ? "Recognizing…" : "正在识别…", english ? "Text copied" : "已复制识别结果");
+        var status = form = new StatusForm(selection, NativeStyle.For(dark), english ? "Recognizing" : "正在识别", english ? "Text copied" : "已复制识别结果");
         Arm(RecognizingDelayMs, () => status.ShowMessage(status.Recognizing));
     }
 

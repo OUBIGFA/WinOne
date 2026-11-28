@@ -91,7 +91,7 @@ internal static class RecordingWindowProtection
                     if ((style & 0x20000) != 0) {
                         Marshal.SetLastPInvokeError(0);
                         if (SetClassStyle(window, -26, style & ~0x20000u) == 0 && Marshal.GetLastPInvokeError() != 0)
-                            throw new Win32Exception(Marshal.GetLastPInvokeError(), "无法移除录制提示窗口的阴影。");
+                            throw new Win32Exception(Marshal.GetLastPInvokeError(), "无法移除录制提示窗口的阴影");
                     }
                 }
                 found = true; return true;
@@ -106,7 +106,7 @@ internal static class RecordingWindowProtection
         // Establish protection before Show starts the DWM entrance animation.
         // Protecting an already-animating window can leave its first captured
         // animation surface black even though subsequent frames are excluded.
-        if (!SetWindowDisplayAffinity(window, 0x11)) throw new Win32Exception(Marshal.GetLastWin32Error(), "无法排除录制操作窗口，请检查 Windows 捕获支持。");
+        if (!SetWindowDisplayAffinity(window, 0x11)) throw new Win32Exception(Marshal.GetLastWin32Error(), "无法排除录制操作窗口，请检查 Windows 捕获支持");
     }
 }
 
@@ -133,8 +133,8 @@ internal sealed class NativeRecordingEngine : IRecordingEngine
             var input = JsonSerializer.SerializeToUtf8Bytes(new { method, config }, Json);
             IntPtr result;
             try { result = Command(input, checked((nuint)input.Length)); }
-            catch (DllNotFoundException error) { throw new InvalidOperationException("录制组件缺失，请使用包含 WinOne.Recording.dll 的完整构建。", error); }
-            catch (BadImageFormatException error) { throw new InvalidOperationException("录制组件架构不匹配，请使用 64 位完整构建。", error); }
+            catch (DllNotFoundException error) { throw new InvalidOperationException("录制组件缺失，请使用包含 WinOne.Recording.dll 的完整构建", error); }
+            catch (BadImageFormatException error) { throw new InvalidOperationException("录制组件架构不匹配，请使用 64 位完整构建", error); }
             if (result == IntPtr.Zero) throw new InvalidDataException("录制引擎没有返回结果");
             try {
                 var text = Marshal.PtrToStringUTF8(result) ?? throw new InvalidDataException("录制结果为空");

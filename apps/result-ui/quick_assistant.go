@@ -25,7 +25,7 @@ func (c *Controller) quickAction(action resultwindow.SelectionAction) {
 		text = c.quickInput
 	}
 	if strings.TrimSpace(text) == "" {
-		c.Panel.Error = c.Panel.T("请先输入内容，再选择功能。", "Enter content before choosing an action.")
+		c.Panel.Error = c.Panel.T("请先输入内容，再选择功能", "Enter content before choosing an action")
 		return
 	}
 	if action.Kind == "copy" {
@@ -166,7 +166,7 @@ func (c *Controller) openQuickFromSelection(text string) {
 			}
 			c.completeRequest(epoch, func() { c.Window.Close() }, err)
 			if epoch == c.sequence && c.Panel.Error != "" && c.tooltip != nil {
-				c.Panel.Error += "\n" + c.Panel.T("请检查快捷助手状态后重试。", "Check Quick assistant settings and try again.")
+				c.Panel.Error += "\n" + c.Panel.T("请检查快捷助手状态后重试", "Check Quick assistant settings and try again")
 				c.tooltip.showMessage(c.quickButtonID, c.Panel.Error)
 			}
 		})

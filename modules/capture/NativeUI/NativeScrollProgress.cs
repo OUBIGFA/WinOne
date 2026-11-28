@@ -54,9 +54,9 @@ internal sealed class NativeScrollProgress : Form
         // Windows 11 supports WDA_EXCLUDEFROMCAPTURE. Do not continue with a
         // black rectangle or a visible control panel in the captured content.
         if (!SetWindowDisplayAffinity(Handle, 0x11))
-            throw new Win32Exception(Marshal.GetLastWin32Error(), english ? "The capture controls could not be excluded. Try again." : "无法隐藏截图中的操作面板，请重试。");
+            throw new Win32Exception(Marshal.GetLastWin32Error(), english ? "The capture controls could not be excluded; Try again" : "无法隐藏截图中的操作面板，请重试");
         if (!RegisterHotKey(Handle, EscapeId, 0x4000, (uint)Keys.Escape))
-            throw new Win32Exception(Marshal.GetLastWin32Error(), english ? "Esc is in use. Close the conflicting shortcut and try again." : "Esc 快捷键被占用，请关闭冲突快捷键后重试。");
+            throw new Win32Exception(Marshal.GetLastWin32Error(), english ? "Esc is in use; Close the conflicting shortcut and try again" : "Esc 快捷键被占用，请关闭冲突快捷键后重试");
         registered = true;
         PerformLayout();
         var screen = Screen.FromPoint(Cursor.Position).WorkingArea;
@@ -72,7 +72,7 @@ internal sealed class NativeScrollProgress : Form
         var measured = status.Size;
         status.AutoSize = false; // WinForms restores the pre-AutoSize width here.
         status.Size = measured;
-        status.Text = english ? "Stopping…" : "正在停止…";
+        status.Text = english ? "Stopping" : "正在停止";
         requestStop();
     }
     protected override void WndProc(ref Message message)

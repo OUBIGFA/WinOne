@@ -249,7 +249,7 @@ LRESULT CaptureApp::message(UINT message, WPARAM w, LPARAM l) {
     if (message == WM_TIMER && w == 2) {
         KillTimer(window_, 2);
         try {
-            if (textBusy_ && mode_ == "ocr") showOcrFeedback(language_ == "en-US" ? L"Recognizing text…" : L"正在识别…");
+            if (textBusy_ && mode_ == "ocr") showOcrFeedback(language_ == "en-US" ? L"Recognizing text" : L"正在识别");
             else hideOcrFeedback();
         } catch (const std::exception& error) { notice(error.what()); }
         return 0;

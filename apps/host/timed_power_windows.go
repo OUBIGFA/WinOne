@@ -126,20 +126,20 @@ func timedPowerNotifier(data string, language func() string) func(string, timedp
 			failure = errors.New(s.Error)
 		}
 		logErr := recordHostEvent(data, "timed-power."+event, failure)
-		title, text := "WinOne · 定时关机", "电源操作已提交给 Windows。"
+		title, text := "WinOne · 定时关机", "电源操作已提交给 Windows"
 		action := ""
 		if s.Task != nil {
 			action = map[string]string{"shutdown": "关机", "restart": "重启", "logoff": "注销", "sleep": "睡眠", "hibernate": "休眠", "lock": "锁定"}[s.Task.Action]
 		}
 		switch event {
 		case "reminder":
-			text = fmt.Sprintf("将在 %s 执行%s。可从 WinOne 托盘菜单取消。", s.Deadline.Local().Format("15:04:05"), action)
+			text = fmt.Sprintf("将在 %s 执行%s；可从 WinOne 托盘菜单取消", s.Deadline.Local().Format("15:04:05"), action)
 		case "reminded":
-			text = "定时时间已到。仅提醒，未执行电源操作。"
+			text = "定时时间已到；仅提醒，未执行电源操作"
 		case "failed":
-			text = "电源操作未完成，请打开定时关机查看原因。"
+			text = "电源操作未完成，请打开定时关机查看原因"
 		case "missed":
-			text = "已跳过错过的定时任务，不会补执行。"
+			text = "已跳过错过的定时任务，不会补执行"
 		}
 		if language() == "en-US" {
 			title = "WinOne · Shutdown timer"

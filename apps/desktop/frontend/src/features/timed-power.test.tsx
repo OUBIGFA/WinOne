@@ -45,7 +45,7 @@ it.each([[2,30,0,9000],[1,30,0,5400],[0,15,0,900],[0,0,15,15]])('accepts typed d
  enter('时',String(hours));enter('分',String(minutes));enter('秒',String(seconds));
  expect([field('时').value,field('分').value,field('秒').value]).toEqual([String(hours),String(minutes),String(seconds)]);
  await user.click(screen.getByRole('button',{name:'保存设置'}));
- await screen.findByText('已保存。保存不会开始或改变任务。');
+ await screen.findByText('已保存；保存不会开始或改变任务');
  expect(call).toHaveBeenCalledWith('settings.save',{...defaults,delaySeconds:total});
  expect(call.mock.calls.every(([method])=>['settings.get','settings.save'].includes(method))).toBe(true);
 });
@@ -104,7 +104,7 @@ it('runs reminder-only without confirmation, keeps active settings independent, 
  expect(screen.queryByRole('dialog')).toBeNull();
  expect(call).toHaveBeenCalledWith('start',{preferences:{...defaults,dryRun:true},confirmed:false});
  enter('时','0');enter('分','30');
- await user.click(screen.getByRole('button',{name:'保存设置'}));await screen.findByText('已保存。保存不会开始或改变任务。');
+ await user.click(screen.getByRole('button',{name:'保存设置'}));await screen.findByText('已保存；保存不会开始或改变任务');
  expect(snapshot.task?.delaySeconds).toBe(3600);
  await user.click(screen.getByRole('button',{name:'取消任务'}));await screen.findByText('任务已取消');
  expect(call.mock.calls.filter(([method])=>method==='start')).toHaveLength(1);
@@ -114,7 +114,7 @@ it('preserves drafts on module state changes and restores all three saved segmen
  const view=render(<TimedPowerPage disabled/>);const user=userEvent.setup();await screen.findByRole('group',{name:'倒计时时长'});
  enter('时','0');enter('分','2');enter('秒','15');
  expect((screen.getByRole('button',{name:'开始计时'}) as HTMLButtonElement).disabled).toBe(true);
- await user.click(screen.getByRole('button',{name:'保存设置'}));await screen.findByText('已保存。保存不会开始或改变任务。');
+ await user.click(screen.getByRole('button',{name:'保存设置'}));await screen.findByText('已保存；保存不会开始或改变任务');
  enter('分','4');enter('秒','30');
  view.rerender(<TimedPowerPage/>);await waitFor(()=>expect(call).toHaveBeenCalledWith('snapshot'));
  expect(field('分').value).toBe('4');expect(field('秒').value).toBe('30');

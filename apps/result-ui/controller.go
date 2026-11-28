@@ -214,7 +214,7 @@ func (c *Controller) copy(text string) {
 	}
 	mygo.Clipboard.WriteText(text)
 	if mygo.Clipboard.ReadText() != text {
-		c.Panel.Error = c.Panel.T("复制失败，请重试。", "Copy failed. Please retry.")
+		c.Panel.Error = c.Panel.T("复制失败，请重试", "Copy failed; Please retry")
 		return
 	}
 	c.Panel.setNotice(c.Panel.T("已复制", "Copied"))

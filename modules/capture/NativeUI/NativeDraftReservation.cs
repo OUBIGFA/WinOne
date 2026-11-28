@@ -128,7 +128,7 @@ internal sealed partial class NativeCaptureDraftStore
 }
 
 internal sealed class NativeDraftIncompleteException(string id, Exception inner)
-    : IOException("上次截图未保存完整，无法恢复。", inner)
+    : IOException("上次截图未保存完整，无法恢复", inner)
 {
     public string DraftId { get; } = id;
 }

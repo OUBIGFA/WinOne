@@ -135,12 +135,12 @@ func TestAIModelSelectFollowsTheDefaultAndChoosesAModelFromTheSharedMenu(t *test
 
 func TestAIModelSelectKeepsUnavailableChoicesVisible(t *testing.T) {
 	v, tt := aiPickTestSetup(t, &AISelection{Provider: "gone", Model: "old"}, true)
-	if !tt.HasText("gone · old") || !tt.HasText("old 未启用或已移除，请重新选择。") {
+	if !tt.HasText("gone · old") || !tt.HasText("old 未启用或已移除，请重新选择") {
 		t.Fatalf("a removed provider stays shown: %q", tt.Texts())
 	}
 	v.value = &AISelection{Provider: "work", Model: "off"}
 	tt.Frame()
-	if !tt.HasText("工作服务 · off") || !tt.HasText("off 未启用或已移除，请重新选择。") {
+	if !tt.HasText("工作服务 · off") || !tt.HasText("off 未启用或已移除，请重新选择") {
 		t.Fatalf("a disabled model is reported: %q", tt.Texts())
 	}
 	v.value = &AISelection{}

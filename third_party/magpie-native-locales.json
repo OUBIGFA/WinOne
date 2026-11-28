@@ -7,6 +7,6 @@
     "internal/gui/assets/i18n.js": "e4af620b038f9f7357c9accb379173f34c1a7a167a9750aacdbc72f53c904c9c"
   },
   "adaptations": [
-    "Retain only native gateway labels and connection notes; use WinOne product name and named interpolation; remove the unavailable Agents-page direction"
+    "Retain only native gateway labels and connection notes; use WinOne product name and named interpolation; remove the unavailable Agents-page direction; omit terminal punctuation and replace sentence periods with semicolons while preserving technical tokens"
   ]
 }

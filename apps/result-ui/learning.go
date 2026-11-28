@@ -226,7 +226,7 @@ func (c *Controller) startStudy(action resultwindow.SelectionAction, text string
 			if localError != nil {
 				s.Error = strings.TrimSpace(s.Error + "\n" + localError.Error())
 			} else if len(entries) == 0 {
-				s.Notice = c.Panel.T("离线词典未收录此内容，继续查看 AI 讲解。", "No local dictionary entry. AI analysis remains available.")
+				s.Notice = c.Panel.T("离线词典未收录此内容，继续查看 AI 讲解", "No local dictionary entry; AI analysis remains available")
 			}
 			if s.Options.OnlineDictionary && s.Kind == learning.Word {
 				c.lookupStudyOnline(s, c.ctx)
@@ -271,7 +271,7 @@ func (c *Controller) studyAudio(ctx context.Context, s *study, text, accent stri
 			return nil, ctx.Err()
 		}
 		c.update(func() {
-			s.Notice = c.Panel.T("真人发音暂不可用，已改用微软语音。", "Recorded pronunciation unavailable. Using Microsoft speech.")
+			s.Notice = c.Panel.T("真人发音暂不可用，已改用微软语音", "Recorded pronunciation unavailable; Using Microsoft speech")
 		})
 	}
 	voice := edgeSpeechVoice

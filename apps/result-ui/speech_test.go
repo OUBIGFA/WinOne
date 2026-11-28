@@ -199,7 +199,7 @@ func TestSpeechVisualStates(t *testing.T) {
 				p.SpeechLoading = state == "loading"
 			}
 			if state == "error" {
-				p.SpeechErrorKey, p.SpeechError = "result", "朗读失败，请检查网络和音频输出后重试。"
+				p.SpeechErrorKey, p.SpeechError = "result", "朗读失败，请检查网络和音频输出后重试"
 			}
 			tt.Frame()
 			if state == "loading" || state == "playing" {

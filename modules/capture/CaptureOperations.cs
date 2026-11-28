@@ -69,7 +69,7 @@ internal sealed partial class CaptureOperations
                         switch (action)
                         {
                             case NativeSelectionAction.Copy:
-                                if (!ClipboardHelpers.CopyImage(selected)) throw new InvalidOperationException((language ?? System.Globalization.CultureInfo.CurrentUICulture.Name).StartsWith("en", StringComparison.OrdinalIgnoreCase) ? "Clipboard unavailable. Try again." : "剪贴板暂不可用，请重试。");
+                                if (!ClipboardHelpers.CopyImage(selected)) throw new InvalidOperationException((language ?? System.Globalization.CultureInfo.CurrentUICulture.Name).StartsWith("en", StringComparison.OrdinalIgnoreCase) ? "Clipboard unavailable. Try again." : "剪贴板暂不可用，请重试");
                                 directResult = new { copied = true }; break;
                             case NativeSelectionAction.Save:
                                 if (quickSave) { directResult = Export(selected, settings, cancellation, language: language); break; }
@@ -155,7 +155,7 @@ internal sealed partial class CaptureOperations
         var target = WindowCaptureTargets.ForRegion(targets, region);
         var current = WindowCaptureTargets.ForRegion(WindowCaptureTargets.Snapshot(), region);
         if (target is null || current != target)
-            throw new InvalidOperationException(english ? "Select an unobstructed area inside one window." : "请在同一窗口内选择未被遮挡的区域。");
+            throw new InvalidOperationException(english ? "Select an unobstructed area inside one window" : "请在同一窗口内选择未被遮挡的区域");
         manager.SelectTarget(new WindowInfo(target.Handle), region);
         // Wheel scrolling follows the pointer. Toolbar confirmation may leave
         // it outside the selected content, so move it back before capturing.

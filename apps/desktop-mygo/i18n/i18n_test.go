@@ -16,7 +16,7 @@ func TestTranslateFallsBackInterpolatesAndPluralizes(t *testing.T) {
 	if got := Translate(Chinese, "wintray.minimized"); got != Translate(English, "wintray.minimized") || got == "wintray.minimized" {
 		t.Fatalf("fallback = %q", got)
 	}
-	if got := Translate(Chinese, "wintray.stopTitle", "name", "记事本"); got != "关闭 记事本？" {
+	if got := Translate(Chinese, "wintray.stopTitle", "name", "记事本"); got != "关闭 记事本" {
 		t.Fatalf("interpolation = %q", got)
 	}
 	one, other := Translate(English, "aot.pinned", "count", 1), Translate(English, "aot.pinned", "count", 3)

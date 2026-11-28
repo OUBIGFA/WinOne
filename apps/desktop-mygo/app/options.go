@@ -35,7 +35,7 @@ type Options struct {
 // did, rejecting duplicates, missing values and remote pipes.
 func ParseOptions(args []string, defaultPipe, local string) (Options, error) {
 	if !filepath.IsAbs(local) {
-		return Options{}, errors.New("无法确定本机配置目录。")
+		return Options{}, errors.New("无法确定本机配置目录")
 	}
 	o := Options{Pipe: defaultPipe, Directory: filepath.Join(local, "WinOne"), LinkOptions: map[string]any{}}
 	seen := map[string]bool{}
@@ -43,7 +43,7 @@ func ParseOptions(args []string, defaultPipe, local string) (Options, error) {
 		argument := args[i]
 		if argument != "--source" {
 			if seen[argument] {
-				return Options{}, errors.New("启动参数重复。")
+				return Options{}, errors.New("启动参数重复")
 			}
 			seen[argument] = true
 		}
@@ -51,7 +51,7 @@ func ParseOptions(args []string, defaultPipe, local string) (Options, error) {
 		case "--pipe", "--data-dir", "--capture-draft", "--source", "--link-type", "--link-targets":
 			i++
 			if i >= len(args) || args[i] == "" || strings.HasPrefix(args[i], "--") {
-				return Options{}, errors.New("启动参数缺少值。")
+				return Options{}, errors.New("启动参数缺少值")
 			}
 			value := args[i]
 			switch argument {
@@ -63,12 +63,12 @@ func ParseOptions(args []string, defaultPipe, local string) (Options, error) {
 				o.LinkSources = append(o.LinkSources, value)
 			case "--link-type":
 				if value != "auto" && value != "hardlink" && value != "junction" && value != "symlink" {
-					return Options{}, errors.New("链接类型无效。")
+					return Options{}, errors.New("链接类型无效")
 				}
 				o.LinkOptions["kind"] = value
 			case "--link-targets":
 				if value != "absolute" && value != "relative" {
-					return Options{}, errors.New("链接路径类型无效。")
+					return Options{}, errors.New("链接路径类型无效")
 				}
 				o.LinkOptions["relative"] = value == "relative"
 			default:
@@ -91,28 +91,28 @@ func ParseOptions(args []string, defaultPipe, local string) (Options, error) {
 		default:
 			if value, ok := strings.CutPrefix(argument, "--link-targets="); ok {
 				if value != "absolute" && value != "relative" {
-					return Options{}, errors.New("链接路径类型无效。")
+					return Options{}, errors.New("链接路径类型无效")
 				}
 				o.LinkOptions["relative"] = value == "relative"
 				continue
 			}
-			return Options{}, errors.New("不支持的启动参数。")
+			return Options{}, errors.New("不支持的启动参数")
 		}
 	}
 	if !strings.HasPrefix(o.Pipe, `\\.\pipe\WinOne-`) || strings.ContainsRune(o.Pipe, 0) || len(o.Pipe) > 256 ||
 		!filepath.IsAbs(o.Directory) || strings.ContainsRune(o.Directory, 0) {
-		return Options{}, errors.New("启动路径或管道无效。")
+		return Options{}, errors.New("启动路径或管道无效")
 	}
 	if o.CaptureDraft != "" && (!canonicalDraft(o.CaptureDraft) || o.OpenSettings) {
-		return Options{}, errors.New("截图启动参数无效。")
+		return Options{}, errors.New("截图启动参数无效")
 	}
 	if o.DirectoryLinks && o.Interconnect || (!o.DirectoryLinks && !o.Interconnect && len(o.LinkSources) > 0) ||
 		(!o.DirectoryLinks && len(o.LinkOptions) > 0) || len(o.LinkSources) > 200 {
-		return Options{}, errors.New("目录链接启动参数无效。")
+		return Options{}, errors.New("目录链接启动参数无效")
 	}
 	for _, source := range o.LinkSources {
 		if !filepath.IsAbs(source) || strings.ContainsRune(source, 0) {
-			return Options{}, errors.New("目录链接启动参数无效。")
+			return Options{}, errors.New("目录链接启动参数无效")
 		}
 	}
 	return o, nil

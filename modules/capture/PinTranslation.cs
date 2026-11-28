@@ -26,7 +26,7 @@ public partial class PinToScreenForm
         pinHost = host;
         translateButton = new ToolStripButton(PinText("翻译", "Translate")) { DisplayStyle = ToolStripItemDisplayStyle.Text };
         translateButton.AccessibleName = translateButton.Text;
-        translateButton.ToolTipText = PinText("翻译贴图。按住 Shift 拖动可选取局部。", "Translate the image. Shift-drag to select part of it.");
+        translateButton.ToolTipText = PinText("翻译贴图；按住 Shift 拖动可选取局部", "Translate the image; Shift-drag to select part of it");
         translateButton.Click += (_, _) => TranslatePin(false);
         tsMain.Items.Insert(tsMain.Items.IndexOf(tsbOptions), translateButton);
         var menu = ContextMenuStrip!;
@@ -86,7 +86,7 @@ public partial class PinToScreenForm
         }
         translateButton.Visible = translateAction!.Visible = enabled;
         translateButton.Enabled = translateAction.Enabled = pinRequest is null;
-        translateButton.Text = pinRequest is not null ? PinText("翻译中…", "Translating…") : PinText("翻译", "Translate");
+        translateButton.Text = pinRequest is not null ? PinText("翻译中", "Translating") : PinText("翻译", "Translate");
         translateAction.Text = translationArea.HasValue ? PinText("翻译选中文字", "Translate selection") : PinText("翻译贴图", "Translate image");
         retranslateAction!.Visible = toggleAction!.Visible = copyTextAction!.Visible = saveTranslated!.Visible = enabled && translated is not null;
         comparison!.Visible = enabled && translated is not null && !Minimized;
@@ -159,8 +159,8 @@ public partial class PinToScreenForm
             if (!IsDisposed && pinRequest == request) Status(error.Message switch {
                 "ocrEmpty" => PinText("此区域没有可翻译的文字", "No translatable text in this area"),
                 "pinUnchanged" => PinText("译文与原文相同", "The translation matches the original"),
-                "pinRenderFailed" => PinText("译图生成失败，请重试", "Could not render the translation. Try again."),
-                _ => PinText("翻译失败，请检查识别与翻译设置后重试。", "Translation failed. Check recognition and translation settings, then retry.") });
+                "pinRenderFailed" => PinText("译图生成失败，请重试", "Could not render the translation; Try again"),
+                _ => PinText("翻译失败，请检查识别与翻译设置后重试", "Translation failed; Check recognition and translation settings, then retry") });
         }
         finally {
             if (pinRequest == request) pinRequest = null;

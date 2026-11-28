@@ -2,5 +2,5 @@
   "notices.dismiss": "Dismiss this message",
   "notices.details": "Details",
   "notices.closeToast": "Dismiss notification",
-  "notices.mailSyncFailed": "Mail draft edits were not synchronized. Retry before sending or leaving."
+  "notices.mailSyncFailed": "Mail draft edits were not synchronized; Retry before sending or leaving"
 }

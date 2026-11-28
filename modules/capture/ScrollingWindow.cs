@@ -30,7 +30,7 @@ internal sealed class ScrollingWindow : Form
         var dark = ShareX.HelpersLib.ShareXResources.Theme.IsDarkTheme;
         BackColor = SystemInformation.HighContrast ? SystemColors.Window : dark ? Color.FromArgb(44, 44, 42) : Color.White;
         ForeColor = SystemInformation.HighContrast ? SystemColors.WindowText : dark ? Color.FromArgb(238, 238, 238) : Color.FromArgb(36, 36, 36);
-        status.Text = T("选择窗口内需要滚动的区域。", "Select the scrolling area inside a window.");
+        status.Text = T("选择窗口内需要滚动的区域", "Select the scrolling area inside a window");
         start.Text = T("选择区域", "Select area"); stop.Text = T("停止", "Stop"); accept.Text = T("使用截图", "Use capture"); edit.Text = T("编辑", "Edit"); edit.Visible = allowEdit;
         var cancel = new Button { Text = T("取消", "Cancel"), AutoSize = true };
         manager = new(new ScrollingCaptureOptions { AutoUpload = false, ScrollDelay = settings.ScrollDelay, AutoScrollTop = settings.ScrollFromTop });
@@ -91,15 +91,15 @@ internal sealed class ScrollingWindow : Form
             WindowState = FormWindowState.Minimized; await Task.Delay(200);
             if (closingAfterStop) return;
             if (selectTarget is null) throw new InvalidOperationException(T("选区工具不可用", "Selection tool unavailable"));
-            if (!selectTarget(manager)) { status.Text = result is null ? T("已取消选择", "Selection cancelled") : T("已取消选择，保留上次截图", "Selection cancelled. Previous capture retained."); return; }
+            if (!selectTarget(manager)) { status.Text = result is null ? T("已取消选择", "Selection cancelled") : T("已取消选择，保留上次截图", "Selection cancelled; Previous capture retained"); return; }
             // Reopening this window or pressing Stop ends the capture without discarding its preview.
             WindowState = FormWindowState.Minimized; stop.Enabled = true;
-            status.Text = T("滚动捕获中，切回此窗口可停止。", "Capturing. Return to this window to stop.");
+            status.Text = T("滚动捕获中，切回此窗口可停止", "Capturing; Return to this window to stop");
             var outcome = await manager.StartCapture();
             var captured = manager.TakeResult();
             if (captured is not null) OwnPreview(captured);
-            status.Text = outcome switch { ScrollingCaptureStatus.Successful => T("捕获完成", "Capture complete"), ScrollingCaptureStatus.PartiallySuccessful => T("仅捕获部分内容，请检查预览", "Partial capture. Check the preview."), _ => result is null ? T("捕获失败，请重试", "Capture failed. Try again.") : T("捕获未完成，请检查预览", "Capture incomplete. Check the preview.") };
-            if (userStopped) status.Text = result is null ? T("已停止，未生成截图", "Stopped. No capture available.") : T("已停止，请检查预览", "Stopped. Check the preview.");
+            status.Text = outcome switch { ScrollingCaptureStatus.Successful => T("捕获完成", "Capture complete"), ScrollingCaptureStatus.PartiallySuccessful => T("仅捕获部分内容，请检查预览", "Partial capture; Check the preview"), _ => result is null ? T("捕获失败，请重试", "Capture failed; Try again") : T("捕获未完成，请检查预览", "Capture incomplete; Check the preview") };
+            if (userStopped) status.Text = result is null ? T("已停止，未生成截图", "Stopped; No capture available") : T("已停止，请检查预览", "Stopped; Check the preview");
         }
         catch (Exception error)
         {
@@ -107,8 +107,8 @@ internal sealed class ScrollingWindow : Form
             // the previous accepted preview while reporting the failure.
             using var failed = manager.TakeResult();
             Console.Error.WriteLine(error);
-            var message = error.Message == "WinOne.ScrollingTargetChanged" ? T("目标窗口已变化，请重新选择区域。", "Target window changed. Select the area again.") : error.Message;
-            status.Text = result is null ? message : T("本次捕获失败，保留上次截图：", "Capture failed. Previous capture retained: ") + message;
+            var message = error.Message == "WinOne.ScrollingTargetChanged" ? T("目标窗口已变化，请重新选择区域", "Target window changed; Select the area again") : error.Message;
+            status.Text = result is null ? message : T("本次捕获失败，保留上次截图：", "Capture failed; previous capture retained: ") + message;
         }
         finally
         {

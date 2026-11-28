@@ -31,7 +31,7 @@ it("imports a new provider model but leaves placeholder keys empty",async()=>{
  const user=fixture();await user.click(await screen.findByRole("button",{name:"添加自定义供应商"}));
  await user.click(screen.getByLabelText("API 基础地址"));await user.paste(command("$ANTHROPIC_API_KEY"));
  expect((screen.getByLabelText("API 密钥") as HTMLInputElement).value).toBe("");
- expect(await screen.findByText("cURL 示例使用占位密钥，请补填真实密钥。")).toBeTruthy();
+ expect(await screen.findByText("cURL 示例使用占位密钥，请补填真实密钥")).toBeTruthy();
  expect(screen.getByRole("checkbox",{name:"imported-model"}).getAttribute("aria-checked")).toBe("true");
 });
 it("accepts curl pasted into a key slot and keeps preset connection settings",async()=>{
@@ -44,6 +44,6 @@ it("retains existing credentials when curl contains a placeholder and warns for 
  const user=fixture();const key=await screen.findByLabelText("API 密钥");
  await user.click(key);await user.paste("keep-this-key");await user.paste(command("YOUR_API_KEY","https://unknown.invalid/generate"));
  expect((key as HTMLInputElement).value).toBe("keep-this-key");
- expect(screen.getByText("无法识别 cURL 的接口地址，请检查地址和协议。")).toBeTruthy();
+ expect(screen.getByText("无法识别 cURL 的接口地址，请检查地址和协议")).toBeTruthy();
  expect((screen.getByLabelText("API 基础地址") as HTMLInputElement).value).toBe("https://saved.invalid/v1");
 });

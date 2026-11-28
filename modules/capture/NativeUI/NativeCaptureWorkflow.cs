@@ -219,8 +219,8 @@ internal static class NativeCaptureWorkflow
                     if (committed) {
                         retakeViewFailed = true;
                         var message = (language ?? System.Globalization.CultureInfo.CurrentUICulture.Name).StartsWith("en",StringComparison.OrdinalIgnoreCase)
-                            ? "The retake was saved but could not be displayed. Right-click to close, then reopen capture to recover it."
-                            : "重截已保存，但暂时无法显示。请右键关闭，再次截图以恢复。";
+                            ? "The retake was saved but could not be displayed; right-click to close, then reopen capture to recover it."
+                            : "重截已保存，但暂时无法显示；请右键关闭，再次截图以恢复";
                         session.ReportReplacementFailure(message);
                         throw new InvalidOperationException(message,error);
                     }

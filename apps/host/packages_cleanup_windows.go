@@ -145,7 +145,7 @@ func (p *installedPackages) cleanupPackages(request host.Request, store *configu
 		failures = append(failures, sharedErr)
 	}
 	if len(failures) > 0 {
-		return fail(fmt.Errorf("部分安装文件仍待清理。请检查文件占用或完整性后重试：%w", errors.Join(failures...)))
+		return fail(fmt.Errorf("部分安装文件仍待清理；请检查文件占用或完整性后重试：%w", errors.Join(failures...)))
 	}
 	return host.Response{ID: request.ID, Result: json.RawMessage(`{"state":"completed"}`)}
 }

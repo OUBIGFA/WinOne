@@ -123,7 +123,7 @@ func checkProfileUpgrade(ctx context.Context, directory string, input startuppro
 				}
 			}
 			if inspectErr != nil {
-				issues = append(issues, startupprobe.ProfileIssue{ModuleID: record.ModuleID, Reason: "共享依赖未通过校验；相关模块将保持隔离，文件与配置保留。"})
+				issues = append(issues, startupprobe.ProfileIssue{ModuleID: record.ModuleID, Reason: "共享依赖未通过校验；相关模块将保持隔离，文件与配置保留"})
 			}
 		}
 	}
@@ -140,18 +140,18 @@ func checkProfileUpgrade(ctx context.Context, directory string, input startuppro
 		}
 		record, exists := registered.Records[id]
 		if !exists {
-			quarantine(id, "模块包未登记；配置将保留并隔离。")
+			quarantine(id, "模块包未登记；配置将保留并隔离")
 			continue
 		}
 		namespace, _, _ := strings.Cut(id, ".")
 		publisher, trustErr := trust(namespace)
 		if trustErr != nil {
-			quarantine(id, "发布者当前不受信任；配置将保留并隔离。")
+			quarantine(id, "发布者当前不受信任；配置将保留并隔离")
 			continue
 		}
 		inspected, inspectErr := registry.Inspect(ctx, id, publisher)
 		if inspectErr != nil {
-			quarantine(id, "现有模块文件或配置定义未通过校验；配置将保留并隔离。")
+			quarantine(id, "现有模块文件或配置定义未通过校验；配置将保留并隔离")
 			continue
 		}
 		metadata := inspected.Manifest().Metadata()
@@ -166,22 +166,22 @@ func checkProfileUpgrade(ctx context.Context, directory string, input startuppro
 			return nil, fmt.Errorf("模块 %s 与目标 WinOne 版本不兼容，请先更新或卸载该模块", id)
 		}
 		if _, err = dependencies.Resolve(ctx, inspected.Manifest()); err != nil {
-			quarantine(id, "所需依赖缺失或未通过校验；配置将保留并隔离。")
+			quarantine(id, "所需依赖缺失或未通过校验；配置将保留并隔离")
 			continue
 		}
 		if inspected.Settings() == nil || metadata.Module.Activation != "on-demand" || len(metadata.Module.ShortcutActions) > 0 {
-			quarantine(id, "模块需要尚未支持的入口；配置将保留并隔离。")
+			quarantine(id, "模块需要尚未支持的入口；配置将保留并隔离")
 			continue
 		}
 		intent, exists := state.Modules[id]
 		if !exists || intent.PackageSHA256 != record.ManifestSHA256 {
-			quarantine(id, "模块包状态绑定未完成；配置将保留并隔离。")
+			quarantine(id, "模块包状态绑定未完成；配置将保留并隔离")
 			continue
 		}
 		definition := inspected.Settings()
 		if raw := hints[id].Values; len(raw) > 0 {
 			if err = definition.Validate(raw); err != nil {
-				quarantine(id, "现有模块配置需要恢复；原数据将保留并隔离。")
+				quarantine(id, "现有模块配置需要恢复；原数据将保留并隔离")
 				continue
 			}
 		}

@@ -76,7 +76,7 @@ public partial class PinToScreenForm
     private void CopyManagedImage()
     {
         if (!ClipboardHelpers.CopyImage(DisplayedPin))
-            MessageBox.Show(this, PinText("剪贴板暂不可用，请重试。", "Clipboard unavailable. Try again."), "WinOne", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            MessageBox.Show(this, PinText("剪贴板暂不可用，请重试", "Clipboard unavailable; Try again"), "WinOne", MessageBoxButtons.OK, MessageBoxIcon.Warning);
     }
 
     private void SaveManagedImage() => SavePinPicture(Image);
@@ -88,7 +88,7 @@ public partial class PinToScreenForm
         catch (Exception error)
         {
             Console.Error.WriteLine(error);
-            MessageBox.Show(this, PinText("保存失败，请选择其他位置重试。", "Save failed. Choose another location and try again."), "WinOne", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            MessageBox.Show(this, PinText("保存失败，请选择其他位置重试", "Save failed; Choose another location and try again"), "WinOne", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
     }
 

@@ -59,7 +59,7 @@ it('shows the configuration format and affected fields before confirmation',asyn
  api.moduleCall.mockResolvedValue({...ready,operation:'update',previousVersion:'0.9.0',migrationFrom:1,migrationTo:2,migrationPaths:['/label','/oldName']});
  const user=userEvent.setup();render(<ModuleInstallation disabled={false} onChanged={()=>{}}/>);
  await user.click(screen.getByRole('button',{name:'安装模块'}));
- await screen.findByText('配置格式将从版本 1 转为 2；失败时恢复原配置。');
+ await screen.findByText('配置格式将从版本 1 转为 2；失败时恢复原配置');
  await user.click(screen.getByText('涉及的配置字段'));expect(screen.getByText('/label')).toBeTruthy();expect(screen.getByText('/oldName')).toBeTruthy();
  expect(screen.getByRole('button',{name:'确认更新'}).hasAttribute('disabled')).toBe(false);
 });

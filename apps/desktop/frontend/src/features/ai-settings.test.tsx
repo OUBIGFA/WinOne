@@ -28,7 +28,7 @@ it("supports a remote HTTP model connection before saving and preserves its exac
  api.captureCall.mockImplementation(async(method,value)=>method==="ai.models.fetch"?{models:[{id:"test-model"}]}:base(method,value));
  render(<AISettings/>);const user=userEvent.setup(),address=await screen.findByLabelText("API 基础地址");
  await user.clear(address);await user.paste("http://relay.example:3000/v1");
- expect(screen.getByText("HTTP 会明文传输密钥和请求内容，请仅用于可信网络。")).toBeTruthy();
+ expect(screen.getByText("HTTP 会明文传输密钥和请求内容，请仅用于可信网络")).toBeTruthy();
  await user.click(screen.getByRole("button",{name:"获取模型列表"}));
  await waitFor(()=>expect(api.captureCall).toHaveBeenCalledWith("ai.models.fetch",expect.objectContaining({connection:expect.objectContaining({baseUrl:"http://relay.example:3000/v1"})})));
  expect(saved()).toBeUndefined();
@@ -107,7 +107,7 @@ it("updates Common from unsaved model selections",async()=>{
  fixture();render(<AISettings/>);const user=userEvent.setup();
  await user.click(await screen.findByRole("button",{name:"全不选"}));
  await user.click(screen.getByRole("tab",{name:"常用"}));
- expect(within(screen.getByRole("region",{name:"已启用供应商"})).getByText("勾选并保存模型后，供应商会显示在这里。")).toBeTruthy();
+ expect(within(screen.getByRole("region",{name:"已启用供应商"})).getByText("勾选并保存模型后，供应商会显示在这里")).toBeTruthy();
 });
 
 it("saves refreshed catalogs without obsolete task references and retains unaffected selections",async()=>{
@@ -179,7 +179,7 @@ it("keeps the shared introduction and tabs while switching to the gateway",async
  fixture();const base=api.captureCall.getMockImplementation()!;
  api.captureCall.mockImplementation(async(method,value)=>method==="ai.gateway.get"?{revision:0,enabled:false,port:3426,running:false,hasKey:false,baseUrl:"http://127.0.0.1:3426/v1"}:base(method,value));
  render(<AISettings/>);const user=userEvent.setup();
- const intro=await screen.findByText("连接供应商并勾选模型，再到各功能中选择使用。");
+ const intro=await screen.findByText("连接供应商并勾选模型，再到各功能中选择使用");
  const tabs=screen.getByRole("tablist",{name:"AI 服务"});
  await user.click(screen.getByRole("tab",{name:"本地网关"}));await screen.findByLabelText("端口");
  expect(screen.getByText(intro.textContent!)).toBe(intro);

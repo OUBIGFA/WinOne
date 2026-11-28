@@ -78,12 +78,12 @@ internal sealed class NativeRecognitionSession : IDisposable
     }
     private bool Current(CancellationTokenSource lifetime)=>!disposed&&!canvas.Window.IsDisposed&&ReferenceEquals(request,lifetime)&&!lifetime.IsCancellationRequested;
     private string Explain(string code)=>code switch {
-        "ocrEmpty"=>T("未识别到文字，请重新选择区域。","No text found. Select another area."),
-        "ocrUnavailable"=>T("OCR 文件缺失，请修复安装。","OCR files are missing. Repair the installation."),
-        "ocrTimeout"=>T("识别超时，请缩小选区后重试。","Recognition timed out. Select a smaller area and retry."),
-        "clipboardFailed"=>T("复制失败，请打开 OCR 结果后重试复制。","Copy failed. Open the OCR result and try copying again."),
-        "resultUnavailable"=>T("结果界面无法打开，请修复安装后重试。","The result window is unavailable. Repair the installation and retry."),
-        _=>T("操作未完成，请重试；仍失败时查看截图日志。","The action did not finish. Retry or check the capture log.")
+        "ocrEmpty"=>T("未识别到文字，请重新选择区域","No text found; Select another area"),
+        "ocrUnavailable"=>T("OCR 文件缺失，请修复安装","OCR files are missing; Repair the installation"),
+        "ocrTimeout"=>T("识别超时，请缩小选区后重试","Recognition timed out; Select a smaller area and retry"),
+        "clipboardFailed"=>T("复制失败，请打开 OCR 结果后重试复制","Copy failed; Open the OCR result and try copying again"),
+        "resultUnavailable"=>T("结果界面无法打开，请修复安装后重试","The result window is unavailable; Repair the installation and retry"),
+        _=>T("操作未完成，请重试；仍失败时查看截图日志","The action did not finish; Retry or check the capture log")
     };
     public void Dispose(){if(disposed)return;disposed=true;Cancel();canvas.Window.FormClosed-=Closed;}
 }

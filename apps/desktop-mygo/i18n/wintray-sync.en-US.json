@@ -5,7 +5,7 @@
   "wintray.installedAll": "All apps",
   "wintray.installedDesktop": "Desktop apps",
   "wintray.installedStore": "Store apps",
-  "wintray.installedLoading": "Reading the app list…",
+  "wintray.installedLoading": "Reading the app list",
   "wintray.installedFailed": "Cannot read the app list; select Reload",
   "wintray.installedEmpty": "No matching apps",
   "wintray.installedRefresh": "Reload",

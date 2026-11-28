@@ -45,7 +45,7 @@ impl Instance {
             loop {
                 let window = unsafe { FindWindowExW(HWND_MESSAGE, null_mut(), class.as_ptr(), title.as_ptr()) };
                 if !window.is_null() { notify(window, open_settings)?; return Ok(None); }
-                if Instant::now() >= deadline { return Err("设置窗口尚未就绪，请稍后重试。".into()); }
+                if Instant::now() >= deadline { return Err("设置窗口尚未就绪，请稍后重试".into()); }
                 std::thread::sleep(Duration::from_millis(25));
             }
         }
@@ -80,7 +80,7 @@ fn token_user(process: HANDLE) -> Result<(Handle, Vec<u64>), String> {
     let token = Handle(token);
     let mut needed = 0;
     unsafe { GetTokenInformation(token.0, TokenUser, null_mut(), 0, &mut needed); }
-    if needed == 0 || needed > 65536 { return Err("无法核实窗口账户。".into()); }
+    if needed == 0 || needed > 65536 { return Err("无法核实窗口账户".into()); }
     // TOKEN_USER contains pointers and must be naturally aligned.
     let mut data = vec![0u64; (needed as usize).div_ceil(8)];
     if unsafe { GetTokenInformation(token.0, TokenUser, data.as_mut_ptr().cast(), needed, &mut needed) } == 0 {
@@ -100,14 +100,14 @@ fn verified_process(window: HWND) -> Result<Handle, String> {
     let expected = std::env::current_exe().map_err(|e| e.to_string())?;
     let actual = Path::new(&actual).canonicalize().map_err(|e| e.to_string())?;
     let expected = expected.canonicalize().map_err(|e| e.to_string())?;
-    if !actual.to_string_lossy().eq_ignore_ascii_case(&expected.to_string_lossy()) { return Err("此配置已由另一安装目录的窗口打开。".into()); }
+    if !actual.to_string_lossy().eq_ignore_ascii_case(&expected.to_string_lossy()) { return Err("此配置已由另一安装目录的窗口打开".into()); }
     let (_target_token, target) = token_user(process.0)?;
     let (_current_token, current) = token_user(unsafe { GetCurrentProcess() })?;
     let same_user = unsafe { EqualSid((*(target.as_ptr().cast::<TOKEN_USER>())).User.Sid, (*(current.as_ptr().cast::<TOKEN_USER>())).User.Sid) };
-    if same_user == 0 { return Err("窗口属于其他 Windows 账户。".into()); }
-    if unsafe { WaitForSingleObject(process.0, 0) } != WAIT_TIMEOUT { return Err("设置窗口已经退出，请重试。".into()); }
+    if same_user == 0 { return Err("窗口属于其他 Windows 账户".into()); }
+    if unsafe { WaitForSingleObject(process.0, 0) } != WAIT_TIMEOUT { return Err("设置窗口已经退出，请重试".into()); }
     let mut current_pid = 0; unsafe { GetWindowThreadProcessId(window, &mut current_pid); }
-    if current_pid != pid { return Err("设置窗口已变化，请重试。".into()); }
+    if current_pid != pid { return Err("设置窗口已变化，请重试".into()); }
     Ok(process)
 }
 
@@ -119,9 +119,9 @@ fn notify(window: HWND, open_settings: bool) -> Result<(), String> {
     let message = COPYDATASTRUCT { dwData:COPY_INSTANCE, cbData:(payload.len()*2) as u32, lpData:payload.as_ptr().cast_mut().cast() };
     let mut result = 0;
     if unsafe { SendMessageTimeoutW(window, WM_COPYDATA, 0, &message as *const _ as isize, SMTO_ABORTIFHUNG | SMTO_BLOCK, 2000, &mut result) } == 0 {
-        return Err("已有设置窗口未响应，请稍后重试。".into());
+        return Err("已有设置窗口未响应，请稍后重试".into());
     }
-    if result != 1 { return Err("已有窗口未接受打开请求。".into()); }
+    if result != 1 { return Err("已有窗口未接受打开请求".into()); }
     Ok(())
 }
 
@@ -152,7 +152,7 @@ pub fn activate_redirected(pipe: &str) -> Result<(), String> {
             }
             return Ok(());
         }
-        if Instant::now()>=deadline{return Err("管理员窗口尚未就绪，请再次打开 WinOne。".into());}
+        if Instant::now()>=deadline{return Err("管理员窗口尚未就绪，请再次打开 WinOne".into());}
         std::thread::sleep(Duration::from_millis(25));
     }
 }

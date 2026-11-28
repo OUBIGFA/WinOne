@@ -6,7 +6,7 @@ use windows_sys::{core::GUID, Win32::{Foundation::HWND, System::Com::CoCreateGui
 /// CSS preferences use RGB; Win32 COLORREF stores those channels in reverse order.
 pub fn color_ref(value: &str) -> Result<u32,String> {
     if value.len()!=7 || !value.starts_with('#') || !value.as_bytes()[1..].iter().all(u8::is_ascii_hexdigit) {
-        return Err("边框颜色无效，请重新读取设置。".into());
+        return Err("边框颜色无效，请重新读取设置".into());
     }
     let rgb=u32::from_str_radix(&value[1..],16).map_err(|e|e.to_string())?;
     Ok((rgb&255)<<16 | (rgb&0xff00) | (rgb>>16)&255)

@@ -126,7 +126,7 @@ fn mp4(config:&Config,region:Region,path:&Path,frames:Receiver<Packet>,state:Arc
         let starting_result=source.RemoveStarting(starting);let sample_result=source.RemoveSampleRequested(sample_token);
         stream_result?;starting_result?;sample_result?;Ok(())
     })();
-    result.map_err(|e|format!("MP4 编码失败（{:?}）：{e}。请尝试 H.264 或检查显卡驱动。",config.codec))
+    result.map_err(|e|format!("MP4 编码失败（{:?}）：{e}；请尝试 H.264 或检查显卡驱动",config.codec))
 }
 #[cfg(test)]
 mod tests {

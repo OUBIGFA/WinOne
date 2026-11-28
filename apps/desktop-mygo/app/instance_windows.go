@@ -103,7 +103,7 @@ func claimInstance(pipe string, openSettings bool) (*instance, error) {
 				return nil, notifyExisting(window, openSettings)
 			}
 			if time.Now().After(deadline) {
-				return nil, errors.New("设置窗口尚未就绪，请稍后重试。")
+				return nil, errors.New("设置窗口尚未就绪，请稍后重试")
 			}
 			time.Sleep(25 * time.Millisecond)
 		}
@@ -220,10 +220,10 @@ func notifyExisting(window uintptr, openSettings bool) error {
 	var result uintptr
 	sent, _, _ := procSendMessageTimeoutW.Call(window, wmCopyData, 0, uintptr(unsafe.Pointer(&data)), smtoAbortIfHung|smtoBlock, 2000, uintptr(unsafe.Pointer(&result)))
 	if sent == 0 {
-		return errors.New("已有设置窗口未响应，请稍后重试。")
+		return errors.New("已有设置窗口未响应，请稍后重试")
 	}
 	if result != 1 {
-		return errors.New("已有窗口未接受打开请求。")
+		return errors.New("已有窗口未接受打开请求")
 	}
 	return nil
 }
@@ -256,22 +256,22 @@ func verifiedProcess(window uintptr) (windows.Handle, error) {
 		return fail(err)
 	}
 	if !strings.EqualFold(actual, expected) {
-		return fail(errors.New("此配置已由另一安装目录的窗口打开。"))
+		return fail(errors.New("此配置已由另一安装目录的窗口打开"))
 	}
 	same, err := sameUser(process)
 	if err != nil {
 		return fail(err)
 	}
 	if !same {
-		return fail(errors.New("窗口属于其他 Windows 账户。"))
+		return fail(errors.New("窗口属于其他 Windows 账户"))
 	}
 	if event, _ := windows.WaitForSingleObject(process, 0); event != uint32(windows.WAIT_TIMEOUT) {
-		return fail(errors.New("设置窗口已经退出，请重试。"))
+		return fail(errors.New("设置窗口已经退出，请重试"))
 	}
 	var now uint32
 	procGetWindowThreadPID.Call(window, uintptr(unsafe.Pointer(&now)))
 	if now != pid {
-		return fail(errors.New("设置窗口已变化，请重试。"))
+		return fail(errors.New("设置窗口已变化，请重试"))
 	}
 	return process, nil
 }
@@ -336,7 +336,7 @@ func activateRedirected(pipe string) error {
 			// endpoint alone must not report that the settings window is ready.
 		}
 		if time.Now().After(deadline) {
-			return errors.New("管理员窗口尚未就绪，请再次打开 WinOne。")
+			return errors.New("管理员窗口尚未就绪，请再次打开 WinOne")
 		}
 		time.Sleep(25 * time.Millisecond)
 	}

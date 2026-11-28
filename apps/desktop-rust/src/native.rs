@@ -72,7 +72,7 @@ impl App {
         Self { window: null_mut(), palette: None, controls: Vec::new(), rich_text: None, worker: None,
             navigation: Navigation::new("overview"), pages: vec![Page { id:"overview".into(), title:"首页".into() }, Page { id:"settings".into(), title:"设置".into() }], catalog: Value::Null, snapshot: Value::Null,
             draft: None, module_data: Value::Null, tabs: HashMap::new(), bindings: Vec::new(), invalid: HashMap::new(),
-            loading: true, generation: 0, status: "正在读取设置…".into(), scroll: 0, content_height: 0,body_offset:0,current_body_offset:0,rendering_body:false,
+            loading: true, generation: 0, status: "正在读取设置".into(), scroll: 0, content_height: 0,body_offset:0,current_body_offset:0,rendering_body:false,
             selected_program: String::new(), program_tab: 0, field_program: None, program_viewport:None,program_scroll:0,launching: false, dialog_open:false, color_request:None,
             icons: HashMap::new(), logs: Default::default(), shortcut: Default::default(), management: Default::default(), profiles: Default::default(), recording_destination: None, capture: Default::default(), permission:Default::default(),updates:Default::default() }
     }
@@ -162,7 +162,7 @@ impl App {
         let title = self.pages.iter().find(|p| p.id == self.navigation.page()).map(|p| p.title.clone()).unwrap_or_else(|| self.tr("首页", "Home"));
         self.label(&title, 28, true)?;
         if self.navigation.pending().is_some() {
-            self.label(&self.tr("尚有未保存的修改。", "You have unsaved changes."), 78, false)?;
+            self.label(&self.tr("尚有未保存的修改", "You have unsaved changes"), 78, false)?;
             self.button(&self.tr("继续编辑", "Keep editing"), STAY, Area::Content, [0, 112, 120, 36])?;
             self.button(&self.tr("放弃修改", "Discard changes"), DISCARD, Area::Content, [136, 112, 140, 36])?;
         } else {
@@ -205,7 +205,7 @@ impl App {
             }
             self.actions(390)?;
         } else {
-            self.label(&self.tr("设置尚未载入。", "Settings are not loaded."), 194, false)?;
+            self.label(&self.tr("设置尚未载入", "Settings are not loaded"), 194, false)?;
             self.button(&self.tr("重试", "Retry"), RELOAD, Area::Content, [0, 252, 112, 36])?;
         }
         self.content_height = 520; Ok(())
@@ -230,10 +230,10 @@ impl App {
                 "always-on-top" => self.render_pin()?,
                 "capture" => self.render_capture()?,
                 "wintray" => self.render_programs()?,
-                _ => self.label(&self.tr("模块已接入，设置页面待迁移。", "Module connected. Its settings page is not migrated yet."), 194, false)?,
+                _ => self.label(&self.tr("模块已接入，设置页面待迁移", "Module connected; Its settings page is not migrated yet"), 194, false)?,
             }
         } else {
-            self.label(&self.tr("正在读取设置…", "Loading settings…"), 194, false)?;
+            self.label(&self.tr("正在读取设置", "Loading settings"), 194, false)?;
             self.button(&self.tr("重试", "Retry"), RELOAD, Area::Content, [0, 252, 112, 36])?;
         }
         if page=="capture" { self.render_capture_actions()?; }
@@ -368,7 +368,7 @@ impl App {
                 match binding.kind {
                     FieldKind::Number(min, max) => match raw.parse::<i64>() {
                         Ok(value) if value >= min && value <= max => { self.invalid.remove(&storage_key); json!(value) }
-                        _ => { self.invalid.insert(storage_key, raw); self.status = self.tr("请输入范围内的整数。", "Enter a whole number within the range."); self.refresh_buttons(); return; }
+                        _ => { self.invalid.insert(storage_key, raw); self.status = self.tr("请输入范围内的整数", "Enter a whole number within the range"); self.refresh_buttons(); return; }
                     },
                     FieldKind::Lines => json!(raw.lines().map(str::trim).filter(|v| !v.is_empty()).collect::<Vec<_>>()),
                     _ => json!(raw),
@@ -386,7 +386,7 @@ impl App {
                 draft.set("startup", startup)
             } else { draft.set(&binding.key, value) };
             if let Err(error) = result { self.status = error.to_string(); }
-            else { self.status = if !self.valid_program_names() { self.tr("请在更多设置中填写程序名称。", "Enter the program name in More settings.") }
+            else { self.status = if !self.valid_program_names() { self.tr("请在更多设置中填写程序名称", "Enter the program name in More settings") }
                 else if self.dirty() { self.tr("有未保存的修改", "Unsaved changes") } else { String::new() }; }
         }
         self.refresh_buttons();
@@ -421,7 +421,7 @@ impl App {
         if self.recording() {
             self.recording_destination = Some(destination);
             self.finish_recording(None);
-            self.status = self.tr("正在恢复快捷键…", "Restoring shortcuts…");
+            self.status = self.tr("正在恢复快捷键", "Restoring shortcuts");
             self.refresh_buttons();
             return Ok(());
         }
@@ -429,11 +429,11 @@ impl App {
             NavigationResult::Busy => {
                 // Both operations protect navigation, but the feedback must name
                 // the operation the user is actually waiting for.
-                self.status = if self.launching { self.tr("正在启动程序，请稍候。", "Starting program. Please wait.") }
-                    else if self.permission_busy(){self.tr("正在更新运行权限，请稍候。","Updating permissions. Please wait.")}
-                    else if self.dialog_open {self.tr("请先完成颜色选择。","Finish choosing the color first.")}
-                    else if self.management.busy || self.profiles.busy || self.capture.busy || self.capture.picking { self.tr("正在处理，请稍候。", "Working. Please wait.") }
-                    else { self.tr("正在保存，请稍候。", "Saving. Please wait.") };
+                self.status = if self.launching { self.tr("正在启动程序，请稍候", "Starting program; Please wait") }
+                    else if self.permission_busy(){self.tr("正在更新运行权限，请稍候","Updating permissions; Please wait")}
+                    else if self.dialog_open {self.tr("请先完成颜色选择","Finish choosing the color first")}
+                    else if self.management.busy || self.profiles.busy || self.capture.busy || self.capture.picking { self.tr("正在处理，请稍候", "Working; Please wait") }
+                    else { self.tr("正在保存，请稍候", "Saving; Please wait") };
                 self.refresh_buttons();
             }
             NavigationResult::Confirm => self.render()?,
@@ -455,7 +455,7 @@ impl App {
             "overview" => { self.status.clear(); self.load_management()?; }
             // Refresh the revision from Host on every entry/reload. Reusing the
             // bootstrap snapshot would make conflict recovery repeat the stale save.
-            page => { self.loading = true; self.status = self.tr("正在读取设置…", "Loading settings…"); self.submit(Task::Load { page: page.into(), generation: self.generation })?; }
+            page => { self.loading = true; self.status = self.tr("正在读取设置", "Loading settings"); self.submit(Task::Load { page: page.into(), generation: self.generation })?; }
         }
         // The shortcut section edits the global settings object, so it needs a
         // fresh snapshot and registration status on every entry.
@@ -492,7 +492,7 @@ impl App {
         // While a recording is active the recorder owns the keyboard; other page
         // actions would save or discard drafts the user cannot type into.
         if self.recording() && !((NAV..TAB).contains(&id) || (TAB..SAVE).contains(&id) || id == STAY || id == DISCARD) {
-            self.status = self.tr("录入中，请先完成快捷键录入。", "Finish recording the shortcut first.");
+            self.status = self.tr("录入中，请先完成快捷键录入", "Finish recording the shortcut first");
             self.refresh_buttons();
             return Ok(());
         }
@@ -522,7 +522,7 @@ impl App {
             357 => {
                 if !self.saving() && !self.dirty() && self.program_module_enabled() && !self.selected_program.is_empty() {
                     self.submit(Task::Launch { id:self.selected_program.clone() })?;
-                    self.launching = true; self.status = self.tr("正在启动程序…", "Starting program…"); self.refresh_buttons();
+                    self.launching = true; self.status = self.tr("正在启动程序", "Starting program"); self.refresh_buttons();
                 }
             }
             355 | 356 => {
@@ -541,7 +541,7 @@ impl App {
                             json!({"revision":self.module_data["revision"], "settings":value})
                         } else { value };
                         if let Err(error) = self.submit(Task::Save { page: self.navigation.page().into(), value }) { self.draft.as_mut().unwrap().save_failed(); return Err(error); }
-                        self.status = self.tr("正在保存…", "Saving…"); self.refresh_buttons();
+                        self.status = self.tr("正在保存", "Saving"); self.refresh_buttons();
                     }
                 }
             }
@@ -606,7 +606,7 @@ impl App {
                         let value = if page == "wintray" {
                             if value["state"] != "completed" || !value["result"]["settings"].is_object() || !value["result"]["revision"].is_string() {
                                 if let Some(draft) = &mut self.draft { draft.save_failed(); }
-                                return Err(self.tr("无法确认保存结果，请重新读取设置。", "Cannot confirm the save. Reload settings."));
+                                return Err(self.tr("无法确认保存结果，请重新读取设置", "Cannot confirm the save; Reload settings"));
                             }
                             self.module_data = value["result"].clone();
                             value["result"]["settings"].clone()

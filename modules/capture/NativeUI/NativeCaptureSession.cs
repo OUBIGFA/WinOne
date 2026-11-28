@@ -78,9 +78,9 @@ internal sealed partial class NativeCaptureSession : IDisposable
         var english = (language ?? System.Globalization.CultureInfo.CurrentUICulture.Name).StartsWith("en", StringComparison.OrdinalIgnoreCase);
         captureNotice = notice switch {
             null => null,
-            "scrollStopped" => english ? "Capture stopped. Review before saving." : "已停止，请检查截图后保存。",
-            "scrollPartial" => english ? "Only part of the content was captured. Review before saving." : "只捕获了部分内容，请检查后保存。",
-            "scrollTargetChanged" => english ? "The target window changed. Review the captured content before saving." : "目标窗口已变化，请检查已捕获的内容后保存。",
+            "scrollStopped" => english ? "Capture stopped; Review before saving" : "已停止，请检查截图后保存",
+            "scrollPartial" => english ? "Only part of the content was captured; Review before saving" : "只捕获了部分内容，请检查后保存",
+            "scrollTargetChanged" => english ? "The target window changed; Review the captured content before saving" : "目标窗口已变化，请检查已捕获的内容后保存",
             _ => throw new InvalidDataException("截图状态提示无效")
         };
         Refresh();
@@ -106,7 +106,7 @@ internal sealed partial class NativeCaptureSession : IDisposable
         ICaptureTextService? textService = null, string? textMode = null, Action<string>? copyText = null, bool translateInPlace = false)
     {
         this.capture = capture;
-        savingLabel = (language ?? System.Globalization.CultureInfo.CurrentUICulture.Name).StartsWith("en", StringComparison.OrdinalIgnoreCase) ? "Saving toolbar…" : "正在保存工具栏…";
+        savingLabel = (language ?? System.Globalization.CultureInfo.CurrentUICulture.Name).StartsWith("en", StringComparison.OrdinalIgnoreCase) ? "Saving toolbar" : "正在保存工具栏";
         this.quickSave = quickSave;
         this.textMode = textMode;
         this.translateInPlace = translateInPlace;

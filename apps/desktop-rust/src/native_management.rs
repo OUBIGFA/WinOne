@@ -59,7 +59,7 @@ impl App {
             }
             y += 96;
         }
-        if modules.is_empty() { self.label(&self.tr(if self.loading { "正在读取模块…" } else { "暂无模块" }, if self.loading { "Loading modules…" } else { "No modules" }), y, false)?; y += 50; }
+        if modules.is_empty() { self.label(&self.tr(if self.loading { "正在读取模块" } else { "暂无模块" }, if self.loading { "Loading modules" } else { "No modules" }), y, false)?; y += 50; }
         self.button(&self.tr("刷新", "Refresh"), RELOAD, Area::Content, [0,y+8,112,36])?;
         self.content_height = (y+136).max(440);
         Ok(())
@@ -90,7 +90,7 @@ impl App {
         } else { return Ok(false); };
         self.submit(task)?;
         self.management.busy = true;
-        self.status = self.tr("正在更新模块…", "Updating modules…");
+        self.status = self.tr("正在更新模块", "Updating modules");
         self.render()?;
         Ok(true)
     }
@@ -106,7 +106,7 @@ impl App {
                         // Module pages consult this runtime snapshot when gating actions.
                         self.snapshot["modules"] = json!(value["modules"].as_array().unwrap().iter().map(|e| e["runtime"].clone()).collect::<Vec<_>>());
                     }
-                    Ok(_) => { self.management.snapshot = Value::Null; self.status = self.tr("模块状态无效，请重试。", "Invalid module status. Retry."); }
+                    Ok(_) => { self.management.snapshot = Value::Null; self.status = self.tr("模块状态无效，请重试", "Invalid module status; Retry"); }
                     Err(error) => { self.management.snapshot = Value::Null; self.status = error.to_string(); }
                 }
             }
@@ -114,7 +114,7 @@ impl App {
                 self.management.busy = false;
                 self.status = match &reply.result {
                     Ok(value) if value["state"] == "completed" => self.tr("模块状态已更新", "Module state updated"),
-                    Ok(_) => self.tr("无法确认模块状态，请重新读取。", "Cannot confirm module state. Refresh it."),
+                    Ok(_) => self.tr("无法确认模块状态，请重新读取", "Cannot confirm module state; Refresh it"),
                     Err(error) => error.to_string(),
                 };
                 if let Err(error) = self.load_management() { self.status.push_str(&format!("\n{error}")); }

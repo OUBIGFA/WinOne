@@ -57,9 +57,9 @@ func registerInterconnect(service *host.Service, data, executable, pipe string, 
 		return launchDesktop(desktop, pipe, data, "")
 	}}
 	manager.SetNotifier(func(mode, status string) error {
-		title, text := "WinOne · 互联助手", "传输已完成，请在互联助手查看结果。"
+		title, text := "WinOne · 互联助手", "传输已完成，请在互联助手查看结果"
 		if status == "failed" {
-			text = "传输失败，请在互联助手查看原因。"
+			text = "传输失败，请在互联助手查看原因"
 		}
 		if language() == "en-US" {
 			title = "WinOne · Interconnect"

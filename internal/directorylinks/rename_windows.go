@@ -131,7 +131,7 @@ func (m *Manager) Rename(ctx context.Context, request RenameRequest) (RenameResu
 		if err := m.save(); err != nil {
 			// The filesystem operation succeeded. Report the separate persistence
 			// failure without offering a duplicate rename of the old path.
-			result.Warning = fmt.Sprintf("已重命名，但链接历史未能保存：%v。请修复历史目录的写入权限，并重新检查链接。", err)
+			result.Warning = fmt.Sprintf("已重命名，但链接历史未能保存：%v；请修复历史目录的写入权限，并重新检查链接", err)
 		}
 	}
 	return result, nil

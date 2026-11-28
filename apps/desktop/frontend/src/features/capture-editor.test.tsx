@@ -49,7 +49,7 @@ it("keeps the same canvas while selecting and then exposes the toolbar",async()=
 it("right-click cancels the screenshot without a discard dialog",async()=>{
  const close=vi.fn();render(<CaptureEditor image={{id:"a".repeat(32),width:400,height:300}} initialDocument={{version:2,width:400,height:300,crop:{x:10,y:10,width:100,height:90},marks:[]}} onSave={async()=>false} onConfirm={async()=>true} onClose={close}/>);
  fireEvent.contextMenu(await screen.findByRole("group",{name:"标注画布"}));
- await waitFor(()=>expect(close).toHaveBeenCalledOnce());expect(screen.queryByText("关闭并放弃当前草稿？")).toBeNull();
+ await waitFor(()=>expect(close).toHaveBeenCalledOnce());expect(screen.queryByText("关闭并放弃当前草稿")).toBeNull();
 });
 
 it("moves the selected crop directly and records one undo step",async()=>{
@@ -128,7 +128,7 @@ it("returns focus to the restored editor when closing is cancelled",async()=>{
   const user=userEvent.setup();
   await user.click(await screen.findByRole("button",{name:"关闭"}));
   await user.keyboard("{Escape}");
-  await waitFor(()=>expect(screen.queryByText("关闭并放弃当前草稿？")).toBeNull());
+  await waitFor(()=>expect(screen.queryByText("关闭并放弃当前草稿")).toBeNull());
   expect(keep).toHaveBeenCalledOnce();
   expect(document.activeElement?.closest('[role="dialog"]')).not.toBeNull();
 });
@@ -149,7 +149,7 @@ it("hides drawing-only options while choosing a crop",async()=>{
   await userEvent.setup().click(await screen.findByRole("button",{name:"Crop"}));
   expect(screen.queryByLabelText("Color")).toBeNull();
   expect(screen.queryByRole("combobox",{name:"Line width"})).toBeNull();
-  expect(screen.getByText("Drag to select the area to keep.")).toBeTruthy();
+  expect(screen.getByText("Drag to select the area to keep")).toBeTruthy();
 });
 
 it("does not allow saving before the source preview loads",async()=>{

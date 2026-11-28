@@ -41,13 +41,13 @@ fn main() {
 #[cfg(windows)]
 fn run(args: &[String]) -> Result<(),String> {
     let default_pipe=startup::default_pipe()?;
-    let local=std::path::PathBuf::from(std::env::var_os("LOCALAPPDATA").ok_or("无法确定本机配置目录。")?);
+    let local=std::path::PathBuf::from(std::env::var_os("LOCALAPPDATA").ok_or("无法确定本机配置目录")?);
     let options=startup::Options::parse(args,&default_pipe,&local)?;
     let executable=std::env::current_exe().map_err(|e|e.to_string())?;
     // Match the existing desktop's maintenance admission: reject and exit
     // before UI startup. A modal error would keep the executable locked and
     // block the installer until someone dismissed it.
-    let _lease=match startup::RuntimeSession::acquire(std::path::Path::new(&options.directory),executable.parent().ok_or("无法确定程序目录。")?,&local){
+    let _lease=match startup::RuntimeSession::acquire(std::path::Path::new(&options.directory),executable.parent().ok_or("无法确定程序目录")?,&local){
         Ok(lease)=>lease,
         Err(error)=>{eprintln!("{error}");process_exit::after_cleanup(1);}
     };
@@ -93,4 +93,4 @@ fn report(error: &str) {
     unsafe { MessageBoxW(std::ptr::null_mut(), windows_files::wide(error).as_ptr(), w!("WinOne"), MB_OK | MB_ICONERROR); }
 }
 #[cfg(not(windows))]
-fn main() { eprintln!("WinOne 桌面界面仅支持 Windows。"); }
+fn main() { eprintln!("WinOne 桌面界面仅支持 Windows"); }

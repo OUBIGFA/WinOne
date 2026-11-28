@@ -29,12 +29,12 @@ func ShutdownSpeech() {
 }
 
 func (p *Panel) speechButton(c *ui.Context, key, text, label string, markdown, working bool) {
-	icon, tip := "speak", p.T("在线朗读，将这段文字发送给微软。", "Read online. This text is sent to Microsoft.")
+	icon, tip := "speak", p.T("在线朗读，将这段文字发送给微软", "Read online; This text is sent to Microsoft")
 	active := p.SpeechKey == key
 	if active {
 		icon, label, tip = "stop", p.T("停止朗读", "Stop reading"), p.T("停止朗读", "Stop reading")
 		if p.SpeechLoading {
-			tip = p.T("正在准备语音，点击停止。", "Preparing speech. Click to stop.")
+			tip = p.T("正在准备语音，点击停止", "Preparing speech; Click to stop")
 		}
 	}
 	disabled := !active && (working || strings.TrimSpace(text) == "")
@@ -97,9 +97,9 @@ func (c *Controller) completeSpeech(epoch uint64, err error) {
 	c.stopSpeech()
 	if err != nil && !errors.Is(err, context.Canceled) {
 		c.Panel.SpeechErrorKey = key
-		c.Panel.SpeechError = c.Panel.T("朗读失败，请检查网络和音频输出后重试。", "Reading failed. Check your network and audio output, then retry.")
+		c.Panel.SpeechError = c.Panel.T("朗读失败，请检查网络和音频输出后重试", "Reading failed; Check your network and audio output, then retry")
 		if errors.Is(err, errSpeechPlayback) {
-			c.Panel.SpeechError = c.Panel.T("无法播放语音，请检查音频输出后重试。", "Could not play speech. Check your audio output, then retry.")
+			c.Panel.SpeechError = c.Panel.T("无法播放语音，请检查音频输出后重试", "Could not play speech; Check your audio output, then retry")
 		}
 	}
 }
@@ -115,7 +115,7 @@ func (c *Controller) toggleSpeech(key, raw string, markdown bool) {
 	}
 	text := speechText(raw, markdown)
 	if text == "" {
-		c.Panel.SpeechErrorKey, c.Panel.SpeechError = key, c.Panel.T("没有可朗读的文字。", "There is no text to read.")
+		c.Panel.SpeechErrorKey, c.Panel.SpeechError = key, c.Panel.T("没有可朗读的文字", "There is no text to read")
 		return
 	}
 	ctx, epoch := c.beginSpeech(key)

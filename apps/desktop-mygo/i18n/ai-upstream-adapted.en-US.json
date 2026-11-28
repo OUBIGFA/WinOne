@@ -1,9 +1,9 @@
 {
   "aiUpstream.API": "API",
   "aiUpstream.Connect a client": "Connect a client",
-  "aiUpstream.How many requests this key may have in flight at once. Beyond it they wait in order; 0 for no limit.": "How many requests this key may have in flight at once. Beyond it they wait in order; 0 for no limit.",
+  "aiUpstream.How many requests this key may have in flight at once. Beyond it they wait in order; 0 for no limit.": "How many requests this key may have in flight at once; Beyond it they wait in order; 0 for no limit",
   "aiUpstream.No calls yet": "No calls yet",
   "aiUpstream.Shell": "Shell",
   "aiUpstream.Request": "Request",
-  "aiUpstream.Messages API. Claude Code reads ANTHROPIC_AUTH_TOKEN instead of the key.": "Messages API. Claude Code reads ANTHROPIC_AUTH_TOKEN instead of the key."
+  "aiUpstream.Messages API. Claude Code reads ANTHROPIC_AUTH_TOKEN instead of the key.": "Messages API; Claude Code reads ANTHROPIC_AUTH_TOKEN instead of the key"
 }

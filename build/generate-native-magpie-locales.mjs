@@ -16,7 +16,12 @@ for(const filename of ['internal/gui/assets/i18n.js']){
  const ast=ts.createSourceFile(filename,bytes.toString('utf8'),ts.ScriptTarget.Latest,true,ts.ScriptKind.JS);
  const visit=node=>{if(ts.isPropertyAssignment(node)&&node.name.getText(ast)==='zh'&&ts.isObjectLiteralExpression(node.initializer))for(const p of node.initializer.properties)if(ts.isPropertyAssignment(p)&&ts.isStringLiteral(p.name)&&ts.isStringLiteral(p.initializer))zh[p.name.text]=p.initializer.text;ts.forEachChild(node,visit);};visit(ast);
 }
-const adapt=s=>s.replaceAll(/\bmagpie\b/gi,'WinOne').replaceAll(/(?<!\{)\{([a-zA-Z0-9_]+)\}(?!\})/g,'{{$1}}');
+// Adapt authored labels before interpolation so URLs, model IDs and user data
+// keep their dots while regenerated UI copy follows the punctuation rule.
+const adapt=s=>s.replaceAll(/\bmagpie\b/gi,'WinOne').replaceAll(/(?<!\{)\{([a-zA-Z0-9_]+)\}(?!\})/g,'{{$1}}')
+ .replace(/\be\.g\./g,'for example').replace(/\bi\.e\./g,'that is')
+ .replace(/[。．.!?！？…，,；;：:]+(?=[ \t]*(?:\r?\n|$))/g,'')
+ .replace(/。/g,'；').replace(/(?<!\.)\.(?=\s)/g,';');
 const used=new Set(),pages=path.join(root,'apps/desktop-mygo/pages/aiservices');
 for(const filename of fs.readdirSync(pages).filter(name=>name.endsWith('.go')&&!name.endsWith('_test.go'))){
  const text=fs.readFileSync(path.join(pages,filename),'utf8');
@@ -36,5 +41,5 @@ for(const [locale,translate] of [['en-US',k=>k],['zh-CN',k=>zh[k]]]){
  const table=Object.fromEntries([...used].filter(k=>!native[locale]['aiUpstream.'+k]).sort().map(k=>['aiUpstream.'+k,adapt(translate(k))]));
  emit('apps/desktop-mygo/i18n/ai-upstream.'+locale+'.json',table);
 }
-emit('third_party/magpie-native-locales.json',{repository:'https://github.com/yetone/magpie',revision,license:'MIT',notice:'licenses/upstream-magpie-'+revision+'-0-LICENSE.txt',inputs,adaptations:['Retain only native gateway labels and connection notes; use WinOne product name and named interpolation; remove the unavailable Agents-page direction']});
+emit('third_party/magpie-native-locales.json',{repository:'https://github.com/yetone/magpie',revision,license:'MIT',notice:'licenses/upstream-magpie-'+revision+'-0-LICENSE.txt',inputs,adaptations:['Retain only native gateway labels and connection notes; use WinOne product name and named interpolation; remove the unavailable Agents-page direction; omit terminal punctuation and replace sentence periods with semicolons while preserving technical tokens']});
 console.log('Native upstream labels generated:',used.size);

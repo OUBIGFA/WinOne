@@ -7,7 +7,7 @@
   "aiBulkProviders.none": "全不选",
   "aiBulkProviders.remove": "移除所选",
   "aiBulkProviders.pick": "选择供应商：{{name}}",
-  "aiBulkProviders.hint": "全选和全不选作用于当前标签的全部供应商。删除所选后，点击保存生效。",
+  "aiBulkProviders.hint": "全选和全不选作用于当前标签的全部供应商；删除所选后，点击保存生效",
   "aiBulkProviders.selected": "已选择 {{count}} / {{total}} 个供应商",
   "aiBulkProviders.unnamed": "未命名供应商 {{number}}",
   "aiBulkProviders.models": "{{count}} 个模型",

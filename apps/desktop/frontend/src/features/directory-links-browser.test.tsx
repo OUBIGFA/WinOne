@@ -123,7 +123,7 @@ it("imports multiple native files through one source menu without navigating the
  ports.files.mockResolvedValue([file.path,"D:\\other\\notes.txt"]);
  render(<DirectoryLinksBatch onChanged={()=>{}}/>);const user=userEvent.setup();
  screen.getByRole("button",{name:"添加来源"}).focus();await user.keyboard("{ArrowDown}");
- await user.click(await screen.findByRole("menuitem",{name:"选择文件…"}));
+ await user.click(await screen.findByRole("menuitem",{name:"选择文件"}));
  const left=within(screen.getByRole("region",{name:"源文件夹"}));
  await left.findByRole("checkbox",{name:"选择来源：说明.txt"});
  expect(left.getByRole("checkbox",{name:"选择来源：notes.txt"}).getAttribute("aria-checked")).toBe("true");

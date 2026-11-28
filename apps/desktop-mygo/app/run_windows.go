@@ -62,7 +62,7 @@ func Main(args []string) int {
 	}
 	local := os.Getenv("LOCALAPPDATA")
 	if local == "" {
-		return fail(errors.New("无法确定本机配置目录。"))
+		return fail(errors.New("无法确定本机配置目录"))
 	}
 	options, err := ParseOptions(args, defaultPipe, local)
 	if err != nil {

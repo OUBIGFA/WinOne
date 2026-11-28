@@ -31,13 +31,13 @@ it("creates a single link directly from the merged create view",async()=>{
  const batch=screen.getByRole("tabpanel",{name:"新建链接"});
  fireEvent.change(within(batch).getByLabelText("链接存放文件夹"),{target:{value:"C:\\links"}});
  const user=userEvent.setup();await user.click(within(batch).getByRole("button",{name:"创建链接"}));
- await screen.findByText("已核查生效 1 / 1 项。未完成项的原因保留在历史中。");
+ await screen.findByText("已核查生效 1 / 1 项；未完成项的原因保留在历史中");
 });
 
 it("shows a readable lone hard-link entry without an active relationship badge",async()=>{
  const unlinked={...row,status:"unlinked",reason:"source-missing-no-links",linkCount:1};ports.call.mockImplementation(async(method:string)=>metadata(method,[unlinked]));
  render(<DirectoryLinksPage/>);await userEvent.setup().click(screen.getByRole("tab",{name:"查找已有链接"}));await screen.findByText("数据可用 · 原关联已消失");
- expect(screen.queryByText("生效",{exact:true})).toBeNull();expect(screen.getByText("只剩一个目录项，原硬链接关联已消失。")).toBeTruthy();expect(screen.getByText(/最后检查/)).toBeTruthy();
+ expect(screen.queryByText("生效",{exact:true})).toBeNull();expect(screen.getByText("只剩一个目录项，原硬链接关联已消失")).toBeTruthy();expect(screen.getByText(/最后检查/)).toBeTruthy();
 });
 
 it("requires removal confirmation and sends only the chosen record identity",async()=>{
@@ -58,7 +58,7 @@ it("preserves multiple native dropped paths and reports a partial batch result",
  const left=within(batch).getByRole("region",{name:"源文件夹"});await within(left).findByText("one.txt");await within(left).findByText("two.txt");
  fireEvent.change(within(batch).getByLabelText("链接存放文件夹"),{target:{value:"C:\\links"}});
  const user=userEvent.setup();await user.click(within(batch).getByRole("button",{name:"创建链接"}));
- await screen.findByText("已核查生效 1 / 2 项。未完成项的原因保留在历史中。");
+ await screen.findByText("已核查生效 1 / 2 项；未完成项的原因保留在历史中");
 });
 
 it("queues new dropped sources until an active batch has cleared its completed input",async()=>{

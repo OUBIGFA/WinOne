@@ -43,7 +43,7 @@ func PreviewImport(path string) (ImportPreview, error) {
 	if err = config.Validate(decoded); err != nil {
 		return ImportPreview{}, err
 	}
-	warnings := []string{"导入后将替换当前程序列表，点击保存后生效。"}
+	warnings := []string{"导入后将替换当前程序列表，点击保存后生效"}
 	var original config.Settings
 	if err = json.Unmarshal(data, &original); err != nil {
 		return ImportPreview{}, err
@@ -51,7 +51,7 @@ func PreviewImport(path string) (ImportPreview, error) {
 	originalJSON, _ := json.Marshal(original)
 	decodedJSON, _ := json.Marshal(decoded)
 	if !bytes.Equal(originalJSON, decodedJSON) {
-		warnings = append(warnings, "已按旧版本兼容规则转换，请核对各项设置。")
+		warnings = append(warnings, "已按旧版本兼容规则转换，请核对各项设置")
 	}
 	for _, app := range decoded.ManagedApps {
 		if shellapp.IsPath(app.ExePath) {
@@ -77,7 +77,7 @@ func PreviewImport(path string) (ImportPreview, error) {
 		if _, err = config.DecodeHistory(history); err != nil {
 			return ImportPreview{}, err
 		}
-		warnings = append(warnings, "保存时合并运行历史，保留运行次数限制。")
+		warnings = append(warnings, "保存时合并运行历史，保留运行次数限制")
 	} else if !errors.Is(historyErr, os.ErrNotExist) {
 		return ImportPreview{}, historyErr
 	}

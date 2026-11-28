@@ -800,7 +800,7 @@ await adapt('src/capture/MarkupEngineShapes.cpp', [
             option(ToolbarCommand::WinOneGifSeconds, std::to_wstring(state.winoneGifSeconds)+(zh?L" 秒":L" sec"), 78);
         }
         option(ToolbarCommand::WinOneRecordCursor, state.winoneRecordCursor ? (zh?L"鼠标 开":L"Cursor on") : (zh?L"鼠标 关":L"Cursor off"), zh?85:108);
-        option(ToolbarCommand::WinOneRecordDestination, zh?L"保存地址":L"Save to…", zh?90:100);
+        option(ToolbarCommand::WinOneRecordDestination, zh?L"保存地址":L"Save to", zh?90:100);
         specs.push_back({ToolbarCommand::Cancel, MarkupTool::Rectangle, {}, L"", 32.0f});
         specs.push_back({ToolbarCommand::RecordStartConfirm, MarkupTool::Rectangle, {},
             zh ? L"开始录制" : L"Start", zh ? 100.0f : 86.0f});

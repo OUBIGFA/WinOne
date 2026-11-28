@@ -111,7 +111,7 @@ bool CaptureApp::beginRecording(const up::CaptureRegion& region, const up::Recor
 
 void CaptureApp::finishRecording(bool cancel) {
     if (!recording_ || !recording_->active() || recordingFinishing_) return;
-    if (cancel && MessageBoxW(nullptr, language_ == "en-US" ? L"Discard this recording?" : L"放弃本次录制？", L"WinOne",
+    if (cancel && MessageBoxW(nullptr, language_ == "en-US" ? L"Discard this recording" : L"放弃本次录制", L"WinOne",
                               MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) != IDYES) return;
     recordingFinishing_ = true;
     up::RecordingIndicator::instance().showSaving();

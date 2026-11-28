@@ -23,7 +23,7 @@ impl Drop for HelperProcess{
     }
 }
 
-fn protocol_error()->RpcError{RpcError::new("protocol","无法确认权限操作结果，请重新读取设置。")}
+fn protocol_error()->RpcError{RpcError::new("protocol","无法确认权限操作结果，请重新读取设置")}
 fn token(value:&Value)->Option<&str>{value.as_str().filter(|s|s.len()==32&&s.bytes().all(|c|c.is_ascii_hexdigit()))}
 fn guard(window:HWND)->bool{
     let deadline=Instant::now()+Duration::from_secs(1);
@@ -64,7 +64,7 @@ fn run_child(mut command:Command,client:Arc<Client>,window:HWND,request:Value,ac
     let mut stopped=None;
     while !io.is_finished(){
         if stopped.is_none() && (client.cancellation_requested() || Instant::now()>=deadline){
-            stopped=Some(if client.cancellation_requested(){RpcError::new("cancelled","权限操作已取消")}else{RpcError::new("timeout","权限操作超时，请检查当前设置。")});
+            stopped=Some(if client.cancellation_requested(){RpcError::new("cancelled","权限操作已取消")}else{RpcError::new("timeout","权限操作超时，请检查当前设置")});
             if let Err(error)=child.kill(){if !matches!(child.try_wait(),Ok(Some(_))){stopped=Some(RpcError::new("permission",format!("无法结束权限辅助进程：{error}")));}}
         }
         if stopped.is_some(){
@@ -78,7 +78,7 @@ fn run_child(mut command:Command,client:Arc<Client>,window:HWND,request:Value,ac
     let exit_deadline=Instant::now()+Duration::from_secs(3);
     let status=loop{
         if let Some(status)=child.try_wait()?{break status;}
-        if Instant::now()>=exit_deadline{child.kill()?;let _=child.wait();return Err(RpcError::new("permission","权限辅助进程未正常退出。"));}
+        if Instant::now()>=exit_deadline{child.kill()?;let _=child.wait();return Err(RpcError::new("permission","权限辅助进程未正常退出"));}
         std::thread::sleep(Duration::from_millis(20));
     };
     if let Some(error)=stopped{return Err(error);}

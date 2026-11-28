@@ -25,7 +25,7 @@ pub(super) struct ProfileState {
 
 impl App {
     pub(super) fn render_profiles(&mut self) -> Result<(), String> {
-        self.label(&self.tr("导出可迁移设置；导入前核对设置和本机路径。", "Export portable settings; review settings and local paths before importing."), 192, false)?;
+        self.label(&self.tr("导出可迁移设置；导入前核对设置和本机路径", "Export portable settings; review settings and local paths before importing"), 192, false)?;
         self.button(&self.tr("导出配置", "Export configuration"), EXPORT, Area::Content, [0,240,160,36])?;
         self.button(&self.tr("导入配置", "Import configuration"), IMPORT, Area::Content, [176,240,160,36])?;
         let preview = self.profiles.preview.clone();
@@ -61,7 +61,7 @@ impl App {
             if selected {
                 if id == "wintray" {
                     if let Some(items) = module["settings"]["managedApps"].as_array() {
-                        self.label(&self.tr("将替换当前程序列表（{count} 个程序）。", "This replaces the current program list ({count} programs).").replace("{count}", &items.len().to_string()), y, false)?;
+                        self.label(&self.tr("将替换当前程序列表（{count} 个程序）", "This replaces the current program list ({count} programs)").replace("{count}", &items.len().to_string()), y, false)?;
                         y += 40;
                     }
                 }
@@ -118,12 +118,12 @@ impl App {
 
     fn profile_issues(&self) -> Vec<String> {
         let mut issues = Vec::new();
-        if self.profiles.needs_review { issues.push(self.tr("请重新预览后再导入。", "Review again before importing.")); }
-        if !self.profiles.global && self.profiles.selected.is_empty() { issues.push(self.tr("请选择要导入的设置。", "Select settings to import.")); }
+        if self.profiles.needs_review { issues.push(self.tr("请重新预览后再导入", "Review again before importing")); }
+        if !self.profiles.global && self.profiles.selected.is_empty() { issues.push(self.tr("请选择要导入的设置", "Select settings to import")); }
         if let Some(modules) = self.profiles.preview["plan"]["modules"].as_array() {
             for module in modules {
                 if self.profiles.selected.contains(module["id"].as_str().unwrap_or("")) && !matches!(module["state"].as_str(), Some("ready" | "missing_module")) {
-                    issues.push(format!("{}: {}", self.module_title(module["id"].as_str().unwrap_or("")), self.tr("请先处理设置或路径问题。", "Resolve configuration or path issues first.")));
+                    issues.push(format!("{}: {}", self.module_title(module["id"].as_str().unwrap_or("")), self.tr("请先处理设置或路径问题", "Resolve configuration or path issues first")));
                 }
             }
         }
@@ -137,7 +137,7 @@ impl App {
         }
         let mut keys = HashSet::new();
         for value in shortcuts.values().filter_map(Value::as_str).filter(|s| !s.is_empty()) {
-            if !keys.insert(value.to_lowercase()) { issues.push(self.tr("快捷键冲突，请取消选择冲突模块或修改源配置。", "Shortcut conflict. Deselect a conflicting module or edit the source profile.")); break; }
+            if !keys.insert(value.to_lowercase()) { issues.push(self.tr("快捷键冲突，请取消选择冲突模块或修改源配置", "Shortcut conflict; Deselect a conflicting module or edit the source profile")); break; }
         }
         if let Some(problems) = self.profiles.preview["plan"]["shortcutIssues"].as_array() {
             for problem in problems {
@@ -164,7 +164,7 @@ impl App {
         self.profiles.needs_review = true;
         self.submit(Task::ProfilePreview { path, bindings })?;
         self.profiles.busy = true;
-        self.status = self.tr("正在预览配置…", "Reviewing configuration…");
+        self.status = self.tr("正在预览配置", "Reviewing configuration");
         self.refresh_buttons();
         Ok(())
     }
@@ -190,7 +190,7 @@ impl App {
                     "sourceHash":preview["sourceHash"],"configurationRevision":preview["configurationRevision"],
                     "moduleRevision":preview["moduleRevision"],"global":self.profiles.global,"modules":self.profiles.selected}) })?;
                 self.profiles.busy = true;
-                self.status = self.tr("正在导入配置…", "Importing configuration…");
+                self.status = self.tr("正在导入配置", "Importing configuration");
                 self.refresh_buttons();
             }
             _ => {
@@ -206,7 +206,7 @@ impl App {
                             Some("program") => crate::dialogs::pick_programs(self.window, &self.tr("选择程序", "Choose program"), false).map(|v| v.into_iter().next()),
                             Some("file") => crate::dialogs::pick_file(self.window, &self.tr("选择文件", "Choose file")),
                             Some("directory") => crate::dialogs::pick_folder(self.window, &self.tr("选择文件夹", "Choose folder")),
-                            _ => Err(self.tr("位置类型无效。", "Invalid location type.")),
+                            _ => Err(self.tr("位置类型无效", "Invalid location type")),
                         }
                     }
                 };
@@ -214,7 +214,7 @@ impl App {
                 if let Some(value) = choice? {
                     if id == EXPORT {
                         self.submit(Task::ProfileExport { path: value, name: "WinOne".into() })?;
-                        self.profiles.busy = true; self.status = self.tr("正在导出配置…", "Exporting configuration…"); self.refresh_buttons();
+                        self.profiles.busy = true; self.status = self.tr("正在导出配置", "Exporting configuration"); self.refresh_buttons();
                     } else if id == IMPORT { self.request_profile_preview(value, json!({}))?; }
                     else {
                         let key = self.profiles.preview["paths"][id-PATH]["id"].as_str().ok_or("位置标识无效")?.to_string();
@@ -248,9 +248,9 @@ impl App {
                 self.profiles = Default::default();
                 self.submit(Task::Load { page: "settings".into(), generation: self.generation })?;
                 self.loading = true;
-                self.status = self.tr("已导入配置，正在刷新设置。", "Configuration imported. Refreshing settings.");
+                self.status = self.tr("已导入配置，正在刷新设置", "Configuration imported; Refreshing settings");
             }
-            _ => { self.profiles.needs_review = true; self.status = self.tr("无法确认配置操作结果，请重新预览。", "Cannot confirm the result. Review again."); }
+            _ => { self.profiles.needs_review = true; self.status = self.tr("无法确认配置操作结果，请重新预览", "Cannot confirm the result; Review again"); }
         }
         self.render()?;
         Ok(true)

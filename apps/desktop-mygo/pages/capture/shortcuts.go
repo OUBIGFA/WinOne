@@ -140,7 +140,7 @@ func (p *page) canvasShortcuts(c *ui.Context) {
 			ui.Column(c).Basis(240).Grow(1).Shrink(1).Children(func() {
 				kit.SectionHeading(c, icons.ScanLine,
 					captureText("截图内快捷键", "Shortcuts while capturing"),
-					captureText("仅在截图中生效；输入文字时保留输入操作。", "Active only on the capture canvas; typing keeps its normal keys."))
+					captureText("仅在截图中生效；输入文字时保留输入操作", "Active only on the capture canvas; typing keeps its normal keys"))
 			})
 			if kit.Button(c, captureText("恢复默认", "Reset defaults"), icons.RefreshCw, false).
 				Disabled(p.busy() || !p.hasCustomCanvasShortcuts()).Clicked() {
@@ -168,8 +168,8 @@ func (p *page) canvasShortcuts(c *ui.Context) {
 			}
 		})
 		kit.Help(c, captureText(
-			"固定操作：Enter 确认，Esc 取消，Delete 删除；方向键微调，Shift + 方向键调整尺寸；Alt 暂时关闭吸附。",
-			"Fixed keys: Enter confirms, Esc cancels, Delete removes; arrow keys nudge, Shift + arrows resize; Alt bypasses snapping."))
+			"固定操作：Enter 确认，Esc 取消，Delete 删除；方向键微调，Shift + 方向键调整尺寸；Alt 暂时关闭吸附",
+			"Fixed keys: Enter confirms, Esc cancels, Delete removes; arrow keys nudge, Shift + arrows resize; Alt bypasses snapping"))
 	})
 }
 

@@ -372,15 +372,15 @@ func TestDropFolderOnSaveLocation(t *testing.T) {
 		h.Settle(tt)
 	}
 	drop(file)
-	if !tt.HasText("此处只接收文件夹，原路径已保留。") || p.draft.Value.OutputDirectory != `C:\Images` {
+	if !tt.HasText("此处只接收文件夹，原路径已保留") || p.draft.Value.OutputDirectory != `C:\Images` {
 		t.Fatalf("file drop %q", tt.Texts())
 	}
 	drop(folder, folder+"2")
-	if !tt.HasText("每次请拖入一个项目。") {
+	if !tt.HasText("每次请拖入一个项目") {
 		t.Fatalf("two folders %q", tt.Texts())
 	}
 	drop(folder)
-	if p.draft.Value.OutputDirectory != folder || tt.HasText("每次请拖入一个项目。") {
+	if p.draft.Value.OutputDirectory != folder || tt.HasText("每次请拖入一个项目") {
 		t.Fatalf("folder drop %q", p.draft.Value.OutputDirectory)
 	}
 }
@@ -440,7 +440,7 @@ func TestInvalidScrollDelayBlocksSaveAndLeadsToField(t *testing.T) {
 			t.Fatalf("%q: text %q texts %q", typed, p.scrollText, tt.Texts())
 		}
 		click(t, tt, "截图后")
-		if !tt.HasText("滚动间隔须为 100–2000 毫秒的整数。") || !h.Env.Rail.Save.Disabled {
+		if !tt.HasText("滚动间隔须为 100–2000 毫秒的整数") || !h.Env.Rail.Save.Disabled {
 			t.Fatalf("%q: notice %q", typed, tt.Texts())
 		}
 		p.save()
@@ -496,11 +496,11 @@ func TestAISettingsSaveWholeConfigurationAndSurviveTabs(t *testing.T) {
 	fake, h, p, tt := setup(t, true)
 	click(t, tt, "识别与翻译")
 	h.Settle(tt)
-	if len(h.Called("capture.ai.configuration.get")) != 1 || !tt.HasText("文字识别") || !tt.HasText("翻译时将识别文字发送到 Google。") {
+	if len(h.Called("capture.ai.configuration.get")) != 1 || !tt.HasText("文字识别") || !tt.HasText("翻译时将识别文字发送到 Google") {
 		t.Fatalf("texts %q", tt.Texts())
 	}
 	click(t, tt, "AI 服务中的模型")
-	if !tt.HasText("图片发送到所选供应商。请选择支持图像的模型。") {
+	if !tt.HasText("图片发送到所选供应商；请选择支持图像的模型") {
 		t.Fatalf("ai ocr %q", tt.Texts())
 	}
 	click(t, tt, "截图 OCR · 模型")
@@ -549,7 +549,7 @@ func TestAIFollowDefaultRemovesTheTask(t *testing.T) {
 	fake.ai["tasks"] = map[string]any{"chat": map[string]any{"provider": "work", "model": "gone"}}
 	click(t, tt, "识别与翻译")
 	h.Settle(tt)
-	if !tt.HasText("gone 未启用或已移除，请重新选择。") {
+	if !tt.HasText("gone 未启用或已移除，请重新选择") {
 		t.Fatalf("a removed model is reported %q", tt.Texts())
 	}
 	click(t, tt, "结果对话 · 模型")
@@ -647,7 +647,7 @@ func TestAITranslationWithAModel(t *testing.T) {
 		t.Fatal("no translation engine")
 	}
 	tt.ClickAt(builtin.X+builtin.W+40, builtin.Y+builtin.H/2)
-	if p.ai.draft.Value.Engine != "llm" || !tt.HasText("翻译提示词") || tt.HasText("翻译时将识别文字发送到 Google。") {
+	if p.ai.draft.Value.Engine != "llm" || !tt.HasText("翻译提示词") || tt.HasText("翻译时将识别文字发送到 Google") {
 		t.Fatalf("engine %q texts %q", p.ai.draft.Value.Engine, tt.Texts())
 	}
 	click(t, tt, "截图翻译 · 模型")

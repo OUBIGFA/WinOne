@@ -16,7 +16,7 @@ it('previews a runtime without module activation text and installs through the e
  api.moduleCall.mockImplementation(async(method:string)=>method==='installPackage'?{state:'completed',kind:'runtime'}:{id:'shared-install',state:'ready',operation:'install',metadata,fileName:'shared.winone-runtime',canInstall:true,publisher:'example'});
  const changed=vi.fn(),user=userEvent.setup();render(<ModuleInstallation disabled={false} onChanged={changed}/>);
  await user.click(screen.getByRole('button',{name:'安装模块'}));await screen.findByText('共享引擎');
- expect(screen.queryByText('安装后保持关闭，可在工具管理中开启。')).toBeNull();
+ expect(screen.queryByText('安装后保持关闭，可在工具管理中开启')).toBeNull();
  await user.click(screen.getByRole('button',{name:'确认安装'}));await waitFor(()=>expect(changed).toHaveBeenCalledWith({operation:'install',state:'completed',kind:'runtime'}));
  expect(api.moduleCall).toHaveBeenCalledWith('installPackage',{id:'shared-install'});
 });

@@ -210,7 +210,7 @@ func TestSavingDisablesThePreferencesAndKeepsThePageBusy(t *testing.T) {
 	}
 	<-entered
 	f.tt.Frame()
-	if !f.tt.HasText("正在保存…") {
+	if !f.tt.HasText("正在保存") {
 		t.Fatalf("saving %q", f.tt.Texts())
 	}
 	if _, busy := f.h.Env.Activity.State(); !busy {
@@ -226,7 +226,7 @@ func TestSavingDisablesThePreferencesAndKeepsThePageBusy(t *testing.T) {
 	if n := len(f.h.Called("settings.save")); n != 1 {
 		t.Fatalf("saves %d", n)
 	}
-	if _, busy := f.h.Env.Activity.State(); busy || f.tt.HasText("正在保存…") {
+	if _, busy := f.h.Env.Activity.State(); busy || f.tt.HasText("正在保存") {
 		t.Fatalf("after saving %q", f.tt.Texts())
 	}
 }
@@ -262,12 +262,12 @@ func TestSidebarStartupFollowsTheShellAndReportsAFailedWrite(t *testing.T) {
 		return nil
 	}
 	f.click(t, "显示图标和名称")
-	if stored != "collapsed" || !f.tt.HasText("侧栏设置保存失败，请重试。") {
+	if stored != "collapsed" || !f.tt.HasText("侧栏设置保存失败，请重试") {
 		t.Fatalf("failed write: %q %q", stored, f.tt.Texts())
 	}
 	fail = nil
 	f.click(t, "显示图标和名称")
-	if stored != "expanded" || f.tt.HasText("侧栏设置保存失败，请重试。") {
+	if stored != "expanded" || f.tt.HasText("侧栏设置保存失败，请重试") {
 		t.Fatalf("retry: %q %q", stored, f.tt.Texts())
 	}
 	if len(f.fake.saved) != 0 {
@@ -352,7 +352,7 @@ func TestAdministratorPreferenceRunsTheHelperAndKeepsItsResult(t *testing.T) {
 	if len(actions) != 1 || actions[0].Restart || !actions[0].Enabled {
 		t.Fatalf("actions %+v", actions)
 	}
-	if !f.tt.HasText("重新启动 WinOne 后生效。") || f.h.Toasts()[0] != "已保存" {
+	if !f.tt.HasText("重新启动 WinOne 后生效") || f.h.Toasts()[0] != "已保存" {
 		t.Fatalf("after remembering %q", f.tt.Texts())
 	}
 	failure = &host.Error{Code: "permission", Message: "此配置是独立测试配置，不能修改管理员启动"}
@@ -379,7 +379,7 @@ func TestPermissionTextsFollowTheCurrentRights(t *testing.T) {
 	f.h.Env.Snapshot = func() internalhost.Snapshot { s := read(); s.Administrator = true; return s }
 	f.tt.Frame()
 	help := strings.Join(f.tt.Texts(), "\n")
-	if !f.tt.HasText("当前以管理员身份运行") || !strings.Contains(help, "从托盘退出后，下次启动将使用普通权限。") {
+	if !f.tt.HasText("当前以管理员身份运行") || !strings.Contains(help, "从托盘退出后，下次启动将使用普通权限") {
 		t.Fatalf("administrator %q", f.tt.Texts())
 	}
 	runPermission = func(*core.Env, desktop.PermissionAction, func() bool) (desktop.PermissionResult, error) {
@@ -462,7 +462,7 @@ func TestExportAddsTheExtensionAndReportsTheFile(t *testing.T) {
 		t.Fatal(err)
 	}
 	f.click(t, "导出到文件")
-	if len(f.h.Called("profiles.export")) != 1 || !f.tt.HasText(want+" 已存在。请重新导出，选择该文件并确认替换。") {
+	if len(f.h.Called("profiles.export")) != 1 || !f.tt.HasText(want+" 已存在；请重新导出，选择该文件并确认替换") {
 		t.Fatalf("calls %d, texts %q", len(f.h.Called("profiles.export")), f.tt.Texts())
 	}
 }
@@ -581,7 +581,7 @@ func TestDroppedArchiveIsReviewedAndFoldersAreRefused(t *testing.T) {
 	at, _ := f.tt.Find("选择配置文件")
 	f.tt.DropFiles(at.X+at.W/2, at.Y+at.H/2, directory)
 	f.h.Settle(f.tt)
-	if len(f.h.Called("profiles.import.preview.start")) != 0 || !f.tt.HasText("此处只接收文件，原内容已保留。") {
+	if len(f.h.Called("profiles.import.preview.start")) != 0 || !f.tt.HasText("此处只接收文件，原内容已保留") {
 		t.Fatalf("folder %q", f.tt.Texts())
 	}
 	f.tt.DropFiles(at.X+at.W/2, at.Y+at.H/2, archive)
@@ -652,7 +652,7 @@ func TestAboutReadsVersionAndLogsWhenFirstOpened(t *testing.T) {
 	shellOpen = func(path string) error { opened = append(opened, path); return nil }
 	t.Cleanup(func() { shellOpen = desktop.ShellOpen })
 	f.tab(t, "关于与诊断")
-	for _, text := range []string{"当前版本：1.2.3", "此版本暂未提供在线更新。", "已连接", "WinOne 日志"} {
+	for _, text := range []string{"当前版本：1.2.3", "此版本暂未提供在线更新", "已连接", "WinOne 日志"} {
 		if !f.tt.HasText(text) {
 			t.Fatalf("about misses %q: %q", text, f.tt.Texts())
 		}
@@ -720,7 +720,7 @@ func TestUpdateCheckFollowsTheHostAndOpensOnlyItsRelease(t *testing.T) {
 		return map[string]any{"url": "https://example.com/v1.3.0"}, nil
 	})
 	f.click(t, "查看发行说明")
-	if len(opened) != 1 || !f.tt.HasText("无法打开发行页面，请重试。") {
+	if len(opened) != 1 || !f.tt.HasText("无法打开发行页面，请重试") {
 		t.Fatalf("opened %v, texts %q", opened, f.tt.Texts())
 	}
 }
@@ -733,7 +733,7 @@ func TestUpdateErrorsAndCancel(t *testing.T) {
 	})
 	f.tab(t, "关于与诊断")
 	f.click(t, "检查更新")
-	if !f.tt.HasText("检查过于频繁，请稍后重试。") {
+	if !f.tt.HasText("检查过于频繁，请稍后重试") {
 		t.Fatalf("texts %q", f.tt.Texts())
 	}
 	// Leaving the page cancels a check still running.

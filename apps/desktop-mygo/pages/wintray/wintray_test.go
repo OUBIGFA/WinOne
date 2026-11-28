@@ -155,7 +155,7 @@ func TestDisabledModuleReadsItsConfiguration(t *testing.T) {
 	if len(f.h.Called("wintray.settings.get")) != 1 || len(f.h.Called("wintray.snapshot")) != 0 {
 		t.Fatalf("calls %+v", f.h.Calls())
 	}
-	for _, text := range []string{"模块已关闭，设置将在开启后生效。", "还没有程序，添加后可设置启动方式", "选择一个程序编辑设置", "程序", "收纳", "顺序", "已安装应用"} {
+	for _, text := range []string{"模块已关闭，设置将在开启后生效", "还没有程序，添加后可设置启动方式", "选择一个程序编辑设置", "程序", "收纳", "顺序", "已安装应用"} {
 		if !f.tt.HasText(text) {
 			t.Fatalf("missing %q: %q", text, f.tt.Texts())
 		}
@@ -164,7 +164,7 @@ func TestDisabledModuleReadsItsConfiguration(t *testing.T) {
 	f.module = "running"
 	f.tt.Frame()
 	f.h.Settle(f.tt)
-	if len(f.h.Called("wintray.snapshot")) != 1 || f.tt.HasText("模块已关闭，设置将在开启后生效。") {
+	if len(f.h.Called("wintray.snapshot")) != 1 || f.tt.HasText("模块已关闭，设置将在开启后生效") {
 		t.Fatalf("after enabling %+v", f.h.Calls())
 	}
 }
@@ -374,7 +374,7 @@ func TestRunningProgramIsClosedOnlyAfterConfirming(t *testing.T) {
 		return map[string]any{"id": "job-1", "state": "completed"}, nil
 	})
 	f.click(t, "关闭程序")
-	if stopped != nil || !f.tt.HasText("关闭 播放器？") {
+	if stopped != nil || !f.tt.HasText("关闭 播放器") {
 		t.Fatalf("stopped without asking: %s", stopped)
 	}
 	f.click(t, "确认关闭")
@@ -459,7 +459,7 @@ func TestResetAsksWithTheCountAndTurnsTheModuleOff(t *testing.T) {
 	})
 	f.click(t, "启动设置")
 	f.click(t, "清空托管程序并还原")
-	if reset != nil || !f.tt.HasText("将还原托管窗口和启动项，清空 1 个程序并关闭此模块。") || !f.tt.HasText("保留 WinOne 登录设置、其他模块、运行历史和恢复资料。") {
+	if reset != nil || !f.tt.HasText("将还原托管窗口和启动项，清空 1 个程序并关闭此模块") || !f.tt.HasText("保留 WinOne 登录设置、其他模块、运行历史和恢复资料") {
 		t.Fatalf("dialog %q", f.tt.Texts())
 	}
 	f.click(t, "确认清空")
@@ -481,7 +481,7 @@ func TestDroppedFilesAreAddedAndFoldersRefused(t *testing.T) {
 	at, _ := f.tt.Find("还没有程序，添加后可设置启动方式")
 	f.tt.DropFiles(at.X+at.W/2, at.Y+at.H/2, directory)
 	f.h.Settle(f.tt)
-	if len(f.page.apps()) != 0 || !f.tt.HasText("此处只接收文件，原内容已保留。") {
+	if len(f.page.apps()) != 0 || !f.tt.HasText("此处只接收文件，原内容已保留") {
 		t.Fatalf("folder %q", f.tt.Texts())
 	}
 	f.tt.DropFiles(at.X+at.W/2, at.Y+at.H/2, program)
@@ -653,7 +653,7 @@ func TestAProgramWithoutANameOpensOnItsInformation(t *testing.T) {
 
 func TestScheduleFieldsFollowTheirSwitches(t *testing.T) {
 	f := setup(t, "running", programDocument("a", "播放器", `C:\Apps\player.exe`))
-	if f.tt.HasText("延后启动（分钟）") || !f.tt.HasText("开启“自定义时间”后，可限制自动运行次数。") {
+	if f.tt.HasText("延后启动（分钟）") || !f.tt.HasText("开启“自定义时间”后，可限制自动运行次数") {
 		t.Fatalf("schedule off %q", f.tt.Texts())
 	}
 	// Run limits wait for the schedule.

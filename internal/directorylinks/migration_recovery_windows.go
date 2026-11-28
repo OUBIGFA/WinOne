@@ -121,7 +121,7 @@ func (m *Manager) RecoverMigration(ctx context.Context, id string) (Record, erro
 			}
 			j.Phase = "complete"
 			j.Previous = nil
-			j.Message = "已核实文件操作完成；保留的备份尚未自动清理。"
+			j.Message = "已核实文件操作完成；保留的备份尚未自动清理"
 			r = checked(r)
 			before := m.records[index]
 			m.records[index] = r
@@ -134,7 +134,7 @@ func (m *Manager) RecoverMigration(ctx context.Context, id string) (Record, erro
 		same := sameIdentity(current.identity, j.OriginalIdentity)
 		current.close()
 		if !same {
-			return r, errors.New("原位置已被使用。所有副本均保留，请先人工核对；不会覆盖当前入口")
+			return r, errors.New("原位置已被使用；所有副本均保留，请先人工核对；不会覆盖当前入口")
 		}
 	} else {
 		if !missing(err) {
@@ -162,13 +162,13 @@ func (m *Manager) RecoverMigration(ctx context.Context, id string) (Record, erro
 		}
 		r.EntryIdentity = j.OriginalIdentity
 		r.TargetIdentity = j.SourceIdentity
-		previous.Message = "中断的还原已撤回，原联接和数据保留，可重新检查后还原。"
+		previous.Message = "中断的还原已撤回，原联接和数据保留，可重新检查后还原"
 		j = previous
 		r.Migration = &j
 		r = checked(r)
 	} else {
 		j.Phase = "failed"
-		j.Message = "原入口已恢复；未自动删除任何副本，请核对历史中保留的位置。"
+		j.Message = "原入口已恢复；未自动删除任何副本，请核对历史中保留的位置"
 		r.Status = "failed"
 		r.Reason = "migration-failed"
 		r.Detail = j.Message

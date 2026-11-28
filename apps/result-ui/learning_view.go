@@ -83,7 +83,7 @@ func (p *Panel) studyView(c *ui.Context, t *ui.Theme, s *study) {
 						if accent == "us" {
 							label = p.T("美音", "US")
 						}
-						if studyTextAction(c, label, p.T("获取发音：有道，失败时使用微软语音。", "Get pronunciation from Youdao, with Microsoft speech fallback."), false).Clicked() && p.Actions.StudySpeak != nil {
+						if studyTextAction(c, label, p.T("获取发音：有道，失败时使用微软语音", "Get pronunciation from Youdao, with Microsoft speech fallback"), false).Clicked() && p.Actions.StudySpeak != nil {
 							p.Actions.StudySpeak(s, row.Note.Word, accent)
 						}
 					}

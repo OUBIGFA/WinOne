@@ -70,7 +70,12 @@ const previousLicense=await fs.readFile(path.join(root,'third_party',old.license
 if(licenseBytes.toString('utf8').replaceAll('\r\n','\n')!==previousLicense.toString('utf8').replaceAll('\r\n','\n'))throw Error('Community license changed; review it before updating the lock');
 const lock={...old,license:{...old.license,sha256:hash(licenseBytes)},revision,registrySHA256:hash(registryBytes),plugins};
 delete lock.installable;
-const catalog={bun:old.bun,plugins:plugins.map(p=>({...p,directory:p.directory.slice('packages/'.length),files:p.files.map(f=>({...f,path:f.path.slice(p.directory.length+1)}))}))};
+// Summaries are authored UI copy; keep upstream metadata and resource hashes
+// intact, adapting only the display projection before any user data is added.
+const uiSummary=s=>s.replace(/\be\.g\./g,'for example').replace(/\bi\.e\./g,'that is')
+ .replace(/[。．.!?！？…，,；;：:]+(?=[ \t]*(?:\r?\n|$))/g,'')
+ .replace(/。/g,'；').replace(/(?<!\.)\.(?=\s)/g,';');
+const catalog={bun:old.bun,plugins:plugins.map(p=>({...p,...(p.summary?{summary:Object.fromEntries(Object.entries(p.summary).map(([language,text])=>[language,uiSummary(text)]))}:{}),directory:p.directory.slice('packages/'.length),files:p.files.map(f=>({...f,path:f.path.slice(p.directory.length+1)}))}))};
 const inventory=[...plugins.flatMap(p=>p.files.map(f=>'shared/ai/plugins/'+f.path.slice('packages/'.length))),'shared/ai/plugins/LICENSE.txt','shared/ai/runtime/bun.exe'].sort();
 // These three generated projections must change together: the build checks
 // inventory, and the runtime checks the very same bytes before loading code.

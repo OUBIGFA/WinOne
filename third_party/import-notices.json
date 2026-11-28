@@ -107,11 +107,11 @@
         },
         {
           "path": "apps/desktop-mygo/i18n/ai-upstream.en-US.json",
-          "sha256": "a87f481e9252909583d168ea7009f91ed71e367ba4e5b393dc133d2c9ad7a194"
+          "sha256": "9abebe947ec17802d94cd20bacbb4a9535141fecfdf0ff5326a29669a8b572c3"
         },
         {
           "path": "apps/desktop-mygo/i18n/ai-upstream.zh-CN.json",
-          "sha256": "d567871b61149fef9a891218659bdbcb88d0dd870d179153c3ae66e14e431647"
+          "sha256": "0d2782fc588b639f31396803227395855f264fafef26081e16445ecfd4e7ba14"
         },
         {
           "path": "build/generate-native-magpie-connect.mjs",
@@ -119,7 +119,7 @@
         },
         {
           "path": "build/generate-native-magpie-locales.mjs",
-          "sha256": "dda88bd02234bf5b14269e86c649601cb292a1aed197af0ab9b17bf1e19f28c4"
+          "sha256": "ba598397612cfb7f6615229849bdfcef55b3a519d47ef09a0bb8c5f202d61715"
         },
         {
           "path": "modules/ai-magpie/gateway_admin.go",
@@ -199,19 +199,19 @@
         },
         {
           "path": "apps/desktop-mygo/i18n/ai-sync.en-US.json",
-          "sha256": "4a646c84827ab2c4315d52e5cc8b87e30abbab5ee028ca10806e64c0e03079bd"
+          "sha256": "1a44252b786e1a26c141a47e0e1cd02d5b96a5fecdd6cc968c5b50248728ef09"
         },
         {
           "path": "apps/desktop-mygo/i18n/ai-sync.zh-CN.json",
-          "sha256": "5895af1134f1fc28c9401ca5f3375140f27abde68f541705f667aa7cd85bc363"
+          "sha256": "5d45220f330ad7f4869c3f89fd9bfb9211c236d3e3046bad5a4ab6d4c5d29ff4"
         },
         {
           "path": "apps/desktop-mygo/i18n/ai-plans.en-US.json",
-          "sha256": "1ce99e20db26ebc2b597411b5c382d6b1f9f72463bcf99c3be6646a386239047"
+          "sha256": "0f400949da7734e7a9037b805e608a6f951bf9de2cf1d1ab34e3bc16a97fc0cb"
         },
         {
           "path": "apps/desktop-mygo/i18n/ai-plans.zh-CN.json",
-          "sha256": "536867a0431bb25b2b172f9f5061d7b612e7d1939a8acfa7e0f4d4fc52447b8a"
+          "sha256": "7f55144b7229170b6e24a8a33d796317460652ed7e8495f77387d869f1d970f4"
         },
         {
           "path": "modules/ai-magpie/accounts.go",
@@ -287,11 +287,11 @@
         },
         {
           "path": "apps/desktop-mygo/i18n/ai-bulk-providers.en-US.json",
-          "sha256": "e9e0bc075c431887caba91f5985d78d593918f98e7f531cb72287a18a6010313"
+          "sha256": "d644d0e6104196cf652a1800227582daeb860aa7be76d0762648a248fe3cd567"
         },
         {
           "path": "apps/desktop-mygo/i18n/ai-bulk-providers.zh-CN.json",
-          "sha256": "dcbfde9b17b8b5bf098210a84015bb7737bae1f68a847979fdb784080097c171"
+          "sha256": "a80ca4e278af533ae9642e592f414c14a172744166e04432b89cbd3186fdf329"
         },
         {
           "path": "modules/ai-magpie/warmup.go",
@@ -327,11 +327,11 @@
         },
         {
           "path": "apps/desktop-mygo/i18n/ai-update.zh-CN.json",
-          "sha256": "e17b724b4e8b316c0e4abe041d1b0d024738a3913db1b0024a8487d8ed0e313e"
+          "sha256": "fd29ab4b0cf16d6e47dc3b2ac161b68d9fea07ab9e8aec66846c957b99469576"
         },
         {
           "path": "apps/desktop-mygo/i18n/ai-update.en-US.json",
-          "sha256": "a29ac8a312514c9d0aedce49ea40440e5abfd627340d8e9a202ef3d2411cfeb9"
+          "sha256": "89e3b5717b8dfdfce14396317637f5a656b3f1852bfaeaa53de36ff1199353b2"
         }
       ]
     },
@@ -485,7 +485,7 @@
         },
         {
           "path": "modules/recording/src/encoder.rs",
-          "sha256": "7057a8f0a0c7d91d1437024487c62dd959d8cd5c062e235202b57a530a78e229"
+          "sha256": "1a7977605ca1d6aabb36f929d9afc3a77186e70c152242f3532d85eb20858082"
         }
       ]
     },
@@ -1926,7 +1926,7 @@
       "files": [
         {
           "path": "build/prepare-capture-native.mjs",
-          "sha256": "9c6b3fdeb6fe6a77e43dfaac83083572288c5cc75a7629bc74d3107ea58eb27f"
+          "sha256": "d39e89b2abb1f31d74c125a6e44834056ac28295a0d798940870af08ee8b23b7"
         },
         {
           "path": "build/prepare-capture-native-resources.ps1",
@@ -2027,7 +2027,7 @@
           "path": "modules/capture-native/capture_collection.h"
         },
         {
-          "sha256": "33f57bc5cadea457d1b285cf133161aa9e24b4813476d9add1d0e7c7d748cfe7",
+          "sha256": "def9464918f86aba264d2a1a68420ab862f91e6436a1eed1dae03093e58119fd",
           "path": "modules/capture-native/capture_collection.cpp"
         },
         {

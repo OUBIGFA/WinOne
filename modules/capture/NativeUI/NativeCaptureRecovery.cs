@@ -26,7 +26,7 @@ internal static class NativeCaptureRecovery
         var page = new TaskDialogPage {
             Caption = "WinOne",
             Heading = english ? "The previous screenshot could not be saved completely" : "上次截图未保存完整",
-            Text = english ? "Taking a new screenshot will discard the unfinished capture." : "重新截图将放弃这张未完成的截图。",
+            Text = english ? "Taking a new screenshot will discard the unfinished capture" : "重新截图将放弃这张未完成的截图",
             AllowCancel = true,
             DefaultButton = later,
             Buttons = { restart, later }

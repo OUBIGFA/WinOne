@@ -31,14 +31,14 @@ impl App{
         self.button(&self.tr("取消检查","Cancel check"),CANCEL,Area::Content,[170,248,140,36])?;
         self.button(&self.tr("重新读取","Reload"),REFRESH,Area::Content,[322,248,130,36])?;
         let message=if !self.updates.error.is_empty(){self.updates.error.clone()}
-            else if self.updates.checking{self.tr(if self.updates.cancelling{"正在取消检查…"}else{"正在检查更新…"},if self.updates.cancelling{"Cancelling update check…"}else{"Checking for updates…"})}
-            else if self.updates.info_loading{self.tr("正在读取更新信息…","Loading update information…")}
+            else if self.updates.checking{self.tr(if self.updates.cancelling{"正在取消检查"}else{"正在检查更新"},if self.updates.cancelling{"Cancelling update check"}else{"Checking for updates"})}
+            else if self.updates.info_loading{self.tr("正在读取更新信息","Loading update information")}
             else if let Some(result)=&self.updates.result{match result["state"].as_str(){
-                Some("available")=>format!("{} {}",self.tr("发现新版本","New version available:"),result["latestVersion"].as_str().unwrap_or("")),
-                Some("up_to_date")=>self.tr("当前已是最新版本。","You are up to date."),
-                Some("not_configured")=>self.tr("此版本未配置更新来源。","This build has no update source configured."),
+                Some("available")=>format!("{} {}",self.tr("发现新版本","New version available"),result["latestVersion"].as_str().unwrap_or("")),
+                Some("up_to_date")=>self.tr("当前已是最新版本","You are up to date"),
+                Some("not_configured")=>self.tr("此版本未配置更新来源","This build has no update source configured"),
                 _=>String::new(),
-            }}else if self.updates.info.as_ref().is_some_and(|v|v["configured"]==false){self.tr("此版本未配置更新来源。","This build has no update source configured.")}
+            }}else if self.updates.info.as_ref().is_some_and(|v|v["configured"]==false){self.tr("此版本未配置更新来源","This build has no update source configured")}
             else{String::new()};
         self.add("STATIC",&message,0,0,Area::Content,[0,308,0,78],false)?;
         if self.updates.result.as_ref().is_some_and(|v|v["state"]=="available"){
@@ -92,7 +92,7 @@ impl App{
                 let id=crate::dialogs::new_program_id()?;
                 self.submit(Task::UpdateCheck{id:id.clone()})?;
                 self.updates.id=Some(id);self.updates.checking=true;self.updates.cancelling=false;self.updates.result=None;self.updates.error.clear();
-                if unsafe{SetTimer(self.window,UPDATE_TIMER,250,None)}==0{self.update_failed(self.tr("无法等待更新检查结果，请重试。","Cannot wait for the update result. Retry."));}
+                if unsafe{SetTimer(self.window,UPDATE_TIMER,250,None)}==0{self.update_failed(self.tr("无法等待更新检查结果，请重试","Cannot wait for the update result; Retry"));}
             },
             CANCEL=>{
                 if self.updates.checking&&!self.updates.cancelling{
@@ -176,15 +176,15 @@ impl App{
     fn update_error(&self,code:&str)->String{
         match code{
             "cancelled"=>self.tr("已取消检查","Update check cancelled"),
-            "network"=>self.tr("无法连接更新服务，请检查网络后重试。","Cannot reach the update service. Check your connection and retry."),
-            "timeout"=>self.tr("更新检查超时，请重试。","The update check timed out. Retry."),
-            "rate_limited"=>self.tr("检查过于频繁，请稍后重试。","Too many checks. Try again later."),
-            "not_found"=>self.tr("暂未找到已发布的版本。","No published version was found."),
-            "invalid_response"=>self.tr("更新信息无效，请稍后重试。","Invalid update information. Try again later."),
-            "invalid_version"=>self.tr("当前版本信息无效，请修复安装。","Invalid current version. Repair the installation."),
-            "invalid_source"=>self.tr("更新来源无效，请修复安装。","Invalid update source. Repair the installation."),
-            "open_failed"=>self.tr("无法打开发布页，请重试。","Cannot open the release page. Retry."),
-            _=>self.tr("更新检查暂不可用，请重试。","Update checks are unavailable. Retry."),
+            "network"=>self.tr("无法连接更新服务，请检查网络后重试","Cannot reach the update service; Check your connection and retry"),
+            "timeout"=>self.tr("更新检查超时，请重试","The update check timed out; Retry"),
+            "rate_limited"=>self.tr("检查过于频繁，请稍后重试","Too many checks; Try again later"),
+            "not_found"=>self.tr("暂未找到已发布的版本","No published version was found"),
+            "invalid_response"=>self.tr("更新信息无效，请稍后重试","Invalid update information; Try again later"),
+            "invalid_version"=>self.tr("当前版本信息无效，请修复安装","Invalid current version; Repair the installation"),
+            "invalid_source"=>self.tr("更新来源无效，请修复安装","Invalid update source; Repair the installation"),
+            "open_failed"=>self.tr("无法打开发布页，请重试","Cannot open the release page; Retry"),
+            _=>self.tr("更新检查暂不可用，请重试","Update checks are unavailable; Retry"),
         }
     }
 }

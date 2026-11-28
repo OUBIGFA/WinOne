@@ -11,7 +11,7 @@ func reportTrayFailure(directory, locale string, failure error, notify func(stri
 		return nil
 	}
 	logErr := recordHostEvent(directory, "tray-action-failed", failure)
-	message := "托盘操作遇到问题。详情见设置 → 诊断日志。"
+	message := "托盘操作遇到问题；详情见设置 → 诊断日志"
 	if locale == "en-US" {
 		message = "Tray action needs attention. See Settings → Diagnostic logs."
 	}

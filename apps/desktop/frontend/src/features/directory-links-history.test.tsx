@@ -22,7 +22,7 @@ it("collapses each target independently and clears only history using the freshl
  expect(document.querySelectorAll(".directory-links-history-group[open]").length).toBe(1);
  expect(screen.getByText("invalid",{selector:".directory-links-record-name"}).closest("article")?.getAttribute("data-invalid")).toBe("true");
  fireEvent.click(screen.getByRole("button",{name:"一键删除失效历史"}));
- await screen.findByText("已删除 1 条失效历史，真实文件和链接未改变。");
+ await screen.findByText("已删除 1 条失效历史，真实文件和链接未改变");
  expect(ports.call).toHaveBeenCalledWith("forgetInvalid",{confirmed:true});
  expect(screen.queryByText("invalid",{selector:".directory-links-record-name"})).toBeNull();
  expect(screen.getByText("offline",{selector:".directory-links-record-name"})).toBeTruthy();

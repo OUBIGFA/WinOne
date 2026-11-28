@@ -25,7 +25,7 @@ func (p *page) recordingSettings(c *ui.Context) {
 		}
 		kit.Group(c, icons.Monitor, title, "", func() {
 			kit.Toggle(c, ask, captureText("每次询问保存地址", "Ask where to save each time"),
-				captureText("确认保存地址后，点击工具栏的开始按钮录制。", "Confirm the destination, then select Start on the toolbar."))
+				captureText("确认保存地址后，点击工具栏的开始按钮录制", "Confirm the destination, then select Start on the toolbar"))
 			display := *folder
 			if display == "" {
 				display = d.OutputDirectory

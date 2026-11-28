@@ -129,7 +129,7 @@ void CaptureApp::updateNumberEditor() {
 
 void CaptureApp::closeNumberEditor(bool cancel) {
     if (!numberEdit_ || closingNumber_) return;
-    if (!cancel && numberOverflow_) { notice(language_=="en-US"?"Text exceeds the capture area. Shorten it before saving.":"说明超出截图范围，请缩短内容后再确认"); return; }
+    if (!cancel && numberOverflow_) { notice(language_=="en-US"?"Text exceeds the capture area; Shorten it before saving":"说明超出截图范围，请缩短内容后再确认"); return; }
     closingNumber_ = true;
     auto& overlay = up::CaptureOverlay::instance();
     auto* element = overlay.winoneState().markup.getElementById(editingNumber_);

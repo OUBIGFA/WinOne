@@ -40,13 +40,13 @@ func (p *Panel) composer(c *ui.Context, t *ui.Theme) {
 		}
 		box := ui.Column(c).Key("composer").Grow(1).MinHeight(0).Label(p.T("消息输入框", "Message input box")).Padding(12, bleed, 8, bleed).Gap(8).Border(1, t.Border).Radius(radiusLG)
 		box.Children(func() {
-			input := ui.TextArea(c.Key("prompt"), &p.Prompt).Placeholder(p.T("围绕结果继续提问…", "Ask about this result…")).Label(p.T("继续提问", "Ask a follow-up")).
+			input := ui.TextArea(c.Key("prompt"), &p.Prompt).Placeholder(p.T("围绕结果继续提问", "Ask about this result")).Label(p.T("继续提问", "Ask a follow-up")).
 				FontSize(em(t, sizeBody)).LineHeight(1.5).Grow(1).MinHeight(24).Padding(0).Border(0, ui.Transparent).Background(ui.Transparent)
 			if p.ContextReset {
-				input.Placeholder(p.T("输入新一轮消息…", "Start a new conversation…"))
+				input.Placeholder(p.T("输入新一轮消息", "Start a new conversation"))
 			}
 			if p.Source == "quick-assistant" {
-				input.Placeholder(p.T("输入消息…", "Message…")).Label(p.T("输入消息", "Message"))
+				input.Placeholder(p.T("输入消息", "Message")).Label(p.T("输入消息", "Message"))
 			}
 			if p.FocusComposer {
 				input.Focus()

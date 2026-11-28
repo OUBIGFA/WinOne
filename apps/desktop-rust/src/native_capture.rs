@@ -26,8 +26,8 @@ pub(super) struct CaptureState {
 impl App {
     pub(super) fn render_filename(&mut self)->Result<(),String>{
         self.edit("fileNameTemplate",&self.tr("文件名模板","File name template"),194,FieldKind::Text)?;
-        self.add("STATIC",&self.tr("留空使用默认文件名。可用：{timestamp}、{date}、{time}、{sequence}",
-            "Leave empty for the default name. Available: {timestamp}, {date}, {time}, {sequence}"),0,0,Area::Content,[0,282,0,62],false)?;
+        self.add("STATIC",&self.tr("留空使用默认文件名；可用：{timestamp}、{date}、{time}、{sequence}",
+            "Leave empty for the default name; available: {timestamp}, {date}, {time}, {sequence}"),0,0,Area::Content,[0,282,0,62],false)?;
         self.add("STATIC","",NAME_PREVIEW,0,Area::Content,[0,356,0,62],false)?;
         self.button(&self.tr("刷新预览","Refresh preview"),NAME_REFRESH,Area::Content,[0,432,150,36])?;
         self.actions(490)?;self.content_height=620;
@@ -47,7 +47,7 @@ impl App {
         self.refresh_filename_preview();
     }
     fn refresh_filename_preview(&self){
-        let message=if self.capture.filename_pending.is_some(){self.tr("正在预览文件名…","Previewing file name…")}
+        let message=if self.capture.filename_pending.is_some(){self.tr("正在预览文件名","Previewing file name")}
             else if !self.capture.filename_error.is_empty(){self.capture.filename_error.clone()}
             else if !self.capture.filename_name.is_empty(){format!("{}: {}",self.tr("示例","Example"),self.capture.filename_name)}
             else{String::new()};
@@ -69,7 +69,7 @@ impl App {
         self.label(&self.tr("最近保存的截图","Last saved capture"),next,false)?;
         next+=42;
         let path=self.capture.data["lastCapture"]["path"].as_str();
-        let text=if self.capture.refreshing {self.tr("正在读取…","Loading…")}
+        let text=if self.capture.refreshing {self.tr("正在读取","Loading")}
             else if let Some(path)=path {path.into()}
             else if self.capture.loaded {self.tr("暂无已保存的截图","No saved capture")}
             else {self.tr("点击刷新查看最近截图","Refresh to view the last capture")};
@@ -154,12 +154,12 @@ impl App {
             // sleep duration and accidentally capturing the settings window.
             if unsafe { DwmFlush() }<0 {
                 self.restore_after_capture();
-                return Err(self.tr("无法准备截图画面，请重试。","Unable to prepare the screen. Retry."));
+                return Err(self.tr("无法准备截图画面，请重试","Unable to prepare the screen; Retry"));
             }
         }
         if let Err(error)=self.submit(Task::Capture {mode:mode.into(),language}) { self.restore_after_capture(); return Err(error); }
         self.capture.busy=true;
-        self.status=self.tr("正在截图…","Capturing…");
+        self.status=self.tr("正在截图","Capturing");
         self.refresh_buttons();
         Ok(true)
     }
@@ -188,7 +188,7 @@ impl App {
             if self.capture.hidden {unsafe{ShowWindow(self.window,SW_HIDE);}}
         }
         if let Err(error)=self.submit(Task::CaptureAction {method:method.into(),params}) {self.restore_after_capture();return Err(error);}
-        self.capture.busy=true;self.status=self.tr("正在处理截图…","Working on the capture…");self.refresh_buttons();
+        self.capture.busy=true;self.status=self.tr("正在处理截图","Working on the capture");self.refresh_buttons();
         Ok(())
     }
     pub(super) fn receive_capture(&mut self,reply:&worker::Reply) -> Result<bool,String> {
@@ -201,7 +201,7 @@ impl App {
                     Ok(value) if value["name"].as_str().is_some_and(|name|!name.trim().is_empty())=>{
                         self.capture.filename_name=value["name"].as_str().unwrap().to_owned();self.capture.filename_error.clear();
                     },
-                    Ok(_)=>self.capture.filename_error=self.tr("无法预览文件名，请重试。","Cannot preview the file name. Retry."),
+                    Ok(_)=>self.capture.filename_error=self.tr("无法预览文件名，请重试","Cannot preview the file name; Retry"),
                     Err(error)=>self.capture.filename_error=error.to_string(),
                 }
             }
@@ -214,7 +214,7 @@ impl App {
             self.capture.refreshing=false;
             match &reply.result {
                 Ok(value) if value.is_object()=>{self.capture.data=value.clone();self.capture.loaded=true;},
-                Ok(_)=>self.status=self.tr("无法读取截图信息，请重试。","Cannot read capture information. Retry."),
+                Ok(_)=>self.status=self.tr("无法读取截图信息，请重试","Cannot read capture information; Retry"),
                 Err(error)=>self.status=error.to_string(),
             }
             self.render()?;return Ok(true);
@@ -229,7 +229,7 @@ impl App {
             Ok(value) if value["copied"]==true=>self.tr("已复制到剪贴板","Copied to clipboard"),
             Ok(value) if value["pinned"]==true=>self.tr("已贴图","Pinned to screen"),
             Ok(value) if value["closed"]==true=>self.tr("贴图已关闭","Pinned images closed"),
-            Ok(_)=>self.tr("无法确认截图结果，请检查截图模块。","Cannot confirm the capture result. Check the capture module."),
+            Ok(_)=>self.tr("无法确认截图结果，请检查截图模块","Cannot confirm the capture result; Check the capture module"),
         };
         if let Err(error)=self.refresh_capture_history() {self.status.push_str(&format!("\n{error}"));}
         self.render()?;

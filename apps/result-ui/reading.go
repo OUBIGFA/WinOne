@@ -64,8 +64,8 @@ func (p *Panel) reading(c *ui.Context, t *ui.Theme, height float32) {
 				previous = "result"
 			case p.quickEmpty():
 				place("empty", ui.Column(c).Key("empty").FillWidth().Gap(8).AlignItems(ui.Center).Children(func() {
-					ui.Text(c, p.T("有什么可以帮你？", "How can I help?")).FontSize(em(t, sizeEmpty)).FontWeight(600).TextAlign(ui.Center)
-					ui.Text(c, p.T("直接发送消息，或输入内容后选择翻译、解释等功能。", "Send a message, or enter content and choose Translate, Explain, or another action.")).
+					ui.Text(c, p.T("有什么可以帮你", "How can I help")).FontSize(em(t, sizeEmpty)).FontWeight(600).TextAlign(ui.Center)
+					ui.Text(c, p.T("直接发送消息，或输入内容后选择翻译、解释等功能", "Send a message, or enter content and choose Translate, Explain, or another action")).
 						FontSize(em(t, sizeLabel)).TextColor(t.TextMuted).TextAlign(ui.Center).LineHeight(1.5)
 				}))
 			}
@@ -74,7 +74,7 @@ func (p *Panel) reading(c *ui.Context, t *ui.Theme, height float32) {
 				place("assistant", ui.Column(c).FillWidth().Children(func() { p.studyView(c, t, p.Study) }))
 			}
 			if p.Busy && p.Pending == nil && p.ResultPending == nil {
-				place("status", ui.Spinner(c).Size(16, 16).AlignSelf(ui.Start).Label(p.T("正在处理…", "Working…")))
+				place("status", ui.Spinner(c).Size(16, 16).AlignSelf(ui.Start).Label(p.T("正在处理", "Working")))
 			}
 			if e := p.errorFeedback(c, t, "general"); e.Valid() {
 				place("status", e)
@@ -225,7 +225,7 @@ func (p *Panel) reasoning(c *ui.Context, t *ui.Theme, message *Message) {
 	}
 	label := p.T("思考完成", "Thought")
 	if message.ReasoningActive {
-		label = p.T("正在思考…", "Thinking…") + " · " + thinkingDuration(time.Now().UnixMilli()-message.ReasoningStartedAt)
+		label = p.T("正在思考", "Thinking") + " · " + thinkingDuration(time.Now().UnixMilli()-message.ReasoningStartedAt)
 		c.After(500 * time.Millisecond)
 	} else if message.State == "stopped" {
 		label = p.T("思考已停止", "Thinking stopped")
@@ -318,10 +318,10 @@ func (p *Panel) replyContent(c *ui.Context, t *ui.Theme, message *Message, key s
 
 func (p *Panel) draftStatus(c *ui.Context, t *ui.Theme, message *Message) {
 	if message.State == "running" || message.State == "" {
-		ui.Spinner(c).Size(16, 16).AlignSelf(ui.Start).Label(p.T("正在生成…", "Generating…"))
+		ui.Spinner(c).Size(16, 16).AlignSelf(ui.Start).Label(p.T("正在生成", "Generating"))
 		return
 	}
-	label := p.T("正在生成…", "Generating…")
+	label := p.T("正在生成", "Generating")
 	if message.State == "stopped" {
 		label = p.T("已停止 · 内容未完成", "Stopped · Incomplete")
 	}

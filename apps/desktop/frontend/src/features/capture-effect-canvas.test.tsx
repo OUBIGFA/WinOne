@@ -106,7 +106,7 @@ it("locks a finalized document but permits retrying close without discarding aga
  expect(screen.getByRole("button",{name:"矩形"}).matches(":disabled")).toBe(true);
  expect(document.querySelector(".capture-editor-scroll")?.hasAttribute("inert")).toBe(true);
  await userEvent.setup().click(screen.getByRole("button",{name:"关闭"}));
- expect(close).toHaveBeenCalledOnce();expect(screen.queryByText("关闭并放弃当前草稿？")).toBeNull();
+ expect(close).toHaveBeenCalledOnce();expect(screen.queryByText("关闭并放弃当前草稿")).toBeNull();
 });
 
 it("positions a surface image at its capture origin and waits for both images",async()=>{

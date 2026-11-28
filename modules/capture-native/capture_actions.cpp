@@ -192,7 +192,7 @@ void CaptureApp::textAction(const cv::Mat& source, bool translate) {
     if (inplace) { overlay.winoneState().winoneProgress = .05f; overlay.winoneState().winoneProgressText = language_ == "en-US" ? L"Recognizing text" : L"识别文字"; }
     if (copyText) {
         if (!SetTimer(window_, 2, 150, nullptr)) throw systemError("Cannot schedule OCR feedback");
-    } else notice(language_ == "en-US" ? "Recognizing text…" : "正在识别文字…");
+    } else notice(language_ == "en-US" ? "Recognizing text" : "正在识别文字");
     background([this, image = std::move(image), cancelled, id, inplace, translate, copyText] {
         try {
             if (inplace) {

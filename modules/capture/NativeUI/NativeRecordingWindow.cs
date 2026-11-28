@@ -64,8 +64,8 @@ internal sealed class NativeRecordingWindow : Form
         else { AddOption(T("画质（1–100）", "Quality (1–100)"), quality); AddOption(T("自动停止（秒）", "Stop after (seconds)"), limit); }
         cursor.Text = T("录制鼠标指针", "Record mouse pointer"); cursor.FlatAppearance.CheckedBackColor = theme.Background; cursor.FlatAppearance.BorderColor = new NativeMenuColors(dark: ShareX.HelpersLib.ShareXResources.Theme.IsDarkTheme).ToolStripBorder; AddOption("", cursor);
         var note = new Label { AutoSize = true, MaximumSize = new Size(420, 0), Text = format == "gif"
-            ? T("静止画面自动合并。达到时长或 1800 帧时保存；GIF 不含声音。", "Static frames are merged. Saves at the time limit or 1800 frames; GIF has no audio.")
-            : T("使用屏幕选区录制，不包含工具栏或声音。", "Records the selected screen area without the controls or audio."), Margin = new Padding(0, 8, 0, 0) };
+            ? T("静止画面自动合并；达到时长或 1800 帧时保存；GIF 不含声音", "Static frames are merged; Saves at the time limit or 1800 frames; GIF has no audio")
+            : T("使用屏幕选区录制，不包含工具栏或声音", "Records the selected screen area without the controls or audio"), Margin = new Padding(0, 8, 0, 0) };
         options.Controls.Add(note, 0, options.RowCount++); options.SetColumnSpan(note, 2);
         Configure(pin, "recording-pin", T("取消固定", "Unpin window"), "pin");
         pin.DisplayStyle = ToolStripItemDisplayStyle.Image;
@@ -95,7 +95,7 @@ internal sealed class NativeRecordingWindow : Form
         }
         actions.MouseLeave += (_, _) => actionHints.Hide(actions);
         actionHints.Popup += (_, e) => {
-            try { if (!RecordingWindowProtection.ExcludeToolTips()) throw new InvalidOperationException(T("无法保护录制提示窗口。", "The recording tooltip could not be protected.")); }
+            try { if (!RecordingWindowProtection.ExcludeToolTips()) throw new InvalidOperationException(T("无法保护录制提示窗口", "The recording tooltip could not be protected")); }
             catch (Exception error) { e.Cancel = true; ShowError(error.Message); }
         };
         pin.Click += (_, _) => SetPinned(!TopMost);
@@ -105,7 +105,7 @@ internal sealed class NativeRecordingWindow : Form
         cancel.Click += (_, _) => {
             if (busy) return;
             if (!current.Active) { Close(); return; }
-            if (MessageBox.Show(this, T("放弃本次录制并删除未完成文件？", "Discard this recording and delete its unfinished file?"), Text,
+            if (MessageBox.Show(this, T("放弃本次录制并删除未完成文件", "Discard this recording and delete its unfinished file"), Text,
                 MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) == DialogResult.Yes) Begin(() => FinishAsync(true));
         };
         folder.Click += (_, _) => {
@@ -214,14 +214,14 @@ internal sealed class NativeRecordingWindow : Form
     private async Task StartAsync()
     {
         var monitor = Screen.FromRectangle(selection);
-        if (!monitor.Bounds.Contains(selection)) throw new InvalidOperationException(T("请选择同一显示器内的录制区域。", "Select an area within a single display."));
+        if (!monitor.Bounds.Contains(selection)) throw new InvalidOperationException(T("请选择同一显示器内的录制区域", "Select an area within a single display"));
         var suggested = CaptureFileName.RenderRecording(settings.FileNameTemplate, DateTime.Now, format);
         using var picker = new SaveFileDialog { Title = Text, Filter = format == "gif" ? "GIF (*.gif)|*.gif" : "MP4 (*.mp4)|*.mp4", DefaultExt = format,
             FileName = suggested, AddExtension = true, CheckPathExists = true, OverwritePrompt = false,
             InitialDirectory = Directory.Exists(settings.OutputDirectory) ? settings.OutputDirectory : Environment.GetFolderPath(Environment.SpecialFolder.MyVideos) };
         var path = chooseOutput is null ? (picker.ShowDialog(this) == DialogResult.OK ? picker.FileName : null) : chooseOutput(this);
         if (path is null) return;
-        if (File.Exists(path)) throw new InvalidOperationException(T("文件已存在，请选择其他名称。原文件未改动。", "The file exists. Choose another name; the original is unchanged."));
+        if (File.Exists(path)) throw new InvalidOperationException(T("文件已存在，请选择其他名称；原文件未改动", "The file exists; Choose another name; the original is unchanged"));
         // The border encloses the exact even-pixel encoder crop, and stays
         // visible through pause. Its HWND is excluded just like the controls.
         ShowRegion();
@@ -231,7 +231,7 @@ internal sealed class NativeRecordingWindow : Form
             Fps = (int)fps.Value, Codec = codec.SelectedIndex == 1 ? "hevc" : "h264", Quality = (int)quality.Value,
             GifMaxSeconds = (int)limit.Value, Cursor = cursor.Checked, ExcludeWindows = [unchecked((ulong)Handle.ToInt64()), unchecked((ulong)capture.Handle.ToInt64()), unchecked((ulong)regionFrame!.Handle.ToInt64())],
         };
-        status.Text = T("正在准备录制…", "Preparing recording…"); detail.Visible = false;
+        status.Text = T("正在准备录制", "Preparing recording"); detail.Visible = false;
         capture.Hide();
         regionFrame.Show();
         var value = await engine.CallAsync("start_recording", config);
@@ -241,7 +241,7 @@ internal sealed class NativeRecordingWindow : Form
     private async Task PauseAsync() => Apply(await engine.CallAsync(current.Phase == "paused" ? "resume_recording" : "pause_recording"));
     private async Task FinishAsync(bool discard)
     {
-        timer.Stop(); status.Text = discard ? T("正在取消…", "Cancelling…") : T("正在保存…", "Saving…");
+        timer.Stop(); status.Text = discard ? T("正在取消", "Cancelling") : T("正在保存", "Saving");
         Apply(await engine.CallAsync(discard ? "cancel_recording" : "stop_recording"));
         if (discard && current.Phase == "cancelled") { closing = true; Close(); }
     }
@@ -261,12 +261,12 @@ internal sealed class NativeRecordingWindow : Form
             if (value.Phase == "completed") {
                 Result = value; start.Visible = false; options.Visible = false; folder.Visible = true;
                 status.Text = T("录制已保存", "Recording saved"); cancel.Text = cancel.AccessibleName = T("关闭", "Close");
-                var reason = value.Reason switch { "diskLow" => T("磁盘空间不足 200 MB，已自动保存。", "Saved automatically: less than 200 MB remains."),
-                    "gifLimit" => T("已达到 GIF 录制限制，自动保存。", "Saved automatically at the GIF limit."),
-                    "sourceClosed" => T("录制源已关闭，已保存收到的画面。", "The source closed; received frames were saved."), _ => "" };
+                var reason = value.Reason switch { "diskLow" => T("磁盘空间不足 200 MB，已自动保存", "Saved automatically: less than 200 MB remains"),
+                    "gifLimit" => T("已达到 GIF 录制限制，自动保存", "Saved automatically at the GIF limit"),
+                    "sourceClosed" => T("录制源已关闭，已保存收到的画面", "The source closed; received frames were saved"), _ => "" };
                 detail.Text = $"{value.Path}\n{(int)elapsed.TotalHours:00}:{elapsed.Minutes:00}:{elapsed.Seconds:00} · {value.Bytes / 1048576d:0.00} MB · {value.EncodedFrames} " + T("帧", "frames") + (reason.Length > 0 ? "\n" + reason : ""); detail.Visible = true;
             } else if (value.Phase == "failed") {
-                ShowError((value.Error ?? T("录制失败，请重试。", "Recording failed. Try again.")) + (value.Path is { } path ? "\n" + T("未完成文件：", "Unfinished file: ") + path : ""));
+                ShowError((value.Error ?? T("录制失败，请重试", "Recording failed; Try again")) + (value.Path is { } path ? "\n" + T("未完成文件：", "Unfinished file: ") + path : ""));
                 // Keep the live panel and retry entry above the desktop. The
                 // caller restores the editor only after this panel closes;
                 // showing its topmost frozen canvas here can cover the panel.

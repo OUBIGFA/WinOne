@@ -160,7 +160,7 @@ void CaptureApp::finishCollection(bool copy) {
     if (collection_.items().empty()) return;
     if (!host_) throw std::runtime_error("WinOne 后台不可用，片段已保留");
     textBusy_ = true;
-    refreshCollection(language_ == "en-US" ? L"Recognizing fragments…" : L"正在识别片段…");
+    refreshCollection(language_ == "en-US" ? L"Recognizing fragments" : L"正在识别片段");
     const auto fragments = collection_.items();
     const auto cancelled = operationCancelled_;
     const auto id = active_;

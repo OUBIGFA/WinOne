@@ -161,7 +161,7 @@ func (m *Manager) PreviewMigration(ctx context.Context, request MigrationRequest
 	}
 	for _, entry := range entries {
 		if !entry.Directory && entry.Links > linkCounts[entry.Identity.File] {
-			warnings = append(warnings, "目录中存在指向外部位置的硬链接别名。搬迁后外部别名仍保留旧数据，不会随新位置一起修改。")
+			warnings = append(warnings, "目录中存在指向外部位置的硬链接别名；搬迁后外部别名仍保留旧数据，不会随新位置一起修改")
 			break
 		}
 	}
@@ -354,7 +354,7 @@ func (m *Manager) executeMigration(ctx context.Context, token string, acknowledg
 			for _, a := range j.Retained {
 				previous.Retained = addMigrationArtifact(previous.Retained, a)
 			}
-			previous.Message = "还原未完成，原联接和数据已保留，可重新检查后还原。" + runErr.Error()
+			previous.Message = "还原未完成，原联接和数据已保留，可重新检查后还原：" + runErr.Error()
 			*j = previous
 			result.Migration = j
 			result = checked(result)
@@ -470,7 +470,7 @@ func (m *Manager) executeMigration(ctx context.Context, token string, acknowledg
 		}
 		if e := ops.recycle(context.Background(), a); e != nil {
 			j.Retained = append(j.Retained, a)
-			j.Message = "搬迁已完成；部分备份未能进入回收站，请在历史详情中查看保留路径。"
+			j.Message = "搬迁已完成；部分备份未能进入回收站，请在历史详情中查看保留路径"
 		}
 	}
 	if p.Operation == "migrate" {

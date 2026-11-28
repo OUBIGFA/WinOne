@@ -131,7 +131,7 @@ func TestTimedPowerConfirmsBeforeStarting(t *testing.T) {
 		t.Fatal(err)
 	}
 	h.Settle(tt)
-	if len(started) != 0 || !tt.HasText("开始定时电源操作？") {
+	if len(started) != 0 || !tt.HasText("开始定时电源操作") {
 		t.Fatalf("started without confirmation: %d %q", len(started), tt.Texts())
 	}
 	if err := tt.Click("确认并开始"); err != nil {

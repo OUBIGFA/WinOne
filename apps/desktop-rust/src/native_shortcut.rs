@@ -116,9 +116,9 @@ impl App {
     }
     fn shortcut_hint(&self) -> String {
         match self.shortcut.phase {
-            RecordPhase::Preparing => self.tr("正在准备录入…", "Preparing to record…"),
+            RecordPhase::Preparing => self.tr("正在准备录入", "Preparing to record"),
             RecordPhase::Recording if !self.shortcut.error.is_empty() => self.shortcut.error.clone(),
-            RecordPhase::Recording => self.tr("请按下组合键，Esc 取消，Delete 清除。", "Press your shortcut. Esc cancels; Delete clears."),
+            RecordPhase::Recording => self.tr("请按下组合键，Esc 取消，Delete 清除", "Press your shortcut; Esc cancels; Delete clears"),
             _ if !self.shortcut.notice.is_empty() => self.shortcut.notice.clone(),
             _ => self.registration_hint(),
         }
@@ -194,7 +194,7 @@ impl App {
         if let Err(error) = self.submit(Task::ShortcutSave { value: self.shortcut.draft.clone() }) {
             self.shortcut.saving = false;
             self.status = error;
-        } else { self.status = self.tr("正在保存…", "Saving…"); }
+        } else { self.status = self.tr("正在保存", "Saving"); }
         self.refresh_buttons();
     }
 
@@ -260,15 +260,15 @@ impl App {
         let modifiers = self.modifier_labels();
         if (vk == VK_DELETE || vk == VK_BACK) && modifiers.is_empty() { self.finish_recording(Some("")); return; }
         if self.alt_graph() || key_label(vk).is_none() {
-            self.record_error(self.tr("请使用字母、数字或功能键。", "Use a letter, number, or function key."));
+            self.record_error(self.tr("请使用字母、数字或功能键", "Use a letter, number, or function key"));
             return;
         }
         if vk == VK_F12 {
-            self.record_error(self.tr("F12 为系统保留键，请换一个组合。", "F12 is reserved by Windows. Choose another key."));
+            self.record_error(self.tr("F12 为系统保留键，请换一个组合", "F12 is reserved by Windows; Choose another key"));
             return;
         }
         if modifiers.is_empty() {
-            self.record_error(self.tr("请同时按下 Ctrl、Alt、Shift 或 Win。", "Hold Ctrl, Alt, Shift, or Win with the key."));
+            self.record_error(self.tr("请同时按下 Ctrl、Alt、Shift 或 Win", "Hold Ctrl, Alt, Shift, or Win with the key"));
             return;
         }
         let value = format!("{modifiers}+{}", key_label(vk).unwrap());
@@ -331,7 +331,7 @@ impl App {
             return;
         }
         if Instant::now() >= self.shortcut.deadline {
-            self.shortcut.notice = self.tr("录入已结束，请点击输入框重试。", "Recording ended. Click the field to try again.");
+            self.shortcut.notice = self.tr("录入已结束，请点击输入框重试", "Recording ended; Click the field to try again");
             self.finish_recording(None);
         }
     }
@@ -361,7 +361,7 @@ impl App {
                         } else {
                             self.recording_destination = None;
                             self.shortcut.phase = RecordPhase::Idle;
-                            self.shortcut.notice = self.tr("无法开始录入，请重试。", "Unable to start recording. Retry.");
+                            self.shortcut.notice = self.tr("无法开始录入，请重试", "Unable to start recording; Retry");
                         }
                     }
                     Err(error) if self.shortcut.phase == RecordPhase::Preparing => {
@@ -380,7 +380,7 @@ impl App {
                 let restored = reply.result.as_ref().is_ok_and(|value| value["stopped"] == true);
                 if !restored { self.shortcut.notice = match &reply.result {
                     Err(error) => error.to_string(),
-                    Ok(_) => self.tr("无法确认快捷键已恢复，请重试。", "Cannot confirm shortcut restoration. Retry."),
+                    Ok(_) => self.tr("无法确认快捷键已恢复，请重试", "Cannot confirm shortcut restoration; Retry"),
                 }; }
                 self.shortcut.phase = RecordPhase::Idle;
                 unsafe { KillTimer(self.window, SHORTCUT_TIMER); }
@@ -415,7 +415,7 @@ impl App {
                         self.status = self.tr("已保存", "Saved");
                         let _ = self.submit(Task::ShortcutStatus);
                     }
-                    Ok(_) => self.status = self.tr("无法确认保存结果，请重新读取设置。", "Cannot confirm the save. Reload settings."),
+                    Ok(_) => self.status = self.tr("无法确认保存结果，请重新读取设置", "Cannot confirm the save; Reload settings"),
                     Err(error) => self.status = error.to_string(),
                 }
                 true

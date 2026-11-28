@@ -1,9 +1,9 @@
 {
   "aiUpstream.API": "API",
   "aiUpstream.Connect a client": "连接客户端",
-  "aiUpstream.How many requests this key may have in flight at once. Beyond it they wait in order; 0 for no limit.": "此密钥同时处理的请求数。超出的请求按顺序等待；0 表示不限制。",
+  "aiUpstream.How many requests this key may have in flight at once. Beyond it they wait in order; 0 for no limit.": "此密钥同时处理的请求数；超出的请求按顺序等待；0 表示不限制",
   "aiUpstream.No calls yet": "暂无调用",
   "aiUpstream.Shell": "终端",
   "aiUpstream.Request": "请求",
-  "aiUpstream.Messages API. Claude Code reads ANTHROPIC_AUTH_TOKEN instead of the key.": "Messages API。Claude Code 使用 ANTHROPIC_AUTH_TOKEN 代替 API 密钥。"
+  "aiUpstream.Messages API. Claude Code reads ANTHROPIC_AUTH_TOKEN instead of the key.": "Messages API；Claude Code 使用 ANTHROPIC_AUTH_TOKEN 代替 API 密钥"
 }

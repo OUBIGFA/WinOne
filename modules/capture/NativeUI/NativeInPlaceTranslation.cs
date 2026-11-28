@@ -18,10 +18,10 @@ internal sealed class NativeInPlaceTranslation(WinOneCaptureCanvas canvas, ICapt
     // Fraction of the current request, 0..1, for the hint's progress bar.
     internal double? Fraction => Busy ? progress.Fraction : null;
     internal string? Status => !Busy ? null : progress.Stage switch {
-        "translate" when progress.Total > 0 => T($"正在翻译 {progress.Done}/{progress.Total} 段…", $"Translating {progress.Done}/{progress.Total} paragraphs…"),
-        "translate" => T("正在翻译…", "Translating…"),
-        "render" => T("正在生成译文图像…", "Rendering translation…"),
-        _ => T("正在识别文字…", "Recognizing text…")
+        "translate" when progress.Total > 0 => T($"正在翻译 {progress.Done}/{progress.Total} 段", $"Translating {progress.Done}/{progress.Total} paragraphs"),
+        "translate" => T("正在翻译", "Translating"),
+        "render" => T("正在生成译文图像", "Rendering translation"),
+        _ => T("正在识别文字", "Recognizing text")
     };
     internal event Action? Changed;
 
@@ -63,11 +63,11 @@ internal sealed class NativeInPlaceTranslation(WinOneCaptureCanvas canvas, ICapt
         catch (Exception error) {
             if (!disposed && !canvas.Window.IsDisposed && request == lifetime && !lifetime.IsCancellationRequested) {
                 Error = error.Message switch {
-                    "ocrEmpty" => T("选区中没有可翻译的文字。", "No translatable text in this selection."),
-                    "pinUnchanged" => T("译文与原文相同。", "The translation matches the original."),
-                    "ocrUnavailable" => T("OCR 文件缺失，请修复安装。", "OCR files are missing. Repair the installation."),
-                    "ocrTimeout" => T("识别超时，请缩小选区后重试。", "Recognition timed out. Select a smaller area and retry."),
-                    _ => T("原位翻译失败，请检查翻译设置后重试。", "In-place translation failed. Check translation settings and retry.")
+                    "ocrEmpty" => T("选区中没有可翻译的文字", "No translatable text in this selection"),
+                    "pinUnchanged" => T("译文与原文相同", "The translation matches the original"),
+                    "ocrUnavailable" => T("OCR 文件缺失，请修复安装", "OCR files are missing; Repair the installation"),
+                    "ocrTimeout" => T("识别超时，请缩小选区后重试", "Recognition timed out; Select a smaller area and retry"),
+                    _ => T("原位翻译失败，请检查翻译设置后重试", "In-place translation failed; Check translation settings and retry")
                 };
             }
         } finally {

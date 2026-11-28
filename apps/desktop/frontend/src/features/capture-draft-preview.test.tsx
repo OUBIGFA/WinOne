@@ -13,7 +13,7 @@ afterEach(()=>{cleanup();boundary.props=undefined;boundary.job.mockReset();});
 it("keeps the stopped-capture warning visible in the unified editor",async()=>{
  const document:AnnotationDocument={version:1,width:100,height:80,marks:[]};
  render(<CaptureDraftWorkspace draft={{id:"a".repeat(32),width:100,height:80,revision:0,previewReady:true,document,notice:"scrollStopped"}} onDone={()=>{}}/>);
- await waitFor(()=>expect(boundary.props?.captureNotice).toBe("已停止，请检查截图后保存。"));
+ await waitFor(()=>expect(boundary.props?.captureNotice).toBe("已停止，请检查截图后保存"));
 });
 
 it("opens scrolling captures at fit-width",async()=>{

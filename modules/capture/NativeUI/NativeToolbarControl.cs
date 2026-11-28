@@ -353,7 +353,7 @@ internal sealed class NativeToolbarControl : UserControl
     {
         if (!inPlace) return;
         var button = buttons["translate"];
-        button.Text = busy ? (english ? "Translating…" : "翻译中…")
+        button.Text = busy ? (english ? "Translating" : "翻译中")
             : available ? (showing ? (english ? "Show original" : "查看原图") : (english ? "Show translation" : "查看译图"))
             : (english ? "Translate in place" : "原位翻译");
         button.AccessibleName = button.Text;

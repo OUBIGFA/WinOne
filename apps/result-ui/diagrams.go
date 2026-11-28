@@ -19,7 +19,7 @@ type diagramEntry struct {
 
 func (p *Panel) renderDiagram(c *ui.Context, t *ui.Theme, source string, ready bool) {
 	if !ready {
-		ui.Spinner(c).Size(16, 16).AlignSelf(ui.Start).Label(p.T("正在接收图表…", "Receiving diagram…"))
+		ui.Spinner(c).Size(16, 16).AlignSelf(ui.Start).Label(p.T("正在接收图表", "Receiving diagram"))
 		return
 	}
 	if p.diagrams == nil {
@@ -29,7 +29,7 @@ func (p *Panel) renderDiagram(c *ui.Context, t *ui.Theme, source string, ready b
 	entry := p.diagrams[key]
 	if entry == nil {
 		if len(p.diagrams) >= 64 {
-			ui.Text(c, p.T("图表数量较多，请复制源码查看。", "Too many diagrams. Copy the source to view it separately.")).FontSize(em(t, sizeLabel)).TextColor(t.TextMuted)
+			ui.Text(c, p.T("图表数量较多，请复制源码查看", "Too many diagrams; Copy the source to view it separately")).FontSize(em(t, sizeLabel)).TextColor(t.TextMuted)
 			ui.Row(c).FillWidth().Children(func() {
 				ui.Spacer(c)
 				if iconButton(c, "copy", p.T("复制图表源码", "Copy diagram source"), false).Clicked() && p.Actions.Copy != nil {
@@ -45,7 +45,7 @@ func (p *Panel) renderDiagram(c *ui.Context, t *ui.Theme, source string, ready b
 	request := func() {
 		if p.Actions.RenderDiagram == nil {
 			entry.state = "failed"
-			entry.error = p.T("图表组件不可用，请修复安装。", "Diagram component unavailable. Repair the installation.")
+			entry.error = p.T("图表组件不可用，请修复安装", "Diagram component unavailable; Repair the installation")
 			return
 		}
 		entry.state = "loading"
@@ -118,7 +118,7 @@ func (p *Panel) renderDiagram(c *ui.Context, t *ui.Theme, source string, ready b
 		})
 		switch entry.state {
 		case "loading":
-			ui.Spinner(c).Size(16, 16).AlignSelf(ui.Start).Label(p.T("正在渲染图表…", "Rendering diagram…"))
+			ui.Spinner(c).Size(16, 16).AlignSelf(ui.Start).Label(p.T("正在渲染图表", "Rendering diagram"))
 		case "ready":
 			w, h := entry.bitmap.Size()
 			width := base * entry.zoom

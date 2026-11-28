@@ -13,7 +13,7 @@ it("edits and clears the global open shortcut while displaying its conflict",asy
  render(<Shortcuts moduleId="application" onSaved={()=>{}}/>);const user=userEvent.setup();
  const input=await screen.findByRole("textbox",{name:"打开 WinOne"});
  expect((input as HTMLInputElement).value).toBe("Alt+A");await screen.findByText("快捷键被占用");
- await user.click(input);await screen.findByText("请按下组合键，Esc 取消，Delete 清除。");await user.keyboard('{Delete}');
+ await user.click(input);await screen.findByText("请按下组合键，Esc 取消，Delete 清除");await user.keyboard('{Delete}');
  await user.click(screen.getByRole("button",{name:"保存快捷键"}));
  await screen.findByText("已保存");
  expect(api.saveSettings).toHaveBeenCalledWith(expect.objectContaining({openShortcut:""}));
@@ -21,7 +21,7 @@ it("edits and clears the global open shortcut while displaying its conflict",asy
 it("does not mark recording the saved shortcut as an unsaved change",async()=>{
  api.getSnapshot.mockResolvedValue({settings:{schemaVersion:1,revision:0,theme:"system",captureShortcut:"Ctrl+Alt+S"}});api.getShortcuts.mockResolvedValue({bindings:[]});
  render(<Shortcuts moduleId="capture" onSaved={()=>{}}/>);const user=userEvent.setup();
- await user.click(await screen.findByRole("textbox",{name:"开始截图"}));await screen.findByText("请按下组合键，Esc 取消，Delete 清除。");
+ await user.click(await screen.findByRole("textbox",{name:"开始截图"}));await screen.findByText("请按下组合键，Esc 取消，Delete 清除");
  await user.keyboard('{Control>}{Alt>}s{/Alt}{/Control}');
  expect(screen.getByRole("button",{name:"保存快捷键"}).hasAttribute("disabled")).toBe(true);
  expect(screen.getByRole("button",{name:"撤销修改"}).hasAttribute("disabled")).toBe(true);
@@ -30,7 +30,7 @@ it("reports persisted settings even if refreshing registration status fails",asy
  api.getSnapshot.mockResolvedValue({settings:{schemaVersion:1,revision:0,theme:"system",captureShortcut:"Ctrl+Alt+S"}});api.getShortcuts.mockResolvedValue({bindings:[]});
  api.saveSettings.mockImplementation(async value=>{api.getShortcuts.mockRejectedValue(Error("无法读取快捷键状态"));return {...value,revision:1};});
  const saved=vi.fn();render(<Shortcuts moduleId="capture" onSaved={saved}/>);const user=userEvent.setup();
- await user.click(await screen.findByRole("textbox",{name:"开始截图"}));await screen.findByText("请按下组合键，Esc 取消，Delete 清除。");
+ await user.click(await screen.findByRole("textbox",{name:"开始截图"}));await screen.findByText("请按下组合键，Esc 取消，Delete 清除");
  await user.keyboard('{Control>}{Shift>}{F9}{/Shift}{/Control}');
  await user.click(screen.getByRole("button",{name:"保存快捷键"}));await screen.findByRole("alert");
  expect(saved).toHaveBeenCalledOnce();expect(screen.getByText("已保存")).toBeTruthy();
@@ -44,7 +44,7 @@ it("shows registration conflicts and keeps the draft on persistence failure",asy
  render(<Shortcuts moduleId="capture" onSaved={()=>{}}/>);
  await screen.findByText("快捷键被占用");
  const user=userEvent.setup();const input=screen.getByRole("textbox",{name:"开始截图"});
- await user.click(input);await screen.findByText("请按下组合键，Esc 取消，Delete 清除。");await user.keyboard('{Control>}{Shift>}{F9}{/Shift}{/Control}');
+ await user.click(input);await screen.findByText("请按下组合键，Esc 取消，Delete 清除");await user.keyboard('{Control>}{Shift>}{F9}{/Shift}{/Control}');
  await user.click(screen.getByRole("button",{name:"保存快捷键"}));
  await screen.findByRole("alert");
  expect((input as HTMLInputElement).value).toBe("Ctrl+Shift+F9");
