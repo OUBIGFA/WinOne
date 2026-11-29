@@ -5,7 +5,6 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"winone/desktopmygo/core"
 	"winone/desktopmygo/i18n"
 	"winone/desktopmygo/kit"
 	"winone/desktopmygo/kit/icons"
@@ -239,7 +238,7 @@ func (s *Shell) rememberSidebar() {
 }
 
 // content frames the page: settings pages scroll in a centered column
-// with the save rail floating at the right.
+// with scroll navigation floating at the right.
 func (s *Shell) content(c *ui.Context) {
 	current := spec(s.page)
 	// Pages talk to the Host from their first frame: wait for the first
@@ -296,6 +295,8 @@ func (s *Shell) content(c *ui.Context) {
 				s.pageView(c)
 			})
 		_ = scroller
+		s.env.Rail.AutoSave(c, s.pending != nil)
+		s.env.Activity.Report("auto-save", false, s.env.Rail.Saving(), nil)
 		s.rail(c, &s.scroll)
 	})
 }
@@ -318,38 +319,19 @@ func (s *Shell) pageView(c *ui.Context) {
 	}
 }
 
-// rail is the column of actions at the content's bottom right: Save, Undo,
-// a gap, then back to top and to bottom when the page scrolls. Save and
-// Undo show on every settings page at the same place, disabled when the
-// page has no manual save, so they never move.
+// rail keeps scroll navigation and an explicit retry only after a failed save.
 func (s *Shell) rail(c *ui.Context, scroll *ui.ScrollState) {
 	rail := s.env.Rail
 	ui.Column(c).Absolute().Right(16).Bottom(16).Gap(8).AlignItems(ui.Center).Children(func() {
-		save, undo := rail.Save, rail.Undo
-		if !rail.Active() {
-			save, undo = core.Action{Label: i18n.T("navigation.saveChanges"), Disabled: true}, core.Action{Disabled: true}
-		}
-		if save.Label == "" {
-			save.Label = i18n.T("navigation.saveChanges")
-		}
-		saveIcon := icons.Save
-		var b ui.Element
-		if save.Busy {
-			b = ui.PrimaryButton(c, "").Size(kit.ControlHeight+4, kit.ControlHeight+4).Padding(0).Justify(ui.Center).
-				AlignItems(ui.Center).Disabled(true).Label(save.Label).Children(func() { kit.Loader(c) })
-		} else {
-			b = kit.OutlineIconButton(c, saveIcon, save.Label, true).Disabled(save.Disabled || save.Run == nil)
-		}
-		if b.Clicked() && save.Run != nil {
-			save.Run()
-		}
-		u := kit.OutlineIconButton(c, icons.RotateCcw, i18n.T("navigation.undoChanges"), false).
-			Disabled(undo.Disabled || undo.Run == nil)
-		if u.Clicked() && undo.Run != nil {
-			undo.Run()
+		if rail.Saving() {
+			ui.Box(c).Size(kit.ControlHeight, kit.ControlHeight).Label(i18n.T("settingsDesign.saving")).Children(func() { kit.Loader(c) })
+		} else if rail.Failed() {
+			if kit.OutlineIconButton(c, icons.RefreshCw, i18n.T("common.retry"), false).Clicked() {
+				rail.Retry()
+				c.After(0)
+			}
 		}
 		if scroll.MaxY > 1 {
-			ui.Box(c).Height(kit.ControlHeight)
 			top := kit.OutlineIconButton(c, icons.ArrowUpToLine, i18n.T("navigation.scrollToTop"), false).Disabled(scroll.Y <= 1)
 			if top.Clicked() {
 				scroll.ScrollTo(0, 0, ui.Smooth)

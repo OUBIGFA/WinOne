@@ -306,7 +306,7 @@ func (p *page) settingsTab(c *ui.Context) {
 		return
 	}
 	p.env.Rail.Set(
-		core.Action{Label: i18n.T("capture.save"), Disabled: p.busy() || !p.dirty() || !p.validScroll(), Busy: p.saving, Run: p.save},
+		core.Action{Label: i18n.T("capture.save"), Key: func() string { return core.EditKey(p.draft, p.scrollText) }, Disabled: p.busy() || !p.dirty() || !p.validScroll(), Busy: p.saving, Run: p.save},
 		core.Action{Disabled: p.busy() || !p.dirty(), Run: p.discard},
 	)
 	ui.Column(c).FillWidth().Gap(kit.GroupGap).Disabled(p.busy()).Children(func() {

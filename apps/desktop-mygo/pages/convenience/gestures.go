@@ -203,7 +203,7 @@ func (t *gesturesTab) View(c *ui.Context, locked bool) {
 		}
 		dirty := t.dirty()
 		t.env.Rail.Set(
-			core.Action{Label: i18n.T("stroke.save"), Disabled: busy || !dirty, Busy: t.busy, Run: t.save},
+			core.Action{Label: i18n.T("stroke.save"), Key: func() string { return core.EditKey(t.draft) }, Disabled: busy || recording || interacting || !dirty, Busy: t.busy, Run: t.save},
 			core.Action{Disabled: busy || !dirty, Run: t.discard},
 		)
 		tabs := []kit.Tab{

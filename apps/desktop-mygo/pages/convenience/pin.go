@@ -212,7 +212,7 @@ func (t *pinTab) View(c *ui.Context, locked bool) {
 		}
 		valid := t.validNumbers()
 		t.env.Rail.Set(
-			core.Action{Label: i18n.T("aot.save"), Disabled: !dirty || !valid || busy, Busy: t.working, Run: func() { t.save(c) }},
+			core.Action{Label: i18n.T("aot.save"), Key: func() string { return core.EditKey(t.value()) }, Disabled: !dirty || !valid || busy, Busy: t.working, Run: func() { t.save(c) }},
 			core.Action{Disabled: !dirty || busy, Run: t.reload},
 		)
 		if t.tab == pinGeneral {

@@ -51,15 +51,15 @@ func (a *Activity) Discard() {
 	}
 }
 
-// Rail is the page's entry in the shell's action rail: Save and Undo,
-// always shown at the same place, disabled when the page sets none.
-// The shell clears it before building the page each frame.
+// Rail supplies the current settings transaction to automatic saving.
+// Undo is retained for explicit discard after a failed or invalid edit.
 type Rail struct {
 	Save, Undo Action
 	active     bool
+	auto       autoSave
 }
 
-// Action is one button of the rail.
+// Action describes a settings transaction or explicit discard.
 type Action struct {
 	// Label names the action; for Save it is the transaction's own name,
 	// as "保存翻译设置".
@@ -67,13 +67,16 @@ type Action struct {
 	Disabled bool
 	Busy     bool
 	Run      func()
+	// Key reads the complete edit after the page has handled input. It
+	// includes text and credentials staged outside the settings document.
+	Key func() string
 }
 
-// Set shows the page's Save and Undo. Undo with a nil Run stays disabled.
+// Set registers the visible page's settings transaction and discard action.
 func (r *Rail) Set(save, undo Action) { r.Save, r.Undo, r.active = save, undo, true }
 
 // Active reports whether the page set an action this frame.
 func (r *Rail) Active() bool { return r.active }
 
 // Clear removes the page's actions; the shell calls it before each build.
-func (r *Rail) Clear() { *r = Rail{} }
+func (r *Rail) Clear() { r.Save, r.Undo, r.active = Action{}, Action{}, false }

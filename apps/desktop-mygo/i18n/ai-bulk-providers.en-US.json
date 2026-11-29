@@ -7,7 +7,7 @@
   "aiBulkProviders.none": "Select none",
   "aiBulkProviders.remove": "Remove selected",
   "aiBulkProviders.pick": "Select provider: {{name}}",
-  "aiBulkProviders.hint": "Select all and Select none affect every provider in this tab; Save to apply removal of the selected providers",
+  "aiBulkProviders.hint": "Select all and Select none affect every provider in this tab; Removing the selected providers saves automatically",
   "aiBulkProviders.selected": "Selected {{count}} of {{total}} providers",
   "aiBulkProviders.unnamed": "Unnamed provider {{number}}",
   "aiBulkProviders.models_one": "{{count}} model",

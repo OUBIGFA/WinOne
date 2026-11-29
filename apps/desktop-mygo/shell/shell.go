@@ -1,11 +1,12 @@
 // Package shell is the frame of the WinOne window: the title bar, the
-// sidebar of pages, the content area with its save rail, the guard that
+// sidebar of pages, automatic saving, the guard that
 // protects unsaved changes, and reading the Host's snapshot that decides
 // theme, language and the first page.
 package shell
 
 import (
 	"slices"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 
@@ -89,11 +90,12 @@ const (
 )
 
 type pending struct {
-	kind   pendingKind
-	page   string
-	arrive func()
-	apply  func()
-	err    string
+	kind          pendingKind
+	page          string
+	arrive        func()
+	apply         func()
+	err           string
+	saveWaitUntil time.Time
 }
 
 // New makes the shell; call Start once the window exists.
@@ -126,6 +128,10 @@ func New(env *core.Env, window WindowPort, opts Options) *Shell {
 		})
 	}
 	env.Toast = func(message string) {
+		// Routine autosaves stay quiet; errors remain in the owning page.
+		if env.Rail.Saving() && (message == i18n.T("common.saved") || message == i18n.T("stroke.saved")) {
+			return
+		}
 		s.toasts = append(s.toasts, message)
 		env.Post(func() {})
 	}
@@ -304,6 +310,7 @@ func (s *Shell) requestPageReady(target string, arrive func()) {
 
 func (s *Shell) navigate(target string, arrive func()) {
 	s.env.Activity.Reset()
+	s.env.Rail.Reset()
 	s.closePage()
 	s.page = target
 	s.scroll = ui.ScrollState{}
@@ -348,6 +355,7 @@ func (s *Shell) Activity() (dirty, busy bool) { return s.env.Activity.State() }
 func (s *Shell) Discarded() {
 	s.env.Power.Close()
 	s.env.Activity.Reset()
+	s.env.Rail.Reset()
 	if closer, ok := s.instance.(core.Closer); ok {
 		closer.Close()
 	}
@@ -460,11 +468,10 @@ func (s *Shell) View(c *ui.Context) {
 	}
 	s.toasts = nil
 	kit.Toasts(c)
-	// Ctrl+S saves the page's current transaction, as its Save button.
+	// Keep Ctrl+S as an optional immediate retry/flush, without a save icon.
 	if c.Shortcut(ui.Cmd, ui.KeyS) {
-		if save := s.env.Rail.Save; s.env.Rail.Active() && !save.Disabled && !save.Busy && save.Run != nil {
-			save.Run()
-		}
+		s.env.Rail.Retry()
+		c.After(0)
 	}
 }
 
@@ -472,6 +479,17 @@ func (s *Shell) guard(c *ui.Context) {
 	open := s.pending != nil
 	if !open {
 		return
+	}
+	if s.env.Rail.Saving() {
+		// Ordinary local saves finish without a dialog. Slow transactions
+		// retain the existing stay/leave choice instead of trapping close.
+		if s.pending.saveWaitUntil.IsZero() {
+			s.pending.saveWaitUntil = c.Now().Add(time.Second)
+		}
+		if delay := s.pending.saveWaitUntil.Sub(c.Now()); delay > 0 {
+			c.After(delay)
+			return
+		}
 	}
 	_, busy := s.env.Activity.State()
 	kind := s.pending.kind

@@ -156,7 +156,7 @@ func (a *aiSection) view(c *ui.Context) {
 		return
 	}
 	a.env.Rail.Set(
-		core.Action{Label: i18n.T("capture.save"), Disabled: !dirty || a.busy(), Busy: a.working, Run: a.save},
+		core.Action{Label: i18n.T("capture.save"), Key: func() string { return core.EditKey(a.draft) }, Disabled: !dirty || a.busy(), Busy: a.working, Run: a.save},
 		core.Action{Disabled: !dirty || a.busy(), Run: a.load},
 	)
 	d := &a.draft.Value

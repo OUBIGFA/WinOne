@@ -7,7 +7,7 @@
   "aiExperience.connection": "Connection and keys",
   "aiExperience.ready": "Address entered",
   "aiExperience.setup": "Connection needed",
-  "aiExperience.settingsHint": "Adjust requests, limits and compatibility for this provider as needed; Apply changes with Save AI settings",
+  "aiExperience.settingsHint": "Adjust requests, limits and compatibility for this provider as needed; Changes save automatically",
   "aiExperience.presetsHint": "Choose a service to fill its protocol and address, then enter your own key",
   "aiExperience.selectionHint": "Choose providers to remove; Select all includes those hidden by search; Changes apply when you save AI settings"
 }

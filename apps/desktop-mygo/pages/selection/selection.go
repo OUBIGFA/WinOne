@@ -335,7 +335,7 @@ func (p *page) View(c *ui.Context) {
 			return
 		}
 		p.env.Rail.Set(
-			core.Action{Label: i18n.T("selection.save"), Disabled: !p.dirty() || p.busy(), Busy: p.working, Run: p.save},
+			core.Action{Label: i18n.T("selection.save"), Key: func() string { return core.EditKey(p.pending()) }, Disabled: !p.dirty() || p.busy(), Busy: p.working, Run: p.save},
 			core.Action{Disabled: !p.dirty() || p.busy(), Run: p.load},
 		)
 		ui.Column(c).FillWidth().Gap(kit.GroupGap).Disabled(p.busy()).Children(func() {

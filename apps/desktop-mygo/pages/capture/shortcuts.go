@@ -228,7 +228,14 @@ func (p *page) shortcutsRail(c *ui.Context) {
 
 	p.env.Rail.Set(
 		core.Action{
-			Label:    i18n.T("shortcuts.save"),
+			Label: i18n.T("shortcuts.save"),
+			Key: func() string {
+				global := ""
+				if p.shortcuts != nil {
+					global = p.shortcuts.EditKey()
+				}
+				return core.EditKey(p.draft, p.scrollText, global)
+			},
 			Disabled: saveDisabled,
 			Busy:     anySaving,
 			Run: func() {

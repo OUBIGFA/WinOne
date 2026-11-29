@@ -199,19 +199,19 @@
         },
         {
           "path": "apps/desktop-mygo/i18n/ai-sync.en-US.json",
-          "sha256": "1a44252b786e1a26c141a47e0e1cd02d5b96a5fecdd6cc968c5b50248728ef09"
+          "sha256": "39eefe616954da176de878114af85a14d9de45ea743353cc4654b05f55113675"
         },
         {
           "path": "apps/desktop-mygo/i18n/ai-sync.zh-CN.json",
-          "sha256": "5d45220f330ad7f4869c3f89fd9bfb9211c236d3e3046bad5a4ab6d4c5d29ff4"
+          "sha256": "3f2ca5209d1d16a8bc5c38f31a18f0e36b8f6491b063105556574bf79bffb89b"
         },
         {
           "path": "apps/desktop-mygo/i18n/ai-plans.en-US.json",
-          "sha256": "0f400949da7734e7a9037b805e608a6f951bf9de2cf1d1ab34e3bc16a97fc0cb"
+          "sha256": "e77ff9063611103d4d59cd295d7bc0db384e267d627eae1a4dd630407c2664fb"
         },
         {
           "path": "apps/desktop-mygo/i18n/ai-plans.zh-CN.json",
-          "sha256": "7f55144b7229170b6e24a8a33d796317460652ed7e8495f77387d869f1d970f4"
+          "sha256": "c23d57bf584879d3b1055bb0776dc5e2df2f1dd11f91111597ff63c5ff570b76"
         },
         {
           "path": "modules/ai-magpie/accounts.go",
@@ -275,7 +275,7 @@
         },
         {
           "path": "apps/desktop-mygo/pages/aiservices/aiservices.go",
-          "sha256": "076ff53684b836129a63a22d5515108de304893b92deb042ba457613e6edafbb"
+          "sha256": "87354b8bc09f88ff172aa474de7cfe990dbce04bae41bbbe184d24895d6c019b"
         },
         {
           "path": "apps/desktop-mygo/pages/aiservices/config.go",
@@ -287,11 +287,11 @@
         },
         {
           "path": "apps/desktop-mygo/i18n/ai-bulk-providers.en-US.json",
-          "sha256": "d644d0e6104196cf652a1800227582daeb860aa7be76d0762648a248fe3cd567"
+          "sha256": "1546a767d21461db7570d4483636a51072b49afd19683a28a663366186a5f581"
         },
         {
           "path": "apps/desktop-mygo/i18n/ai-bulk-providers.zh-CN.json",
-          "sha256": "a80ca4e278af533ae9642e592f414c14a172744166e04432b89cbd3186fdf329"
+          "sha256": "5b956ba5c60f800c308c0fe7569c3f9ff4a8dce26ee27e3324cd3978d2b553fc"
         },
         {
           "path": "modules/ai-magpie/warmup.go",

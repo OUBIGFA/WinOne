@@ -10,7 +10,7 @@
   "aiHome.stepProvider": "Connect a provider",
   "aiHome.stepProviderHint": "Pick a service preset and enter its API key, or sign in with an AI account you already have",
   "aiHome.stepModels": "Enable the models you want",
-  "aiHome.stepModelsHint": "Fetch the provider’s model list, enable models, then save",
+  "aiHome.stepModelsHint": "Fetch the provider’s model list and enable models",
   "aiHome.stepDefault": "Choose your everyday model",
   "aiHome.stepDefaultHint": "Choose it under Your everyday model below",
   "aiHome.openModels": "Open model list",

@@ -2,7 +2,7 @@
   "aiPlan.title": "Allowance and plan",
   "aiPlan.session": "Platform session",
   "aiPlan.hint": "Read vendor balances and plan windows; Authorize plans that require a platform sign-in here",
-  "aiPlan.saveFirst": "Save this connection and its keys before reading allowances or signing in to a plan",
+  "aiPlan.saveFirst": "Wait for the connection and keys to finish saving before reading allowances or signing in to a plan; Retry if saving fails",
   "aiPlan.signIn": "Sign in to {{name}} plan",
   "aiPlan.signInAgain": "Sign in to {{name}} plan again",
   "aiPlan.signOut": "Remove platform sign-in",

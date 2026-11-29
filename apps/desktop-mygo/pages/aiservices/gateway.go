@@ -238,12 +238,16 @@ func (g *gatewayPanel) View(c *ui.Context, providers []widgets.AIProvider, owner
 	s := g.saved
 	dirty := g.dirty()
 	g.env.Rail.Set(
-		core.Action{Label: i18n.T("gateway.save"), Disabled: busy || (!dirty && s.Running == s.Enabled && s.Error == ""), Busy: g.working,
+		core.Action{Label: i18n.T("gateway.save"), Key: func() string { return core.EditKey(g.enabled, g.native, g.port, g.models, g.network, g.bareMode) }, Disabled: busy || !dirty, Busy: g.working,
 			Run: func() { g.save(false) }},
 		core.Action{Disabled: busy || !dirty, Run: func() { g.accept(*s) }},
 	)
 	if s.Error != "" {
-		kit.Notice(c, kit.Failure, "", s.Error, nil)
+		kit.Notice(c, kit.Failure, "", s.Error, func() {
+			if kit.Button(c, i18n.T("common.retry"), icons.RefreshCw, g.working).Disabled(busy || dirty).Clicked() {
+				g.save(false)
+			}
+		})
 	}
 
 	// The order follows a first setup: turn the gateway on, choose what it
@@ -263,6 +267,13 @@ func (g *gatewayPanel) View(c *ui.Context, providers []widgets.AIProvider, owner
 				}
 				if kit.Button(c, i18n.T("common.refresh"), icons.RefreshCw, g.loading).Disabled(dirty).Clicked() {
 					g.load()
+				}
+				// A stopped worker may have no error text. Keep an explicit
+				// restart/stop retry without silently reapplying saved settings.
+				if s.Running != s.Enabled && s.Error == "" {
+					if kit.Button(c, i18n.T("common.retry"), icons.RefreshCw, g.working).Disabled(busy || dirty).Clicked() {
+						g.save(false)
+					}
 				}
 			})
 		})

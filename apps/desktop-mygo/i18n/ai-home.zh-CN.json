@@ -10,7 +10,7 @@
   "aiHome.stepProvider": "连接供应商",
   "aiHome.stepProviderHint": "用服务预设填写 API 密钥，或登录已有的 AI 账号",
   "aiHome.stepModels": "勾选要使用的模型",
-  "aiHome.stepModelsHint": "在供应商的模型列表中获取并勾选模型，然后保存",
+  "aiHome.stepModelsHint": "在供应商的模型列表中获取并勾选模型",
   "aiHome.stepDefault": "选择日常使用的模型",
   "aiHome.stepDefaultHint": "在下方的“日常使用的模型”中选择",
   "aiHome.openModels": "打开模型列表",

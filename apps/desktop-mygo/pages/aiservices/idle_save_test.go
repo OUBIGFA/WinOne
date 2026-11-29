@@ -6,14 +6,17 @@ import (
 	"testing"
 	"time"
 
+	"github.com/egoist/mygo/ui"
+
 	"winone/internal/ai"
 )
 
-// Exercise the production page's save button and the real durable store after
+// Exercise automatic saving from the production page and the real durable store after
 // the same background write that formerly invalidated an idle page.
 func TestIdlePageSavesDraftAndKeysAfterCatalogRefresh(t *testing.T) {
 	fake, h, p, tt := setup(t)
-	store, err := ai.Open(filepath.Join(t.TempDir(), "ai.json"))
+	path := filepath.Join(t.TempDir(), "ai.json")
+	store, err := ai.Open(path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -30,6 +33,11 @@ func TestIdlePageSavesDraftAndKeysAfterCatalogRefresh(t *testing.T) {
 		t.Fatal(err)
 	}
 	p.accept(document)
+	tt = ui.NewTester(func(c *ui.Context) {
+		h.Env.Rail.Clear()
+		p.View(c)
+		h.Env.Rail.AutoSave(c, false)
+	}, 1100, 1200)
 	h.SetHandler(func(method string, params json.RawMessage) (any, error) {
 		if method == "capture.ai.configuration.save" {
 			var request struct {
@@ -53,7 +61,7 @@ func TestIdlePageSavesDraftAndKeysAfterCatalogRefresh(t *testing.T) {
 	p.draft.Value.find("one").Name = "My provider"
 	p.changeKey("one", "primary", new("fixture-edited"))
 	settle(h, tt)
-	h.Env.Rail.Save.Run()
+	tt.Advance(time.Second)
 	settle(h, tt)
 	if p.err != "" || p.dirty() || p.saving || len(p.keys) != 0 {
 		t.Fatal("idle page remained unusable", p.err)
@@ -67,9 +75,19 @@ func TestIdlePageSavesDraftAndKeysAfterCatalogRefresh(t *testing.T) {
 	// A second edit must use the returned revision, without a reload.
 	p.draft.Value.find("one").Name = "Another edit"
 	settle(h, tt)
-	h.Env.Rail.Save.Run()
+	tt.Advance(time.Second)
 	settle(h, tt)
 	if p.err != "" || p.dirty() || store.Configuration().Providers[0].Name != "Another edit" {
 		t.Fatal("subsequent save failed", p.err)
+	}
+	reopened, err := ai.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if reopened.Configuration().Providers[0].Name != "Another edit" {
+		t.Fatal("automatic save was not durable")
+	}
+	if len(h.Called("capture.ai.configuration.save")) != 2 {
+		t.Fatal("automatic saving repeated a completed transaction")
 	}
 }

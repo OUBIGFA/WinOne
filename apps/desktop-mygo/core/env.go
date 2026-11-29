@@ -36,7 +36,7 @@ type Env struct {
 	RequestChange func(apply func())
 	// Activity collects the drafts and running operations of the page.
 	Activity *Activity
-	// Rail holds the page's Save and Undo for the shell's action rail.
+	// Rail holds the current settings transaction for automatic saving.
 	Rail *Rail
 	// Dialogs runs native dialogs owned by the window.
 	Dialogs Dialogs

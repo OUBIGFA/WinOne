@@ -136,6 +136,9 @@ func (s *Shortcuts) Dirty() bool {
 	return false
 }
 
+// EditKey includes every shortcut in the transaction, including cleared ones.
+func (s *Shortcuts) EditKey() string { return core.EditKey(s.draft) }
+
 func (s *Shortcuts) recording() bool {
 	for _, r := range s.recorders {
 		if r.Recording() {
@@ -269,7 +272,7 @@ func (s *Shortcuts) View(c *ui.Context) {
 	}
 	if s.draft != nil {
 		s.env.Rail.Set(
-			core.Action{Label: i18n.T("shortcuts.save"), Disabled: !dirty || recording, Busy: s.working, Run: func() { s.Save(c) }},
+			core.Action{Label: i18n.T("shortcuts.save"), Key: s.EditKey, Disabled: !dirty || recording || busy, Busy: s.working, Run: func() { s.Save(c) }},
 			core.Action{Disabled: !dirty || busy, Run: s.Reload},
 		)
 	}

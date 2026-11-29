@@ -258,7 +258,7 @@ func (p *page) View(c *ui.Context) {
 	}
 	validPort := p.draft != nil && p.draft.Port == float64(int(p.draft.Port)) && p.draft.Port >= 0 && p.draft.Port <= 65535
 	p.env.Rail.Set(
-		core.Action{Label: tr("saveSettings"), Disabled: p.busy || !settingsDirty || p.draft == nil || p.draftGen == nil || !validPort, Busy: p.busy, Run: p.save},
+		core.Action{Label: tr("saveSettings"), Key: func() string { return core.EditKey(p.draft, p.draftGen) }, Disabled: p.busy || !settingsDirty || p.draft == nil || p.draftGen == nil || !validPort, Busy: p.busy, Run: p.save},
 		core.Action{Disabled: p.busy || !settingsDirty, Run: p.undo},
 	)
 	kit.Page(c, func() {

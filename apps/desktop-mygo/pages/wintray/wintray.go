@@ -504,7 +504,7 @@ func (p *page) View(c *ui.Context) {
 	invalid, unnamed := p.invalidSections(), p.unnamed()
 	if p.draft != nil {
 		p.env.Rail.Set(
-			core.Action{Label: i18n.T("wintray.save"), Disabled: p.busy || !dirty || len(invalid) > 0 || len(unnamed) > 0 || p.recovering(),
+			core.Action{Label: i18n.T("wintray.save"), Key: func() string { return core.EditKey(p.draft, p.texts) }, Disabled: p.busy || !dirty || len(invalid) > 0 || len(unnamed) > 0 || p.recovering(),
 				Busy: p.job == "settings.save", Run: p.save},
 			core.Action{Disabled: p.busy || !dirty, Run: func() { p.reload(false, nil) }},
 		)

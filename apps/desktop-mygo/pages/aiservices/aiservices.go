@@ -627,7 +627,7 @@ func (p *page) rail() {
 	}
 	dirty := p.dirty()
 	p.env.Rail.Set(
-		core.Action{Label: i18n.T("ai.save"), Disabled: !dirty || p.locked() || p.preferencesInvalid(), Busy: p.saving, Run: p.save},
+		core.Action{Label: i18n.T("ai.save"), Key: func() string { return core.EditKey(p.draft, p.keys) }, Disabled: !dirty || p.locked() || p.preferencesInvalid(), Busy: p.saving, Run: p.save},
 		core.Action{Disabled: !dirty || p.locked(), Run: p.load},
 	)
 }

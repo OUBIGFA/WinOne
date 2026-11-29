@@ -1,11 +1,11 @@
 # WinOne MyGo 窗口开发说明
 
-`apps/desktop-mygo` 使用 [MyGo](https://github.com/egoist/mygo) v0.9.2 呈现 WinOne.exe 原生设置窗口。本文说明怎样在这里写页面；当前功能边界见 [模块精简验收](../../docs/module-removal-20261112.md)。
+`apps/desktop-mygo` 使用 [MyGo](https://github.com/egoist/mygo) v0.10.0 呈现 WinOne.exe 原生设置窗口。本文说明怎样在这里写页面；当前功能边界见 [界面约定](../../docs/working-rules/ui.md)。
 
 ## 工具链
 
 - Go 1.27.3：`dist/resources/tools/go-1.27.3/bin/go.exe`。命令前设置 `GOROOT` 为该目录，`GOTOOLCHAIN=local`，`CGO_ENABLED=0`，`GOCACHE=dist/resources/cache/go`。
-- MyGo 文档与源码：`dist/resources/sources/mygo-winone-v0.9.2/docs/ui/`（组件说明）和 `ui/`（实现）。先查文档，再写代码，不要猜 API。
+- MyGo 文档与源码：`dist/resources/sources/mygo-winone-v0.10.0/docs/ui/`（组件说明）和 `ui/`（实现）。先查文档，再写代码，不要猜 API。
 - 正式构建：`build/build-desktop-mygo.ps1 -OutputDirectory _temp/<任务>/build`（图标检查、测试、vet、生产构建）。
 
 ## 包结构
@@ -18,7 +18,7 @@
 | `kit` | 设计系统：主题、字号层级、`Page`/`Group`/`Row`/`Stack`/`Choices`/`Facts`、按钮、`Tabs`/`SubTabs`、`Notice`/`InlineError`/`Empty`/`Skeleton`/`Badge`、`Dialog`、`Select`/`Segmented`/`NumberField`/`PathField` |
 | `kit/icons` | Solar Linear 图标，按名称引用，如 `icons.Save` |
 | `widgets` | 需要 Host 的组合控件：`ShortcutRecorder` |
-| `shell` | 标题栏、侧栏、内容框、保存按钮组、未保存确认 |
+| `shell` | 标题栏、侧栏、内容框、自动保存、未完成操作的离开保护 |
 | `pages/<页面>` | 每个页面一个包，在 `init` 里 `shell.Register` |
 | `testhost` | 测试用的假 Host（真实管道 + 真实客户端）和 `ui.Tester` 驱动 |
 | `i18n` | 中英文案，键名与旧 React 窗口一致 |
@@ -35,7 +35,7 @@
    - 返回 `{state:"running", id}` 的任务用 `core.FollowJob(env, namespace, job)` 跟进。
 4. **未知字段**：编辑 Host 文档（模块设置等）时用 `core.Preserved[T]` 解码和保存，避免丢失本窗口没有声明的字段。
 5. **未保存保护**：每次 `View` 开头调用 `env.Activity.Report("<来源>", dirty, busy, revert)`。切换一级/二级标签用 `kit.Tabs(c, &tab, tabs, env.RequestChange)`，离开页面和关闭窗口由外壳处理。
-6. **保存按钮组**：有手动保存的页面在 `View` 中调用 `env.Rail.Set(core.Action{Label, Disabled, Busy, Run}, core.Action{Run: revert, Disabled: !dirty})`。按钮固定在右下，不在页面里另放保存按钮。Ctrl+S 触发同一保存。
+6. **自动保存**：编辑配置的页面在 `View` 中用 `env.Rail.Set` 注册已有保存事务，提供 `Disabled`（无修改、校验失败或忙碌）、`Busy`、`Run` 和 `Key: func() string { return core.EditKey(draft, pendingInputs) }`。`Key` 必须包含未写入文档的文本和密钥编辑；外壳在本帧处理输入后读取它，合并 300 ms 连续输入，切页或关闭时立即提交。失败不自动循环重试，保留输入并显示原因；Ctrl+S 或错误旁的重试入口可重试。第二个 Action 保留显式放弃草稿，不绘制保存、撤销图标。
 7. **反馈**：成功用 `c.Toast(i18n.T(...))`；失败用 `kit.Notice(c, kit.Failure, ...)` 放在相关内容上方，或用 `kit.InlineError` 放在字段旁；加载中用 `kit.Skeleton`；空状态用 `kit.Empty`（说明缺什么、怎样添加，并给出操作）。
 
 ## 设计规则

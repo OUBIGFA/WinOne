@@ -2,7 +2,7 @@
   "aiPlan.title": "额度与套餐",
   "aiPlan.session": "平台登录信息",
   "aiPlan.hint": "读取供应商的余额和套餐窗口；需要平台登录的套餐可在此授权",
-  "aiPlan.saveFirst": "先保存当前连接和密钥，再读取额度或登录套餐平台",
+  "aiPlan.saveFirst": "等待当前连接和密钥保存完成后，再读取额度或登录套餐平台；保存失败时请重试",
   "aiPlan.signIn": "登录 {{name}} 套餐平台",
   "aiPlan.signInAgain": "重新登录 {{name}} 套餐平台",
   "aiPlan.signOut": "移除平台登录",
