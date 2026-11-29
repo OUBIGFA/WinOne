@@ -53,7 +53,7 @@ func (f *fileName) view(c *ui.Context) {
 				f.requested = true
 			}
 			in.Error(f.err)
-			kit.Help(c, i18n.T("capture.fileNameHint"))
+			kit.HelpHint(c, i18n.T("capture.fileNameHint"))
 			if f.example != "" {
 				kit.Status(c, i18n.T("capture.fileNameExample")+": "+f.example).Selectable()
 			}

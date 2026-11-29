@@ -83,7 +83,7 @@
         },
         {
           "path": "apps/desktop-mygo/pages/aiservices/gateway_access.go",
-          "sha256": "e289bc8329318e65e47431336465f999ce18398ce15199f5bf579b834a4c99ec"
+          "sha256": "f86f09cc19d3a0d2be96dbac40c3fd3deb10b22ce3d7a9385ed3c307e7c8b473"
         },
         {
           "path": "apps/desktop-mygo/pages/aiservices/gateway_history.go",
@@ -175,7 +175,7 @@
         },
         {
           "path": "apps/desktop-mygo/pages/aiservices/keys_bulk.go",
-          "sha256": "2fa22a3f9e571329e9d7275e5626031d894d704d5599eb0c12664b607422a59c"
+          "sha256": "564bc59f777c7afb96e185c55214d92d9fc812aadfb8d5f53dc19f15ed3ee3c9"
         },
         {
           "path": "apps/desktop-mygo/pages/aiservices/plan_signin.go",
@@ -1926,7 +1926,11 @@
       "files": [
         {
           "path": "build/prepare-capture-native.mjs",
-          "sha256": "a4d331c76b5063a605381f4f30ec07c5514783ef4dcc447bc3f7535337c33198"
+          "sha256": "17d9c302e26aea4fb52a3e045e4424dd6f96c7477ad8a050891f43868b4bc5d2"
+        },
+        {
+          "path": "build/capture-native-visual.mjs",
+          "sha256": "be9e9703d2285d084f4e2199327449a9fc1f1f847848dba4ed637402a50cbaa1"
         },
         {
           "path": "build/prepare-capture-native-resources.ps1",
@@ -2035,7 +2039,7 @@
           "path": "modules/capture-native/collection_window.h"
         },
         {
-          "sha256": "358303bc06516839b1e38e713e04d306dd8e6d31df528410b821fa10325dd5aa",
+          "sha256": "a1eea5eadbd0549d0cd1572c812dacf6920954dc287631809bba77671959f190",
           "path": "modules/capture-native/collection_window.cpp"
         },
         {

@@ -679,7 +679,7 @@ void CaptureApp::showOcrFeedback(const std::wstring& text) {
         SendMessageW(ocrFeedback_, TTM_SETTIPTEXTCOLOR, color(winone::hint::foreground()), 0);
         const float scale = std::max(1.f, upstream::CaptureOverlay::instance().winoneState().dpiScale);
         ocrFeedbackFont_ = CreateFontW(-static_cast<int>(winone::hint::fontSize * scale), 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
-            DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH, L"Segoe UI");
+            DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH, L"Microsoft YaHei UI");
         if (!ocrFeedbackFont_) throw systemError("Cannot create OCR feedback font");
         SendMessageW(ocrFeedback_, WM_SETFONT, reinterpret_cast<WPARAM>(ocrFeedbackFont_), FALSE);
         RECT margin{static_cast<LONG>(winone::hint::paddingX * scale), static_cast<LONG>(winone::hint::paddingY * scale),

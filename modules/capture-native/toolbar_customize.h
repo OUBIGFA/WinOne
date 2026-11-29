@@ -42,13 +42,13 @@ inline void drawToolbarCustomization(tools3000::capture::CaptureState& state,
 
     const auto palette = FloatingGlassBar::resolveThemePalette();
     Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> background, border, ink, muted, hover;
-    target->CreateSolidColorBrush(palette.isDark ? D2D1::ColorF(0x242424) : D2D1::ColorF(0xffffff), background.GetAddressOf());
-    target->CreateSolidColorBrush(palette.isDark ? D2D1::ColorF(0x4b4b4b) : D2D1::ColorF(0xd4d4d4), border.GetAddressOf());
+    target->CreateSolidColorBrush(palette.isDark ? D2D1::ColorF(0x1f1f1f) : D2D1::ColorF(0xffffff), background.GetAddressOf());
+    target->CreateSolidColorBrush(palette.isDark ? D2D1::ColorF(0x3a3a3a) : D2D1::ColorF(0xdedede), border.GetAddressOf());
     target->CreateSolidColorBrush(palette.primaryText, ink.GetAddressOf());
     target->CreateSolidColorBrush(palette.secondaryText, muted.GetAddressOf());
-    target->CreateSolidColorBrush(palette.isDark ? D2D1::ColorF(0x353535) : D2D1::ColorF(0xededed), hover.GetAddressOf());
+    target->CreateSolidColorBrush(palette.isDark ? D2D1::ColorF(0x2e2e2e) : D2D1::ColorF(0xe8e8eb), hover.GetAddressOf());
     if (!background || !border || !ink || !muted || !hover || !format) return;
-    const auto rounded = D2D1::RoundedRect(panel, 9 * scale, 9 * scale);
+    const auto rounded = D2D1::RoundedRect(panel, 12 * scale, 12 * scale);
     target->FillRoundedRectangle(rounded, background.Get());
     target->DrawRoundedRectangle(rounded, border.Get(), scale);
     const auto alignment = format->GetTextAlignment();

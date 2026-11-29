@@ -57,7 +57,9 @@ func (p *Panel) reading(c *ui.Context, t *ui.Theme, height float32) {
 				region.Children(func() {
 					if p.Source != "selection" && p.Mode == "translate" && p.Original != "" {
 						p.original(c, t)
-						ui.Divider(c)
+						// Space, not a rule, separates the source from its result:
+						// an empty box adds one more region gap.
+						ui.Box(c).Height(0)
 					}
 					p.result(c, t)
 				})
@@ -65,8 +67,6 @@ func (p *Panel) reading(c *ui.Context, t *ui.Theme, height float32) {
 			case p.quickEmpty():
 				place("empty", ui.Column(c).Key("empty").FillWidth().Gap(8).AlignItems(ui.Center).Children(func() {
 					ui.Text(c, p.T("有什么可以帮你", "How can I help")).FontSize(em(t, sizeEmpty)).FontWeight(600).TextAlign(ui.Center)
-					ui.Text(c, p.T("直接发送消息，或输入内容后选择翻译、解释等功能", "Send a message, or enter content and choose Translate, Explain, or another action")).
-						FontSize(em(t, sizeLabel)).TextColor(t.TextMuted).TextAlign(ui.Center).LineHeight(1.5)
 				}))
 			}
 			p.conversation(c, t, place)
@@ -177,8 +177,7 @@ func (p *Panel) result(c *ui.Context, t *ui.Theme) {
 		}
 		if p.ResultPending != nil {
 			if p.Result != "" {
-				ui.Divider(c).Margin(4, 0)
-				ui.Text(c, p.T("重新生成", "Regenerating")).FontSize(em(t, sizeMeta)).TextColor(t.TextMuted)
+				ui.Text(c, p.T("重新生成", "Regenerating")).Margin(8, 0, 0, 0).FontSize(em(t, sizeMeta)).TextColor(t.TextMuted)
 			}
 			if p.ResultPending.Text != "" {
 				if p.Recognizing && p.Mode == "translate" {

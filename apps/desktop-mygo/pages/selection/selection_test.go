@@ -399,7 +399,7 @@ func TestDropFilesAppendsNames(t *testing.T) {
 	}
 	drop := func(paths ...string) {
 		t.Helper()
-		at, ok := tt.Find("每行一个程序文件名，例如 notepad.exe")
+		at, ok := tt.Find(i18n.T("notices.details"))
 		if !ok || !tt.DropFiles(at.X+at.W/2, at.Y, paths...) {
 			t.Fatal("the exclusion list takes dropped files")
 		}

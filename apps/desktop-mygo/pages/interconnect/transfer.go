@@ -709,7 +709,7 @@ func (p *transferPanel) advanced(c *ui.Context, gofile bool, target *taskRecord)
 			if p.stored && send {
 				if !gofile {
 					p.textField(c, tr("origin"), &f.StoreOrigin)
-					kit.Help(c, tr("storeOriginHint"))
+					kit.HelpHint(c, tr("storeOriginHint"))
 					ui.Row(c).FillWidth().Gap(12).Wrap().Children(func() {
 						ui.Column(c).Basis(200).Grow(1).Children(func() {
 							kit.Stack(c, tr("downloads"), "", func() {
@@ -728,7 +728,7 @@ func (p *transferPanel) advanced(c *ui.Context, gofile bool, target *taskRecord)
 					limits = "gofileLimits"
 				}
 				kit.Help(c, tr(limits))
-				kit.Help(c, tr("cloudPayloadHint"))
+				kit.HelpHint(c, tr("cloudPayloadHint"))
 			}
 			if !send && !gofile {
 				zone := kit.Stack(c, tr("output"), "", func() {
@@ -748,9 +748,9 @@ func (p *transferPanel) advanced(c *ui.Context, gofile bool, target *taskRecord)
 			}
 			p.disclosure(c, "network", tr("networkOptions"), func() {
 				if p.stored {
-					kit.Help(c, tr("cloudProxyHint"))
+					kit.HelpHint(c, tr("cloudProxyHint"))
 				} else {
-					kit.Help(c, tr("advancedHint"))
+					kit.HelpHint(c, tr("advancedHint"))
 				}
 				if !p.stored {
 					p.textField(c, tr("derpMap"), &f.DerpMapURL)

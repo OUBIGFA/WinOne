@@ -193,7 +193,7 @@ func (t *gesturesTab) View(c *ui.Context, locked bool) {
 	disabled := moduleDisabled(t.env, "stroke")
 	busy := t.loading
 	ui.Column(c).FillWidth().Gap(16).Children(func() {
-		kit.Help(c, i18n.T("stroke.scopeHint"))
+		kit.HelpHint(c, i18n.T("stroke.scopeHint"))
 		if t.loading {
 			kit.Status(c, i18n.T("stroke.loading"))
 		}
@@ -397,7 +397,7 @@ func (t *gesturesTab) pen(c *ui.Context, busy bool) {
 func (t *gesturesTab) filtersView(c *ui.Context, busy bool) {
 	d := t.draft
 	ui.Column(c).FillWidth().Gap(12).Children(func() {
-		kit.Help(c, i18n.T("stroke.excludeHint"))
+		kit.HelpHint(c, i18n.T("stroke.excludeHint"))
 		kit.Label(c, i18n.T("stroke.excludePatterns"))
 		area := ui.TextArea(c, &t.filters).FillWidth().MinHeight(192).Font(kit.MonoFont).Label(i18n.T("stroke.excludePatterns")).Disabled(busy)
 		if area.Changed() {
@@ -533,7 +533,7 @@ func (t *gesturesTab) packagesView(c *ui.Context, busy bool) {
 			if packIndex >= 0 && kit.Button(c, i18n.T("stroke.addAction"), icons.Plus, false).Disabled(busy).Clicked() {
 				t.addAction(t.pack)
 			}
-			kit.Help(c, i18n.T("stroke.packageOrder"))
+			kit.HelpHint(c, i18n.T("stroke.packageOrder"))
 		})
 		ui.Row(c).FillWidth().GapX(20).GapY(16).Wrap().AlignItems(ui.Start).Children(func() {
 			ui.Scroll(c).Basis(240).Grow(0).Shrink(1).MinWidth(180).MaxHeight(544).Padding(8).Radius(kit.PanelRadius).
@@ -610,10 +610,10 @@ func (t *gesturesTab) actionEditor(c *ui.Context, packIndex, actionIndex int, bu
 	})
 	kit.Stack(c, i18n.T("stroke.actionCode"), "", func() {
 		ui.TextArea(c, &action.Code).FillWidth().MinHeight(256).Font(kit.MonoFont).Label(i18n.T("stroke.actionCode")).Disabled(busy)
-		kit.Help(c, i18n.T("stroke.markHint"))
+		kit.HelpHint(c, i18n.T("stroke.markHint"))
 		kit.Help(c, i18n.T("stroke.scriptHint"))
 		ui.Collapsible(c, i18n.T("stroke.advanced"), &t.apiOpen, func() {
-			ui.Column(c).Padding(8, 0).Children(func() { kit.Help(c, i18n.T("stroke.apiHint")) })
+			ui.Column(c).Padding(8, 0).Children(func() { kit.HelpHint(c, i18n.T("stroke.apiHint")) })
 		}).FontSize(kit.HelpSize(c))
 	})
 	packID, actionID := pack.ID, action.ID
@@ -648,7 +648,7 @@ func (t *gesturesTab) packageEditor(c *ui.Context, packIndex int, busy bool) {
 func (t *gesturesTab) compileView(c *ui.Context, busy bool) {
 	d := t.draft
 	ui.Column(c).FillWidth().Gap(16).Children(func() {
-		kit.Help(c, i18n.T("stroke.assemblyHint"))
+		kit.HelpHint(c, i18n.T("stroke.assemblyHint"))
 		kit.Stack(c, i18n.T("stroke.assemblies"), "", func() {
 			area := ui.TextArea(c, &t.assemblies).FillWidth().MinHeight(160).Font(kit.MonoFont).Label(i18n.T("stroke.assemblies")).Disabled(busy)
 			if area.Changed() {
@@ -693,5 +693,5 @@ func (t *gesturesTab) threadsView(c *ui.Context, busy bool) {
 			d.ScriptTimeoutSeconds = int(timeout)
 		})
 	})
-	kit.Help(c, i18n.T("stroke.threadHint"))
+	kit.HelpHint(c, i18n.T("stroke.threadHint"))
 }

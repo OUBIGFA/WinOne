@@ -48,7 +48,7 @@ std::optional<json> chooseToolbarOptions(HWND owner,const json& current,bool eng
     auto* dialog=reinterpret_cast<DLGTEMPLATE*>(bytes.data());
     dialog->style=WS_POPUP|WS_CAPTION|WS_SYSMENU|DS_MODALFRAME|DS_SETFONT|DS_CENTER;dialog->cx=230;dialog->cy=285;
     bytes.insert(bytes.end(),{0,0,0,9});
-    for(auto c:std::wstring_view(L"Segoe UI"))bytes.push_back(c);bytes.push_back(0);
+    for(auto c:std::wstring_view(L"Microsoft YaHei UI"))bytes.push_back(c);bytes.push_back(0);
     Options options{current,englishUI};
     const auto result=DialogBoxIndirectParamW(GetModuleHandleW(nullptr),reinterpret_cast<const DLGTEMPLATE*>(bytes.data()),owner,procedure,reinterpret_cast<LPARAM>(&options));
     if(result==-1)throw std::runtime_error("Cannot open toolbar customization");

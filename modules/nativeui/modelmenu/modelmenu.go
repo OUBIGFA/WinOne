@@ -260,7 +260,7 @@ func Menu(c *ui.Context, trigger ui.Element, state *State, o Options) (string, b
 					for index, group := range groups {
 						// Provider groups need a larger break than adjacent model rows.
 						// The header rule keeps the parent label distinct in both themes.
-						space := float32(6)
+						space := float32(8)
 						if index > 0 || len(choices) > 0 {
 							space = 16
 						}

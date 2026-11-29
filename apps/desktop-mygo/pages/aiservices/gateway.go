@@ -312,7 +312,7 @@ func (g *gatewayPanel) View(c *ui.Context, providers []widgets.AIProvider, owner
 				if g.network.LAN {
 					kit.Stack(c, "", "", func() {
 						nativeList(c, g.fields, "gatewayIPs", completeT("gatewayIPs"), &g.network.AllowIPs, g.loading || g.working && !g.saving)
-						kit.Help(c, completeT("gatewayIPsHint"))
+						kit.HelpHint(c, completeT("gatewayIPsHint"))
 					})
 				}
 				kit.Stack(c, "", "", func() {

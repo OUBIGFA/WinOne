@@ -1362,6 +1362,8 @@ inline void draw(ID2D1RenderTarget* target,const D2D1_RECT_F& rect,float scale) 
 }
 `));
 }
+// WinOne shared visual tokens; see build/capture-native-visual.mjs.
+await (await import('./capture-native-visual.mjs')).applyCaptureVisual({prepared, adapt});
 for (const [relative, data] of prepared) {
     const target = path.join(output, relative);
     let previous;

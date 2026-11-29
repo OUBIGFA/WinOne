@@ -353,7 +353,7 @@ func (p *page) information(c *ui.Context, app *program) {
 			if args != app.Args {
 				p.update(id, func(a *program) { a.Args = args })
 			}
-			kit.Help(c, i18n.T("wintray.argsHint"))
+			kit.HelpHint(c, i18n.T("wintray.argsHint"))
 			if applications.IsPath(app.ExePath) {
 				kit.Help(c, i18n.T("wintray.packagedArgs"))
 			}
@@ -389,9 +389,9 @@ func (p *page) information(c *ui.Context, app *program) {
 				}
 				p.update(id, func(a *program) { a.WorkingDirectory = paths[0] })
 			})
-			kit.Help(c, i18n.T("wintray.workingDirectoryHint"))
+			kit.HelpHint(c, i18n.T("wintray.workingDirectoryHint"))
 			if mode(*app) == "task" {
-				kit.Help(c, i18n.T("wintray.taskDirectoryHint"))
+				kit.HelpHint(c, i18n.T("wintray.taskDirectoryHint"))
 			}
 		})
 	})

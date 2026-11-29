@@ -500,7 +500,7 @@ func (s *scenes) editorDialog(c *ui.Context, scope stroke.Scope, disabled bool) 
 					code := s.editCode
 					s.updateAction(editor.packageID, editor.actionID, func(a *stroke.Action) { a.Code = code })
 				}
-				kit.Help(c, i18n.T("stroke.markHint"))
+				kit.HelpHint(c, i18n.T("stroke.markHint"))
 				kit.Help(c, i18n.T("stroke.scriptHint"))
 			})
 			if s.err != "" {

@@ -61,21 +61,24 @@ Var WinOneUpdateError
 !ifdef WINONE_TEST_BUILD
   Var WinOneFailurePoint
 !endif
+; Neutral header per docs/界面设计规范.md; page titles carry the step, not subtitles.
+!define MUI_BGCOLOR "FFFFFF"
+!define MUI_TEXTCOLOR "181818"
 !define MUI_ICON "${WINONE_ICON}"
 !define MUI_UNICON "${WINONE_ICON}"
 !define MUI_ABORTWARNING
 ; Page copy follows WinOne's punctuation rule; license contents stay verbatim.
 !define MUI_ABORTWARNING_TEXT "$(QuitSetup)"
 !define MUI_UNABORTWARNING_TEXT "$(QuitSetup)"
-!define MUI_PAGE_HEADER_SUBTEXT "$(LicenseReview)"
+!define MUI_PAGE_HEADER_SUBTEXT ""
 !define MUI_LICENSEPAGE_TEXT_TOP "$(LicenseScroll)"
 !define MUI_LICENSEPAGE_TEXT_BOTTOM "$(LicenseAccept)"
 !insertmacro MUI_PAGE_LICENSE "${WINONE_PAYLOAD_DIR}\LICENSE.txt"
 !define MUI_PAGE_CUSTOMFUNCTION_LEAVE WinOneDirectorySelected
-!define MUI_PAGE_HEADER_SUBTEXT "$(ChooseLocation)"
+!define MUI_PAGE_HEADER_SUBTEXT ""
 !define MUI_DIRECTORYPAGE_TEXT_TOP "$(NeedEmpty)"
 !insertmacro MUI_PAGE_DIRECTORY
-!define MUI_PAGE_HEADER_SUBTEXT "$(InstallingNow)"
+!define MUI_PAGE_HEADER_SUBTEXT ""
 !define MUI_INSTFILESPAGE_FINISHHEADER_SUBTEXT "$(OperationComplete)"
 !define MUI_INSTFILESPAGE_ABORTHEADER_SUBTEXT "$(OperationInterrupted)"
 !insertmacro MUI_PAGE_INSTFILES
@@ -86,11 +89,11 @@ Var WinOneUpdateError
 !define MUI_PAGE_CUSTOMFUNCTION_SHOW WinOneFinishShow
 !define MUI_FINISHPAGE_TEXT "$(SetupFinished)"
 !insertmacro MUI_PAGE_FINISH
-!define MUI_PAGE_HEADER_SUBTEXT "$(UninstallConfirm)"
+!define MUI_PAGE_HEADER_SUBTEXT ""
 !define MUI_UNCONFIRMPAGE_TEXT_TOP "$(UninstallConfirm)"
 !define MUI_UNCONFIRMPAGE_TEXT_LOCATION "$(UninstallLocation)"
 !insertmacro MUI_UNPAGE_CONFIRM
-!define MUI_PAGE_HEADER_SUBTEXT "$(UninstallingNow)"
+!define MUI_PAGE_HEADER_SUBTEXT ""
 !define MUI_INSTFILESPAGE_FINISHHEADER_SUBTEXT "$(OperationComplete)"
 !define MUI_INSTFILESPAGE_ABORTHEADER_SUBTEXT "$(OperationInterrupted)"
 !insertmacro MUI_UNPAGE_INSTFILES
@@ -104,18 +107,12 @@ LangString BrowseFolder ${LANG_ENGLISH} "Browse"
 LangString BrowseFolder ${LANG_SIMPCHINESE} "浏览"
 LangString QuitSetup ${LANG_ENGLISH} "Quit setup"
 LangString QuitSetup ${LANG_SIMPCHINESE} "退出安装程序"
-LangString LicenseReview ${LANG_ENGLISH} "Review the license terms before installing WinOne"
-LangString LicenseReview ${LANG_SIMPCHINESE} "安装 WinOne 前请阅读许可条款"
 LangString LicenseScroll ${LANG_ENGLISH} "Scroll down to read the complete agreement"
 LangString LicenseScroll ${LANG_SIMPCHINESE} "向下滚动以阅读完整协议"
 LangString LicenseAccept ${LANG_ENGLISH} "Accept the agreement to continue installing WinOne"
 LangString LicenseAccept ${LANG_SIMPCHINESE} "接受协议后可继续安装 WinOne"
 LangString ChooseLocation ${LANG_ENGLISH} "Choose the installation folder for WinOne"
 LangString ChooseLocation ${LANG_SIMPCHINESE} "选择 WinOne 的安装文件夹"
-LangString InstallingNow ${LANG_ENGLISH} "Installing WinOne, please wait"
-LangString InstallingNow ${LANG_SIMPCHINESE} "正在安装 WinOne，请稍候"
-LangString UninstallingNow ${LANG_ENGLISH} "Uninstalling WinOne, please wait"
-LangString UninstallingNow ${LANG_SIMPCHINESE} "正在卸载 WinOne，请稍候"
 LangString OperationComplete ${LANG_ENGLISH} "The operation completed"
 LangString OperationComplete ${LANG_SIMPCHINESE} "操作已完成"
 LangString OperationInterrupted ${LANG_ENGLISH} "The operation did not finish"

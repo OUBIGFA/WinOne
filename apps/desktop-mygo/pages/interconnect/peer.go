@@ -462,7 +462,7 @@ func (t *peerTask) routes(c *ui.Context, id string, s taskState, addresses []sha
 	}
 	ui.Column(c).FillWidth().Gap(8).Role(ui.RoleGroup).Label(tr("lanReceive")).Children(func() {
 		kit.Strong(c, tr("lanReceive"))
-		kit.Help(c, tr("lanReceiveHint"))
+		kit.HelpHint(c, tr("lanReceiveHint"))
 		if phoneURL != "" {
 			if t.phoneLink != phoneURL {
 				t.phoneLink, t.phoneQR = phoneURL, linkQRCode(phoneURL)

@@ -366,7 +366,7 @@ func (t *powerTab) schedule(c *ui.Context) {
 				})
 			})
 		} else {
-			clockFields(c, i18n.T("timedPower.timeOfDay"), &d.at, 23, func() { kit.Help(c, i18n.T("timedPower.timeHint")) })
+			clockFields(c, i18n.T("timedPower.timeOfDay"), &d.at, 23, func() { kit.HelpHint(c, i18n.T("timedPower.timeHint")) })
 		}
 		if d.preferences.Mode == "weekly" {
 			kit.Stack(c, i18n.T("timedPower.days"), "", func() {

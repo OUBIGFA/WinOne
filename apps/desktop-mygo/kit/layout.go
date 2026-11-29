@@ -395,3 +395,9 @@ func Disclosure(c *ui.Context, title, summary string, open *bool, rows func()) u
 		})
 	})
 }
+
+// HelpHint is help that has no name beside it, as the format of a field
+// below the field: only its InfoMark shows, and the text waits in the hint.
+func HelpHint(c *ui.Context, help string) ui.Element {
+	return ui.Row(c).Children(func() { InfoMark(c, help, true, true) })
+}

@@ -79,7 +79,7 @@ func (e *editor) bulkKeys(c *ui.Context, pr *provider, locked bool) {
 		Title: i18n.T("aiSync.pasteKeys"), Confirm: i18n.T("aiSync.addKeys"), Cancel: i18n.T("common.cancel"), Busy: e.bulkKeysBusy, Error: e.bulkKeysError,
 		ConfirmDisabled: busy || len(ai.SplitKeys(e.bulkKeysText)) == 0,
 		Body: func() {
-			kit.Help(c, i18n.T("aiSync.pasteKeysHint"))
+			kit.HelpHint(c, i18n.T("aiSync.pasteKeysHint"))
 			ui.TextArea(c, &e.bulkKeysText).FillWidth().Lines(4, 10).Label(i18n.T("aiSync.pasteKeys")).Disabled(busy)
 		},
 	})

@@ -39,7 +39,7 @@ func (p *Panel) studyView(c *ui.Context, t *ui.Theme, s *study) {
 			}
 			p.speechFeedback(c, t, "learning-"+s.Text+"-"+s.Options.Accent)
 		})
-		ui.Divider(c)
+		ui.Box(c).Height(0)
 		if s.Loading {
 			ui.Spinner(c).Size(16, 16).Label(p.T("查询离线词典", "Looking up local dictionary"))
 		}
@@ -209,7 +209,7 @@ func (p *Panel) studyView(c *ui.Context, t *ui.Theme, s *study) {
 				ui.Text(c, feedback).Grow(1).MinWidth(0).LineHeight(1.5).TextColor(t.TextMuted)
 			})
 		}
-		ui.Divider(c)
+		ui.Box(c).Height(0)
 	})
 }
 

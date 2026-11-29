@@ -88,7 +88,7 @@ std::optional<RecordingOptions> chooseRecordingOptions(HWND owner, RecordingOpti
     dialog->style = WS_POPUP | WS_CAPTION | WS_SYSMENU | DS_MODALFRAME | DS_SETFONT | DS_CENTER;
     dialog->dwExtendedStyle = 0; dialog->cdit = 0; dialog->x = 0; dialog->y = 0; dialog->cx = 248; dialog->cy = 164;
     words.push_back(0); words.push_back(0); words.push_back(0); words.push_back(9);
-    const std::wstring font = L"Segoe UI";
+    const std::wstring font = L"Microsoft YaHei UI";
     for (auto c : font) words.push_back(c); words.push_back(0);
     DialogState state{current, english};
     const auto result = DialogBoxIndirectParamW(GetModuleHandleW(nullptr), reinterpret_cast<const DLGTEMPLATE*>(words.data()), owner, procedure, reinterpret_cast<LPARAM>(&state));

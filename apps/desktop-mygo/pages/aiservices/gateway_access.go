@@ -300,7 +300,7 @@ func (a *gatewayAccessPanel) createView(c *ui.Context, p *page) {
 		if a.temporary {
 			kit.Stack(c, "", "", func() {
 				nativeText(c, accessT("ttl"), &a.ttl, a.api.busy)
-				kit.Help(c, accessT("ttlHint"))
+				kit.HelpHint(c, accessT("ttlHint"))
 			})
 			a.scopeList(c, "issueModels", accessT("models"), &a.issueModels, a.modelChoices(false), a.api.busy)
 			a.scopeList(c, "issueAccounts", accessT("accounts"), &a.issueAccounts, a.modelChoices(true), a.api.busy)
@@ -310,7 +310,7 @@ func (a *gatewayAccessPanel) createView(c *ui.Context, p *page) {
 		} else {
 			kit.Stack(c, "", "", func() {
 				ui.Field(c, accessT("ownSecret"), func() { kit.TextInput(c, &a.secret).FillWidth().Password().Disabled(a.api.busy) })
-				kit.Help(c, accessT("ownSecretHint"))
+				kit.HelpHint(c, accessT("ownSecretHint"))
 			})
 			kit.Toggle(c, &a.browser, accessT("browser"), accessT("browserHint")).Disabled(a.api.busy)
 		}
@@ -355,7 +355,7 @@ func (a *gatewayAccessPanel) editorView(c *ui.Context, p *page) {
 		case 0:
 			kit.Stack(c, "", "", func() { nativeText(c, accessT("name"), &k.Name, locked) })
 			nativeInt(c, i18n.T("ai.maxConcurrency"), &k.MaxConcurrency, 0, 1000, locked)
-			kit.Help(c, upstreamT("How many requests this key may have in flight at once. Beyond it they wait in order; 0 for no limit.")).Padding(0, kit.RowPadX)
+			kit.HelpHint(c, upstreamT("How many requests this key may have in flight at once. Beyond it they wait in order; 0 for no limit.")).Padding(0, kit.RowPadX)
 			kit.Stack(c, "", "", func() {
 				nativeSelect(c, nativeT("keyServiceTier"), &k.ServiceTier, options("", nativeT("followRequest"), "default", nativeT("standardTier"), "priority", "priority", "ultrafast", "ultrafast"), locked)
 			})
@@ -363,7 +363,7 @@ func (a *gatewayAccessPanel) editorView(c *ui.Context, p *page) {
 			kit.Toggle(c, &k.Quotas, accessT("quotas"), accessT("quotasHint")).Disabled(locked)
 			kit.Toggle(c, &k.Issues, accessT("issuer"), accessT("issuerHint")).Disabled(locked || k.Browser || k.Issuer != "" || k.Expires != "")
 		case 1:
-			kit.Help(c, accessT("scopeHint")).Padding(0, kit.RowPadX)
+			kit.HelpHint(c, accessT("scopeHint")).Padding(0, kit.RowPadX)
 			noModels := slices.Equal(k.Models, []string{"-"})
 			kit.Toggle(c, &noModels, i18n.T("aiUpdate.noModels"), "").Disabled(locked)
 			if noModels {

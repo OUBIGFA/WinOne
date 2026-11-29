@@ -17,12 +17,12 @@ void CollectionWindow::show(HWND owner, bool english, bool dark) {
     dark_ = dark;
     if (window_ && changedTheme) {
         DeleteObject(background_);
-        background_ = CreateSolidBrush(dark_ ? RGB(35, 35, 35) : RGB(250, 250, 250));
+        background_ = CreateSolidBrush(dark_ ? RGB(31, 31, 31) : RGB(255, 255, 255));
         for (auto button : buttons_)
             SetWindowTheme(button, dark_ ? L"DarkMode_Explorer" : L"Explorer", nullptr);
         SetWindowTheme(list_, dark_ ? L"DarkMode_Explorer" : L"Explorer", nullptr);
-        ListView_SetBkColor(list_, dark_ ? RGB(35, 35, 35) : RGB(250, 250, 250));
-        ListView_SetTextColor(list_, dark_ ? RGB(235, 235, 235) : RGB(35, 35, 35));
+        ListView_SetBkColor(list_, dark_ ? RGB(36, 36, 36) : RGB(236, 236, 238));
+        ListView_SetTextColor(list_, dark_ ? RGB(236, 236, 236) : RGB(24, 24, 24));
         renderedRevision_ = static_cast<size_t>(-1);
         InvalidateRect(window_, nullptr, TRUE);
     }
@@ -40,9 +40,9 @@ void CollectionWindow::show(HWND owner, bool english, bool dark) {
                                   klass.hInstance, this);
         if (!window_) throw systemError("Cannot create capture collection");
         scale_ = static_cast<int>(GetDpiForWindow(window_));
-        font_ = CreateFontW(-MulDiv(13, scale_, 96), 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET, 0, 0,
-                            CLEARTYPE_QUALITY, 0, L"Segoe UI");
-        background_ = CreateSolidBrush(dark_ ? RGB(35, 35, 35) : RGB(250, 250, 250));
+        font_ = CreateFontW(-MulDiv(14, scale_, 96), 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET, 0, 0,
+                            CLEARTYPE_QUALITY, 0, L"Microsoft YaHei UI");
+        background_ = CreateSolidBrush(dark_ ? RGB(31, 31, 31) : RGB(255, 255, 255));
         BOOL themed = dark_;
         DwmSetWindowAttribute(window_, 20, &themed, sizeof(themed));
         DWORD corner = 2;
@@ -59,13 +59,13 @@ void CollectionWindow::show(HWND owner, bool english, bool dark) {
             SetWindowTheme(button, dark_ ? L"DarkMode_Explorer" : L"Explorer", nullptr);
             SetWindowSubclass(button, keys, 1, reinterpret_cast<DWORD_PTR>(this));
         }
-        list_ = CreateWindowExW(WS_EX_CLIENTEDGE, WC_LISTVIEWW, L"",
+        list_ = CreateWindowExW(0, WC_LISTVIEWW, L"",
                                 WS_CHILD | WS_TABSTOP | LVS_ICON | LVS_SINGLESEL | LVS_SHOWSELALWAYS | LVS_AUTOARRANGE,
                                 0, 0, 0, 0, window_, reinterpret_cast<HMENU>(100), klass.hInstance, nullptr);
         ListView_SetExtendedListViewStyle(list_, LVS_EX_DOUBLEBUFFER | LVS_EX_LABELTIP);
-        ListView_SetBkColor(list_, dark_ ? RGB(35, 35, 35) : RGB(250, 250, 250));
+        ListView_SetBkColor(list_, dark_ ? RGB(36, 36, 36) : RGB(236, 236, 238));
         ListView_SetTextBkColor(list_, CLR_NONE);
-        ListView_SetTextColor(list_, dark_ ? RGB(235, 235, 235) : RGB(35, 35, 35));
+        ListView_SetTextColor(list_, dark_ ? RGB(236, 236, 236) : RGB(24, 24, 24));
         SetWindowTheme(list_, dark_ ? L"DarkMode_Explorer" : L"Explorer", nullptr);
         SendMessageW(list_, WM_SETFONT, reinterpret_cast<WPARAM>(font_), TRUE);
         SendMessageW(status_, WM_SETFONT, reinterpret_cast<WPARAM>(font_), TRUE);
@@ -95,9 +95,9 @@ void CollectionWindow::hide() {
 void CollectionWindow::layout() {
     if (!window_) return;
     auto px = [this](int value) { return MulDiv(value, scale_, 96); };
-    const int margin = px(10), gap = px(5), buttonWidth = px(english_ ? 104 : 88), height = px(30);
-    MoveWindow(status_, margin, px(8), width_ - 2 * margin, px(24), TRUE);
-    int x = margin, y = px(36);
+    const int margin = px(16), gap = px(8), buttonWidth = px(english_ ? 112 : 96), height = px(36);
+    MoveWindow(status_, margin, px(16), width_ - 2 * margin, px(24), TRUE);
+    int x = margin, y = px(48);
     for (int id = Continue; id <= Cancel; ++id) {
         bool visible = id != Continue || suspended_;
         if (id == Switch) visible = !suspended_;
@@ -114,7 +114,7 @@ void CollectionWindow::layout() {
     ShowWindow(list_, drawer_ ? SW_SHOW : SW_HIDE);
     if (drawer_) {
         MoveWindow(list_, margin, y, width_ - 2 * margin, px(240), TRUE);
-        y += px(248);
+        y += px(240) + gap;
     }
     x = margin;
     for (int id = Up; id <= Delete; ++id) {
@@ -276,17 +276,17 @@ LRESULT CALLBACK CollectionWindow::procedure(HWND hwnd, UINT message, WPARAM wp,
                 if (item.CtlType != ODT_BUTTON) return FALSE;
                 const bool disabled = (item.itemState & ODS_DISABLED) != 0,
                            pressed = (item.itemState & ODS_SELECTED) != 0;
-                const auto face = self->dark_ ? (pressed ? RGB(59, 59, 56) : RGB(41, 41, 40))
-                                              : (pressed ? RGB(222, 222, 218) : RGB(240, 240, 238));
-                const auto border = self->dark_ ? RGB(69, 69, 65) : RGB(206, 206, 202);
-                const auto foreground = disabled ? (self->dark_ ? RGB(130, 130, 125) : RGB(120, 120, 115))
-                                                 : (self->dark_ ? RGB(231, 231, 226) : RGB(41, 41, 39));
+                const auto face = self->dark_ ? (pressed ? RGB(56, 56, 56) : RGB(36, 36, 36))
+                                              : (pressed ? RGB(220, 220, 224) : RGB(236, 236, 238));
+                const auto border = self->dark_ ? RGB(74, 74, 74) : RGB(198, 198, 203);
+                const auto foreground = disabled ? (self->dark_ ? RGB(102, 102, 102) : RGB(160, 160, 160))
+                                                 : (self->dark_ ? RGB(236, 236, 236) : RGB(24, 24, 24));
                 FillRect(item.hDC, &item.rcItem, self->background_);
                 auto brush = CreateSolidBrush(face);
                 auto pen = CreatePen(PS_SOLID, 1, border);
                 auto oldBrush = SelectObject(item.hDC, brush), oldPen = SelectObject(item.hDC, pen),
                      oldFont = SelectObject(item.hDC, self->font_);
-                const int radius = MulDiv(10, self->scale_, 96);
+                const int radius = MulDiv(12, self->scale_, 96);
                 RoundRect(item.hDC, item.rcItem.left, item.rcItem.top, item.rcItem.right, item.rcItem.bottom, radius,
                           radius);
                 wchar_t label[128]{};
@@ -328,7 +328,7 @@ LRESULT CALLBACK CollectionWindow::procedure(HWND hwnd, UINT message, WPARAM wp,
             }
             if (message == WM_CTLCOLORSTATIC) {
                 auto dc = reinterpret_cast<HDC>(wp);
-                SetTextColor(dc, self->dark_ ? RGB(235, 235, 235) : RGB(35, 35, 35));
+                SetTextColor(dc, self->dark_ ? RGB(236, 236, 236) : RGB(24, 24, 24));
                 SetBkMode(dc, TRANSPARENT);
                 return reinterpret_cast<LRESULT>(self->background_);
             }

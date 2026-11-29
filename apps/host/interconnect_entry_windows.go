@@ -125,7 +125,7 @@ func (e *interconnectEntry) show(english bool) error {
 			return result
 		})
 		cursor, _, _ := entryUser32.NewProc("LoadCursorW").Call(0, 32512)
-		class := entryClass{Size: uint32(unsafe.Sizeof(entryClass{})), Procedure: proc, Instance: instance, Cursor: cursor, Background: 16, Name: name}
+		class := entryClass{Size: uint32(unsafe.Sizeof(entryClass{})), Procedure: proc, Instance: instance, Cursor: cursor, Background: 6, Name: name}
 		atom, _, err := entryUser32.NewProc("RegisterClassExW").Call(uintptr(unsafe.Pointer(&class)))
 		if atom == 0 {
 			ready <- err
@@ -148,9 +148,13 @@ func (e *interconnectEntry) show(english bool) error {
 			return
 		}
 		e.hwnd.Store(window)
-		font, _, _ := windows.NewLazySystemDLL("gdi32.dll").NewProc("GetStockObject").Call(17)
+		// WinOne's UI face and 4 DIP grid (docs/界面设计规范.md): 12 DIP margins,
+		// 8 DIP between the buttons, 36 DIP control height.
+		face := entryText("Microsoft YaHei UI")
+		font, _, _ := windows.NewLazySystemDLL("gdi32.dll").NewProc("CreateFontW").Call(^(scale(14) - 1), 0, 0, 0, 400, 0, 0, 0, 1, 0, 0, 5, 0, uintptr(unsafe.Pointer(face)))
+		defer windows.NewLazySystemDLL("gdi32.dll").NewProc("DeleteObject").Call(font)
 		for i, label := range []string{send, receive} {
-			button, _, buttonErr := create.Call(0, uintptr(unsafe.Pointer(entryText("BUTTON"))), uintptr(unsafe.Pointer(entryText(label))), 0x50010000, scale(10+uintptr(i)*156), scale(12), scale([]uintptr{146, 86}[i]), scale(38), window, uintptr(100+i), instance, 0)
+			button, _, buttonErr := create.Call(0, uintptr(unsafe.Pointer(entryText("BUTTON"))), uintptr(unsafe.Pointer(entryText(label))), 0x50010000, scale(12+uintptr(i)*152), scale(12), scale([]uintptr{144, 88}[i]), scale(36), window, uintptr(100+i), instance, 0)
 			if button == 0 {
 				entryUser32.NewProc("DestroyWindow").Call(window)
 				ready <- buttonErr
