@@ -176,7 +176,7 @@ func TestThemeSavesOnlyItsFieldOverTheCurrentSettings(t *testing.T) {
 	if saved == nil || saved["theme"] != "dark" || saved["revision"] != 8.0 || saved["openShortcut"] != "Ctrl+Alt+W" || saved["future"] != "kept" {
 		t.Fatalf("saved %v", saved)
 	}
-	if toasts := f.h.Toasts(); len(toasts) != 1 || toasts[0] != "已保存" || f.refreshed == 0 {
+	if toasts := f.h.Toasts(); len(toasts) != 0 || f.refreshed == 0 {
 		t.Fatalf("toasts %q, refreshed %d", toasts, f.refreshed)
 	}
 	if f.page.settings.Theme != "dark" {
@@ -184,23 +184,27 @@ func TestThemeSavesOnlyItsFieldOverTheCurrentSettings(t *testing.T) {
 	}
 }
 
-func TestLanguageChangeIsConfirmedInTheNewLanguage(t *testing.T) {
+func TestLanguageChangeSavesWithoutASuccessNotice(t *testing.T) {
 	f := setup(t)
 	f.click(t, "English")
 	if saved := f.fake.lastSaved(); saved == nil || saved["language"] != "en-US" {
 		t.Fatalf("saved %v", saved)
 	}
-	if toasts := f.h.Toasts(); len(toasts) != 1 || toasts[0] != "Saved" {
+	if toasts := f.h.Toasts(); len(toasts) != 0 {
 		t.Fatalf("toasts %q", toasts)
 	}
 }
 
-func TestSavingDisablesThePreferencesAndKeepsThePageBusy(t *testing.T) {
+func TestSavingKeepsPreferencesInteractiveAndQueuesTheLatestChoice(t *testing.T) {
 	f := setup(t)
 	entered, release := make(chan struct{}), make(chan struct{})
 	f.fake.on("settings.save", func(params json.RawMessage) (any, error) {
-		close(entered)
-		<-release
+		select {
+		case <-entered:
+		default:
+			close(entered)
+			<-release
+		}
 		var document map[string]any
 		_ = json.Unmarshal(params, &document)
 		return document, nil
@@ -210,20 +214,23 @@ func TestSavingDisablesThePreferencesAndKeepsThePageBusy(t *testing.T) {
 	}
 	<-entered
 	f.tt.Frame()
-	if !f.tt.HasText("正在保存") {
+	if f.tt.HasText("正在保存") {
 		t.Fatalf("saving %q", f.tt.Texts())
 	}
 	if _, busy := f.h.Env.Activity.State(); !busy {
 		t.Fatal("leaving the page would not wait for the save")
 	}
-	// The other preferences wait for it: a second choice sends nothing.
+	// The next choice updates immediately and saves after the first reply.
 	if err := f.tt.Click("English"); err != nil {
 		t.Fatal(err)
 	}
 	f.tt.Frame()
+	if f.page.settings.Language != "en-US" {
+		t.Error("pending save blocked the next choice")
+	}
 	close(release)
 	f.h.Settle(f.tt)
-	if n := len(f.h.Called("settings.save")); n != 1 {
+	if n := len(f.h.Called("settings.save")); n != 2 {
 		t.Fatalf("saves %d", n)
 	}
 	if _, busy := f.h.Env.Activity.State(); busy || f.tt.HasText("正在保存") {

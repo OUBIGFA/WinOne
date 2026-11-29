@@ -142,7 +142,7 @@ func (t *pinTab) save(c *ui.Context) {
 		return
 	}
 	t.working, t.err = true, ""
-	value := t.value()
+	value := core.CopyEdit(t.value())
 	core.Go(t.env, func() (core.Preserved[pinPreferences], error) {
 		var saved core.Preserved[pinPreferences]
 		err := t.env.Host.CallCompletingInto("always-on-top.settings.save", value, &saved)
@@ -153,7 +153,8 @@ func (t *pinTab) save(c *ui.Context) {
 			t.err = err.Error()
 			return
 		}
-		t.load(saved)
+		next := core.SavedEdit(value, t.value(), saved)
+		t.saved, t.draft = &saved, &next
 		t.env.Toast(i18n.T("common.saved"))
 	})
 }
@@ -167,7 +168,7 @@ func (t *pinTab) Close() {
 }
 
 func (t *pinTab) View(c *ui.Context, locked bool) {
-	busy := t.working || t.loading
+	busy := t.loading
 	dirty := t.dirty()
 	// Reading is safe to leave; only a save holds the guard.
 	t.env.Activity.Report("always-on-top", dirty, t.working, t.reload)
@@ -212,7 +213,7 @@ func (t *pinTab) View(c *ui.Context, locked bool) {
 		}
 		valid := t.validNumbers()
 		t.env.Rail.Set(
-			core.Action{Label: i18n.T("aot.save"), Key: func() string { return core.EditKey(t.value()) }, Disabled: !dirty || !valid || busy, Busy: t.working, Run: func() { t.save(c) }},
+			core.Action{Label: i18n.T("aot.save"), Key: func() string { return core.EditKey(t.value()) }, Disabled: !dirty || !valid || busy || t.working, Busy: t.working, Run: func() { t.save(c) }},
 			core.Action{Disabled: !dirty || busy, Run: t.reload},
 		)
 		if t.tab == pinGeneral {

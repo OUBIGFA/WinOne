@@ -104,7 +104,9 @@ func (p *page) navigationLocked() bool {
 }
 
 // locked also holds the forms while the configuration is read.
-func (p *page) locked() bool { return p.navigationLocked() || p.loading }
+func (p *page) locked() bool {
+	return p.loading || p.accountBusy || p.modelBusy || p.avatarBusy || p.connectionBusy || (p.editor != nil && p.editor.bulkKeysBusy)
+}
 
 func (p *page) dirty() bool {
 	return p.draft != nil && (!equal(p.draft, p.saved) || len(p.keys) > 0 || p.preferencesInvalid())
@@ -152,15 +154,16 @@ func (p *page) accept(value document) {
 }
 
 func (p *page) save() {
-	if p.draft == nil || p.locked() || p.preferencesInvalid() {
+	if p.draft == nil || p.saving || p.locked() || p.preferencesInvalid() {
 		return
 	}
 	p.saving, p.err = true, ""
 	// Send the edit's original snapshot so catalog refreshes can be merged
 	// atomically without discarding the draft or any pending key updates.
-	params := map[string]any{"configuration": clone(*p.draft), "base": clone(*p.saved)}
+	submitted, submittedKeys := clone(*p.draft), core.CopyEdit(p.keys)
+	params := map[string]any{"configuration": submitted, "base": clone(*p.saved)}
 	if len(p.keys) > 0 {
-		params["keyUpdates"] = p.keys
+		params["keyUpdates"] = submittedKeys
 	}
 	core.Go(p.env, func() (document, error) {
 		var value document
@@ -175,7 +178,23 @@ func (p *page) save() {
 			return
 		}
 		widgets.RefreshProviderAvatars()
-		p.accept(value)
+		normalize(&value)
+		next := core.SavedEdit(submitted, *p.draft, value)
+		p.saved, p.draft = &value, &next
+		// Only keys included in this request have been persisted. Later
+		// changes remain queued without reapplying already saved secrets.
+		for provider, slots := range submittedKeys {
+			for slot, secret := range slots {
+				if equal(p.keys[provider][slot], secret) {
+					delete(p.keys[provider], slot)
+				}
+			}
+			if len(p.keys[provider]) == 0 {
+				delete(p.keys, provider)
+			}
+		}
+		p.savedGen++
+		p.gateway.releaseRuntime()
 		p.env.Toast(i18n.T("common.saved"))
 	})
 }
@@ -565,7 +584,7 @@ func (p *page) View(c *ui.Context) {
 	// independent workspace scroller would bypass their shared width and title.
 	kit.Page(c, func() {
 		p.upstreamNavigation(c)
-		ui.Column(c).FillWidth().Gap(20).Disabled(p.saving).Children(func() {
+		ui.Column(c).FillWidth().Gap(20).Children(func() {
 			p.overview(c)
 			p.notices(c)
 			switch p.tab {
@@ -627,7 +646,7 @@ func (p *page) rail() {
 	}
 	dirty := p.dirty()
 	p.env.Rail.Set(
-		core.Action{Label: i18n.T("ai.save"), Key: func() string { return core.EditKey(p.draft, p.keys) }, Disabled: !dirty || p.locked() || p.preferencesInvalid(), Busy: p.saving, Run: p.save},
+		core.Action{Label: i18n.T("ai.save"), Key: func() string { return core.EditKey(p.draft, p.keys) }, Disabled: !dirty || p.saving || p.locked() || p.preferencesInvalid(), Busy: p.saving, Run: p.save},
 		core.Action{Disabled: !dirty || p.locked(), Run: p.load},
 	)
 }

@@ -117,7 +117,7 @@ func (a *aiSection) save() {
 		return
 	}
 	a.working, a.err = true, ""
-	draft, base := *a.draft, *a.saved
+	draft, base := core.CopyEdit(*a.draft), core.CopyEdit(*a.saved)
 	core.Go(a.env, func() (aiRead, error) {
 		raw, err := a.env.Host.CallCompleting("capture.ai.configuration.save", map[string]any{"configuration": draft, "base": base})
 		if err != nil {
@@ -132,7 +132,8 @@ func (a *aiSection) save() {
 		}
 		a.read++ // a read still on its way is older than this answer
 		a.loading = false
-		a.accept(r)
+		next := core.SavedEdit(draft, *a.draft, r.document)
+		a.saved, a.draft, a.providers = &r.document, &next, r.providers
 		a.env.Toast(i18n.T("common.saved"))
 	})
 }
@@ -160,7 +161,7 @@ func (a *aiSection) view(c *ui.Context) {
 		core.Action{Disabled: !dirty || a.busy(), Run: a.load},
 	)
 	d := &a.draft.Value
-	ui.Column(c).FillWidth().Gap(kit.GroupGap).Disabled(a.busy()).Children(func() {
+	ui.Column(c).FillWidth().Gap(kit.GroupGap).Disabled(a.loading).Children(func() {
 		kit.Group(c, icons.ScanText, i18n.T("ai.recognitionGroup"), "", func() {
 			kit.Row(c, i18n.T("ai.ocrEngine"), "", func() {
 				kit.Segmented(c, &d.OCREngine, []kit.SelectOption{
@@ -226,7 +227,7 @@ func (a *aiSection) task(c *ui.Context, task string) {
 	}
 	next, changed := widgets.AIModelSelect(c, widgets.AIModelSelectOptions{
 		Env: a.env, Providers: a.providers, Value: value, Label: i18n.T("ai." + task + "Task"),
-		InheritLabel: i18n.T("ai.followDefaultService"), Disabled: a.busy(),
+		InheritLabel: i18n.T("ai.followDefaultService"), Disabled: a.loading,
 	})
 	if !changed {
 		return

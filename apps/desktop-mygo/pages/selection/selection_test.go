@@ -187,7 +187,7 @@ func TestSaveSendsParsedExclusions(t *testing.T) {
 	if _, quick := saved["alwaysOnTop"]; quick {
 		t.Fatal("the Selection assistant has no window behavior")
 	}
-	if p.excluded != "notepad.exe\nCode.exe" {
+	if p.excluded != "notepad.exe\n Code.exe " {
 		t.Fatalf("text after save %q", p.excluded)
 	}
 	if dirty, _ := h.Env.Activity.State(); dirty || len(h.Toasts()) != 1 || h.Toasts()[0] != "已保存" {
@@ -492,7 +492,7 @@ func TestShortcutsTabUsesSharedEditor(t *testing.T) {
 	}
 }
 
-func TestHeadingsAndBusyDisabling(t *testing.T) {
+func TestHeadingsAndEditingDuringBackgroundSave(t *testing.T) {
 	_, h, p, tt := setup(t, "selection", "running", selectionDocument())
 	for _, text := range []string{"功能与顺序", i18n.T("notices.details"), "功能", "位置", "显示"} {
 		if !shows(tt, text) {
@@ -503,13 +503,12 @@ func TestHeadingsAndBusyDisabling(t *testing.T) {
 	h.Env.Rail.Save.Run()
 	tt.Frame()
 	click(t, tt, "显示 翻译")
-	if !p.draft.Value.Actions[0].Value.Enabled {
-		t.Fatal("actions cannot change while they are saved")
+	if p.draft.Value.Actions[0].Value.Enabled {
+		t.Fatal("background saving blocked the next action edit")
 	}
 	h.Settle(tt)
-	click(t, tt, "显示 翻译")
 	if p.draft.Value.Actions[0].Value.Enabled {
-		t.Fatal("actions change again once saved")
+		t.Fatal("save reply overwrote the next action edit")
 	}
 }
 

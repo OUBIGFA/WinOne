@@ -106,7 +106,7 @@ func (p *page) moduleDisabled() bool {
 // reload reads the module's settings: from its worker when it runs, else
 // from the configuration. preserve keeps the draft and takes only the
 // worker's errors, as after a failed operation. done runs once read.
-func (p *page) reload(preserve bool, done func()) {
+func (p *page) reload(preserve bool, done func(), submitted ...core.Preserved[traySettings]) {
 	if !preserve {
 		p.err = ""
 	}
@@ -151,8 +151,13 @@ func (p *page) reload(preserve bool, done func()) {
 				}
 			}
 			draft := clone(next.Settings)
+			if len(submitted) > 0 && p.draft != nil {
+				draft = core.SavedEdit(submitted[0], *p.draft, next.Settings)
+			}
 			p.draft = &draft
-			clear(p.texts)
+			if len(submitted) == 0 {
+				clear(p.texts)
+			}
 		}
 		if next.RecoveryError != "" {
 			p.err = next.RecoveryError
@@ -174,7 +179,7 @@ func (p *page) recovering() bool { return p.saved != nil && p.saved.RecoveryErro
 
 // blocked is when editing stops: an operation runs or the settings must be
 // recovered first.
-func (p *page) blocked() bool { return p.busy || p.recovering() }
+func (p *page) blocked() bool { return p.busy && p.job != "settings.save" || p.recovering() }
 
 func (p *page) apps() []core.Preserved[program] {
 	if p.draft == nil {
@@ -385,6 +390,12 @@ func (p *page) runJob(method string, params any) {
 		return
 	}
 	p.busy, p.job, p.err = true, method, ""
+	var submitted *core.Preserved[traySettings]
+	if method == "settings.save" {
+		frozen := clone(*p.draft)
+		submitted = &frozen
+		params = map[string]any{"revision": p.saved.Revision, "settings": frozen}
+	}
 	env := p.env
 	core.Go(env, func() (core.ModuleJob, error) {
 		var job core.ModuleJob
@@ -432,7 +443,11 @@ func (p *page) runJob(method string, params any) {
 		}
 		env.Toast(i18n.T(message))
 		p.state.refresh()
-		p.reload(false, finish)
+		if submitted != nil {
+			p.reload(false, finish, *submitted)
+		} else {
+			p.reload(false, finish)
+		}
 	})
 }
 
@@ -548,10 +563,8 @@ func (p *page) content(c *ui.Context, dirty bool, invalid, unnamed []string) {
 				}
 				status := ""
 				switch {
-				case p.busy:
+				case p.busy && p.job != "settings.save":
 					status = i18n.T("wintray.working")
-				case dirty:
-					status = i18n.T("wintray.dirty")
 				}
 				kit.Status(c, status)
 			})

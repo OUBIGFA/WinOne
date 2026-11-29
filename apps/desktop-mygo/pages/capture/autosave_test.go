@@ -103,6 +103,55 @@ func TestAutoSaveKeepsTextFocusAfterSave(t *testing.T) {
 	}
 }
 
+func TestAutoSaveAllowsEditingWhileAReplyIsPending(t *testing.T) {
+	fake, h, p, _ := setup(t, true)
+	started, release := make(chan struct{}), make(chan struct{})
+	first := true
+	h.SetHandler(func(method string, params json.RawMessage) (any, error) {
+		if method == "capture.settings.save" && first {
+			first = false
+			close(started)
+			<-release
+		}
+		return fake.handle(method, params)
+	})
+	tt := ui.NewTester(func(c *ui.Context) {
+		h.Env.Rail.Clear()
+		p.View(c)
+		h.Env.Rail.AutoSave(c, false)
+	}, 1000, 1200)
+	click(t, tt, "复制到剪贴板")
+	tt.Advance(time.Second)
+	select {
+	case <-started:
+	case <-time.After(3 * time.Second):
+		t.Fatal("save did not start")
+	}
+	// Release the pipe even on assertion failure.
+	defer func() {
+		if release != nil {
+			close(release)
+			h.Settle(tt)
+		}
+	}()
+	field, ok := tt.Access("截图置顶")
+	if !ok || field.Disabled {
+		t.Fatal("background saving disabled an unrelated setting")
+	}
+	click(t, tt, "截图置顶")
+	close(release)
+	release = nil
+	h.Settle(tt)
+	if !p.draft.Value.PinAfterCapture {
+		t.Fatal("older save response erased the newer edit")
+	}
+	tt.Advance(time.Second)
+	h.Settle(tt)
+	if p.dirty() || !p.saved.Value.PinAfterCapture || len(h.Called("capture.settings.save")) != 2 {
+		t.Fatal("latest edit did not save after the first reply")
+	}
+}
+
 type autoSaveWindow struct{}
 
 func (autoSaveWindow) Minimize()            {}

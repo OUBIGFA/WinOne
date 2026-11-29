@@ -19,8 +19,8 @@ import (
 	"winone/desktopmygo/i18n"
 	"winone/desktopmygo/kit"
 	"winone/desktopmygo/kit/icons"
-	"winone/desktopmygo/widgets"
 	"winone/desktopmygo/shell"
+	"winone/desktopmygo/widgets"
 )
 
 func init() {
@@ -78,21 +78,22 @@ func classify(code string) string {
 }
 
 type page struct {
-	env        *core.Env
-	tab        int
-	state      *state
-	draft      *preferences
-	general    *general
-	draftGen   *general
-	busy       bool
-	err        string
-	focuses    int
-	clipboard  *clipboardCode
-	files      *transferPanel
-	store      *transferPanel
-	tunnel     *peerPanel
-	settings   *generalPanel
-	readFocus  bool
+	env       *core.Env
+	tab       int
+	state     *state
+	draft     *preferences
+	general   *general
+	draftGen  *general
+	busy      bool
+	saving    bool
+	err       string
+	focuses   int
+	clipboard *clipboardCode
+	files     *transferPanel
+	store     *transferPanel
+	tunnel    *peerPanel
+	settings  *generalPanel
+	readFocus bool
 }
 
 func newPage(env *core.Env) *page {
@@ -192,9 +193,12 @@ func (p *page) undo() {
 // save writes each changed part on its own: a later failure leaves only
 // its own draft unsaved, and saving again repeats nothing done.
 func (p *page) save() {
+	if p.busy || p.draft == nil || p.draftGen == nil {
+		return
+	}
 	preferencesDirty, generalDirty := p.dirty()
 	draft, draftGen := *p.draft, *p.draftGen
-	p.busy, p.err = true, ""
+	p.busy, p.saving, p.err = true, true, ""
 	core.Do(p.env, func() error {
 		if preferencesDirty {
 			var saved preferences
@@ -205,7 +209,7 @@ func (p *page) save() {
 				if p.state != nil {
 					p.state.Settings = saved
 				}
-				copy := saved
+				copy := core.SavedEdit(draft, *p.draft, saved)
 				p.draft = &copy
 			})
 		}
@@ -216,19 +220,18 @@ func (p *page) save() {
 			}
 			p.env.Post(func() {
 				p.general = &saved
-				copy := saved
+				copy := core.SavedEdit(draftGen, *p.draftGen, saved)
 				p.draftGen = &copy
 			})
 		}
 		return nil
 	}, func(err error) {
-		p.busy = false
+		p.busy, p.saving = false, false
 		if err != nil {
 			p.err = err.Error()
 			return
 		}
 		p.env.Toast(i18n.T("common.saved"))
-		p.reload(false)
 	})
 }
 
@@ -307,6 +310,7 @@ func (p *page) View(c *ui.Context) {
 // generalView is the sharing configuration and the general settings,
 // saved together from the rail.
 func (p *page) generalView(c *ui.Context) {
+	blocked := p.busy && !p.saving
 	kit.Group(c, icons.Network, tr("configuration"), tr("settingsForNextSend"), func() {
 		if p.draft == nil {
 			kit.Stack(c, "", "", func() { kit.Status(c, tr("loading")) })
@@ -323,14 +327,14 @@ func (p *page) generalView(c *ui.Context) {
 				}
 			}
 			_, trigger := kit.Select(c, &d.Bind, options)
-			trigger.Label(tr("network")).Disabled(p.busy)
+			trigger.Label(tr("network")).Disabled(blocked)
 		})
 		kit.Row(c, tr("port"), "", func() {
-			kit.NumberField(c, &d.Port, 0, 65535, 1, "", tr("port")).Disabled(p.busy)
+			kit.NumberField(c, &d.Port, 0, 65535, 1, "", tr("port")).Disabled(blocked)
 		})
 		zone := kit.Stack(c, tr("directory"), tr("directoryHint"), func() {
 			ui.Row(c).FillWidth().Gap(8).AlignItems(ui.Center).Children(func() {
-				kit.TextInput(c, &d.DownloadDir).Grow(1).MinWidth(0).Label(tr("directory")).Disabled(p.busy)
+				kit.TextInput(c, &d.DownloadDir).Grow(1).MinWidth(0).Label(tr("directory")).Disabled(blocked)
 				if kit.Button(c, tr("choose"), icons.FolderOpen, false).Disabled(p.busy).Clicked() {
 					p.pickFolder(func(path string) { p.draft.DownloadDir = path })
 				}
@@ -338,7 +342,7 @@ func (p *page) generalView(c *ui.Context) {
 		})
 		dropFolder(c, p.env, zone, p.busy, func(path string) { p.draft.DownloadDir = path }, func(err error) { p.err = err.Error() })
 	})
-	p.settings.View(c, p.draftGen, p.busy, p.pickFolder)
+	p.settings.View(c, p.draftGen, blocked, p.pickFolder)
 }
 
 func (p *page) pickFolder(set func(string)) {

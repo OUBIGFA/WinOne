@@ -184,7 +184,7 @@ func TestAddedProgramsTakeTheirDefaultsAndTheLastIsSelected(t *testing.T) {
 	if mode(script) != "normal" || script.RunOnStartup || script.TrayBehavior.Value.AutoMinimizeAndHideOnLaunch {
 		t.Fatalf("script %+v", script)
 	}
-	if !f.tt.HasText("有未保存的修改") {
+	if f.tt.HasText("有未保存的修改") {
 		t.Fatalf("status %q", f.tt.Texts())
 	}
 	if dirty, _ := f.h.Env.Activity.State(); !dirty {

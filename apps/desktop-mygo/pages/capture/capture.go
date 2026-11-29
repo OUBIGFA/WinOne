@@ -199,7 +199,7 @@ func (p *page) save() {
 		return
 	}
 	p.saving, p.err = true, ""
-	draft := *p.draft
+	draft := core.CopyEdit(*p.draft)
 	core.Go(p.env, func() (document, error) {
 		var saved document
 		err := p.env.Host.CallCompletingInto("capture.settings.save", draft, &saved)
@@ -210,7 +210,9 @@ func (p *page) save() {
 			p.err = err.Error()
 			return
 		}
-		p.accept(saved)
+		// Keep later input and the server's new revision independently.
+		next := core.SavedEdit(draft, *p.draft, saved)
+		p.saved, p.draft = &saved, &next
 		p.env.Toast(i18n.T("common.saved"))
 	})
 }
@@ -218,7 +220,7 @@ func (p *page) save() {
 // browse chooses the save folder in Windows' folder picker. The page is
 // busy until the picker closes, so leaving it waits for the answer.
 func (p *page) browse() {
-	if p.busy() || p.draft == nil {
+	if p.choosing || p.draft == nil {
 		return
 	}
 	p.choosing, p.err = true, ""
@@ -309,7 +311,7 @@ func (p *page) settingsTab(c *ui.Context) {
 		core.Action{Label: i18n.T("capture.save"), Key: func() string { return core.EditKey(p.draft, p.scrollText) }, Disabled: p.busy() || !p.dirty() || !p.validScroll(), Busy: p.saving, Run: p.save},
 		core.Action{Disabled: p.busy() || !p.dirty(), Run: p.discard},
 	)
-	ui.Column(c).FillWidth().Gap(kit.GroupGap).Disabled(p.busy()).Children(func() {
+	ui.Column(c).FillWidth().Gap(kit.GroupGap).Disabled(p.choosing).Children(func() {
 		switch p.tab {
 		case tabGeneral:
 			p.general(c)
@@ -382,12 +384,12 @@ func (p *page) general(c *ui.Context) {
 		}
 		var choose ui.Element
 		zone := kit.Stack(c, i18n.T("capture.directory"), "", func() {
-			choose = kit.PathField(c, d.OutputDirectory, "", i18n.T("capture.chooseDirectory"), p.busy())
+			choose = kit.PathField(c, d.OutputDirectory, "", i18n.T("capture.chooseDirectory"), p.choosing)
 		})
 		if choose.Clicked() {
 			p.browse()
 		}
-		widgets.DropArea(c, p.env, zone, widgets.DropFolders, false, p.busy() || p.draft == nil, func(paths []string, err error) {
+		widgets.DropArea(c, p.env, zone, widgets.DropFolders, false, p.choosing || p.draft == nil, func(paths []string, err error) {
 			switch {
 			case err != nil:
 				p.err = err.Error()

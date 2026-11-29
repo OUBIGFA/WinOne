@@ -59,7 +59,7 @@ func preferenceJSON[T any](c *ui.Context, p *page, key, label, hint string, valu
 func (e *editor) preferences(c *ui.Context, pr *provider, locked bool) {
 	// These categories are views of one provider draft, not another
 	// navigation layer. Switching never discards the in-progress form.
-	ui.Column(c).FillWidth().Disabled(e.p.navigationLocked()).Children(func() {
+	ui.Column(c).FillWidth().Disabled(e.p.locked()).Children(func() {
 		kit.SubTabs(c, &e.preferenceTab, []string{i18n.T("aiOptions.requests"), i18n.T("aiOptions.accounts"), i18n.T("aiOptions.billing"), i18n.T("aiOptions.compatibility"), i18n.T("aiComplete.discovery"), i18n.T("aiComplete.service")}, nil)
 	})
 	ui.Column(c).FillWidth().Gap(kit.GroupGap).Children(func() {

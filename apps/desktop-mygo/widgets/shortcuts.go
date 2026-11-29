@@ -225,7 +225,7 @@ func (s *Shortcuts) Save(c *ui.Context) {
 		return
 	}
 	s.working, s.err = true, ""
-	draft := *s.draft
+	draft := core.CopyEdit(*s.draft)
 	core.Go(s.env, func() (settings.Settings, error) {
 		var saved settings.Settings
 		err := s.env.Host.CallCompletingInto("settings.save", draft, &saved)
@@ -236,7 +236,7 @@ func (s *Shortcuts) Save(c *ui.Context) {
 			s.err = err.Error()
 			return
 		}
-		next, kept := saved, saved
+		next, kept := core.SavedEdit(draft, *s.draft, saved), saved
 		s.draft, s.saved = &next, &kept
 		s.env.Toast(i18n.T("common.saved"))
 		s.env.Refresh()
@@ -314,7 +314,7 @@ func (s *Shortcuts) View(c *ui.Context) {
 				}
 				value := shortcut(s.draft, field.key)
 				kit.Row(c.Key(field.key), i18n.T(field.label), kit.Visible(status), func() {
-					if s.recorders[field.key].View(c, i18n.T(field.label), &value, busy, false) {
+					if s.recorders[field.key].View(c, i18n.T(field.label), &value, s.loading, false) {
 						setShortcut(s.draft, field.key, value)
 					}
 				})

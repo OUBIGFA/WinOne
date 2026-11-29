@@ -55,6 +55,7 @@ type gatewayPanel struct {
 	port                                             string
 	models                                           *[]widgets.AISelection
 	working                                          bool
+	saving                                           bool
 	loading                                          bool
 	err                                              string
 	key                                              string
@@ -145,7 +146,7 @@ func (g *gatewayPanel) load() {
 var gatewayPort = regexp.MustCompile(`^[0-9]+$`)
 
 func (g *gatewayPanel) save(resetKey bool) {
-	if g.saved == nil {
+	if g.saved == nil || g.working {
 		return
 	}
 	port, err := strconv.Atoi(g.port)
@@ -153,29 +154,52 @@ func (g *gatewayPanel) save(resetKey bool) {
 		g.err = i18n.T("gateway.portError")
 		return
 	}
-	g.working, g.err = true, ""
-	params := map[string]any{"settings": map[string]any{"revision": g.saved.Revision, "enabled": g.enabled, "native": g.native, "port": port, "models": g.models, "lan": g.network.LAN, "allowIPs": g.network.AllowIPs, "corsOrigins": g.network.CORSOrigins,
+	g.working, g.saving, g.err = true, true, ""
+	submitted := core.CopyEdit(g.edit())
+	params := core.CopyEdit(map[string]any{"settings": map[string]any{"revision": g.saved.Revision, "enabled": g.enabled, "native": g.native, "port": port, "models": g.models, "lan": g.network.LAN, "allowIPs": g.network.AllowIPs, "corsOrigins": g.network.CORSOrigins,
 		"bareModelIDs": g.bareMode != "off", "bareModelIDsOnly": g.bareMode == "only"},
-		"resetKey": resetKey}
+		"resetKey": resetKey})
 	modeChanged := g.saved.BareModelIDs != (g.bareMode != "off") || g.saved.BareModelIDsOnly != (g.bareMode == "only")
 	core.Go(g.env, func() (gatewayStatus, error) {
 		var status gatewayStatus
 		err := g.env.Host.CallCompletingInto("capture.ai.gateway.save", params, &status)
 		return status, err
 	}, func(status gatewayStatus, err error) {
-		g.working = false
+		g.working, g.saving = false, false
 		if err != nil {
 			// The form stays, so a port that could not be bound can be
 			// changed and saved again.
 			g.err = err.Error()
 			return
 		}
-		g.accept(status)
+		mode := "off"
+		if status.BareModelIDs {
+			mode = "on"
+			if status.BareModelIDsOnly {
+				mode = "only"
+			}
+		}
+		next := core.SavedEdit(submitted, g.edit(), gatewayEdit{status.Enabled, status.Native, strconv.FormatFloat(status.Port, 'f', -1, 64), mode, status.Models, status.GatewayNetwork})
+		g.saved = &status
+		g.enabled, g.native, g.port, g.bareMode, g.models, g.network = next.Enabled, next.Native, next.Port, next.Mode, next.Models, next.Network
 		if modeChanged {
 			g.releaseRuntime()
 		}
 		g.env.Toast(i18n.T("common.saved"))
 	})
+}
+
+// gatewayEdit keeps raw input (including an unfinished port) independent of
+// the status returned by an older background save.
+type gatewayEdit struct {
+	Enabled, Native bool
+	Port, Mode      string
+	Models          *[]widgets.AISelection
+	Network         ai.GatewayNetwork
+}
+
+func (g *gatewayPanel) edit() gatewayEdit {
+	return gatewayEdit{g.enabled, g.native, g.port, g.bareMode, g.models, g.network}
 }
 
 // accessKey shows the access key, or copies it.
@@ -253,7 +277,7 @@ func (g *gatewayPanel) View(c *ui.Context, providers []widgets.AIProvider, owner
 	// The order follows a first setup: turn the gateway on, choose what it
 	// offers, then connect a client. Keys, network rules and records are
 	// for later and stay folded or below.
-	ui.Column(c).FillWidth().Gap(kit.GroupGap).Disabled(busy).Children(func() {
+	ui.Column(c).FillWidth().Gap(kit.GroupGap).Disabled(g.loading || g.working && !g.saving).Children(func() {
 		kit.Group(c, icons.Server, i18n.T("settingsDesign.gatewayRun"), i18n.T("gateway.hint"), func() {
 			kit.Toggle(c, &g.enabled, i18n.T("gateway.enable"), "")
 			kit.Row(c, i18n.T("gateway.port"), kit.Visible(completeT("gatewayListenHint")), func() {
@@ -277,25 +301,25 @@ func (g *gatewayPanel) View(c *ui.Context, providers []widgets.AIProvider, owner
 				}
 			})
 		})
-		g.modelsView(c, providers, busy)
+		g.modelsView(c, providers, g.loading || g.working && !g.saving)
 		ui.Column(c).FillWidth().Gap(12).Children(func() {
 			g.connectView(c, providers, busy)
 			kit.Disclosure(c, accessT("networkTab"), "", &g.networkOpen, func() {
 				kit.Stack(c, i18n.T("aiSync.bareModelIDs"), i18n.T("aiSync.bareModelIDsHint"), func() {
 					kit.Segmented(c, &g.bareMode, options("off", i18n.T("aiSync.bareOff"), "on", i18n.T("aiSync.bareAlongside"), "only", i18n.T("aiSync.bareOnly")), i18n.T("aiSync.bareModelIDs"))
 				})
-				kit.Toggle(c, &g.network.LAN, completeT("gatewayLAN"), kit.Visible(completeT("gatewayLANHint"))).Disabled(busy)
+				kit.Toggle(c, &g.network.LAN, completeT("gatewayLAN"), kit.Visible(completeT("gatewayLANHint"))).Disabled(g.loading || g.working && !g.saving)
 				if g.network.LAN {
 					kit.Stack(c, "", "", func() {
-						nativeList(c, g.fields, "gatewayIPs", completeT("gatewayIPs"), &g.network.AllowIPs, busy)
+						nativeList(c, g.fields, "gatewayIPs", completeT("gatewayIPs"), &g.network.AllowIPs, g.loading || g.working && !g.saving)
 						kit.Help(c, completeT("gatewayIPsHint"))
 					})
 				}
 				kit.Stack(c, "", "", func() {
-					nativeList(c, g.fields, "gatewayOrigins", completeT("gatewayOrigins"), &g.network.CORSOrigins, busy)
+					nativeList(c, g.fields, "gatewayOrigins", completeT("gatewayOrigins"), &g.network.CORSOrigins, g.loading || g.working && !g.saving)
 					kit.Help(c, completeT("gatewayOriginsHint"))
 				})
-				kit.Toggle(c, &g.native, accessT("native"), kit.Visible(accessT("nativeHint"))).Disabled(busy)
+				kit.Toggle(c, &g.native, accessT("native"), kit.Visible(accessT("nativeHint"))).Disabled(g.loading || g.working && !g.saving)
 			})
 		})
 		if len(owners) > 0 {

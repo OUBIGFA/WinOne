@@ -480,7 +480,7 @@ func (s *Shell) guard(c *ui.Context) {
 	if !open {
 		return
 	}
-	if s.env.Rail.Saving() {
+	if s.env.Rail.Saving() || s.env.Activity.Saving() {
 		// Ordinary local saves finish without a dialog. Slow transactions
 		// retain the existing stay/leave choice instead of trapping close.
 		if s.pending.saveWaitUntil.IsZero() {

@@ -69,6 +69,9 @@ func TestAutoSaveCoalescesInputAndDoesNotRetryFailedEdits(t *testing.T) {
 	if writes != 0 {
 		t.Fatal("saving interrupted continuous typing")
 	}
+	if _, ok := tt.Access(i18n.T("settingsDesign.saving")); ok {
+		t.Fatal("ordinary background saving shows a saving indicator")
+	}
 	tt.Advance(200 * time.Millisecond)
 	h.Settle(tt)
 	tt.Advance(2 * time.Second)

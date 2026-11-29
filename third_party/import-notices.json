@@ -191,7 +191,7 @@
         },
         {
           "path": "apps/desktop-mygo/pages/aiservices/preferences.go",
-          "sha256": "ef6b79bc36f8db33faf81f757760625adc251bf05d913a9cbe4a1256a25e2878"
+          "sha256": "7dedaf4d44b7972a3f652a29ce3a83c760798ca2d0dc070bd88db9f6cac0f249"
         },
         {
           "path": "apps/desktop-mygo/pages/aiservices/editor.go",
@@ -275,7 +275,7 @@
         },
         {
           "path": "apps/desktop-mygo/pages/aiservices/aiservices.go",
-          "sha256": "87354b8bc09f88ff172aa474de7cfe990dbce04bae41bbbe184d24895d6c019b"
+          "sha256": "242da3b33a551e26ef023259fbfe48e707371794bc4184c3948a3700b76c02c9"
         },
         {
           "path": "apps/desktop-mygo/pages/aiservices/config.go",

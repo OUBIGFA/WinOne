@@ -32,7 +32,7 @@ func (p *page) recordingSettings(c *ui.Context) {
 			}
 			var choose ui.Element
 			zone := kit.Stack(c, captureText("默认保存目录", "Default save folder"), "", func() {
-				choose = kit.PathField(c, display, "", captureText("选择目录", "Choose folder"), p.busy())
+				choose = kit.PathField(c, display, "", captureText("选择目录", "Choose folder"), p.choosing)
 			})
 			setFolder := func(path string) {
 				if gif {
@@ -52,7 +52,7 @@ func (p *page) recordingSettings(c *ui.Context) {
 					}
 				})
 			}
-			widgets.DropArea(c, p.env, zone, widgets.DropFolders, false, p.busy(), func(paths []string, err error) {
+			widgets.DropArea(c, p.env, zone, widgets.DropFolders, false, p.choosing, func(paths []string, err error) {
 				if err != nil {
 					p.err = err.Error()
 				} else if len(paths) > 0 {

@@ -36,7 +36,7 @@
 4. **未知字段**：编辑 Host 文档（模块设置等）时用 `core.Preserved[T]` 解码和保存，避免丢失本窗口没有声明的字段。
 5. **未保存保护**：每次 `View` 开头调用 `env.Activity.Report("<来源>", dirty, busy, revert)`。切换一级/二级标签用 `kit.Tabs(c, &tab, tabs, env.RequestChange)`，离开页面和关闭窗口由外壳处理。
 6. **自动保存**：编辑配置的页面在 `View` 中用 `env.Rail.Set` 注册已有保存事务，提供 `Disabled`（无修改、校验失败或忙碌）、`Busy`、`Run` 和 `Key: func() string { return core.EditKey(draft, pendingInputs) }`。`Key` 必须包含未写入文档的文本和密钥编辑；外壳在本帧处理输入后读取它，合并 300 ms 连续输入，切页或关闭时立即提交。失败不自动循环重试，保留输入并显示原因；Ctrl+S 或错误旁的重试入口可重试。第二个 Action 保留显式放弃草稿，不绘制保存、撤销图标。
-7. **反馈**：成功用 `c.Toast(i18n.T(...))`；失败用 `kit.Notice(c, kit.Failure, ...)` 放在相关内容上方，或用 `kit.InlineError` 放在字段旁；加载中用 `kit.Skeleton`；空状态用 `kit.Empty`（说明缺什么、怎样添加，并给出操作）。
+7. **后台保存**：保存中保持设置表单可编辑，不显示保存状态或成功提示。提交前用 `core.CopyEdit` 固定请求快照，返回时用 `core.SavedEdit` 合并后续输入和后台返回的新版本，避免旧回复覆盖新修改；保存请求按顺序执行。失败用 `kit.Notice(c, kit.Failure, ...)` 或 `kit.InlineError` 显示原因。权限变更、导入、程序启停等明确操作独立保留忙碌反馈；加载中用 `kit.Skeleton`，空状态用 `kit.Empty`。
 
 ## 设计规则
 

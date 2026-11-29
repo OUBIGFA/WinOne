@@ -249,7 +249,8 @@ func (p *page) save() {
 		}
 		p.read++ // a read still on its way is older than this answer
 		p.loading = false
-		p.accept(saved)
+		next := core.SavedEdit(pending, p.pending(), saved)
+		p.saved, p.draft = &saved, &next
 		p.env.Toast(i18n.T("common.saved"))
 	})
 }
@@ -338,7 +339,7 @@ func (p *page) View(c *ui.Context) {
 			core.Action{Label: i18n.T("selection.save"), Key: func() string { return core.EditKey(p.pending()) }, Disabled: !p.dirty() || p.busy(), Busy: p.working, Run: p.save},
 			core.Action{Disabled: !p.dirty() || p.busy(), Run: p.load},
 		)
-		ui.Column(c).FillWidth().Gap(kit.GroupGap).Disabled(p.busy()).Children(func() {
+		ui.Column(c).FillWidth().Gap(kit.GroupGap).Disabled(p.loading).Children(func() {
 			if p.tab == tabToolbar {
 				p.toolbar(c)
 			} else if p.tab == tabLearning {

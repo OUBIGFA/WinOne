@@ -13,7 +13,26 @@ type Activity struct {
 
 type section struct {
 	dirty, busy bool
+	saving      bool
 	discard     func()
+}
+
+// SetSaving distinguishes routine background persistence from operations that
+// need a visible wait decision, such as permission prompts or imports.
+func (a *Activity) SetSaving(source string, saving bool) {
+	if s, ok := a.sections[source]; ok {
+		s.saving = saving
+		a.sections[source] = s
+	}
+}
+
+func (a *Activity) Saving() bool {
+	for _, s := range a.sections {
+		if s.saving {
+			return true
+		}
+	}
+	return false
 }
 
 // Report records the activity of source. discard reverts its draft in

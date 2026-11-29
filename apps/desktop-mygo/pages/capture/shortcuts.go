@@ -143,7 +143,7 @@ func (p *page) canvasShortcuts(c *ui.Context) {
 					captureText("仅在截图中生效；输入文字时保留输入操作", "Active only on the capture canvas; typing keeps its normal keys"))
 			})
 			if kit.Button(c, captureText("恢复默认", "Reset defaults"), icons.RefreshCw, false).
-				Disabled(p.busy() || !p.hasCustomCanvasShortcuts()).Clicked() {
+				Disabled(p.choosing || !p.hasCustomCanvasShortcuts()).Clicked() {
 				p.draft.Value.CanvasShortcuts = nil
 				p.canvasErr = ""
 			}
@@ -190,7 +190,7 @@ func (p *page) canvasShortcutRow(c *ui.Context, action captureprefs.CanvasAction
 		p.canvasRecorders[action.ID] = recorder
 	}
 	kit.Row(c.Key(action.ID), label, kit.Visible(help), func() {
-		if recorder.View(c, label, &value, p.busy(), false) {
+		if recorder.View(c, label, &value, p.choosing, false) {
 			next := maps.Clone(p.draft.Value.CanvasShortcuts)
 			if next == nil {
 				next = map[string]string{}

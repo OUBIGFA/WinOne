@@ -323,9 +323,7 @@ func (s *Shell) pageView(c *ui.Context) {
 func (s *Shell) rail(c *ui.Context, scroll *ui.ScrollState) {
 	rail := s.env.Rail
 	ui.Column(c).Absolute().Right(16).Bottom(16).Gap(8).AlignItems(ui.Center).Children(func() {
-		if rail.Saving() {
-			ui.Box(c).Size(kit.ControlHeight, kit.ControlHeight).Label(i18n.T("settingsDesign.saving")).Children(func() { kit.Loader(c) })
-		} else if rail.Failed() {
+		if rail.Failed() {
 			if kit.OutlineIconButton(c, icons.RefreshCw, i18n.T("common.retry"), false).Clicked() {
 				rail.Retry()
 				c.After(0)

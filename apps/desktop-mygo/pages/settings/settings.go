@@ -66,6 +66,8 @@ type page struct {
 	// working is a preference change or a permission operation in flight;
 	// reconnecting is a read of the snapshot after a failure.
 	working, reconnecting bool
+	preferenceSaving      bool
+	preferenceEdits       []func(*internalsettings.Settings)
 	// err is the last preference failure, shown with Reconnect; while it
 	// shows, the connection reads as lost (main.tsx's error state).
 	err        string
@@ -98,7 +100,7 @@ func (p *page) sync() {
 	if snapshot.Settings.SchemaVersion == 0 {
 		return
 	}
-	if !p.loaded || snapshot.Settings.Revision > p.settings.Revision {
+	if !p.loaded || !p.preferenceSaving && len(p.preferenceEdits) == 0 && snapshot.Settings.Revision > p.settings.Revision {
 		p.settings = snapshot.Settings
 	}
 	p.loaded, p.administrator = true, snapshot.Administrator
@@ -115,13 +117,17 @@ func (p *page) View(c *ui.Context) {
 	p.sync()
 	// A restart that is closing the window holds no work the shell must
 	// wait for: the guard would only keep the window open.
-	p.env.Activity.Report("global-settings", false, p.working, nil)
+	p.env.Activity.Report("global-settings", len(p.preferenceEdits) > 0, p.working, func() {
+		p.preferenceEdits, p.err = nil, ""
+		p.settings = p.env.Snapshot().Settings
+	})
+	p.env.Activity.SetSaving("global-settings", p.preferenceSaving)
 	p.export.report()
 	p.importer.report()
 	if p.tab != tabStartup {
 		p.shortcuts.Report()
 	}
-	busy := p.working || p.reconnecting || p.closing
+	busy := p.working && !p.preferenceSaving || p.reconnecting || p.closing
 	tabs := []kit.Tab{
 		{Label: i18n.T("shell.general"), Icon: icons.Palette},
 		{Label: i18n.T("settingsDesign.startupAndShortcuts"), Icon: icons.Power},
@@ -159,9 +165,6 @@ func (p *page) View(c *ui.Context) {
 		case tabAbout:
 			content.Children(func() { p.about(c) })
 		}
-		if p.working && !p.restarting {
-			kit.Status(c, i18n.T("settingsDesign.saving"))
-		}
 	})
 }
 
@@ -170,10 +173,24 @@ func (p *page) View(c *ui.Context) {
 // page made in between is kept and a conflicting write fails rather than
 // overwriting it (bridge.ts savePreferenceChange).
 func (p *page) change(edit func(*internalsettings.Settings)) {
-	if !p.loaded || p.working || p.reconnecting || p.closing {
+	if !p.loaded || p.working && !p.preferenceSaving || p.reconnecting || p.closing {
 		return
 	}
-	p.working, p.err = true, ""
+	// Apply the choice immediately; serialize writes against fresh Host
+	// revisions while allowing later choices to remain interactive.
+	p.settings = core.CopyEdit(p.settings)
+	edit(&p.settings)
+	p.preferenceEdits = append(p.preferenceEdits, edit)
+	p.savePreferences()
+}
+
+func (p *page) savePreferences() {
+	if p.preferenceSaving || len(p.preferenceEdits) == 0 {
+		return
+	}
+	edits := append([]func(*internalsettings.Settings){}, p.preferenceEdits...)
+	p.preferenceEdits = nil
+	p.working, p.preferenceSaving, p.err = true, true, ""
 	core.Go(p.env, func() (internalsettings.Settings, error) {
 		var snapshot struct {
 			Settings core.Preserved[internalsettings.Settings] `json:"settings"`
@@ -181,22 +198,27 @@ func (p *page) change(edit func(*internalsettings.Settings)) {
 		if err := p.env.Host.CallInto("snapshot", nil, &snapshot); err != nil {
 			return internalsettings.Settings{}, err
 		}
-		edit(&snapshot.Settings.Value)
+		for _, edit := range edits {
+			edit(&snapshot.Settings.Value)
+		}
 		var saved internalsettings.Settings
 		err := p.env.Host.CallCompletingInto("settings.save", snapshot.Settings, &saved)
 		return saved, err
 	}, func(saved internalsettings.Settings, err error) {
-		p.working = false
+		p.working, p.preferenceSaving = false, false
 		if err != nil {
 			p.err = err.Error()
+			p.preferenceEdits = append(edits, p.preferenceEdits...)
 			return
 		}
 		p.settings = saved
-		// Said in the language just saved, which the window takes next.
-		p.env.Toast(i18n.Translate(i18n.Resolve(saved.Language, p.env.Snapshot().Locale), "common.saved"))
+		for _, edit := range p.preferenceEdits {
+			edit(&p.settings)
+		}
 		// The shell applies the theme, the language and whether closing
 		// keeps the window, from the snapshot it reads again.
 		p.env.Refresh()
+		p.savePreferences()
 	})
 }
 
@@ -210,6 +232,10 @@ type snapshotReply struct {
 // read it too.
 func (p *page) reconnect() {
 	if p.reconnecting {
+		return
+	}
+	if len(p.preferenceEdits) > 0 {
+		p.savePreferences()
 		return
 	}
 	p.reconnecting = true

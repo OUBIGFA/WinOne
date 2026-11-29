@@ -311,7 +311,7 @@ func (p *page) editor(c *ui.Context, a *action, name string) {
 		}
 		if next, changed := widgets.AIModelSelect(c, widgets.AIModelSelectOptions{
 			Env: p.env, Providers: p.providers, Value: value, Label: name,
-			InheritLabel: i18n.T("ai.followDefaultService"), Disabled: p.busy(),
+			InheritLabel: i18n.T("ai.followDefaultService"), Disabled: p.loading,
 		}); changed {
 			a.Selection = next
 		}

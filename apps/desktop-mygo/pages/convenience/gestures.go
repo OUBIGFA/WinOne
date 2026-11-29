@@ -147,7 +147,8 @@ func (t *gesturesTab) save() {
 	if t.draft == nil || t.busy {
 		return
 	}
-	value := cloneStroke(*t.draft)
+	submitted := cloneStroke(*t.draft)
+	value := cloneStroke(submitted)
 	value.Namespaces, value.Assemblies, value.Filters = committedLines(value.Namespaces), committedLines(value.Assemblies), committedLines(value.Filters)
 	for i := range value.Scopes {
 		if value.Scopes[i].WindowClasses != nil {
@@ -168,7 +169,8 @@ func (t *gesturesTab) save() {
 			t.err = err.Error()
 			return
 		}
-		t.load(saved)
+		next := core.SavedEdit(submitted, *t.draft, saved)
+		t.saved, t.draft = &saved, &next
 		t.env.Toast(i18n.T("stroke.saved"))
 	})
 }
@@ -189,7 +191,7 @@ func (t *gesturesTab) View(c *ui.Context, locked bool) {
 	t.modules.Switch(c, "stroke", locked)
 	// Recording and the scripts' own worker need the module on.
 	disabled := moduleDisabled(t.env, "stroke")
-	busy := t.busy || t.loading
+	busy := t.loading
 	ui.Column(c).FillWidth().Gap(16).Children(func() {
 		kit.Help(c, i18n.T("stroke.scopeHint"))
 		if t.loading {
@@ -203,7 +205,7 @@ func (t *gesturesTab) View(c *ui.Context, locked bool) {
 		}
 		dirty := t.dirty()
 		t.env.Rail.Set(
-			core.Action{Label: i18n.T("stroke.save"), Key: func() string { return core.EditKey(t.draft) }, Disabled: busy || recording || interacting || !dirty, Busy: t.busy, Run: t.save},
+			core.Action{Label: i18n.T("stroke.save"), Key: func() string { return core.EditKey(t.draft) }, Disabled: busy || t.busy || recording || interacting || !dirty, Busy: t.busy, Run: t.save},
 			core.Action{Disabled: busy || !dirty, Run: t.discard},
 		)
 		tabs := []kit.Tab{

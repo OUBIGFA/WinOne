@@ -579,19 +579,18 @@ func TestShortcutsTabUsesSharedEditor(t *testing.T) {
 	}
 }
 
-func TestSavingDisablesTheSettings(t *testing.T) {
+func TestSavingKeepsTheSettingsEditable(t *testing.T) {
 	_, h, p, tt := setup(t, true)
 	click(t, tt, "复制到剪贴板")
 	h.Env.Rail.Save.Run()
 	tt.Frame()
 	click(t, tt, "截图置顶")
-	if p.draft.Value.PinAfterCapture {
-		t.Fatal("settings cannot change while they are saved")
+	if !p.draft.Value.PinAfterCapture {
+		t.Fatal("background saving blocked the next edit")
 	}
 	h.Settle(tt)
-	click(t, tt, "截图置顶")
 	if !p.draft.Value.PinAfterCapture {
-		t.Fatal("settings change again once saved")
+		t.Fatal("save reply overwrote the next edit")
 	}
 	// Discarding from the unsaved-change guard reverts in place.
 	h.Env.Activity.Discard()

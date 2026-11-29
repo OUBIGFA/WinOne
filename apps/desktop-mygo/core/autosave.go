@@ -23,6 +23,7 @@ type autoSave struct {
 	key, attempted           string
 	due                      time.Time
 	running, waiting, failed bool
+	edited                   bool
 }
 
 // AutoSave coalesces typing for 300 ms, then uses the page's existing validation
@@ -38,6 +39,7 @@ func (r *Rail) AutoSave(c *ui.Context, flush bool) {
 	key := save.Key()
 	if a.running {
 		if save.Busy {
+			a.edited = a.edited || key != a.key
 			a.waiting = true
 			return
 		}
@@ -45,6 +47,10 @@ func (r *Rail) AutoSave(c *ui.Context, flush bool) {
 		// draft so a failure cannot turn into an endless automatic retry.
 		a.running = false
 		a.key, a.attempted = key, key
+		if a.edited {
+			a.attempted, a.due = "", c.Now()
+		}
+		a.edited = false
 	}
 	if key != a.key {
 		a.key, a.attempted = key, ""
