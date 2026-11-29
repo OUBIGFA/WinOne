@@ -32,6 +32,13 @@ func TestDesktopChildOwnProcessAccess(t *testing.T) {
 		if token.IsElevated() {
 			t.Fatal("desktop child unexpectedly elevated")
 		}
+		// Chromium requests full token access when creating its restricted
+		// GPU/renderer tokens. Query-only access misses this startup failure.
+		var sandboxToken windows.Token
+		if err := windows.OpenProcessToken(windows.CurrentProcess(), windows.TOKEN_ALL_ACCESS, &sandboxToken); err != nil {
+			t.Fatalf("child cannot open its own token for sandbox startup: %v", err)
+		}
+		sandboxToken.Close()
 		thread, err := windows.OpenThread(windows.THREAD_QUERY_INFORMATION|windows.THREAD_GET_CONTEXT, false, windows.GetCurrentThreadId())
 		if err != nil {
 			t.Fatalf("child cannot open its own thread: %v", err)
@@ -60,10 +67,25 @@ func TestDesktopChildOwnProcessAccess(t *testing.T) {
 	command := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestDesktopChildOwnProcessAccess$", "-test.v")
 	command.Env = append(os.Environ(), "WINONE_PARENT_ACCESS_HELPER=child")
 	command.SysProcAttr = &syscall.SysProcAttr{CreationFlags: windows.CREATE_NO_WINDOW}
-	parent.Apply(command.SysProcAttr)
-	output, err := command.CombinedOutput()
+	var output []byte
+	err = parent.WithToken(func() error {
+		parent.Apply(command.SysProcAttr)
+		var childErr error
+		output, childErr = command.CombinedOutput()
+		return childErr
+	})
 	if err != nil {
 		t.Fatalf("child: %v\n%s", err, output)
+	}
+	if windows.GetCurrentThreadEffectiveToken().IsElevated() != elevated {
+		t.Fatal("launch changed the caller's effective security context")
+	}
+	wantErr := errors.New("fixture launch failure")
+	if err := parent.WithToken(func() error { return wantErr }); !errors.Is(err, wantErr) {
+		t.Fatalf("launch failure was lost: %v", err)
+	}
+	if windows.GetCurrentThreadEffectiveToken().IsElevated() != elevated {
+		t.Fatal("failed launch changed the caller's effective security context")
 	}
 	t.Logf("%s", output)
 }

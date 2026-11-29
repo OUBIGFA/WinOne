@@ -447,6 +447,29 @@ func TestStartupErrorRetriesTheSignInTask(t *testing.T) {
 	}
 }
 
+func TestRecoveredBackgroundErrorClearsOnRefresh(t *testing.T) {
+	f := setup(t, "running")
+	f.fake.errors["backgroundError"] = "QQ：程序在登录完成前已退出"
+	f.page.reload(true, nil)
+	f.h.Settle(f.tt)
+	if !f.tt.HasText("QQ：程序在登录完成前已退出") {
+		t.Fatal("background failure was not shown")
+	}
+	delete(f.fake.errors, "backgroundError")
+	f.page.reload(true, nil)
+	f.h.Settle(f.tt)
+	if f.tt.HasText("QQ：程序在登录完成前已退出") || f.page.err != "" {
+		t.Fatal("successful refresh retained the recovered background failure")
+	}
+	// A fresh settings error belongs to the edit, not the remote task snapshot.
+	f.page.err = "时间输入无效"
+	f.page.reload(true, nil)
+	f.h.Settle(f.tt)
+	if f.page.err != "时间输入无效" {
+		t.Fatal("refresh erased an unrelated edit error")
+	}
+}
+
 func TestResetAsksWithTheCountAndTurnsTheModuleOff(t *testing.T) {
 	f := setup(t, "running", programDocument("a", "播放器", `C:\Apps\player.exe`))
 	f.fake.on("modules.resetWinTray.preview", func(json.RawMessage) (any, error) {

@@ -155,7 +155,7 @@ func (s *LocalOCR) start() error {
 	cmd := exec.CommandContext(s.lifetime, executable, "--ocr-worker", root, "--serve")
 	cmd.Dir = root
 	cmd.Env = isolatedEnvironment(t.DataDirectory)
-	p, err := startOwnedProcess(s.lifetime, cmd)
+	p, err := startOwnedProcess(s.lifetime, cmd, nil)
 	if err != nil {
 		return errors.New("OCR 无法启动，请修复安装")
 	}

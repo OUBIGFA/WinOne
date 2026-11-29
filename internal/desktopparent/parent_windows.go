@@ -8,6 +8,7 @@ package desktopparent
 
 import (
 	"errors"
+	"os/exec"
 	"runtime"
 	"syscall"
 	"unsafe"
@@ -34,6 +35,7 @@ var (
 type Parent struct {
 	handle   windows.Handle
 	security *windows.SECURITY_DESCRIPTOR
+	token    windows.Token
 	// Elevated reports whether the desktop shell itself runs elevated, which
 	// happens only when Windows runs Explorer with administrator rights.
 	Elevated bool
@@ -42,8 +44,51 @@ type Parent struct {
 // Handle is valid until Close.
 func (p *Parent) Handle() windows.Handle { return p.handle }
 
+// Start applies the desktop parent and creates the process in its security
+// context. A nil parent preserves ordinary exec.Cmd behavior.
+func (p *Parent) Start(command *exec.Cmd) error {
+	if p != nil {
+		if command.SysProcAttr == nil {
+			command.SysProcAttr = &syscall.SysProcAttr{}
+		}
+		p.Apply(command.SysProcAttr)
+	}
+	return p.WithToken(command.Start)
+}
+
+// WithToken scopes impersonation to creation only. Windows otherwise gives
+// the inherited primary token an administrator-only descriptor, preventing
+// Chromium from opening its own token to create GPU/renderer sandboxes.
+func (p *Parent) WithToken(start func() error) error {
+	if p == nil || p.token == 0 {
+		return start()
+	}
+	done := make(chan error, 1)
+	go func() {
+		runtime.LockOSThread()
+		if err := windows.SetThreadToken(nil, p.token); err != nil {
+			runtime.UnlockOSThread()
+			done <- err
+			return
+		}
+		err := start()
+		revertErr := windows.RevertToSelf()
+		if revertErr == nil {
+			runtime.UnlockOSThread()
+		}
+		// If reverting fails, exit while locked so Go retires this OS thread;
+		// never return an impersonating thread to the scheduler.
+		done <- errors.Join(err, revertErr)
+	}()
+	return <-done
+}
+
 // Close releases the parent handle; a process already created keeps running.
 func (p *Parent) Close() {
+	if p != nil && p.token != 0 {
+		p.token.Close()
+		p.token = 0
+	}
 	if p != nil && p.handle != 0 {
 		windows.CloseHandle(p.handle)
 		p.handle = 0
@@ -102,11 +147,31 @@ func Open() (*Parent, error) {
 	if current, _, _ := procGetShellWindow.Call(); current != shell {
 		return fail(ErrDesktopUnavailable)
 	}
-	return &Parent{handle: process, security: security, Elevated: token.IsElevated()}, nil
+	parent := &Parent{handle: process, security: security, Elevated: token.IsElevated()}
+	if windows.GetCurrentProcessToken().IsElevated() && !parent.Elevated {
+		var source windows.Token
+		if err = windows.OpenProcessToken(process, windows.TOKEN_QUERY|windows.TOKEN_DUPLICATE|windows.READ_CONTROL, &source); err != nil {
+			return fail(err)
+		}
+		defer source.Close()
+		// The token is a separate securable object from the process and thread.
+		// Preserve its own descriptor; do not change Explorer's shared token.
+		tokenSecurity, err := windows.GetSecurityInfo(windows.Handle(source), windows.SE_KERNEL_OBJECT,
+			windows.OWNER_SECURITY_INFORMATION|windows.GROUP_SECURITY_INFORMATION|windows.DACL_SECURITY_INFORMATION|windows.LABEL_SECURITY_INFORMATION)
+		if err != nil {
+			return fail(err)
+		}
+		attributes := &windows.SecurityAttributes{Length: uint32(unsafe.Sizeof(windows.SecurityAttributes{})), SecurityDescriptor: tokenSecurity}
+		if err = windows.DuplicateTokenEx(source, windows.TOKEN_QUERY|windows.TOKEN_IMPERSONATE, attributes, windows.SecurityImpersonation, windows.TokenImpersonation, &parent.token); err != nil {
+			return fail(err)
+		}
+	}
+	return parent, nil
 }
 
 // Apply sets the desktop parent and matching object permissions. Go duplicates
-// standard handles into the parent; keep Parent open until Start returns.
+// standard handles into the parent; wrap creation in WithToken and keep Parent
+// open until it returns. Prefer Start for exec.Cmd callers.
 func (p *Parent) Apply(attr *syscall.SysProcAttr) {
 	attr.ParentProcess = syscall.Handle(p.handle)
 	security := p.SecurityAttributes()

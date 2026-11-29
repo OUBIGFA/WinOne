@@ -15,6 +15,7 @@ import (
 	"sync"
 	"time"
 	"unsafe"
+	"winone/internal/desktopparent"
 )
 
 // The initial command is withheld until the worker is in a kill-on-close job.
@@ -94,11 +95,11 @@ func (t Translator) startMode(ctx context.Context, signingIn bool) (*aiProcess, 
 		}
 	}
 	cmd := exec.CommandContext(ctx, t.Executable)
-	releaseToken, err := limitWorkerPrivilege(cmd)
+	parent, err := limitWorkerPrivilege()
 	if err != nil {
 		return nil, err
 	}
-	defer releaseToken()
+	defer parent.Close()
 	cmd.Env = isolatedEnvironment(t.DataDirectory)
 	if t.AccountBackend == "plugin" && !signingIn {
 		cmd.Env = append(cmd.Env, "WINONE_AI_BACKGROUND_DESKTOP=1")
@@ -120,7 +121,7 @@ func (t Translator) startMode(ctx context.Context, signingIn bool) (*aiProcess, 
 	}
 	cmd.Env = append(cmd.Env, "WINONE_AI_USAGE_PATH="+usagePath)
 	cmd.Dir = filepath.Dir(t.Executable)
-	process, err := startOwnedProcess(ctx, cmd)
+	process, err := startOwnedProcess(ctx, cmd, parent)
 	if err == nil && t.AccountBackend == "plugin" {
 		process.pluginLifetime = t.PluginLifetime
 	}
@@ -129,7 +130,7 @@ func (t Translator) startMode(ctx context.Context, signingIn bool) (*aiProcess, 
 
 // Both magpie and local OCR are short-lived workers. Assign their job before
 // sending any input, so closing a result window also stops runtime helpers.
-func startOwnedProcess(ctx context.Context, cmd *exec.Cmd) (*aiProcess, error) {
+func startOwnedProcess(ctx context.Context, cmd *exec.Cmd, parent *desktopparent.Parent) (*aiProcess, error) {
 	job, err := windows.CreateJobObject(nil, nil)
 	if err != nil {
 		return nil, err
@@ -153,7 +154,7 @@ func startOwnedProcess(ctx context.Context, cmd *exec.Cmd) (*aiProcess, error) {
 		return nil, err
 	}
 	cmd.Stderr = io.Discard
-	if err = cmd.Start(); err != nil {
+	if err = parent.Start(cmd); err != nil {
 		input.Close()
 		output.Close()
 		windows.CloseHandle(job)

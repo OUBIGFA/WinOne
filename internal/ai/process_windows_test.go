@@ -39,13 +39,21 @@ func TestAIWorkerRunsWithoutAdministratorRights(t *testing.T) {
 	}
 	command := exec.Command(os.Args[0], "-test.run=^TestAILimitedWorkerProbe$")
 	command.Env = append(os.Environ(), "WINONE_AI_LIMITED_PROBE=1")
-	release, err := limitWorkerPrivilege(command)
+	parent, err := limitWorkerPrivilege()
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer release()
+	defer parent.Close()
 	hideConsole(command)
-	out, err := command.CombinedOutput()
+	var out []byte
+	err = parent.WithToken(func() error {
+		if parent != nil {
+			parent.Apply(command.SysProcAttr)
+		}
+		var childErr error
+		out, childErr = command.CombinedOutput()
+		return childErr
+	})
 	if err != nil {
 		t.Fatalf("limited worker: %v\n%s", err, out)
 	}
@@ -61,6 +69,11 @@ func TestAILimitedWorkerProbe(t *testing.T) {
 	if windows.GetCurrentProcessToken().IsElevated() {
 		t.Fatal("elevated")
 	}
+	var token windows.Token
+	if err := windows.OpenProcessToken(windows.CurrentProcess(), windows.TOKEN_ALL_ACCESS, &token); err != nil {
+		t.Fatalf("limited worker cannot create sandbox tokens: %v", err)
+	}
+	token.Close()
 	os.Stdout.WriteString("limited=true\n")
 }
 

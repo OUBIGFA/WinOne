@@ -523,6 +523,7 @@ func TranslateResultCode(language, code string) string {
 		"startup_frequency_check_failed": "automatic startup limit check failed",
 		"external_startup_timeout":       "external startup timeout",
 		"wechat_login_incomplete":        "wechat login incomplete",
+		"qq_login_incomplete":            "qq login incomplete",
 		"cancelled":                      "cancelled",
 		"started_only":                   "started only",
 		"started_hidden":                 "started hidden",
@@ -595,6 +596,21 @@ func TranslateResultMessage(language, message string) string {
 			return "WeChat login is not confirmed; complete login in the WeChat window"
 		}
 		return "尚未确认微信登录成功，请在微信窗口中完成登录"
+	case "qq login incomplete":
+		if Resolve(language) == LangEnUS {
+			return "QQ login is not confirmed; complete login in the QQ window"
+		}
+		return "尚未确认 QQ 登录成功，请在 QQ 窗口中完成登录"
+	case "program exited before login and tray startup completed":
+		if Resolve(language) == LangEnUS {
+			return "The program exited before login and closing to tray completed; start it again and check its error report if it exits again"
+		}
+		return "程序在登录完成并收进托盘前已退出，请重新启动；若再次退出，请查看程序的错误报告"
+	case "managed after login":
+		if Resolve(language) == LangEnUS {
+			return "Logged in and closed to tray"
+		}
+		return "已登录并收进托盘"
 	case "started only":
 		if Resolve(language) == LangEnUS {
 			return "started only"

@@ -35,7 +35,7 @@ func (t Translator) RecognizeLocal(ctx context.Context, image []byte) (string, e
 	cmd := exec.CommandContext(ctx, executable, "--ocr-worker", root)
 	cmd.Dir = root
 	cmd.Env = isolatedEnvironment(t.DataDirectory)
-	process, err := startOwnedProcess(ctx, cmd)
+	process, err := startOwnedProcess(ctx, cmd, nil)
 	if err != nil {
 		return "", errors.New("OCR 无法启动，请修复安装")
 	}

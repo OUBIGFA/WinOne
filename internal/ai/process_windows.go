@@ -27,10 +27,10 @@ func hideConsole(command *exec.Cmd) {
 // A browser must not inherit the elevated Host token: Chromium relaunches
 // itself unelevated, outside the plugin's startup/Job lifetime. Start this AI
 // worker with the same user's limited token instead; never disable its sandbox.
-func limitWorkerPrivilege(command *exec.Cmd) (func(), error) {
+func limitWorkerPrivilege() (*desktopparent.Parent, error) {
 	current := windows.GetCurrentProcessToken()
 	if !current.IsElevated() {
-		return func() {}, nil
+		return nil, nil
 	}
 	// Chromium's documented Windows de-elevation starts under Explorer's
 	// process context. Use the same parent-process contract without an untracked
@@ -48,11 +48,7 @@ func limitWorkerPrivilege(command *exec.Cmd) (func(), error) {
 		parent.Close()
 		return nil, errors.New("AI 浏览器运行环境仍为管理员权限")
 	}
-	if command.SysProcAttr == nil {
-		command.SysProcAttr = &syscall.SysProcAttr{}
-	}
-	parent.Apply(command.SysProcAttr)
-	return parent.Close, nil
+	return parent, nil
 }
 
 func isolatedEnvironment(directory string) []string {

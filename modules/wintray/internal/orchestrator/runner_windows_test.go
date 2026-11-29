@@ -132,8 +132,8 @@ func TestRunnerHelperProcess(t *testing.T) {
 		}
 		defer windows.CloseHandle(process)
 		var token windows.Token
-		if err = windows.OpenProcessToken(process, windows.TOKEN_QUERY, &token); err != nil {
-			t.Fatalf("query own token: %v", err)
+		if err = windows.OpenProcessToken(process, windows.TOKEN_ALL_ACCESS, &token); err != nil {
+			t.Fatalf("open own token for sandbox startup: %v", err)
 		}
 		defer token.Close()
 		if token.IsElevated() {

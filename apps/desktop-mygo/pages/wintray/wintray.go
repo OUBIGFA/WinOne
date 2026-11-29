@@ -130,6 +130,13 @@ func (p *page) reload(preserve bool, done func()) {
 			p.err = err.Error()
 			return
 		}
+		previousModuleError := ""
+		if p.saved != nil {
+			previousModuleError = p.saved.RecoveryError
+			if previousModuleError == "" {
+				previousModuleError = p.saved.BackgroundError
+			}
+		}
 		if preserve && p.saved != nil {
 			p.saved.RecoveryError, p.saved.BackgroundError, p.saved.StartupError = next.RecoveryError, next.BackgroundError, next.StartupError
 		} else {
@@ -151,6 +158,10 @@ func (p *page) reload(preserve bool, done func()) {
 			p.err = next.RecoveryError
 		} else if next.BackgroundError != "" {
 			p.err = next.BackgroundError
+		} else if p.err == previousModuleError {
+			// Clear only the recovered module error; a local edit failure is
+			// independent of this snapshot and must remain visible.
+			p.err = ""
 		}
 	})
 }

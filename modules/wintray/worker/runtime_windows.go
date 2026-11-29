@@ -67,6 +67,7 @@ type Runtime struct {
 	effectsMu                 sync.Mutex
 	lastError                 string
 	startupError              string
+	startupFailures           map[string]orchestrator.Result
 	initializationState       string
 	initializationError       string
 	idleSince                 time.Time
@@ -277,15 +278,15 @@ func (r *Runtime) checkRunLimits(now time.Time) {
 func (r *Runtime) startConfiguredApps(settings config.Settings) (any, error) {
 	r.startupMu.Lock()
 	defer r.startupMu.Unlock()
-	results := r.orchestrator.StartManagedApps(r.ctx, settings, func(a config.ManagedAppEntry, result orchestrator.Result) { r.adopt(a, result) })
-	err := startupResultError(settings.Language, results)
 	r.jobsMu.Lock()
+	r.startupFailures = make(map[string]orchestrator.Result)
 	r.startupError = ""
-	if err != nil {
-		r.startupError = err.Error()
-	}
 	r.jobsMu.Unlock()
-	return results, err
+	results := r.orchestrator.StartManagedApps(r.ctx, settings, func(a config.ManagedAppEntry, result orchestrator.Result) {
+		r.adopt(a, result)
+		r.recordStartupResult(settings.Language, a.ID, result)
+	})
+	return results, startupResultError(settings.Language, results)
 }
 
 func (r *Runtime) onUI(action func() error) error {
@@ -405,6 +406,7 @@ func (r *Runtime) startJob(run func() (any, error)) job {
 func (r *Runtime) enqueueJobLocked(run func() (any, error)) job {
 	r.idleSince = time.Time{}
 	r.sequence++
+	sequence := r.sequence
 	id := fmt.Sprintf("%d-%d", time.Now().UnixNano(), r.sequence)
 	j := job{ID: id, State: "running"}
 	r.jobs[id] = j
@@ -419,9 +421,11 @@ func (r *Runtime) enqueueJobLocked(run func() (any, error)) job {
 			finished.State = "failed"
 			finished.Error = err.Error()
 			r.logger.Warn(err.Error())
-			r.lastError = err.Error()
-		} else {
-			r.lastError = ""
+		}
+		// Jobs retain their own outcome, but a slower old job must not replace
+		// the current operation's successful retry in the page-wide status.
+		if sequence == r.sequence {
+			r.lastError = finished.Error
 		}
 		r.jobs[id] = finished
 		if len(r.jobs) > 128 {
@@ -596,8 +600,9 @@ func (r *Runtime) Handle(request host.Request) host.Response {
 			out := r.orchestrator.StartNow(r.ctx, *entry, settings.CloseWindowRetrySeconds)
 			r.adopt(*entry, out)
 			if !out.Managed {
-				return out, errors.New(i18n.TranslateResultMessage(settings.Language, out.Message))
+				return out, fmt.Errorf("%s：%s", entry.Name, i18n.TranslateResultMessage(settings.Language, out.Message))
 			}
+			r.clearStartupFailure(settings.Language, entry.ID)
 			return out, nil
 		})
 	case "program.state", "program.window", "program.stop":

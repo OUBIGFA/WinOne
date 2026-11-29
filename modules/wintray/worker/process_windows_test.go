@@ -197,7 +197,7 @@ func TestWorkerPersistsAndRunsScript(t *testing.T) {
 		t.Fatal(err)
 	}
 	waitJob(j)
-	if err := call("startup.retry", nil, &j); err != nil {
+	if err := call("launch", map[string]string{"id": "test"}, &j); err != nil {
 		t.Fatal(err)
 	}
 	waitJob(j)
@@ -205,7 +205,7 @@ func TestWorkerPersistsAndRunsScript(t *testing.T) {
 		t.Fatal(err)
 	}
 	if current.StartupError != "" {
-		t.Fatalf("successful retry did not clear failure: %s", current.StartupError)
+		t.Fatalf("successful manual retry did not clear startup failure: %s", current.StartupError)
 	}
 	beforeDisable := current.Revision
 	if err := call("deactivate", nil, &j); err != nil {

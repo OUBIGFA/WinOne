@@ -31,7 +31,7 @@ func TestPluginChildLivesUntilHostCancellation(t *testing.T) {
  pidFile:=filepath.Join(t.TempDir(),"child.pid")
  cmd:=exec.Command(os.Args[0],"-test.run=^TestPluginJobProbe$")
  cmd.Env=append(os.Environ(),"WINONE_PLUGIN_JOB_PROBE=parent","WINONE_PLUGIN_JOB_PID="+pidFile)
- p,err:=startOwnedProcess(t.Context(),cmd);if err!=nil {t.Fatal(err)}
+ p,err:=startOwnedProcess(t.Context(),cmd,nil);if err!=nil {t.Fatal(err)}
  p.pluginLifetime=ctx
  p.input.Close()
  if err=p.finish();err!=nil {t.Fatal(err)}

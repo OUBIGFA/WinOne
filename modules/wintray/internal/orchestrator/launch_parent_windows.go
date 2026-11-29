@@ -30,7 +30,12 @@ func launchUnderDesktop(start func(*desktopparent.Parent) (*startedProcess, erro
 	if err != nil {
 		return start(nil)
 	}
-	process, err := start(parent)
+	var process *startedProcess
+	err = parent.WithToken(func() error {
+		var startErr error
+		process, startErr = start(parent)
+		return startErr
+	})
 	parent.Close()
 	if errors.Is(err, windows.ERROR_ELEVATION_REQUIRED) && processElevated() {
 		return start(nil)

@@ -8,6 +8,24 @@ import (
 	"winone/modules/wintray/internal/config"
 )
 
+func TestLoginStartupResultsAreLocalized(t *testing.T) {
+	for _, tc := range []struct{ code, message, want string }{
+		{"qq_login_incomplete", "qq login incomplete", "尚未确认 QQ 登录成功，请在 QQ 窗口中完成登录"},
+		{"", "program exited before login and tray startup completed", "程序在登录完成并收进托盘前已退出，请重新启动；若再次退出，请查看程序的错误报告"},
+		{"", "managed after login", "已登录并收进托盘"},
+	} {
+		if got := TranslateResultMessage("zh-CN", tc.message); got != tc.want {
+			t.Errorf("message %q = %q, want %q", tc.message, got, tc.want)
+		}
+		if tc.code != "" && TranslateResultCode("zh-CN", tc.code) != tc.want {
+			t.Errorf("code %q is not localized", tc.code)
+		}
+		if got := TranslateResultMessage("en-US", tc.message); got == "" || strings.ContainsAny(got, "程序登录") {
+			t.Errorf("English message = %q", got)
+		}
+	}
+}
+
 func TestCloseDelayRecommendation(t *testing.T) {
 	for _, language := range []string{"zh-CN", "en-US"} {
 		if hint := For(language).ManagedCloseDelayHint; !strings.Contains(hint, "10–15") || strings.Contains(hint, "20–30") {

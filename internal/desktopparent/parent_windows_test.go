@@ -36,8 +36,7 @@ func TestApplyStartsChildUnderDesktopShell(t *testing.T) {
 	command := exec.Command(os.Args[0], "-test.run=^TestApplyStartsChildUnderDesktopShell$")
 	command.Env = append(os.Environ(), "WINONE_DESKTOP_PARENT_CHILD=1")
 	command.SysProcAttr = &syscall.SysProcAttr{CreationFlags: windows.CREATE_NO_WINDOW}
-	parent.Apply(command.SysProcAttr)
-	if err = command.Start(); err != nil {
+	if err = parent.Start(command); err != nil {
 		t.Fatal(err)
 	}
 	defer func() { _ = command.Process.Kill(); _ = command.Wait() }()
