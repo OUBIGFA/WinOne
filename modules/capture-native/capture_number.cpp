@@ -18,14 +18,14 @@ void CaptureApp::editNumber(uint32_t id) {
     if (element->text.empty()) {
         const int width=std::abs(state.dragEnd.x-state.dragStart.x),height=std::abs(state.dragEnd.y-state.dragStart.y);
         const auto metrics = number_label::layout(*element);
-        const int badge = metrics.badgeR;
+        const int badge = metrics.badgeR, halfWidth = metrics.badgeHalfW;
         const int bubbleReserve = metrics.gap + metrics.tailW + metrics.padX * 2;
         const int minLabel = std::max(72, static_cast<int>(std::ceil(element->fontSize * 4.5f)));
-        const int right = width - badge - bubbleReserve - minLabel - 8;
+        const int right = width - halfWidth - bubbleReserve - minLabel - 8;
         const int top = std::max(badge + 4, static_cast<int>(std::ceil(element->fontSize * .95f)) + 6);
         const int bottom = height - std::max(badge + 4, static_cast<int>(std::ceil(element->fontSize * .95f))) - 8;
-        if(right<badge+2 || bottom<top){notice("选区无法容纳此字号的序号说明，请调小字号或扩大选区");return;}
-        const cv::Point fitted{std::clamp(element->startPt.x,badge+2,right),std::clamp(element->startPt.y,top,bottom)};
+        if(right<halfWidth+2 || bottom<top){element->isEditing=false; notice("选区无法容纳此字号的序号说明，请调小字号或扩大选区");return;}
+        const cv::Point fitted{std::clamp(element->startPt.x,halfWidth+2,right),std::clamp(element->startPt.y,top,bottom)};
         element->moveBy(fitted.x-element->startPt.x,fitted.y-element->startPt.y);
     }
     const auto parent = overlay.winoneWindow();
@@ -40,6 +40,10 @@ void CaptureApp::editNumber(uint32_t id) {
     editingNumber_ = id; previousNumberText_ = element->text;
     numberComposing_ = false; numberOverflow_ = false; numberRequestedHeight_ = 0; numberLayoutQueued_ = false;
     state.currentTool = up::MarkupTool::Number; state.isMarkupToolActive = true;
+    state.currentColor = element->color; state.currentFillMode = element->fill;
+    state.currentNumberShape = element->numberShape; state.currentNumberFormat = element->numberFormat;
+    state.currentStrokeWidth = static_cast<int>(std::lround(element->fontSize / std::max(1.f, element->dpiScale)));
+    state.toolbarLayoutValid = false;
     numberBefore_ = state.markup.captureSnapshot();
     element->textOutline = false; element->isEditing = true;
     element->winoneNumberEditorSize = {};

@@ -124,9 +124,13 @@ std::vector<up::MarkupElement> DraftStore::decodeElements(const json& values) {
         for (const auto& r : v.at("textSpans")) e.textSpans.push_back(rect(r));
         for (const auto& r : v.at("replaceCharBoxes")) e.replaceCharBoxes.push_back(rect(r));
         pointCount += e.penPoints.size() + e.textSpans.size() + e.replaceCharBoxes.size();
+        // Number size controls allow 1..256 logical pixels at up to 5x DPI;
+        // text keeps its existing range. Do not reject a valid saved badge.
         if (static_cast<int>(e.tool) < 0 || static_cast<int>(e.tool) > static_cast<int>(up::MarkupTool::TextReplace) ||
             !std::isfinite(e.thickness) || !std::isfinite(e.fontSize) || e.thickness <= 0 || e.thickness > 256 ||
-            e.fontSize < 6 || e.fontSize > 512 || e.text.size() > 16384 || pointCount > 16384 || !identities.insert(e.id).second)
+            e.fontSize < (e.tool == up::MarkupTool::Number ? 1 : 6) ||
+            e.fontSize > (e.tool == up::MarkupTool::Number ? 1280 : 512) ||
+            e.text.size() > 16384 || pointCount > 16384 || !identities.insert(e.id).second)
             throw std::runtime_error("Invalid capture annotation data");
         auto coordinate = [](cv::Point p) { return std::abs(static_cast<int64_t>(p.x)) <= 1'000'000 && std::abs(static_cast<int64_t>(p.y)) <= 1'000'000; };
         if (!coordinate(e.startPt) || !coordinate(e.endPt) || std::any_of(e.penPoints.begin(), e.penPoints.end(), [&](auto p) { return !coordinate(p); }))

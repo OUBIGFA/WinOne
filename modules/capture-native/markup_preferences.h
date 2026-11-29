@@ -36,7 +36,7 @@ inline void save(const CaptureState& state) {
     FIELD(currentElementCornerRadius); FIELD(currentArrowStyle); FIELD(currentMosaicType);
     FIELD(currentTextOutline); FIELD(currentOutlineWidth); FIELD(currentSmoothCurve);
     FIELD(currentLineArrowEnabled); FIELD(currentStartCap); FIELD(currentEndCap);
-    FIELD(currentNumberFormat);
+    FIELD(currentNumberFormat); FIELD(currentNumberShape);
 #undef FIELD
     value["color"] = {state.currentColor.r, state.currentColor.g, state.currentColor.b, state.currentColor.a};
     const auto outline = state.currentTextOutlineColor;
@@ -77,6 +77,7 @@ inline void load(CaptureState& state, MarkupTool tool, bool cover = false) {
     state.currentStartCap = static_cast<LineCapStyle>(std::clamp(value.value("currentStartCap", 0), 0, 9));
     state.currentEndCap = static_cast<LineCapStyle>(std::clamp(value.value("currentEndCap", 4), 0, 9));
     state.currentNumberFormat = static_cast<NumberFormat>(std::clamp(value.value("currentNumberFormat", config.get<int>("/capture/markup/numberFormat", 0)), 0, static_cast<int>(NumberFormat::COUNT) - 1));
+    state.currentNumberShape = static_cast<NumberBadgeShape>(std::clamp(value.value("currentNumberShape", 0), 0, 1));
 }
 }
 }

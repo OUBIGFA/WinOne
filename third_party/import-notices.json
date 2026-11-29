@@ -1926,7 +1926,7 @@
       "files": [
         {
           "path": "build/prepare-capture-native.mjs",
-          "sha256": "d39e89b2abb1f31d74c125a6e44834056ac28295a0d798940870af08ee8b23b7"
+          "sha256": "a4d331c76b5063a605381f4f30ec07c5514783ef4dcc447bc3f7535337c33198"
         },
         {
           "path": "build/prepare-capture-native-resources.ps1",
@@ -1938,7 +1938,7 @@
         },
         {
           "path": "modules/capture-native/number_label.h",
-          "sha256": "cd8c84105eec910215332b7f794115d4b7f9a99fa5f841b34c0c17f8551953f0"
+          "sha256": "ceca4f28b1771b445b1333cf85b5a44fa877f3de78aee2abd260d0a930480b31"
         },
         {
           "path": "modules/capture-native/community_hooks.h",

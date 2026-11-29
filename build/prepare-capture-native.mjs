@@ -334,12 +334,6 @@ await adapt('src/capture/CaptureRenderer.cpp', [
 }
 
 await adapt('src/capture/CaptureInputCommands.cpp', [
-    ['void CaptureInput::executeToolbarCommand(const ToolbarButton& button) {', `void CaptureInput::executeToolbarCommand(const ToolbarButton& button) {
-    // Number style changes establish the next badge's preset. Existing step
-    // labels keep their chosen size/color until explicitly edited or moved.
-    if (button.isSecondary && m_state->activeElement && m_state->activeElement->tool == MarkupTool::Number) {
-        m_state->activeElement->isActive = false; m_state->activeElement = nullptr;
-    }`],
     ['    switch (button.command) {', `    switch (button.command) {
         case ToolbarCommand::WinOneCollect:
             if (m_state->winoneCollect) m_state->winoneCollect(); return;
@@ -658,11 +652,43 @@ await adapt('src/capture/CaptureInputCommands.cpp', [
     text = text.replace(
         '                    Gdiplus::SolidBrush shadowBrush(Gdiplus::Color(95, 0, 0, 0));\n                    g.FillEllipse(&shadowBrush, cx - radius + 1.5f * scale, cy - radius + 2.5f * scale, radius * 2.0f, radius * 2.0f);\n',
         '');
+    // Share the upstream badge bitmap with the live preview, including glyph
+    // fitting, hollow/filled colors and multi-digit square geometry.
+    text = text.replace('void renderSnipasteStyleNumberBadge(cv::Mat& canvas,', 'cv::Mat createNumberBadgeBitmap(')
+        .replace('                                        cv::Point center,\n', '');
+    const badgeEnd = '        const int startX = center.x - szW / 2;\n        const int startY = center.y - szH / 2;\n        blendOverlay(canvas, badgeMat, startX, startY);';
+    if (text.split(badgeEnd).length !== 2) throw Error('Community number bitmap seam changed');
+    text = text.replace(badgeEnd, '        return badgeMat;');
+    text = text.replace('class MosaicHandler : public DefaultBoxHandler {', `void renderSnipasteStyleNumberBadge(cv::Mat& canvas, int number, cv::Point center,
+        const cv::Scalar& color, bool fill, float scale, NumberBadgeShape shape, NumberFormat format) {
+        const auto bitmap = createNumberBadgeBitmap(number, color, fill, scale, shape, format);
+        blendOverlay(canvas, bitmap, center.x - bitmap.cols / 2, center.y - bitmap.rows / 2);
+    }
+
+class MosaicHandler : public DefaultBoxHandler {`);
+    text = text.replace('namespace markup_detail {\nvoid renderUnifiedSpotlights', `cv::Mat winoneNumberBadgeBitmap(const MarkupElement& element) {
+    return createNumberBadgeBitmap(element.numberValue, element.color.toCvScalar(), element.fill,
+        winone::number_label::badgeScale(element), element.numberShape, element.numberFormat);
+}
+
+namespace markup_detail {
+void renderUnifiedSpotlights`);
+    text = text.replace('                    Gdiplus::SolidBrush shadowBrush(Gdiplus::Color(95, 0, 0, 0));\n                    g.TranslateTransform(1.5f * scale, 2.5f * scale);\n                    g.FillPath(&shadowBrush, &squarePath);\n                    g.ResetTransform();\n', '');
     const begin = text.indexOf('class NumberHandler : public DefaultBoxHandler {');
     const end = text.indexOf('class MagnifierHandler : public DefaultBoxHandler {', begin);
     if (begin < 0 || end < 0) throw Error('Community number handler changed');
     let handler = text.slice(begin, end);
-    handler = handler.replace('        return baseDpi * sizeFactor;', '        (void)baseDpi; (void)sizeFactor;\n        return std::max(10.f, element.fontSize) / 22.0f;');
+    handler = handler.replace('        return baseDpi * sizeFactor;', '        (void)baseDpi; (void)sizeFactor;\n        return winone::number_label::badgeScale(element);');
+    const halfBegin = handler.indexOf('        int halfW = halfH;');
+    const halfEnd = handler.indexOf('        return {halfW, halfH};', halfBegin);
+    if (halfBegin < 0 || halfEnd < 0) throw Error('Community number hit bounds changed');
+    handler = handler.slice(0,halfBegin) + '        const int halfW = std::max(halfH, winone::number_label::badgeHalfWidth(element));\n' + handler.slice(halfEnd);
+    handler = handler.replaceAll('element.numberShape == NumberBadgeShape::RoundedSquare && halfW > halfH',
+        'element.numberShape == NumberBadgeShape::RoundedSquare');
+    handler = handler.replace('            element.thickness = std::clamp(element.thickness + delta, 1.0f, 28.0f);',
+        `            const float dpi = element.dpiScale > 0 ? element.dpiScale : 1.f;
+            element.thickness = std::clamp(element.fontSize / dpi + delta / dpi, 1.0f, 256.0f);
+            winone::number_label::syncSizeFromThickness(element);`);
     const bounds = '        return badgeBox;';
     if (handler.split(bounds).length !== 2) throw Error('Community number bounds changed');
     handler = handler.replace(bounds, '        const auto label = winone::number_label::bubbleBounds(element);\n        return label.empty() ? badgeBox : (badgeBox | label);');
@@ -671,9 +697,7 @@ await adapt('src/capture/CaptureInputCommands.cpp', [
     handler = handler.replace('        renderSnipasteStyleNumberBadge(canvas, element.numberValue, element.startPt, color,',
         '        winone::number_label::renderBackground(canvas, element);\n        renderSnipasteStyleNumberBadge(canvas, element.numberValue, element.startPt, color,');
     handler = handler.replace('                                       element.fill, effScale, element.numberShape, element.numberFormat);',
-        '                                       true, effScale, tools3000::capture::NumberBadgeShape::Circle, element.numberFormat);');
-    handler = handler.replace('                                       true, effScale, tools3000::capture::NumberBadgeShape::Circle, element.numberFormat);',
-        '                                       true, effScale, tools3000::capture::NumberBadgeShape::Circle, element.numberFormat);\n        winone::number_label::render(canvas, element);');
+        '                                       element.fill, effScale, element.numberShape, element.numberFormat);\n        winone::number_label::render(canvas, element);');
     text = text.slice(0, begin) + handler + text.slice(end);
     prepared.set(relative, Buffer.from(text));
 }
@@ -685,7 +709,7 @@ await adapt('src/capture/CaptureInputCommands.cpp', [
     if (begin < 0 || end < 0) throw Error('Community number creation changed');
     let block = text.slice(begin, end);
     block = block.replace('                elem->isActive = true;',
-        '                elem->isActive = true;\n                elem->fill = true;\n                elem->color=m_state->currentColor;\n                elem->numberShape = NumberBadgeShape::Circle;\n                elem->isEditing = true;\n                elem->fontSize = std::clamp(static_cast<float>(m_state->currentStrokeWidth), 6.f, 256.f) * currentDpiScale;\n                elem->hasLeaderArrow = false;\n                if (m_state->winoneEditNumber) m_state->winoneEditNumber(elem->id);');
+        '                elem->isActive = true;\n                elem->isEditing = true;\n                elem->fontSize = std::clamp(static_cast<float>(m_state->currentStrokeWidth), 1.f, 256.f) * currentDpiScale;\n                elem->hasLeaderArrow = false;\n                if (m_state->winoneEditNumber) m_state->winoneEditNumber(elem->id);');
     text = text.slice(0, begin) + block + text.slice(end);
     prepared.set(relative, Buffer.from(text));
 }
@@ -693,6 +717,97 @@ await adapt('src/capture/MarkupEngine.cpp', [
     ['            maxByFormat[slot] = (std::max)(maxByFormat[slot], elem->numberValue);',
      '            elem->numberValue = ++maxByFormat[slot];'],
     ['    m_nextNumbers = snapshot.nextNumbers;', '    m_nextNumbers = snapshot.nextNumbers;\n    recalculateNextNumbers();'],
+]);
+{
+    const relative = 'src/capture/CaptureRenderer.cpp';
+    let text = prepared.get(relative).toString('utf8');
+    const method = text.indexOf('void CaptureRenderer::drawSizeInfo(');
+    const begin = text.indexOf('    std::vector<HudObstacle> obstacles;', method);
+    const end = text.indexOf('    state.sizeHudRect = pillRect;', begin);
+    if (method < 0 || begin < 0 || end < 0) throw Error('Community size information placement changed');
+    text = text.slice(0, begin) + `    // Screenshot and recording share this bar. Anchor it to the picture,
+    // not the cursor, loupe, transient menus or active annotations. Only the
+    // picture geometry and its monitor's work area can change its placement.
+    D2D1_RECT_F monitorRect{}, workRect{};
+    resolveMonitorBoundsInCanvas((rect.left + rect.right) * .5f,
+        (rect.top + rect.bottom) * .5f, surfaceSize, monitorRect, workRect);
+    const float margin = 8.f * scale, gap = 16.f * scale;
+    const float minX = workRect.left + margin, minY = workRect.top + margin;
+    const float maxX = std::max(minX, workRect.right - margin - labelW);
+    const float maxY = std::max(minY, workRect.bottom - margin - labelH);
+    const float x = std::clamp(rect.right - labelW, minX, maxX);
+    float y = rect.top - gap - labelH;
+    if (y < minY) y = rect.bottom + gap + labelH <= workRect.bottom - margin
+        ? rect.bottom + gap : rect.top + margin;
+    y = std::clamp(y, minY, maxY);
+    const auto pillRect = D2D1::RectF(x, y, x + labelW, y + labelH);
+` + text.slice(end);
+    prepared.set(relative, Buffer.from(text));
+}
+{
+    const relative = 'src/capture/CaptureRendererMarkup.cpp';
+    let text = '#include "number_label.h"\n' + prepared.get(relative).toString('utf8');
+    const begin = text.indexOf('        case MarkupTool::Number: {', text.indexOf('void CaptureRenderer::drawActiveMarkupPreview'));
+    const end = text.indexOf('        case MarkupTool::Magnifier:', begin);
+    if (begin < 0 || end < 0) throw Error('Community number preview changed');
+    text = text.slice(0, begin) + `        case MarkupTool::Number: {
+            // Use the export renderer's actual badge, not a second size/font
+            // algorithm. Numbered notes have no drag arrow after placement.
+            MarkupElement number;
+            number.tool = MarkupTool::Number;
+            number.color = state.currentColor; number.fill = state.currentFillMode;
+            number.numberShape = state.currentNumberShape; number.numberFormat = state.currentNumberFormat;
+            number.numberValue = state.markup.currentNumber(state.currentNumberFormat);
+            number.fontSize = state.currentStrokeWidth * (state.dpiScale > 0 ? state.dpiScale : 1.f);
+            auto pixels = winoneNumberBadgeBitmap(number);
+            for (int y = 0; y < pixels.rows; ++y) for (int x = 0; x < pixels.cols; ++x) {
+                auto& pixel = pixels.at<cv::Vec4b>(y,x);
+                for (int channel = 0; channel < 3; ++channel)
+                    pixel[channel] = static_cast<uchar>((pixel[channel] * pixel[3] + 127) / 255);
+            }
+            ComPtr<ID2D1Bitmap> bitmap;
+            if (SUCCEEDED(m_renderTarget->CreateBitmap(D2D1::SizeU(pixels.cols,pixels.rows), pixels.data,
+                static_cast<UINT32>(pixels.step), D2D1::BitmapProperties(D2D1::PixelFormat(
+                    DXGI_FORMAT_B8G8R8A8_UNORM,D2D1_ALPHA_MODE_PREMULTIPLIED)), bitmap.GetAddressOf()))) {
+                const float left = x1 - pixels.cols / 2, top = y1 - pixels.rows / 2;
+                m_renderTarget->DrawBitmap(bitmap.Get(), D2D1::RectF(left,top,left+pixels.cols,top+pixels.rows), liveAlpha);
+            }
+            break;
+        }
+
+` + text.slice(end);
+    prepared.set(relative, Buffer.from(text));
+}
+// Every existing size input path must update the physical font pixels that
+// the badge and its note use. Retain the community undo and popup behavior.
+for (const relative of ['src/capture/CaptureInputMouse.cpp', 'src/capture/CaptureInputKeyboard.cpp']) {
+    let text = '#include "number_label.h"\n' + prepared.get(relative).toString('utf8');
+    text = text.replaceAll(/(m_state->activeElement->thickness = static_cast<float>\((?:val|newW)\);)/g,
+        '$1\n                            winone::number_label::syncSizeFromThickness(*m_state->activeElement);');
+    prepared.set(relative, Buffer.from(text));
+}
+await adapt('src/capture/CaptureInputKeyboard.cpp', [
+    ['effectiveTool == MarkupTool::Blur) ? 32 : 28;', 'effectiveTool == MarkupTool::Blur) ? 32 : effectiveTool == MarkupTool::Number ? 256 : 28;'],
+    ['std::clamp(m_state->currentStrokeWidth + decision.intDelta, 1, 60)',
+     'std::clamp(m_state->currentStrokeWidth + decision.intDelta, 1, m_state->currentTool == MarkupTool::Number ? 256 : 60)'],
+]);
+await adapt('src/capture/CaptureRendererToolbar.cpp', [
+    ['(state.sliderPopup.type == SliderPopupType::MosaicBlockSize) ? 32 : 28;',
+     '(state.sliderPopup.type == SliderPopupType::MosaicBlockSize) ? 32 : state.currentTool == MarkupTool::Number ? 256 : 28;'],
+]);
+await adapt('src/capture/CaptureInteractionPolicy.h', [
+    ['    if (elem.thickness > 0.0f) {', `    if (elem.tool == MarkupTool::Number) {
+        const float dpi = elem.dpiScale > 0 ? elem.dpiScale : 1.f;
+        return std::clamp(static_cast<int>(std::lround(elem.fontSize / dpi)), 1, maxW);
+    }
+    if (elem.thickness > 0.0f) {`],
+    ['const int maxW = (elem.tool == MarkupTool::Mosaic || elem.tool == MarkupTool::Blur) ? 32 : 28;',
+     'const int maxW = (elem.tool == MarkupTool::Mosaic || elem.tool == MarkupTool::Blur) ? 32 : elem.tool == MarkupTool::Number ? 256 : 28;'],
+    ['    elem.thickness = static_cast<float>(newW);', `    elem.thickness = static_cast<float>(newW);
+    if (elem.tool == MarkupTool::Number) {
+        elem.fontSize = newW * (elem.dpiScale > 0 ? elem.dpiScale : 1.f);
+        elem.textRenderSize = {};
+    }`],
 ]);
 // Legacy drafts may contain an explicitly chosen shadow. Reuse the same
 // community handler at its saved offset; new annotations remain flat.

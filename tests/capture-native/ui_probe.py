@@ -22,7 +22,7 @@ parser.add_argument('--scale',type=float,default=1)
 parser.add_argument('--recording-runtime')
 parser.add_argument('--physical-input',action='store_true')
 parser.add_argument('--agent-desktop')
-parser.add_argument('--suite', choices=['copy-latency','collection','preferences','motion','ocr-copy','fresh','double-copy','snap','smoke','annotations','resume','recording-options','toolbar','translation','number','settings','scroll','save-dialog','save-failure','pin','repeat','dialog-owner-exit','recording','parent-exit','recording-parent'], default='smoke')
+parser.add_argument('--suite', choices=['number-style','hud','copy-latency','collection','preferences','motion','ocr-copy','fresh','double-copy','snap','smoke','annotations','resume','recording-options','toolbar','translation','number','settings','scroll','save-dialog','save-failure','pin','repeat','dialog-owner-exit','recording','parent-exit','recording-parent'], default='smoke')
 args = parser.parse_args()
 output = Path(args.output).resolve()
 root = Path(__file__).resolve().parents[2]
@@ -135,6 +135,7 @@ settings = {'schemaVersion':1, 'revision':0, 'outputDirectory':str(output/'saved
             'scrollDelay':300,'scrollFromTop':False,'toolbarTools':None,'toolbarVersion':3,'fileNameTemplate':'native-test-{sequence}'}
 if args.suite in ('recording','recording-parent'):
     settings.update(gifAskWhereToSave=False,gifOutputDirectory=str(output/'gifs'))
+if args.suite=='hud':settings.update(videoAskWhereToSave=False,videoOutputDirectory=str(output/'videos'))
 if args.suite=='save-failure':
     (output/'saved').write_text('Owned path conflict fixture','utf-8')
 (output/'managed-settings.json').write_text(json.dumps(settings, ensure_ascii=False),'utf-8')
@@ -439,6 +440,8 @@ try:
         send(canvas,0x200,1,(460<<16)|selection_right)
         send(canvas,0x202,0,(460<<16)|selection_right)
         events.append({'selected':True})
+        if args.suite in ('number-style','hud') and (args.width or args.scale!=1):
+            rpc('probe.layout',{'width':args.width or 1280,'height':900,'scale':args.scale})
         if args.suite=='collection':
             rpc('probe.snapshot',{'flush':True})
             click_button(canvas,'连续采集文字' if args.language=='zh-CN' else 'Collect text fragments')
@@ -507,6 +510,84 @@ try:
             host_fixture.settings['multiRegionSelection']=False
             (output/'managed-settings.json').write_text(json.dumps(host_fixture.settings),'utf-8');rpc('settings.reload')
             events.append({'defaultCollectionAndCancelDuringRecognition':True})
+            job=rpc('capture.unified',{'mode':'region','language':args.language});canvas=wait_until(overlay)
+        if args.suite=='hud':
+            # Hover the actual information bar and nearby resize handles. Its
+            # position must depend on the selected picture, never on the cursor.
+            def stable_hud(mode):
+                rpc('probe.render',{'name':mode+'-hud-initial.png'})
+                wait_until(lambda:(output/(mode+'-hud-initial.png')).is_file())
+                before=wait_until(lambda:(r if (r:=rpc('probe.state')['sizeHud'])[2]>r[0] else None))
+                left,top,right,bottom=map(round,before)
+                for index,(x,y) in enumerate(((right-8,(top+bottom)//2),(left+8,top+4),(620,180),(390,320),(160,180),(right-8,(top+bottom)//2))):
+                    send(canvas,0x200,0,(y<<16)|x)
+                    name=f'{mode}-hud-{index}.png'
+                    rpc('probe.render',{'name':name})
+                    wait_until(lambda:(output/name).is_file())
+                    after=rpc('probe.state')['sizeHud']
+                    if any(abs(a-b)>1 for a,b in zip(before,after)):
+                        raise AssertionError(f'{mode} information bar moved on hover: {before} -> {after}')
+                click_point(canvas,right-12,(top+bottom)//2)
+                wait_until(lambda:rpc('probe.state')['sizeMenuOpen'])
+                click_point(canvas,right-12,(top+bottom)//2)
+                wait_until(lambda:not rpc('probe.state')['sizeMenuOpen'])
+                events.append({'stableInformationBar':mode,'rect':before,'menuReachable':True})
+            stable_hud('capture')
+            click_button(canvas,'录制视频' if args.language=='zh-CN' else 'Record video')
+            wait_until(lambda:rpc('probe.state')['recordingMode'])
+            stable_hud('recording')
+        if args.suite=='number-style':
+            from PIL import Image
+            key(canvas,ord('N'));key(canvas,ord('4'))
+            def secondary(fragment):
+                button=wait_until(lambda:next((b for b in rpc('probe.state')['buttons'] if b['secondary'] and fragment in b['label']),None))
+                click_point(canvas,round(button['x']),round(button['y']))
+            def green_bounds(name):
+                rpc('probe.render',{'name':name})
+                wait_until(lambda:(output/name).is_file())
+                with Image.open(output/name) as frame:image=frame.convert('RGB').crop((220,220,340,340))
+                points=[(x,y) for y in range(image.height) for x in range(image.width)
+                    if (lambda c:c[1]>130 and c[0]<70 and 80<c[2]<170)(image.getpixel((x,y)))]
+                xs=[p[0] for p in points];ys=[p[1] for p in points]
+                if len(xs)<10:raise AssertionError('Selected green number was not rendered')
+                return [min(xs),min(ys),max(xs),max(ys)]
+            for index in range(4):
+                if index:
+                    secondary('实心' if args.language=='zh-CN' else 'Fill')
+                if index==2:secondary('形状' if args.language=='zh-CN' else 'Shape')
+                filled=rpc('probe.state')['markupStyle']['fill']
+                send(canvas,0x201,1,(280<<16)|280)
+                send(canvas,0x200,1,(310<<16)|340)
+                preview=green_bounds(f'number-preview-{index}.png')
+                send(canvas,0x202,0,(310<<16)|340)
+                edit=wait_until(lambda:number_editor(canvas));key(edit,0x1B)
+                mark=rpc('probe.state')['elements'][-1]
+                if mark['fill']!=filled:raise AssertionError(f'Number fill ignored: wanted {filled}, got {mark["fill"]}')
+                if mark['color']!=[16,185,129,255]:raise AssertionError('Number color ignored')
+                final=green_bounds(f'number-final-{index}.png')
+                if any(abs(a-b)>1 for a,b in zip(preview,final)):
+                    raise AssertionError(f'Number preview changed after placing: {preview} -> {final}')
+                secondary('实心' if args.language=='zh-CN' else 'Fill')
+                if rpc('probe.state')['elements'][-1]['fill']==filled:
+                    raise AssertionError('Selected number did not adopt the fill control')
+                secondary('实心' if args.language=='zh-CN' else 'Fill')
+                before=mark['fontSize'];key(canvas,0xBB)
+                after=rpc('probe.state')['elements'][-1]['fontSize']
+                if after<=before:raise AssertionError('Selected number size shortcut has no visual effect')
+                events.append({'numberStyle':{'fill':filled,'shape':mark['numberShape'],'preview':preview,'final':final,'fontSizeBefore':before,'fontSizeAfter':after}})
+                if index<3:
+                    key(canvas,0x2E)
+                    wait_until(lambda:not rpc('probe.state')['elements'])
+            rpc('probe.snapshot',{'flush':True})
+            current=rpc('probe.state')['elements'][-1]
+            key(canvas,ord('S'),control=True)
+            finished=wait_until(lambda:(j if (j:=rpc('jobs.get',{'id':job['id'],'waitMs':100}))['state']!='running' else None))
+            if finished['state']!='completed':raise AssertionError('Styled number save failed')
+            with Image.open(finished['result']['path']) as saved:
+                x,y=current['startPt'];pixel=saved.convert('RGB').getpixel((x-4,y))
+                if pixel[1]<130 or pixel[0]>70 or not 80<pixel[2]<170:
+                    raise AssertionError(f'Exported number lost its selected green fill: {pixel}')
+            events.append({'styledNumberExported':True})
             job=rpc('capture.unified',{'mode':'region','language':args.language});canvas=wait_until(overlay)
         if args.suite=='preferences':
             # Check emitted marks, not a copy of the preference serializer.
@@ -639,6 +720,13 @@ try:
                 wait_until(lambda:rpc('probe.state')['recording']['encodedFrames']>=3)
                 shot='recording-active-'+format+'-'+action+'.png'
                 rpc('probe.render',{'name':shot});wait_until(lambda:(output/shot).is_file())
+                bounds=w.RECT();user.GetWindowRect(ui['hwnd'],ctypes.byref(bounds))
+                center=(bounds.left+bounds.right)/2
+                for x,y in ((3,3),ui['buttons'][0],ui['buttons'][1],ui['buttons'][2]):
+                    send(ui['hwnd'],0x200,0,(y<<16)|x)
+                    hovered=w.RECT();user.GetWindowRect(ui['hwnd'],ctypes.byref(hovered))
+                    if abs((hovered.left+hovered.right)/2-center)>1 or hovered.top!=bounds.top:
+                        raise AssertionError('Active recording information bar moved on hover')
                 recording_button(1)
                 paused=wait_until(lambda:(s if (s:=rpc('probe.state')['recording'])['phase']=='paused' else None))
                 time.sleep(.25)

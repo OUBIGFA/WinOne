@@ -13,6 +13,14 @@ int wmain(int argc, wchar_t** argv) {
         DraftStore store(directory);
         if (!up::initializeMarkupTextRenderer()) throw std::runtime_error("Cannot initialize community text metrics");
         if (store.read()) throw std::runtime_error("Empty draft store returned a document");
+        // Every size offered by the number controls must survive persistence,
+        // including small badges and physical pixels on a scaled display.
+        for (float size : {1.f, 4.f, 768.f}) {
+            up::MarkupElement number;
+            number.id = 1; number.tool = up::MarkupTool::Number; number.fontSize = size;
+            const auto restored = DraftStore::decodeElements(DraftStore::encodeElements({number}));
+            if (restored.front().fontSize != size) throw std::runtime_error("Number size changed in the draft");
+        }
         Draft draft;
         draft.id = identity(); draft.mode = "region"; draft.settings = {{"revision", 2}};
         draft.original = cv::Mat(200, 300, CV_8UC4, cv::Scalar(12, 80, 160, 255));

@@ -21,6 +21,7 @@
 #include "markup_preferences.h"
 #include "hint_style.h"
 #ifdef WINONE_CAPTURE_PRIVATE_PROBE
+#include "capture/CaptureToolbarLayout.h"
 #include "../../tests/capture-native/render_readback.h"
 #include "../../tests/capture-native/modal_input_probe.h"
 #endif
@@ -412,11 +413,15 @@ json CaptureApp::command(std::string method, json parameters) {
         for(const auto& item:state.dropdownMenu.items) menu.push_back({{"id",item.id},{"label",utf8(item.label)},
             {"checked",item.isSelected},{"rect",{item.rect.left,item.rect.top,item.rect.right,item.rect.bottom}},
             {"x",(item.rect.left+item.rect.right)/2},{"y",(item.rect.top+item.rect.bottom)/2}});
-        for (const auto& button : state.toolbarButtons)
-            buttons.push_back({{"label", utf8(button.tooltipHint.empty() ? button.label : button.tooltipHint)},
+        const auto appendButton = [&](const auto& button) {
+            buttons.push_back({{"label", utf8(button.isSecondary ? upstream::tooltipForButton(button, language_ == "zh-CN") :
+                (button.tooltipHint.empty() ? button.label : button.tooltipHint))},
                 {"command", static_cast<int>(button.command)}, {"x", (button.rect.left + button.rect.right) / 2},
                 {"rect", {button.rect.left,button.rect.top,button.rect.right,button.rect.bottom}},
                 {"y", (button.rect.top + button.rect.bottom) / 2}, {"secondary", button.isSecondary}});
+        };
+        for (const auto& button : state.toolbarButtons) appendButton(button);
+        for (const auto& button : state.secondaryToolbarButtons) appendButton(button);
         const auto pin = upstream::PinWindow::latestInstance();
         const json pinState = pin ? json{{"hwnd",reinterpret_cast<uintptr_t>(pin->hwnd())},{"translated",pin->isShowingTranslation()},
             {"busy",pin->isTranslationInFlight()},{"elements",DraftStore::encodeElements(pin->markupElements())}} : json(nullptr);
@@ -446,6 +451,8 @@ json CaptureApp::command(std::string method, json parameters) {
         }
         const auto barRect = [](D2D1_RECT_F r) { return json::array({r.left,r.top,r.right,r.bottom}); };
         return {{"editor",editor},{"primaryToolbar",barRect(state.primaryToolbarRect)},
+                {"sizeHud",barRect(state.sizeHudRect)},{"sizeMenuOpen",state.isSizeMenuOpen},
+                {"markupStyle",{{"size",state.currentStrokeWidth},{"fill",state.currentFillMode},{"shape",static_cast<int>(state.currentNumberShape)}}},
                 {"hierarchyAnimating",state.isHierarchyAnimating},{"displayedDetection",barRect(state.animDetectedWindowRect)},
                 {"overlayVisible",overlay.isOverlayVisible()},
                 {"collection",{{"active",collecting_},{"dragging",collectionDragging_},{"capture",reinterpret_cast<uintptr_t>(GetCapture())},{"suspended",collectionSuspended_},{"hwnd",collectionWindow_?reinterpret_cast<uintptr_t>(collectionWindow_->window()):0},{"fragments",fragments},{"undo",collection_.canUndo()}}},

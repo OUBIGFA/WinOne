@@ -2,6 +2,7 @@
 #include "capture_settings.h"
 #include "capture/MarkupEngine.h"
 #include "capture/CaptureToolbarLayout.h"
+#include "capture/CaptureInteractionPolicy.h"
 #include "number_label.h"
 #include "markup_preferences.h"
 #include <opencv2/imgcodecs.hpp>
@@ -49,10 +50,42 @@ int wmain(int argc, wchar_t** argv) {
             if(!rejected)throw std::runtime_error("Invalid capture preferences were accepted");
         }
         {
+            // Rendering must honor the same fill/size options as the toolbar.
+            const auto* handler = MarkupToolRegistry::instance().getHandler(MarkupTool::Number);
+            MarkupElement number;
+            number.tool = MarkupTool::Number; number.startPt = {70,70}; number.numberValue = 1;
+            number.color = {16,185,129,255}; number.fontSize = 44; number.dpiScale = 1;
+            number.thickness = 44; number.numberShape = NumberBadgeShape::Circle;
+            cv::Mat hollow(140,140,CV_8UC4,cv::Scalar(240,240,240,255));
+            number.fill = false; handler->render(hollow,number);
+            cv::Mat filled(140,140,CV_8UC4,cv::Scalar(240,240,240,255));
+            number.fill = true; handler->render(filled,number);
+            if (cv::norm(hollow,filled,cv::NORM_L1) < 10000)
+                throw std::runtime_error("Number renderer ignores hollow/filled style");
+            const auto bounds = handler->getBoundingBox(number);
+            handler->resize(number,24,-24,HitArea::RT);
+            if (number.fontSize <= 44 || handler->getBoundingBox(number).width <= bounds.width)
+                throw std::runtime_error("Number resize handle does not change the rendered size");
+            CaptureState sizeState;
+            const auto sizeBeforeWheel = number.fontSize;
+            applyWheelAdjustmentToActiveElement(sizeState, number, 1, false, 1.f);
+            if (number.fontSize <= sizeBeforeWheel)
+                throw std::runtime_error("Wheel shrank a resized number to the old pen-width limit");
+            number.numberShape = NumberBadgeShape::RoundedSquare; number.numberValue = 888;
+            number.text = "说明";
+            const auto wide = winone::number_label::layout(number);
+            const auto badgeImage = winoneNumberBadgeBitmap(number);
+            int rightmost = 0;
+            for (int y = 0; y < badgeImage.rows; ++y) for (int x = 0; x < badgeImage.cols; ++x)
+                if (badgeImage.at<cv::Vec4b>(y,x)[3]) rightmost = std::max(rightmost,x);
+            if (wide.tipX <= number.startPt.x + rightmost - badgeImage.cols / 2)
+                throw std::runtime_error("Wide number badge overlaps its note");
+        }
+        {
             MarkupEngine engine;
             engine.setBaseImage(cv::Mat(320, 640, CV_8UC4, cv::Scalar(245, 245, 245, 255)));
             auto* first = engine.drawNumberMark({50, 60}, MarkupColor::Red(), 1, NumberBadgeShape::Circle, NumberFormat::Arabic);
-            first->fontSize = 20; first->text = "中文说明 Native caption"; first->textMaxWidth = 300;
+            first->fontSize = 20; first->fill = true; first->text = "中文说明 Native caption"; first->textMaxWidth = 300;
             const auto firstId = first->id;
             auto* middle = engine.drawNumberMark({50, 160}, MarkupColor::Red(), 1, NumberBadgeShape::Circle, NumberFormat::Arabic);
             const auto middleId = middle->id;
@@ -137,6 +170,16 @@ int wmain(int argc, wchar_t** argv) {
             winone::capture::markup_preferences::load(restored, MarkupTool::Rectangle);
             if (restored.currentColor != MarkupColor::Red() || restored.currentFillMode)
                 throw std::runtime_error("Cover preferences leaked into rectangle defaults");
+            state.currentTool = MarkupTool::Number;
+            state.currentNumberShape = NumberBadgeShape::RoundedSquare;
+            state.currentNumberFormat = NumberFormat::Arabic; state.currentFillMode = false;
+            winone::capture::markup_preferences::save(state);
+            if (!config.flush()) throw std::runtime_error("Number style did not reach disk");
+            config.shutdown();
+            if (!config.initialize(preferences)) throw std::runtime_error("Cannot reopen number preferences");
+            winone::capture::markup_preferences::load(restored, MarkupTool::Number);
+            if (restored.currentNumberShape != NumberBadgeShape::RoundedSquare || restored.currentFillMode)
+                throw std::runtime_error("Number shape/fill did not survive restart");
             config.shutdown();
         }
         shutdownMarkupTextRenderer();

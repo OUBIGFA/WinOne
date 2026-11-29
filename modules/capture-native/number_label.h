@@ -12,6 +12,11 @@
 #pragma comment(lib, "gdiplus.lib")
 #include <opencv2/imgproc.hpp>
 
+namespace tools3000::capture {
+// The live preview uses the same community glyphs and badge image as export.
+cv::Mat winoneNumberBadgeBitmap(const MarkupElement& element);
+}
+
 namespace winone::number_label {
 
 struct CalloutLayout {
@@ -19,6 +24,7 @@ struct CalloutLayout {
     cv::Rect boxRect;
     cv::Rect bubbleRect;
     int badgeR = 11;
+    int badgeHalfW = 11;
     int gap = 3;
     int tailW = 6;
     int tailHalfH = 5;
@@ -55,11 +61,27 @@ inline bool isPale(const tools3000::capture::MarkupColor& color) {
 }
 
 inline float badgeScale(const tools3000::capture::MarkupElement& number) {
-    return std::max(10.f, number.fontSize) / 22.0f;
+    return std::max(1.f, number.fontSize) / 22.0f;
+}
+
+inline void syncSizeFromThickness(tools3000::capture::MarkupElement& number) {
+    if (number.tool != tools3000::capture::MarkupTool::Number) return;
+    // Toolbar/keyboard/wheel paths store logical size in thickness; notes and
+    // exported badges use physical font pixels, including the creation DPI.
+    number.fontSize = number.thickness * (number.dpiScale > 0 ? number.dpiScale : 1.f);
+    number.textRenderSize = {};
 }
 
 inline int badgeRadius(const tools3000::capture::MarkupElement& number) {
     return static_cast<int>(std::round(15.0f * badgeScale(number)));
+}
+
+inline int badgeHalfWidth(const tools3000::capture::MarkupElement& number) {
+    if (number.numberShape == tools3000::capture::NumberBadgeShape::Circle) return badgeRadius(number);
+    // The community square grows for long labels; the note must begin after
+    // its actual edge, including Roman/Chinese and multi-digit numbering.
+    const auto bitmap = tools3000::capture::winoneNumberBadgeBitmap(number);
+    return (bitmap.cols - static_cast<int>(std::round(10.f * badgeScale(number))) + 1) / 2;
 }
 
 inline tools3000::capture::MarkupElement makeTextSample(const tools3000::capture::MarkupElement& number,
@@ -86,6 +108,7 @@ inline CalloutLayout layout(const tools3000::capture::MarkupElement& number) {
     CalloutLayout out;
     const float scale = badgeScale(number);
     out.badgeR = badgeRadius(number);
+    out.badgeHalfW = badgeHalfWidth(number);
     out.gap = std::max(3, static_cast<int>(std::lround(4.0f * scale)));
     out.tailW = std::max(6, static_cast<int>(std::lround(7.0f * scale)));
     out.tailHalfH = std::max(5, static_cast<int>(std::lround(6.0f * scale)));
@@ -94,7 +117,7 @@ inline CalloutLayout layout(const tools3000::capture::MarkupElement& number) {
     out.padX = std::max(8, static_cast<int>(std::lround(11.0f * scale)));
     out.padY = std::max(6, static_cast<int>(std::lround(8.0f * scale)));
     out.cornerR = std::max(6, static_cast<int>(std::lround(8.0f * scale)));
-    out.tipX = number.startPt.x + out.badgeR + out.gap;
+    out.tipX = number.startPt.x + out.badgeHalfW + out.gap;
 
     const auto* textHandler = MarkupToolRegistry::instance().getHandler(MarkupTool::Text);
     if (!textHandler || (number.text.empty() && !number.isEditing)) {
