@@ -68,11 +68,11 @@
     },
     {
       "path": "internal/orchestrator/process_scan_windows.go",
-      "sourceSHA256": "d7c78771d667d7142b293b9f5e8bfb26e2da382db5a416f06157b7a4f0a05d0a",
+      "sourceSHA256": "34e2e4c17add9bff42a6eb3ca74fd4abd0c40d1d793ac56e59ae0869c2762c06",
       "targetPath": "modules/wintray/internal/orchestrator/process_scan_windows.go",
-      "targetSHA256": "6d57de0ea3c27264e3d46c5cfeeddc4cba778d45fb1c812fbb2a157627fe58a6",
-      "revision": "89c246a0b0c2808d7d594ab91758468517d61fdd",
-      "adaptation": "Upstream increment with WinOne module namespace; preserve hosted configuration, native lifetime, task serialization and explicit system-test isolation."
+      "targetSHA256": "2f0ed66593ca1a664734d12eb9e884ab5d83b1c21637b87ae98badd004925510",
+      "revision": "8747013f4f9eacfffb3a14a7e5c07e975aeb03bd",
+      "adaptation": "Targeted runtime-copy fix with WinOne module imports; preserve junction identity, administrator bridge messages and hosted bridge namespace. Native fixtures require a private desktop."
     },
     {
       "path": "internal/orchestrator/escape_close_windows_test.go",
@@ -164,11 +164,11 @@
     },
     {
       "path": "internal/traybox/listener_windows.go",
-      "sourceSHA256": "2d3b2894a27d79f7da2ad68e44dbcc4d62a63128d36f5eec25f0e6bf7c05ff71",
+      "sourceSHA256": "59693a87838ad74a5bbf7eee129093d053d9ab5262f134b518e9bca237622eb0",
       "targetPath": "modules/wintray/internal/traybox/listener_windows.go",
-      "targetSHA256": "cffca9e3bf3de97682fef29b0399dfd58257b5d0bf06c3726ca97135a9d054fb",
-      "revision": "89c246a0b0c2808d7d594ab91758468517d61fdd",
-      "adaptation": "Upstream increment with WinOne module namespace; preserve hosted configuration, native lifetime, task serialization and explicit system-test isolation."
+      "targetSHA256": "716058e997aacef1d23fa38760d5ccebeadf4946fe98b6c777afe761c90c985e",
+      "revision": "8747013f4f9eacfffb3a14a7e5c07e975aeb03bd",
+      "adaptation": "Targeted runtime-copy fix with WinOne module imports; preserve junction identity, administrator bridge messages and hosted bridge namespace. Native fixtures require a private desktop."
     },
     {
       "path": "internal/traybox/listener_windows_test.go",
@@ -182,8 +182,11 @@
     },
     {
       "path": "internal/traybox/bridge_manager_windows.go",
-      "sourceSHA256": "67f12c62f560a55e8480013cb618869ad3d6ad438007eb0cfe4455fd1418cdbe",
-      "revision": "89c246a0b0c2808d7d594ab91758468517d61fdd"
+      "sourceSHA256": "8dc13280857efe8aacf2fd28064946518cffc95d5dd10c488a9b7cc96e12e9e8",
+      "revision": "8747013f4f9eacfffb3a14a7e5c07e975aeb03bd",
+      "targetPath": "modules/wintray/internal/traybox/bridge_manager_windows.go",
+      "targetSHA256": "8dc13280857efe8aacf2fd28064946518cffc95d5dd10c488a9b7cc96e12e9e8",
+      "adaptation": "Targeted runtime-copy fix with WinOne module imports; preserve junction identity, administrator bridge messages and hosted bridge namespace. Native fixtures require a private desktop."
     },
     {
       "path": "internal/traybox/bridge_selection_windows.go",
@@ -364,11 +367,11 @@
     },
     {
       "path": "internal/traybox/process_windows.go",
-      "sourceSHA256": "5a9847894c810aa4d6245f9bec29fb30691614376469026c058d0feb822ec26e",
+      "sourceSHA256": "6c0ce354c1dbd1088636ea1b4a916985a7bc030f72f837b48e8e38bc41533e27",
       "targetPath": "modules/wintray/internal/traybox/process_windows.go",
-      "targetSHA256": "5864c54259323b1250985a67b061800cb097f56165ec69c201d410f85912ede9",
-      "revision": "89c246a0b0c2808d7d594ab91758468517d61fdd",
-      "adaptation": "Upstream increment with WinOne module namespace; preserve hosted configuration, native lifetime, task serialization and explicit system-test isolation."
+      "targetSHA256": "870388862df8a2911c63932cfa6bde163abc827844d0728b3dda1a7707f0dcfb",
+      "revision": "8747013f4f9eacfffb3a14a7e5c07e975aeb03bd",
+      "adaptation": "Targeted runtime-copy fix with WinOne module imports; preserve junction identity, administrator bridge messages and hosted bridge namespace. Native fixtures require a private desktop."
     },
     {
       "path": "internal/config/qq_login_test.go",
@@ -657,6 +660,54 @@
       "targetSHA256": "a275029011cbd85b98ce30b2c643c5a3047efbcb2767944975b9a1183699eabc",
       "revision": "89c246a0b0c2808d7d594ab91758468517d61fdd",
       "adaptation": "Upstream increment with WinOne module namespace; preserve hosted configuration, native lifetime, task serialization and explicit system-test isolation."
+    },
+    {
+      "path": "internal/executablecopy/source.go",
+      "sourceSHA256": "3135b40600718e3b437db5b909a492fcce197b173c42242ecb0f928615e513b4",
+      "targetPath": "modules/wintray/internal/executablecopy/source.go",
+      "targetSHA256": "3135b40600718e3b437db5b909a492fcce197b173c42242ecb0f928615e513b4",
+      "revision": "8747013f4f9eacfffb3a14a7e5c07e975aeb03bd",
+      "adaptation": "Targeted runtime-copy fix with WinOne module imports; preserve junction identity, administrator bridge messages and hosted bridge namespace. Native fixtures require a private desktop."
+    },
+    {
+      "path": "internal/executablecopy/source_test.go",
+      "sourceSHA256": "a784a03f1748cd36fac3ca524458c71fb135bc1413407b21bac0007d7e12b387",
+      "targetPath": "modules/wintray/internal/executablecopy/source_test.go",
+      "targetSHA256": "a784a03f1748cd36fac3ca524458c71fb135bc1413407b21bac0007d7e12b387",
+      "revision": "8747013f4f9eacfffb3a14a7e5c07e975aeb03bd",
+      "adaptation": "Targeted runtime-copy fix with WinOne module imports; preserve junction identity, administrator bridge messages and hosted bridge namespace. Native fixtures require a private desktop."
+    },
+    {
+      "path": "internal/orchestrator/admin_copy_windows_test.go",
+      "sourceSHA256": "5ba11624aa856d948b611768f443e3660a2f1f9815e49691da8bac7a6efdb111",
+      "targetPath": "modules/wintray/internal/orchestrator/admin_copy_windows_test.go",
+      "targetSHA256": "398b150d1d240ca45b95595bbd729d360bad7a90339d271861f487d56fabe93c",
+      "revision": "8747013f4f9eacfffb3a14a7e5c07e975aeb03bd",
+      "adaptation": "Targeted runtime-copy fix with WinOne module imports; preserve junction identity, administrator bridge messages and hosted bridge namespace. Native fixtures require a private desktop."
+    },
+    {
+      "path": "internal/orchestrator/launcher_identity_windows.go",
+      "sourceSHA256": "080da65c454085af426353246ff4f83f8cd904049cd1d2dbc3a591739508dbfb",
+      "targetPath": "modules/wintray/internal/orchestrator/launcher_identity_windows.go",
+      "targetSHA256": "9a78ff55a18823effcb633195ff94a80e305d191c9c1f2ab146786fe9354558f",
+      "revision": "8747013f4f9eacfffb3a14a7e5c07e975aeb03bd",
+      "adaptation": "Targeted runtime-copy fix with WinOne module imports; preserve junction identity, administrator bridge messages and hosted bridge namespace. Native fixtures require a private desktop."
+    },
+    {
+      "path": "internal/orchestrator/window_enum_windows_test.go",
+      "sourceSHA256": "2520debe73d7a6ecadd7434a86cafadbc88a50ff81d3d8944b248c40b5c2dfe2",
+      "targetPath": "modules/wintray/internal/orchestrator/window_enum_windows_test.go",
+      "targetSHA256": "734fdaec3f9ea9e16ae8d34a20ecfbcf3eac95aefc1eaa22606e8fc9dc356e91",
+      "revision": "8747013f4f9eacfffb3a14a7e5c07e975aeb03bd",
+      "adaptation": "Targeted runtime-copy fix with WinOne module imports; preserve junction identity, administrator bridge messages and hosted bridge namespace. Native fixtures require a private desktop."
+    },
+    {
+      "path": "internal/traybox/admin_copy_windows_test.go",
+      "sourceSHA256": "f6ac1f976eb6bcb6b9fc2059509372f1b3ea49d5af4ff83f3bb268d109f21eb1",
+      "targetPath": "modules/wintray/internal/traybox/admin_copy_windows_test.go",
+      "targetSHA256": "f6ac1f976eb6bcb6b9fc2059509372f1b3ea49d5af4ff83f3bb268d109f21eb1",
+      "revision": "8747013f4f9eacfffb3a14a7e5c07e975aeb03bd",
+      "adaptation": "Targeted runtime-copy fix with WinOne module imports; preserve junction identity, administrator bridge messages and hosted bridge namespace. Native fixtures require a private desktop."
     }
   ],
   "adaptation": "Retain WinOne module namespace, unified configuration/logs/tray, recovery errors and PID-reuse protection. Reuse scoped Esc/native-close handling, script identity, original-window visibility and queued tray gestures. Existing WinOne native console creation retains its explicit environment/ownership handling. UI uses existing WinOne controls; program exit requires confirmation. Normal startup leaves original triggers alone; the selected mode derives the compatibility startup field, with custom scheduling independent; collected-icon single click still automatically adds a double click. No new dependency or standalone WinTray UI. Tray collection uses the same local WinTray receiving-end bridge; WinOne permits EPOCH/RESUME through its per-window UIPI filter for elevated operation and preserves native handshake errors instead of reporting every delivery failure as a timeout. The 2026-11-03 review keeps WinOne's explicit os.Process wait/exit-status callback for ShellExecuteEx scripts, preserves the fixture's no-foreground-activation constraint, and reuses transactional deselection for retryable maintenance before terminal collector shutdown. Portable WeChat opt-in settings round-trip without account data or credentials. Capability mapping and verification boundaries: docs/wintray-sync-20261103.md.",
@@ -717,6 +768,23 @@
         "path": "modules/wintray/preferences/migration_test.go",
         "sha256": "1b2b088b64b98412bb9d12a3e56d619114a2ba8557778aab23ce559188467084"
       }
+    ]
+  },
+  "recordedExecutableCopies": {
+    "revision": "8747013f4f9eacfffb3a14a7e5c07e975aeb03bd",
+    "scope": "Targeted import of recorded administrator/runtime executable copy identity, running state, tray collection and restoration. The base revision and unrelated standalone UI changes remain separate.",
+    "verification": "docs/wintray-sync-20261129.md",
+    "files": [
+      "internal/executablecopy/source.go",
+      "internal/executablecopy/source_test.go",
+      "internal/orchestrator/admin_copy_windows_test.go",
+      "internal/orchestrator/launcher_identity_windows.go",
+      "internal/orchestrator/process_scan_windows.go",
+      "internal/orchestrator/window_enum_windows_test.go",
+      "internal/traybox/admin_copy_windows_test.go",
+      "internal/traybox/bridge_manager_windows.go",
+      "internal/traybox/listener_windows.go",
+      "internal/traybox/process_windows.go"
     ]
   }
 }

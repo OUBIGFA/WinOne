@@ -38,7 +38,22 @@ test('WinTray login, working directory and junction imports match reviewed targe
   for (const path of paths) {
     const file = source.files.find(file => file.path === path);
     assert.ok(file?.targetPath, `missing target attribution: ${path}`);
-    assert.equal(file.revision, source.revision);
+    const revision = source.recordedExecutableCopies.files.includes(path)
+      ? source.recordedExecutableCopies.revision : source.revision;
+    assert.equal(file.revision, revision);
+    assert.equal(digest(await read(file.targetPath)), file.targetSHA256, path);
+  }
+});
+
+test('WinTray recorded executable-copy fix matches all reviewed production and regression bytes', async () => {
+  const fix = source.recordedExecutableCopies;
+  assert.equal(fix.revision, '8747013f4f9eacfffb3a14a7e5c07e975aeb03bd');
+  assert.equal(fix.files.length, 10);
+  for (const path of fix.files) {
+    const file = source.files.find(entry => entry.path === path);
+    assert.ok(file?.targetPath, `missing runtime-copy attribution: ${path}`);
+    assert.equal(file.revision, fix.revision);
+    assert.match(file.sourceSHA256, /^[a-f0-9]{64}$/);
     assert.equal(digest(await read(file.targetPath)), file.targetSHA256, path);
   }
 });
