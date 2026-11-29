@@ -16,7 +16,8 @@ import {
 } from "./bridge";
 import "./styles/shadcn.css";
 import "./style.css";
-import logo from "../../../../internal/branding/logo.png";
+import lightLogo from "../../../../internal/branding/logo.png";
+import darkLogo from "../../../../internal/branding/logo-dark.png";
 import { WinTrayPage } from "./features/wintray";
 import { CapturePage } from "./features/capture";
 import {FolderUp} from "lucide-react";
@@ -75,6 +76,7 @@ function App() {
   // IPC document. Ordinary background closes never rebuild these components.
   useEffect(()=>settingsClosePort.subscribeDiscard(()=>setFormEpoch(value=>value+1)),[]);
   const [error, setError] = useState("");
+  const [logo, setLogo] = useState(lightLogo);
   const defaultPage=pages.some(page=>page.id===snapshot?.settings.defaultPage)?snapshot!.settings.defaultPage!:"overview";
   const initialPageApplied=useRef(false);
   const [linkIntent,setLinkIntent]=useState<DirectoryLinkIntent>();
@@ -144,6 +146,7 @@ function App() {
             ? "dark"
             : "light"
           : snapshot.settings.theme;
+      setLogo(document.documentElement.dataset.theme === "dark" ? darkLogo : lightLogo);
     };
     apply();
     query.addEventListener("change", apply);

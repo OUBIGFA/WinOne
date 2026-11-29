@@ -14,6 +14,7 @@ import (
 	"winone/desktopmygo/i18n"
 	"winone/desktopmygo/shell"
 	"winone/desktopmygo/web"
+	"winone/internal/branding"
 	internalhost "winone/internal/host"
 )
 
@@ -123,6 +124,11 @@ func (w *window) open() {
 	// targets consume their own drops first in SurfaceEvent.
 	w.win.OnFileDrop(func(*mygo.FileDropEvent) {})
 	w.hwnd = w.win.NativeHandle()
+	// Windows title/taskbar icons follow the same resolved appearance as the
+	// client logo, including changes while the app uses the system theme.
+	w.updateIcon()
+	offTheme := mygo.Theme.OnUpdated(w.updateIcon)
+	w.win.OnClosed(offTheme)
 	if err := w.instance.attach(w.hwnd, w.wake); err != nil {
 		reportError(err)
 	}
@@ -224,6 +230,17 @@ func (w *window) ApplySettings(theme string) {
 		mygo.Theme.SetSource(mygo.ThemeLight)
 	default:
 		mygo.Theme.SetSource(mygo.ThemeSystem)
+	}
+	// SetSource updates Windows colors but does not emit OnUpdated there.
+	// Saved preferences therefore refresh the icon explicitly as well.
+	if w.win != nil {
+		w.updateIcon()
+	}
+}
+
+func (w *window) updateIcon() {
+	if err := w.win.SetIcon(branding.LogoForTheme(mygo.Theme.IsDark())); err != nil {
+		reportError(err)
 	}
 }
 

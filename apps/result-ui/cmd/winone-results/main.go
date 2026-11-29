@@ -9,6 +9,7 @@ import (
 	"golang.org/x/sys/windows"
 	"os"
 	"runtime/debug"
+	"winone/internal/branding"
 	"winone/internal/catalog"
 	"winone/internal/processlifetime"
 	"winone/internal/protocol"
@@ -102,7 +103,14 @@ func run() error {
 			window.Close()
 			return
 		}
-		window.SetIcon(resultui.Logo())
+		updateIcon := func() {
+			dark := input.Theme == "dark" || input.Theme != "light" && mygo.Theme.IsDark()
+			if err := window.SetIcon(branding.LogoForTheme(dark)); err != nil {
+				fmt.Fprintln(os.Stderr, "window icon:", err)
+			}
+		}
+		updateIcon()
+		offTheme := mygo.Theme.OnUpdated(updateIcon)
 		window.OnFocus(func() { controller.KeepOpen(); controller.RefreshServices() })
 		window.OnBlur(func() {
 			// The toolbar is deliberately shown without activation. Its lifetime
@@ -122,7 +130,7 @@ func run() error {
 				}
 			}
 		})
-		window.OnClosed(func() { controller.Closed(); delete(controllers, input.ID) })
+		window.OnClosed(func() { offTheme(); controller.Closed(); delete(controllers, input.ID) })
 		// Show once without competing for activation. The foreground capture
 		// process activates this verified HWND before closing its own canvas.
 		if input.Source == "quick-assistant" {

@@ -7,17 +7,18 @@ import (
 	"flag"
 	"fmt"
 	"image"
-	"image/color"
 	"image/png"
 	"os"
 	"path/filepath"
+
+	"golang.org/x/image/draw"
 )
 
 func main() {
 	source := flag.String("source", "internal/branding/logo.png", "source PNG")
 	output := flag.String("out", "internal/branding/icon.ico", "output icon")
 	pngDirectory := flag.String("png-dir", "", "optional directory for standard PNG sizes")
-	nativePNG := flag.String("native-png", "", "optional 64-pixel native menu logo")
+	nativePNG := flag.String("native-png", "", "optional 128-pixel native UI logo")
 	flag.Parse()
 	f, err := os.Open(*source)
 	if err != nil {
@@ -28,7 +29,7 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
-	sizes := []int{16, 20, 24, 32, 40, 48, 64, 96, 128, 256}
+	sizes := []int{16, 20, 24, 32, 40, 48, 64, 96, 128, 192, 256}
 	data := make([]byte, 6+16*len(sizes))
 	binary.LittleEndian.PutUint16(data[2:], 1)
 	binary.LittleEndian.PutUint16(data[4:], uint16(len(sizes)))
@@ -45,7 +46,7 @@ func main() {
 		binary.LittleEndian.PutUint32(entry[12:], uint32(len(data)))
 		data = append(data, payload.Bytes()...)
 	}
-	if err := os.WriteFile(*output, data, 0644); err != nil {
+	if err := writeFile(*output, data); err != nil {
 		panic(err)
 	}
 	if *pngDirectory != "" {
@@ -57,23 +58,24 @@ func main() {
 			if err := png.Encode(&payload, resize(img, size)); err != nil {
 				panic(err)
 			}
-			if err := os.WriteFile(filepath.Join(*pngDirectory, fmt.Sprintf("winone-%d.png", size)), payload.Bytes(), 0644); err != nil {
+			if err := writeFile(filepath.Join(*pngDirectory, fmt.Sprintf("winone-%d.png", size)), payload.Bytes()); err != nil {
 				panic(err)
 			}
 		}
 	}
 	if *nativePNG != "" {
 		var payload bytes.Buffer
-		if err := png.Encode(&payload, resize(img, 64)); err != nil {
+		if err := png.Encode(&payload, resize(img, 128)); err != nil {
 			panic(err)
 		}
-		if err := os.WriteFile(*nativePNG, payload.Bytes(), 0644); err != nil {
+		if err := writeFile(*nativePNG, payload.Bytes()); err != nil {
 			panic(err)
 		}
 	}
 }
 
-// Average premultiplied pixels to keep small edges smooth; fit without stretching.
+// Resample premultiplied pixels for smooth transparent edges, including exports
+// larger than the master. Fit the complete canvas without stretching or cropping.
 func resize(src image.Image, size int) *image.RGBA {
 	b := src.Bounds()
 	w, h := size, size
@@ -83,21 +85,17 @@ func resize(src image.Image, size int) *image.RGBA {
 		w = max(1, size*b.Dx()/b.Dy())
 	}
 	dst := image.NewRGBA(image.Rect(0, 0, size, size))
-	for y := 0; y < h; y++ {
-		for x := 0; x < w; x++ {
-			var r, g, blue, a, count uint64
-			for sy := y * b.Dy() / h; sy < max(y*b.Dy()/h+1, (y+1)*b.Dy()/h); sy++ {
-				for sx := x * b.Dx() / w; sx < max(x*b.Dx()/w+1, (x+1)*b.Dx()/w); sx++ {
-					pr, pg, pb, pa := src.At(b.Min.X+sx, b.Min.Y+sy).RGBA()
-					r += uint64(pr)
-					g += uint64(pg)
-					blue += uint64(pb)
-					a += uint64(pa)
-					count++
-				}
-			}
-			dst.SetRGBA(x+(size-w)/2, y+(size-h)/2, color.RGBA{uint8(r / count >> 8), uint8(g / count >> 8), uint8(blue / count >> 8), uint8(a / count >> 8)})
-		}
-	}
+	fit := image.Rect((size-w)/2, (size-h)/2, (size-w)/2+w, (size-h)/2+h)
+	draw.CatmullRom.Scale(dst, fit, src, b, draw.Src, nil)
 	return dst
+}
+
+// Standalone build entries share these assets. Preserve unchanged files so
+// repeat preparation does not invalidate caches or truncate a reader's input.
+func writeFile(path string, data []byte) error {
+	current, err := os.ReadFile(path)
+	if err == nil && bytes.Equal(current, data) {
+		return nil
+	}
+	return os.WriteFile(path, data, 0644)
 }

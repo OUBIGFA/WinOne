@@ -27,9 +27,9 @@
 
 ## 构建与测试入口
 
-项目 Logo 源图统一放在 `internal/branding/logo.png`。更换此文件后运行统一构建，即可更新界面与 Windows 图标。
+项目 Logo 源图分别放在 `internal/branding/logo.png`（浅色，来自 `dist/logo/winone-logo-one.png`）和 `internal/branding/logo-dark.png`（深色，来自 `dist/logo/winone-logo.png`）。两张源图入库；界面与通知区图标按实际主题切换，安装器及文件快捷方式使用固定浅色版。
 
-图标构建会生成包含 16、20、24、32、40、48、64、96、128、256 像素的 ICO，以及原生菜单使用的 64 像素 PNG。两者均不入库。需要独立 PNG 时运行 `go run ./build/icon -native-png internal/branding/logo-native.png -png-dir dist/logo/generated`，另含 512、1024 像素版本；源图保留透明背景和原始比例。
+`build/prepare-branding.ps1 -GoExe <go.exe>` 统一生成两套 ICO（16、20、24、32、40、48、64、96、128、192、256 像素）和供原生界面使用的 128 像素 PNG，生成文件均不入库。加 `-ExportDirectory dist/logo/generated/themes` 可导出 `light/`、`dark/` 两套独立 PNG 与 ICO，PNG 另含 512、1024 像素。等比缩放保留完整画布、透明背景和留白；浅色原图为 650 像素，1024 像素导出为插值放大。
 
 默认运行文件构建到 `_temp/build/current/`，压缩包输出到 `_temp/package-build/output/`，两者分开。需要并行保留候选版本时，使用 `build/build.ps1 -OutputDirectory _temp/<任务>/build`；输出目录必须位于本仓库根目录 `_temp/<任务>/`，且已被 Git 忽略。
 
@@ -80,7 +80,7 @@ Windows 专项验收与代码签名不作为发布前置条件；本地测试按
 ## AI 产物的存放与资料保护
 
 - 按顶部目录表存放 AI 生成内容；可复用资源优先使用现有位置，新增时记录用途和调用方式。该表不是用户资料白名单：来源不明的文件保留，不因位置、名称、类型或未登记而移动、覆盖、删除。
-- 候选安装器默认放 `_temp/installer-build/output/`，验证后更新固定安装器及校验/发布元数据，旧包保留在任务临时目录。Logo 设计导出放 `dist/logo/`，构建源仍只有 `internal/branding/logo.png`。
+- 候选安装器默认放 `_temp/installer-build/output/`，验证后更新固定安装器及校验/发布元数据，旧包保留在任务临时目录。Logo 设计导出放 `dist/logo/`，构建源为 `internal/branding/logo.png` 与 `internal/branding/logo-dark.png`。
 - 脚本用 `build/assert-temporary-path.ps1` 验证生成目标：普通输出为 `_temp/<任务>/`，显式 `-ReusableCache` 允许仓库根 `dist/` 下的固定缓存子目录。只验证生成目标，不扫描或清理用户资料；工具链必需的标准输出目录继续生成并忽略。
 
 仓库检查运行 `./build/verify-repository.ps1`，其中已包含 `./tests/repository-hygiene.ps1` 的输出边界回归，不必重复执行。两者不自动删除文件；清理先核对真实路径、来源和授权，删除进入回收站。

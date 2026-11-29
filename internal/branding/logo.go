@@ -1,9 +1,19 @@
 package branding
 
-import _ "embed"
+// LogoForTheme returns the 128-pixel derivative, sufficient for the 22 DIP
+// title/toolbar mark and Windows window icons at common high-DPI settings.
+// The complete source canvas and its transparency are retained.
+func LogoForTheme(dark bool) []byte {
+	if dark {
+		return nativeLogoDark
+	}
+	return NativeLogo
+}
 
-// Logo is the full-size master artwork, as the desktop window's title bar
-// shows it. Programs that do not reference it do not link it.
-//
-//go:embed logo.png
-var Logo []byte
+// IconForTheme supplies the multi-resolution Windows notification-area icon.
+func IconForTheme(dark bool) []byte {
+	if dark {
+		return iconDark
+	}
+	return Icon
+}

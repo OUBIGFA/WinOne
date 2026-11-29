@@ -18,7 +18,7 @@ import (
 	"winone/modules/nativeui/modelmenu"
 )
 
-//go:embed assets/*.svg assets/providers/*.svg assets/providers/*.png assets/provider-bitmaps/*.png assets/logo.png
+//go:embed assets/*.svg assets/providers/*.svg assets/providers/*.png assets/provider-bitmaps/*.png
 var assets embed.FS
 var iconCache sync.Map
 
@@ -115,7 +115,6 @@ func (p *Panel) T(zh, en string) string {
 	}
 	return zh
 }
-func Logo() []byte { data, _ := assets.ReadFile("assets/logo.png"); return data }
 func svg(name string) *ui.SVG {
 	if value, ok := iconCache.Load(name); ok {
 		return value.(*ui.SVG)

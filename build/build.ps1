@@ -53,7 +53,7 @@ if($DesktopImplementation -ne 'MyGo'){
 }
 Push-Location third_party/systray
 try { if(-not $CompileOnly){& $GoExe test ./...; CheckExit} } finally { Pop-Location }
-& $GoExe run ./build/icon -out internal/branding/icon.ico -native-png internal/branding/logo-native.png; CheckExit
+& (Join-Path $PSScriptRoot 'prepare-branding.ps1') -GoExe $GoExe; CheckExit
 & (Join-Path $PSScriptRoot 'build-always-on-top.ps1') -OutputDirectory (Join-Path $output 'always-on-top')
 & $GoExe run github.com/akavel/rsrc@v0.10.2 -manifest build/windows/app.manifest -ico internal/branding/icon.ico -o modules/always-on-top/cmd/worker/resource_windows.syso; CheckExit
 & $GoExe build -trimpath -ldflags '-s -w -H windowsgui' -o (Join-Path $output 'always-on-top/WinOne.AlwaysOnTop.exe') ./modules/always-on-top/cmd/worker; CheckExit

@@ -12,7 +12,16 @@ import (
 	"winone/modules/nativeui/hint"
 )
 
-var logo, _ = ui.DecodeBitmap(branding.Logo)
+var lightLogo = decodeLogo(false)
+var darkLogo = decodeLogo(true)
+
+func decodeLogo(dark bool) *ui.Bitmap {
+	logo, err := ui.DecodeBitmap(branding.LogoForTheme(dark))
+	if err != nil {
+		panic(err)
+	}
+	return logo
+}
 
 const titleBarHeight = 44
 
@@ -27,6 +36,10 @@ func kitDialog(c *ui.Context, open *bool, title, message, err, confirm, cancel s
 // the frame, its corners, shadow and resizing edges.
 func (s *Shell) titleBar(c *ui.Context) {
 	t, p := c.Theme(), kit.Colors(c)
+	logo := lightLogo
+	if t.Dark {
+		logo = darkLogo
+	}
 	ui.Row(c).FillWidth().Height(titleBarHeight).AlignItems(ui.Stretch).Background(t.Background).
 		BorderWidth(0, 0, 1, 0).BorderColor(p.Hairline).Children(func() {
 		ui.Row(c).Grow(1).MinWidth(0).Padding(0, 12, 0, 16).Gap(12).AlignItems(ui.Center).DragWindow().Children(func() {

@@ -46,8 +46,8 @@ func (c *Controller) View(context *ui.Context) {
 		// Widen only the logo's horizontal breathing room. The circular
 		// container and the complete original bitmap retain their 22 DIP size.
 		ui.Row(context).Size(34, 30).Shrink(0).Justify(ui.Center).AlignItems(ui.Center).DragWindow().Cursor(ui.CursorGrab).Label(p.T("拖动工具栏", "Drag toolbar")).Children(func() {
-			ui.Box(context).Size(22, 22).Shrink(0).Radius(radiusFull).Clip().DragWindow().Cursor(ui.CursorGrab).Children(func() {
-				ui.Image(context, toolbarLogo()).Size(22, 22).Fit(ui.Contain).DragWindow().Cursor(ui.CursorGrab).Role(ui.RoleNone)
+			ui.Box(context).Size(22, 22).Shrink(0).Radius(radiusFull).DragWindow().Cursor(ui.CursorGrab).Children(func() {
+				ui.Image(context, toolbarLogo(t.Dark)).Size(22, 22).Fit(ui.Contain).DragWindow().Cursor(ui.CursorGrab).Role(ui.RoleNone)
 			})
 		})
 		// Keep the two end icons mirrored while giving the action area a visible

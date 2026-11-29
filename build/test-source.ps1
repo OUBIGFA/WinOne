@@ -23,7 +23,7 @@ try {
     & (Join-Path $PSScriptRoot 'verify-repository.ps1')
     New-Item -ItemType Directory -Path $output -Force | Out-Null
     $env:TEMP=$output;$env:TMP=$output
-    Invoke-SourceTool $go @('run','./build/icon','-out','internal/branding/icon.ico','-native-png','internal/branding/logo-native.png')
+    & (Join-Path $PSScriptRoot 'prepare-branding.ps1') -GoExe $go
     Invoke-SourceTool 'node' @('build/verify-import-notices.mjs')
     # The legacy Wails app embeds a separately built web frontend. Its tests,
     # and nested MyGo/native modules, run in their complete build entry points.

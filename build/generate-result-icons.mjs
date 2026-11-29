@@ -27,7 +27,6 @@ for (const id of toolbarIcons) {
   outputs.set(join(resultDir, 'toolbar-' + id + '.svg'), solarSVG(name) + '\n');
 }
 outputs.set(join(resultDir, 'LICENSE.txt'), licenseText());
-outputs.set(join(resultDir, 'logo.png'), readFileSync(join(root, 'internal/branding/logo.png')));
 
 const menuDir = join(root, 'modules/nativeui/modelmenu/icons');
 for (const [id, name] of Object.entries(catalog.surfaces.modelMenu.icons)) {

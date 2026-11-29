@@ -19,7 +19,9 @@ playwright-report/
 *.log
 *.syso
 internal/branding/icon.ico
+internal/branding/icon-dark.ico
 internal/branding/logo-native.png
+internal/branding/logo-native-dark.png
 .env
 .env.*
 !.env.example

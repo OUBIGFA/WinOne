@@ -16,7 +16,6 @@ import (
 	"strings"
 	"time"
 	"winone/internal/adminstartup"
-	"winone/internal/branding"
 	"winone/internal/catalog"
 	"winone/internal/configjson"
 	"winone/internal/configuration"
@@ -769,7 +768,10 @@ func run() (runErr error) {
 	service.SetRestartPendingResolver(restart.pending)
 	go func() { result <- transport.Serve(ctx, listener, configurationJobs); systray.Quit() }()
 	systray.Run(func() {
-		systray.SetIcon(branding.Icon)
+		trayLogoTheme := ""
+		if err := updateTrayLogo(store.Snapshot().Theme, &trayLogoTheme); err != nil {
+			fmt.Fprintln(os.Stderr, "tray logo:", err)
+		}
 		systray.SetTooltip("WinOne")
 		resultWindows.ai.startModelRefresh()
 		// Route both single clicks and the first click of a double click through
@@ -812,6 +814,9 @@ func run() (runErr error) {
 			for {
 				select {
 				case <-ticker.C:
+					if err := updateTrayLogo(store.Snapshot().Theme, &trayLogoTheme); err != nil {
+						fmt.Fprintln(os.Stderr, "tray logo:", err)
+					}
 					updateTimedPowerMenu(powerCancel, powerManager, applicationLanguage(store.Snapshot().Language))
 					if *autorun && checkResidency().CanExit() {
 						if err := closeModules(); err != nil {
