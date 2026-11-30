@@ -6,7 +6,7 @@
 
 Screen capture, text recognition, translation, and desktop tools in one place.
 
-![Platform](https://img.shields.io/badge/platform-Windows%2011%20x64-555555) ![Version](https://img.shields.io/badge/version-0.0.1%20preview-555555) [![License](https://img.shields.io/badge/license-GPLv3-555555)](LICENSE)
+![Platform](https://img.shields.io/badge/platform-Windows%2011%20x64-555555) ![Version](https://img.shields.io/badge/version-0.1.0-555555) [![License](https://img.shields.io/badge/license-GPLv3-555555)](LICENSE)
 
 [简体中文](README.md) | English
 
@@ -59,7 +59,7 @@ Enable the tools you need on Home, then use shortcuts or the system tray menu. C
 
 Requires **Windows 11 x64**. Some features need **Microsoft Edge WebView2 Runtime**.
 
-The current version is **0.0.1, a development preview**. No installer has been publicly released on GitHub yet. Check [Releases](https://github.com/OUBIGFA/WinOne/releases) for future downloads.
+**0.1.0 is the first official release**. Download the installer from [Releases](https://github.com/OUBIGFA/WinOne/releases/tag/v0.1.0).
 
 Once you have an installer:
 
@@ -106,7 +106,7 @@ Translation starts when you click **Translate** on the capture toolbar or a pinn
 - Online services receive the text you submit. Whether images are sent depends on the feature and model. Check your chosen service before submitting private content.
 - Starting each capture in text collection mode is off by default. Enable it under **Capture assistant → After capture** if needed.
 - Quit WinOne before running a newer installer to update it. In-app updates are not available yet.
-- This is a development preview. Further testing is needed for additional display setups, HDR, and extended use. See the [development status](docs/development.md) for verified coverage (Chinese).
+- Further testing is needed for additional display setups, HDR, and extended use. See the [development status](docs/development.md) for verified coverage (Chinese).
 
 ## Credits and license
 

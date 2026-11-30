@@ -6,7 +6,7 @@
 
 截图、识字、翻译与桌面管理，常用工具放在一起。
 
-![Platform](https://img.shields.io/badge/platform-Windows%2011%20x64-555555) ![Version](https://img.shields.io/badge/version-0.0.1%20preview-555555) [![License](https://img.shields.io/badge/license-GPLv3-555555)](LICENSE)
+![Platform](https://img.shields.io/badge/platform-Windows%2011%20x64-555555) ![Version](https://img.shields.io/badge/version-0.1.0-555555) [![License](https://img.shields.io/badge/license-GPLv3-555555)](LICENSE)
 
 简体中文 | [English](README.en.md)
 
@@ -59,7 +59,7 @@ WinOne 是面向 Windows 11 的桌面工具集。截取屏幕、提取图片文�
 
 适用于 **Windows 11 x64**。部分功能需要 **Microsoft Edge WebView2 Runtime**。
 
-目前为 **0.0.1 开发预览版**，尚未在 GitHub 公开发布安装包。请在 [Releases](https://github.com/OUBIGFA/WinOne/releases) 查看后续可下载版本。
+**0.1.0 是首个正式版**。请在 [Releases](https://github.com/OUBIGFA/WinOne/releases/tag/v0.1.0) 下载安装器。
 
 取得安装包后：
 
@@ -106,7 +106,7 @@ WinOne 是面向 Windows 11 的桌面工具集。截取屏幕、提取图片文�
 - 在线服务会接收你提交的文字；图片是否发送取决于所选功能和模型。处理私密内容前，请确认所用服务。
 - 截图时默认连续采集文字的选项处于关闭状态，可在“截图助手 → 截图后”中开启。
 - 更新前先退出 WinOne，再运行新安装器覆盖安装。在线更新尚未开放。
-- 当前仍为开发预览版。更多显示器、HDR 和长时间使用场景仍需验证，已验证范围见[开发状态](docs/development.md)。
+- 更多显示器、HDR 和长时间使用场景仍需验证，已验证范围见[开发状态](docs/development.md)。
 
 ## 来源与许可
 
