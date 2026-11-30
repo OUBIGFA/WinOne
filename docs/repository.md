@@ -29,7 +29,7 @@
 
 项目 Logo 源图分别放在 `internal/branding/logo.png`（浅色，来自 `dist/logo/winone-logo-one.png`）和 `internal/branding/logo-dark.png`（深色，来自 `dist/logo/winone-logo.png`）。两张源图入库；界面与通知区图标按实际主题切换，安装器及文件快捷方式使用固定浅色版。
 
-`build/prepare-branding.ps1 -GoExe <go.exe>` 统一生成两套 ICO（16、20、24、32、40、48、64、96、128、192、256 像素）和供原生界面使用的 128 像素 PNG，生成文件均不入库。加 `-ExportDirectory dist/logo/generated/themes` 可导出 `light/`、`dark/` 两套独立 PNG 与 ICO，PNG 另含 512、1024 像素。等比缩放保留完整画布、透明背景和留白；浅色原图为 650 像素，1024 像素导出为插值放大。
+`build/prepare-branding.ps1 -GoExe <go.exe>` 统一生成两套 ICO（16、20、24、32、40、48、64、96、128、192、256 像素）和供原生界面使用的 128 像素 PNG，生成文件均不入库。加 `-ExportDirectory dist/logo/generated/themes` 可导出 `light/`、`dark/` 两套独立 PNG 与 ICO，PNG 另含 512、1024 像素。两张原图均为 1080×1080 像素；等比缩小保留完整画布、透明背景和留白。
 
 默认运行文件构建到 `_temp/build/current/`，压缩包输出到 `_temp/package-build/output/`，两者分开。需要并行保留候选版本时，使用 `build/build.ps1 -OutputDirectory _temp/<任务>/build`；输出目录必须位于本仓库根目录 `_temp/<任务>/`，且已被 Git 忽略。
 

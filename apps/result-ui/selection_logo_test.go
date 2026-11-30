@@ -43,14 +43,19 @@ func TestToolbarLogoSwitchesThemeWithoutClipping(t *testing.T) {
 				t.Fatal("missing logo")
 			}
 			x, y := slot.X+(slot.W-22)/2, slot.Y+(slot.H-22)/2
-			r, _, _, _ := tt.Image().At(int((x+2)*scale), int((y+11)*scale)).RGBA()
-			if theme == "dark" && r < 0xe000 || theme == "light" && r > 0x2000 {
-				t.Fatalf("wrong toolbar logo: theme=%s scale=%v red=%x", theme, scale, r)
-			}
+			frame := tt.Image()
+			centerY := int((y + 11) * scale)
+			// Verify the opaque mark and the theme-specific space around it.
 			if theme == "dark" {
-				r, _, _, _ = tt.Image().At(int((x+2)*scale), int((y+3)*scale)).RGBA()
-				if r < 0xe000 {
-					t.Errorf("logo corner differs: scale=%v red=%x slot=%+v", scale, r, slot)
+				red, _, _, _ := frame.At(int((x+2)*scale), centerY).RGBA()
+				corner, _, _, _ := frame.At(int((x+2)*scale), int((y+3)*scale)).RGBA()
+				if red < 0xe000 || corner < 0xe000 {
+					t.Fatalf("dark toolbar logo lost its rim or corner: scale=%v red=%x corner=%x", scale, red, corner)
+				}
+			} else {
+				red, _, _, _ := frame.At(int((x+5)*scale), centerY).RGBA()
+				if red > 0x2000 || frame.At(int((x+1)*scale), centerY) != frame.At(int((x-2)*scale), centerY) {
+					t.Fatalf("light toolbar logo lost its silhouette or padding: scale=%v red=%x", scale, red)
 				}
 			}
 			if directory := os.Getenv("WINONE_SHOTS"); directory != "" {
@@ -58,7 +63,7 @@ func TestToolbarLogoSwitchesThemeWithoutClipping(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				err = png.Encode(file, tt.Image())
+				err = png.Encode(file, frame)
 				file.Close()
 				if err != nil {
 					t.Fatal(err)

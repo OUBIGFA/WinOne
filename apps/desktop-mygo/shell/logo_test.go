@@ -24,11 +24,20 @@ func TestTitleLogoFollowsTheme(t *testing.T) {
 			for _, value := range []bool{false, true, false} {
 				dark = value
 				tt.Frame()
-				// At 10% from the left, the supplied light mark is black and
-				// the dark mark's opaque white surround must remain visible.
-				r, _, _, _ := tt.Image().At(int(18*scale), int(22*scale)).RGBA()
-				if dark && r < 0xe000 || !dark && r > 0x2000 {
-					t.Fatalf("wrong title logo: dark=%v scale=%v red=%x", dark, scale, r)
+				frame := tt.Image()
+				centerY := int(22 * scale)
+				// The dark mark has a white rim; the light mark has transparent
+				// padding before its black silhouette.
+				if dark {
+					red, _, _, _ := frame.At(int(18*scale), centerY).RGBA()
+					if red < 0xe000 {
+						t.Fatalf("dark title logo lost its white rim: scale=%v red=%x", scale, red)
+					}
+				} else {
+					red, _, _, _ := frame.At(int(21*scale), centerY).RGBA()
+					if red > 0x2000 || frame.At(int(17*scale), centerY) != frame.At(int(14*scale), centerY) {
+						t.Fatalf("light title logo lost its silhouette or padding: scale=%v red=%x", scale, red)
+					}
 				}
 			}
 		}
