@@ -1,5 +1,13 @@
 # 开发状态
 
+## 互联助手代理模式（2026-11-30）
+
+- 网络选项新增「代理」下拉：无代理 / SOCKS、使用系统设置（默认）、使用自动配置脚本。GoFile、croc 云端分享和 croc 中继连接共用同一选择；旧任务未带模式时，填了代理地址视为手动，否则按系统设置。
+- 根因：croc 中继拨号只认手动填写的代理，不读系统代理；系统模式也不读 PAC（`AutoConfigURL`）。现在系统模式依次使用环境代理、Windows 自动配置脚本（WinHTTP 解析，失败回落静态代理）和静态系统代理；croc 通过 `third_party/croc/src/comm` 的按目标地址代理钩子接入。
+- 本机实测（Karing，`127.0.0.1:3067`）：系统模式下 getcroc.com、Google 返回 200，公共中继 `1.getcroc.com:9009` 经代理连通；`api.gofile.io` 经代理仍 EOF，curl 同样失败，属代理分流规则未让 gofile.io 走远端节点，需在代理软件中设置。
+- 验证：transfer/peer/internal/界面包测试；回环 PAC 解析与 croc CONNECT 测试（`WINONE_NETWORK_TESTS=1`）；`-CompileOnly` 统一构建、474 个载荷包校验。未运行安装器生命周期测试与完整运行时测试。
+- 固定安装器 118,175,979 字节，SHA-256 `998a3962d3c7f02cacedd751a2d8c5318c1ae6118614600ea134e56a20197d46`，构建源码 `9edc8bd`；旧包备份在 `_temp/20261130-interconnect-proxy/prior-release/`。未修改真实安装。
+
 ## 浅色 Logo 更新（2026-11-30）
 
 - 使用更新后的 1080×1080 `winone-logo-one.png`。保留透明留白，重新导出 13 档 PNG 和 11 档 ICO；深色资源逐文件核对一致。设置标题栏与划词工具栏通过 100%、150%、200%、300% 缩放和主题切换回归。
