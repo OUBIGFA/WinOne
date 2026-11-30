@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/http"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -42,6 +43,8 @@ type specification struct {
 	Options         croc.Options `json:"options"`
 	Socks5          string       `json:"socks5"`
 	HTTPProxy       string       `json:"httpProxy"`
+	ProxyMode       string       `json:"proxyMode"`
+	PACURL          string       `json:"pacURL"`
 	StoreOrigin     string       `json:"storeOrigin"`
 	Downloads       int          `json:"downloads"`
 	ExpirationHours float64      `json:"expirationHours"`
@@ -261,8 +264,16 @@ func (t *task) run(ctx context.Context) {
 		return
 	}
 	// Proxy globals and temporary archives are confined to this one process.
-	comm.Socks5Proxy = t.spec.Socks5
-	comm.HttpProxy = t.spec.HTTPProxy
+	// croc's relay dials resolve the proxy per destination, so the system
+	// proxy and PAC rules apply to each public relay the same way as to the
+	// cloud HTTP client.
+	proxyFor, err := transferProxy(t.spec)
+	if err != nil {
+		return
+	}
+	comm.ProxyForAddress = func(address string) (*url.URL, error) {
+		return proxyFor(&http.Request{URL: &url.URL{Scheme: "https", Host: address}})
+	}
 	utils.InputProvider = t.input
 	// Text received by croc is streamed to a task-owned file, so neither a long
 	// message nor terminal diagnostics can truncate the received content.

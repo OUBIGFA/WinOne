@@ -10,6 +10,8 @@ transfer verification remain upstream implementations.
 Host adaptations:
 
 - src/croc/winone_progress.go: read-only snapshot using existing locks.
+- src/comm/comm.go: optional per-destination proxy hook, so relay dials follow
+  the Windows system proxy or an auto-config script chosen in WinOne.
 - src/utils/utils.go: optional context-aware input provider for native prompts.
   RandomFileName also returns a basename on Windows, preserving the upstream
   text-artifact exception when the receiver selects the rename policy.

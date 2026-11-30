@@ -33,13 +33,15 @@ type transferForm struct {
 	Options         map[string]any `json:"options"`
 	Socks5          string         `json:"socks5"`
 	HTTPProxy       string         `json:"httpProxy"`
+	ProxyMode       string         `json:"proxyMode"`
+	PACURL          string         `json:"pacURL"`
 	StoreOrigin     string         `json:"storeOrigin"`
 	Downloads       float64        `json:"downloads"`
 	ExpirationHours float64        `json:"expirationHours"`
 }
 
 func initialForm() transferForm {
-	return transferForm{Listen: "127.0.0.1:0", Paths: []string{}, Options: map[string]any{}, StoreOrigin: "https://gofile.io", Downloads: 1, ExpirationHours: 24}
+	return transferForm{Listen: "127.0.0.1:0", Paths: []string{}, Options: map[string]any{}, ProxyMode: "system", StoreOrigin: "https://gofile.io", Downloads: 1, ExpirationHours: 24}
 }
 
 func (f transferForm) clone() transferForm {
@@ -278,7 +280,7 @@ func (p *transferPanel) start(mode string, override func(*transferForm)) {
 			// One worker owns the LAN pool, the lasting relay and the code
 			// sender.
 			err := call("transfer_start", map[string]any{"mode": "share_server", "paths": paths, "text": text, "derpMapURL": draft.DerpMapURL,
-				"allowWrites": draft.AllowWrites, "transfer": map[string]any{"code": draft.Code, "options": draft.Options, "socks5": draft.Socks5, "httpProxy": draft.HTTPProxy}}, &started)
+				"allowWrites": draft.AllowWrites, "transfer": map[string]any{"code": draft.Code, "options": draft.Options, "socks5": draft.Socks5, "httpProxy": draft.HTTPProxy, "proxyMode": draft.ProxyMode, "pacURL": draft.PACURL}}, &started)
 			if err == nil {
 				id := started.ID
 				p.env.Post(func() { p.shareTarget, p.reveal = id, id })
@@ -288,7 +290,7 @@ func (p *transferPanel) start(mode string, override func(*transferForm)) {
 			return call("transfer_start", map[string]any{"mode": "share_client", "code": strings.TrimSpace(draft.Code), "listen": draft.Listen, "derpMapURL": draft.DerpMapURL}, nil)
 		}
 		spec := map[string]any{"mode": mode, "paths": paths, "text": text, "code": draft.Code, "outputDir": draft.OutputDir, "options": options,
-			"socks5": draft.Socks5, "httpProxy": draft.HTTPProxy, "storeOrigin": draft.StoreOrigin, "downloads": draft.Downloads, "expirationHours": draft.ExpirationHours}
+			"socks5": draft.Socks5, "httpProxy": draft.HTTPProxy, "proxyMode": draft.ProxyMode, "pacURL": draft.PACURL, "storeOrigin": draft.StoreOrigin, "downloads": draft.Downloads, "expirationHours": draft.ExpirationHours}
 		err := call("transfer_start", spec, &started)
 		if err == nil && (mode == "store_send" || mode == "store_inspect") {
 			id := started.ID
@@ -764,8 +766,19 @@ func (p *transferPanel) advanced(c *ui.Context, gofile bool, target *taskRecord)
 					p.optionField(c, "multicastAddress", tr("multicast"), "", false)
 					p.optionField(c, "relayPorts", tr("ports"), "", true)
 				}
-				p.textField(c, tr("socks5"), &f.Socks5)
-				p.textField(c, tr("httpProxy"), &f.HTTPProxy)
+				// One proxy choice covers cloud uploads and croc relay dials;
+				// only the fields of the chosen mode are shown.
+				p.optionSelect(c, tr("proxyMode"), f.ProxyMode, []kit.SelectOption{
+					{Value: "manual", Label: tr("proxyManual")}, {Value: "system", Label: tr("proxySystem")}, {Value: "pac", Label: tr("proxyPAC")},
+				}, func(v string) { f.ProxyMode = v })
+				switch f.ProxyMode {
+				case "manual":
+					kit.HelpHint(c, tr("proxyManualHint"))
+					p.textField(c, tr("socks5"), &f.Socks5)
+					p.textField(c, tr("httpProxy"), &f.HTTPProxy)
+				case "pac":
+					p.textField(c, tr("pacURL"), &f.PACURL)
+				}
 				if !p.stored {
 					p.optionToggle(c, "onlyLocal", tr("localOnly"))
 					p.optionToggle(c, "disableLocal", tr("disableLocal"))

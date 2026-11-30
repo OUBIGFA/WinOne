@@ -18,6 +18,8 @@ type codeSpecification struct {
 	Options   json.RawMessage `json:"options"`
 	Socks5    string          `json:"socks5"`
 	HTTPProxy string          `json:"httpProxy"`
+	ProxyMode string          `json:"proxyMode"`
+	PACURL    string          `json:"pacURL"`
 }
 
 func codeFailure(err error) json.RawMessage {
@@ -114,7 +116,7 @@ func (t *task) restartCode(ctx context.Context) {
 	if len(options) == 0 {
 		options = json.RawMessage(`{}`)
 	}
-	_, err = p.call(ctx, "start", map[string]any{"mode": "send", "paths": paths, "text": text, "dataDir": directory, "code": spec.Code, "options": options, "socks5": spec.Socks5, "httpProxy": spec.HTTPProxy})
+	_, err = p.call(ctx, "start", map[string]any{"mode": "send", "paths": paths, "text": text, "dataDir": directory, "code": spec.Code, "options": options, "socks5": spec.Socks5, "httpProxy": spec.HTTPProxy, "proxyMode": spec.ProxyMode, "pacURL": spec.PACURL})
 	if err != nil {
 		p.close()
 		t.setCodeFailure(err)

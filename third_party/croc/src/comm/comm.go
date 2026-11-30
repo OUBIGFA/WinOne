@@ -23,6 +23,11 @@ import (
 var Socks5Proxy = ""
 var HttpProxy = ""
 
+// ProxyForAddress is a WinOne host adaptation. When set, it chooses the proxy
+// for each non-local destination (system proxy or auto-config script) and
+// replaces the fixed globals above; a nil URL means a direct connection.
+var ProxyForAddress func(address string) (*url.URL, error)
+
 var MAGIC_BYTES = []byte("croc")
 
 const maxReadMessageSize = 64 * 1024 * 1024
@@ -64,9 +69,24 @@ func NewConnectionContext(ctx context.Context, address string, timelimit ...time
 	}
 	defer cancel()
 	var connection net.Conn
-	if Socks5Proxy != "" && !utils.IsLocalIP(address) {
+	socks5Proxy, httpProxy := Socks5Proxy, HttpProxy
+	if ProxyForAddress != nil && !utils.IsLocalIP(address) {
+		var chosen *url.URL
+		if chosen, err = ProxyForAddress(address); err != nil {
+			err = fmt.Errorf("proxy lookup failed: %w", err)
+			log.Debug(err)
+			return
+		}
+		socks5Proxy, httpProxy = "", ""
+		if chosen != nil && strings.HasPrefix(chosen.Scheme, "socks5") {
+			socks5Proxy = chosen.String()
+		} else if chosen != nil {
+			httpProxy = chosen.String()
+		}
+	}
+	if socks5Proxy != "" && !utils.IsLocalIP(address) {
 		var dialer proxy.Dialer
-		proxyAddress := Socks5Proxy
+		proxyAddress := socks5Proxy
 		// prepend schema if no schema is given
 		if !strings.Contains(proxyAddress, `://`) {
 			proxyAddress = `socks5://` + proxyAddress
@@ -85,9 +105,9 @@ func NewConnectionContext(ctx context.Context, address string, timelimit ...time
 		}
 		log.Debug("dialing with dialer.Dial")
 		connection, err = dialProxyContext(dialCtx, dialer, "tcp", address)
-	} else if HttpProxy != "" && !utils.IsLocalIP(address) {
+	} else if httpProxy != "" && !utils.IsLocalIP(address) {
 		var dialer proxy.Dialer
-		proxyAddress := HttpProxy
+		proxyAddress := httpProxy
 		// prepend schema if no schema is given
 		if !strings.Contains(proxyAddress, `://`) {
 			proxyAddress = `http://` + proxyAddress

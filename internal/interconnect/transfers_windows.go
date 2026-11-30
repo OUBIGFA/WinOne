@@ -394,11 +394,12 @@ func (m *Transfers) Call(ctx context.Context, method string, params json.RawMess
 		code, token := result["code"], result["uploadToken"]
 		origin, storeID := job.record.Spec["storeOrigin"], result["id"]
 		socks5, httpProxy := job.record.Spec["socks5"], job.record.Spec["httpProxy"]
+		proxyMode, pacURL := job.record.Spec["proxyMode"], job.record.Spec["pacURL"]
 		job.mu.Unlock()
 		if token == nil || token == "" {
 			return nil, errors.New("未找到分享撤销凭据")
 		}
-		return m.start(ctx, map[string]any{"mode": "store_revoke", "code": code, "uploadToken": token, "storeOrigin": origin, "storeID": storeID, "socks5": socks5, "httpProxy": httpProxy, "revokeTask": command.ID})
+		return m.start(ctx, map[string]any{"mode": "store_revoke", "code": code, "uploadToken": token, "storeOrigin": origin, "storeID": storeID, "socks5": socks5, "httpProxy": httpProxy, "proxyMode": proxyMode, "pacURL": pacURL, "revokeTask": command.ID})
 	default:
 		return nil, errors.New("不支持的传输操作")
 	}

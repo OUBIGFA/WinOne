@@ -889,7 +889,7 @@
         },
         {
           "path": "third_party/croc/src/comm/comm.go",
-          "sha256": "3a6752d23be28f4b3b16ecbf195c030e83afc7974c5368eddf13cab173242f35"
+          "sha256": "5a975012dab7d650ca835fd0d0d5735a17ca890bb0bd51fbf340daf687a3d574"
         },
         {
           "path": "third_party/croc/src/comm/comm_test.go",
@@ -1517,7 +1517,7 @@
         },
         {
           "path": "third_party/croc/WINONE.md",
-          "sha256": "4ce4bf3410cbe2912677a1a1999f4d7f7b214f4e7cac1881a686826cfdaa08aa"
+          "sha256": "1afed15e3757165dbd7b5f584c59760caff46804e1ea1dabdd1f4b3996e66e15"
         }
       ]
     },
