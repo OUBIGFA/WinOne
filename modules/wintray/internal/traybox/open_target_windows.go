@@ -54,11 +54,17 @@ func openIconTarget(icon Icon) (*processidentity.Process, error) {
 		expected = processPath(pid)
 	}
 	process, err := processidentity.Open(pid, expected)
+	if errors.Is(err, processidentity.ErrDifferentInstallation) && processMatchesPath(pid, canonicalIconPath(icon.ExePath)) {
+		// Collection stores the original path for a recorded runtime copy.
+		// After verifying its source and bytes, pin the actual image without
+		// weakening the exact-path checks used by installation operations.
+		process, err = processidentity.Open(pid, processPath(pid))
+	}
 	if err != nil {
 		return nil, err
 	}
 	var current uint32
-	if win.GetWindowThreadProcessId(owner, &current) == 0 || current != pid || (shellapp.IsPath(icon.ExePath) && !processMatchesPath(pid, icon.ExePath)) {
+	if win.GetWindowThreadProcessId(owner, &current) == 0 || current != pid || !processMatchesPath(pid, canonicalIconPath(icon.ExePath)) {
 		process.Close()
 		return nil, ErrIconGone
 	}
