@@ -7,6 +7,7 @@
 - 新回归通过真实改名子进程调用自动打开入口，在私有桌面显示窗口。普通和管理员来源记录先复现同一错误，修复后通过；无记录、错误副本名、其他源程序和同大小但内容变化的源程序均拒绝操作。原程序单击、双击回退及窗口归属回归通过。
 - 程序管理模块完整回归中，仅既有 `TestListenerAcceptsLowerIntegrityBridgeMessages`（私有桌面低权限子进程 DLL 初始化失败）和 `TestCollectedIconPositionUsesShell32WireLayout`（无可用托盘矩形）失败，其他包通过。模块静态检查、Worker/恢复程序构建、构建后 Worker 集成及来源许可校验通过。统一源码入口仍被用户未提交的 `README.md:86` 行尾空格阻挡，未修改该文件。
 - 自动验证使用隔离数据及私有桌面，未操作真实 Argus、已安装 WinOne 或用户配置；真实 Argus 的管理员权限交互与安装后菜单操作仍需用户验证。
+- 修复源码 `66ad8be3` 已推送。固定安装器已更新为 118,207,765 字节，SHA-256 `d6e2dc9187632c7d5dcbbf6db6a6844ebc68974b22c3148d201448eeaac40c2a`；474 项包清单及安装器/卸载器对应检查通过。本轮重建程序管理与恢复组件，保留当天 NetMount 修复，其余载荷逐项核对后复用；未全量重建或修改线上 Release。记录在 `dist/reports/argus-open-20261201/`，旧包在 `_temp/argus-open-20261201/prior-release/`。
 
 ## NetMount 原始启动项消失后的频次控制恢复（2026-12-01）
 
