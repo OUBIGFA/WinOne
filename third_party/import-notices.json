@@ -275,7 +275,7 @@
         },
         {
           "path": "apps/desktop-mygo/pages/aiservices/aiservices.go",
-          "sha256": "242da3b33a551e26ef023259fbfe48e707371794bc4184c3948a3700b76c02c9"
+          "sha256": "afe0d67a6419db05f68c2db6a5ff93a488ddd6df800d435492a57275819b5c81"
         },
         {
           "path": "apps/desktop-mygo/pages/aiservices/config.go",

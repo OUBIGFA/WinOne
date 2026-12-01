@@ -6,7 +6,7 @@
 
 Screen capture, text recognition, translation, and desktop tools in one place.
 
-![Platform](https://img.shields.io/badge/platform-Windows%2011%20x64-555555) ![Version](https://img.shields.io/badge/version-0.1.0-555555) [![License](https://img.shields.io/badge/license-GPLv3-555555)](LICENSE)
+![Platform](https://img.shields.io/badge/platform-Windows%2011%20x64-555555) ![Version](https://img.shields.io/badge/version-0.1.1-555555) [![License](https://img.shields.io/badge/license-GPLv3-555555)](LICENSE)
 
 [简体中文](README.md) | English
 
@@ -59,7 +59,7 @@ Enable the tools you need on Home, then use shortcuts or the system tray menu. C
 
 Requires **Windows 11 x64**. Some features need **Microsoft Edge WebView2 Runtime**.
 
-**0.1.0 is the first official release**. Download the installer from [Releases](https://github.com/OUBIGFA/WinOne/releases/tag/v0.1.0).
+The current official release is **0.1.1**. Download the installer from [Releases](https://github.com/OUBIGFA/WinOne/releases/tag/v0.1.1).
 
 Once you have an installer:
 

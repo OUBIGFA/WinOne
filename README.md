@@ -6,7 +6,7 @@
 
 截图、识字、翻译与桌面管理，常用工具放在一起。
 
-![Platform](https://img.shields.io/badge/platform-Windows%2011%20x64-555555) ![Version](https://img.shields.io/badge/version-0.1.0-555555) [![License](https://img.shields.io/badge/license-GPLv3-555555)](LICENSE)
+![Platform](https://img.shields.io/badge/platform-Windows%2011%20x64-555555) ![Version](https://img.shields.io/badge/version-0.1.1-555555) [![License](https://img.shields.io/badge/license-GPLv3-555555)](LICENSE)
 
 简体中文 | [English](README.en.md)
 
@@ -59,7 +59,7 @@ WinOne 是面向 Windows 11 的桌面工具集。截取屏幕、提取图片文�
 
 适用于 **Windows 11 x64**。部分功能需要 **Microsoft Edge WebView2 Runtime**。
 
-**0.1.0 是首个正式版**。请在 [Releases](https://github.com/OUBIGFA/WinOne/releases/tag/v0.1.0) 下载安装器。
+当前正式版为 **0.1.1**。请在 [Releases](https://github.com/OUBIGFA/WinOne/releases/tag/v0.1.1) 下载安装器。
 
 取得安装包后：
 
