@@ -4,8 +4,12 @@ package startup
 
 import (
 	"encoding/json"
+	"errors"
 	"strings"
 	"testing"
+
+	"golang.org/x/sys/windows"
+
 	"winone/modules/wintray/internal/config"
 )
 
@@ -17,6 +21,100 @@ func frequencySettings(t *testing.T, path string) config.Settings {
 		t.Fatal(err)
 	}
 	return settings
+}
+
+func TestFrequencyManagedLaunchSurvivesRemovedOriginalStartup(t *testing.T) {
+	for _, hidden := range []bool{false, true} {
+		t.Run(map[bool]string{false: "normal", true: "background"}[hidden], func(t *testing.T) {
+			fake := newFakeSchtasks()
+			tasks := testAppTasks(t, fake)
+			source, run, _ := withRunSource(t, tasks)
+			const exe = `C:\Apps\daily.exe`
+			if err := run.SetStringValue("Daily", `"C:\Apps\daily.exe" --native`); err != nil {
+				t.Fatal(err)
+			}
+			settings := frequencySettings(t, exe)
+			entry := &settings.ManagedApps[0]
+			entry.Args = `--profile "daily work"`
+			entry.WorkingDirectory = `C:\Daily data`
+			entry.LaunchHiddenInBackground = hidden
+			entry.Schedule.StartDelayMinutes = 15
+			if err := tasks.Sync(settings, false); err != nil {
+				t.Fatal(err)
+			}
+			if err := run.DeleteValue("Daily"); err != nil {
+				t.Fatal(err)
+			}
+			// Reproduce the first reconciliation after a restart, when only
+			// the persisted takeover record remembers the removed Run value.
+			fresh := testAppTasks(t, fake)
+			fresh.statePath, fresh.findEntries = tasks.statePath, tasks.findEntries
+			if err := fresh.Sync(settings, false); err != nil {
+				t.Fatalf("removed original blocked configured managed startup: %v", err)
+			}
+			var task taskDefinition
+			name := tasks.namePrefix + "1"
+			if err := decodeTaskXML([]byte(fake.tasks[name]), &task); err != nil {
+				t.Fatal(err)
+			}
+			if len(task.Triggers) != 0 || len(task.Actions.Exec) != 1 {
+				t.Fatalf("configured startup bypasses frequency admission: %+v", task)
+			}
+			action := task.Actions.Exec[0]
+			args, err := windows.DecomposeCommandLine(action.Arguments)
+			if hidden {
+				if len(args) == 0 || args[0] != AppTaskHelperHidden {
+					t.Fatalf("background mode lost: %q", args)
+				}
+				args = args[1:]
+			}
+			if err != nil || action.Command != tasks.selfExe || action.WorkingDirectory != `C:\Daily data` ||
+				len(args) != 3 || args[0] != AppTaskHelperConfigured || args[1] != `--profile "daily work"` || args[2] != exe {
+				t.Fatalf("configured launch settings lost: action=%+v args=%q err=%v", action, args, err)
+			}
+			if value, err := readApproval(source.root, source.approvalPath, "Daily"); err != nil || value.Exists {
+				t.Fatalf("obsolete approval was not restored: %+v %v", value, err)
+			}
+			if got, err := fresh.frequencyTaskName(*entry); err != nil || got != name {
+				t.Fatalf("configured frequency launch is not ready: %q %v", got, err)
+			}
+			fake.reset()
+			if err := fresh.Sync(settings, false); err != nil || len(fake.callNames("/Create")) != 0 {
+				t.Fatalf("repeated reconciliation rewrote the task: %v", err)
+			}
+			if err := fresh.Sync(config.Settings{}, false); err != nil || len(fake.tasks) != 0 {
+				t.Fatalf("disabling management left a task: %v", err)
+			}
+		})
+	}
+}
+
+func TestFrequencyRemovedSourceWaitsForOldTaskRemoval(t *testing.T) {
+	fake := newFakeSchtasks()
+	tasks := testAppTasks(t, fake)
+	source, run, _ := withRunSource(t, tasks)
+	if err := run.SetStringValue("Daily", `"C:\Apps\daily.exe" --native`); err != nil {
+		t.Fatal(err)
+	}
+	settings := frequencySettings(t, `C:\Apps\daily.exe`)
+	if err := tasks.Sync(settings, false); err != nil {
+		t.Fatal(err)
+	}
+	if err := run.DeleteValue("Daily"); err != nil {
+		t.Fatal(err)
+	}
+	fake.reset()
+	fake.deleteErr = errors.New("cannot remove old task")
+	if err := tasks.Sync(settings, false); !errors.Is(err, fake.deleteErr) {
+		t.Fatalf("old task removal failure was lost: %v", err)
+	}
+	if enabled, err := runEntryApproved(source.root, source.approvalPath, "Daily"); err != nil || enabled || len(fake.callNames("/Create")) != 0 {
+		t.Fatalf("failed cleanup registered a replacement or released suppression: %t %v", enabled, err)
+	}
+	fake.deleteErr = nil
+	if err := tasks.Sync(settings, false); err != nil {
+		t.Fatalf("retry did not recover configured startup: %v", err)
+	}
 }
 
 func TestFrequencyRejectsScriptStartupThatCannotBeTakenOver(t *testing.T) {

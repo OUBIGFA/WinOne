@@ -315,6 +315,19 @@ func (t *AppTasks) syncPreservingStartup(app config.LogonTaskApp, inventory []ta
 			return nil
 		}
 	}
+	// Frequency control also takes over native triggers for ordinary managed
+	// launches. If that source disappears, the explicitly configured launch
+	// still owns the schedule. Release the obsolete takeover and register its
+	// demand-only command in this sync, rather than failing once and doing the
+	// same work on the next sync after fail() has discarded the old backup.
+	// Explicit system-startup mode still requires its original launch source.
+	if native == "" && len(entries) == 0 && len(previous.Approvals) > 0 &&
+		previous.Frequency && previous.NativeTask == nil && spec.demandOnly && !app.Entry.LaunchViaLogonTask {
+		if err := t.releaseMigration(spec.name, state, allowElevated); err != nil {
+			return err
+		}
+		return t.syncConfiguredStartup(app, spec, state, allowElevated)
+	}
 	// With no original trigger there is nothing to migrate or preserve: the
 	// user explicitly chose system startup for this configured command.
 	// Do not mistake an unreadable, disabled, or removed migrated source for

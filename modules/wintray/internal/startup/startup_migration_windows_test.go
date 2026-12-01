@@ -225,7 +225,7 @@ func TestMigrationNeverOverwritesLaterUserDisable(t *testing.T) {
 }
 
 func TestMigrationAmbiguousDisabledAndSharedSourcesFailClosed(t *testing.T) {
-	for _, scenario := range []string{"different arguments", "disabled", "machine", "missing migrated source", "bad inventory", "bad backup"} {
+	for _, scenario := range []string{"different arguments", "disabled", "disabled frequency source", "machine", "missing migrated source", "missing migrated frequency source", "bad inventory", "bad backup"} {
 		t.Run(scenario, func(t *testing.T) {
 			fake := newFakeSchtasks()
 			tasks := testAppTasks(t, fake)
@@ -234,12 +234,16 @@ func TestMigrationAmbiguousDisabledAndSharedSourcesFailClosed(t *testing.T) {
 				t.Fatal(err)
 			}
 			settings := taskSettings(`C:\Apps\app.exe`)
+			if strings.Contains(scenario, "frequency") {
+				settings = frequencySettings(t, `C:\Apps\app.exe`)
+				settings.ManagedApps[0].LaunchViaLogonTask = scenario == "missing migrated frequency source"
+			}
 			switch scenario {
 			case "different arguments":
 				if err := run.SetStringValue("Other", `"C:\Apps\app.exe" --show`); err != nil {
 					t.Fatal(err)
 				}
-			case "disabled":
+			case "disabled", "disabled frequency source":
 				if err := approved.SetBinaryValue("App", []byte{3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}); err != nil {
 					t.Fatal(err)
 				}
@@ -252,7 +256,7 @@ func TestMigrationAmbiguousDisabledAndSharedSourcesFailClosed(t *testing.T) {
 					}
 					return entries, err
 				}
-			case "missing migrated source":
+			case "missing migrated source", "missing migrated frequency source":
 				if err := tasks.Sync(settings, false); err != nil {
 					t.Fatal(err)
 				}
@@ -275,7 +279,7 @@ func TestMigrationAmbiguousDisabledAndSharedSourcesFailClosed(t *testing.T) {
 				t.Fatal("unsafe migration reported success")
 			}
 			after, err := readApproval(source.root, source.approvalPath, "App")
-			if err != nil || (scenario != "missing migrated source" && !sameApproval(before, after)) || len(fake.callNames("/Create")) != 0 {
+			if err != nil || (!strings.HasPrefix(scenario, "missing migrated") && !sameApproval(before, after)) || len(fake.callNames("/Create")) != 0 {
 				t.Fatalf("unsafe source changed: before=%+v after=%+v err=%v", before, after, err)
 			}
 		})
