@@ -76,6 +76,9 @@ func (s *Store) ProviderKeysForModels(id string) (Provider, KeyPlan, error) {
 	if !ok {
 		return Provider{}, KeyPlan{}, errors.New("请先保存供应商")
 	}
+	if err := p.ValidateConnection(); err != nil {
+		return p, KeyPlan{}, err
+	}
 	if p.AuthMode == "account" {
 		return p, KeyPlan{}, nil
 	}

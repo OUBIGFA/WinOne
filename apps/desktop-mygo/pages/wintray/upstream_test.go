@@ -15,7 +15,7 @@ func TestQQLoginPreferenceAndDelay(t *testing.T) {
 	if f.page.active().TrayBehavior.Value.CloseDelaySeconds != 3 {
 		t.Fatal("saved delay was erased")
 	}
-	f.h.Env.Rail.Save.Run()
+	f.h.Env.Persistence.Save.Run()
 	f.h.Settle(f.tt)
 	if len(f.fake.saved) != 1 || f.fake.saved[0]["managedApps"].([]any)[0].(map[string]any)["qqWaitForLogin"] != true {
 		t.Fatal("QQ choice not saved")
@@ -56,7 +56,7 @@ func TestWorkingDirectoryEditBrowseCancelSaveAndUndo(t *testing.T) {
 	}
 	f.h.Picked["工作目录"] = `D:\工作 data`
 	f.click(t, "浏览")
-	f.h.Env.Rail.Save.Run()
+	f.h.Env.Persistence.Save.Run()
 	f.h.Settle(f.tt)
 	if len(f.fake.saved) != 1 || f.page.active().WorkingDirectory != `D:\工作 data` {
 		t.Fatal("chosen folder not saved/reloaded")
@@ -69,7 +69,7 @@ func TestWorkingDirectoryEditBrowseCancelSaveAndUndo(t *testing.T) {
 	f.tt.Key(ui.Cmd, ui.KeyA)
 	f.tt.Type(`D:\other`)
 	f.h.Settle(f.tt)
-	f.h.Env.Rail.Undo.Run()
+	f.h.Env.Persistence.Undo.Run()
 	f.h.Settle(f.tt)
 	if f.page.active().WorkingDirectory != `D:\工作 data` {
 		t.Fatal("undo did not restore saved folder")

@@ -126,7 +126,11 @@ func setup(t *testing.T) *fixture {
 	}
 	f.h.Env.Refresh = func() { f.refreshed++ }
 	f.page = newPage(f.h.Env)
-	f.tt = ui.NewTester(f.page.View, 1000, 900)
+	f.tt = ui.NewTester(func(c *ui.Context) {
+		f.h.Env.Persistence.BeginFrame()
+		f.page.View(c)
+		f.h.Env.Persistence.Tick(c, false)
+	}, 1000, 900)
 	f.h.Settle(f.tt)
 	return f
 }

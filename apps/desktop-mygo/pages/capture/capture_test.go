@@ -207,16 +207,16 @@ func TestLoadFailureShowsRetry(t *testing.T) {
 
 func TestSaveSendsWholeDocumentOnce(t *testing.T) {
 	fake, h, p, tt := setup(t, true)
-	if !h.Env.Rail.Save.Disabled {
+	if !h.Env.Persistence.Save.Disabled {
 		t.Fatal("Save must wait for a change")
 	}
 	click(t, tt, "复制到剪贴板")
-	if dirty, _ := h.Env.Activity.State(); !dirty || h.Env.Rail.Save.Disabled {
+	if dirty, _ := h.Env.Activity.State(); !dirty || h.Env.Persistence.Save.Disabled {
 		t.Fatal("a checked box is an unsaved change")
 	}
-	h.Env.Rail.Save.Run()
+	h.Env.Persistence.Save.Run()
 	tt.Frame()
-	if !h.Env.Rail.Save.Busy {
+	if !h.Env.Persistence.Save.Busy {
 		t.Fatal("Save shows its work")
 	}
 	if _, busy := h.Env.Activity.State(); !busy {
@@ -235,7 +235,7 @@ func TestSaveSendsWholeDocumentOnce(t *testing.T) {
 	if tools, _ := saved["toolbarTools"].([]any); len(tools) != 2 {
 		t.Fatalf("toolbar tools lost: %v", saved)
 	}
-	if dirty, busy := h.Env.Activity.State(); dirty || busy || !h.Env.Rail.Save.Disabled {
+	if dirty, busy := h.Env.Activity.State(); dirty || busy || !h.Env.Persistence.Save.Disabled {
 		t.Fatal("a saved page is clean")
 	}
 	if toasts := h.Toasts(); len(toasts) != 1 || toasts[0] != "已保存" {
@@ -247,7 +247,7 @@ func TestSaveFailureKeepsDraftAndOffersDiscard(t *testing.T) {
 	fake, h, _, tt := setup(t, true)
 	fake.failSave = testhost.Error{Code: "configuration", Message: "revision changed"}
 	click(t, tt, "截图置顶")
-	h.Env.Rail.Save.Run()
+	h.Env.Persistence.Save.Run()
 	h.Settle(tt)
 	if !tt.HasText("revision changed") || !tt.HasText("放弃修改并刷新") {
 		t.Fatalf("texts %q", tt.Texts())
@@ -269,7 +269,7 @@ func TestUndoRevertsLocally(t *testing.T) {
 		t.Fatal("check box did not change the draft")
 	}
 	calls := len(h.Calls())
-	h.Env.Rail.Undo.Run()
+	h.Env.Persistence.Undo.Run()
 	tt.Frame()
 	if p.draft.Value.PinAfterCapture || len(h.Calls()) != calls {
 		t.Fatal("Undo reverts the draft without the Host")
@@ -288,7 +288,7 @@ func TestQuickSaveClearsAskWhereToSave(t *testing.T) {
 	if tt.HasText("每次选择保存位置") {
 		t.Fatal("saving at once has no location prompt")
 	}
-	h.Env.Rail.Save.Run()
+	h.Env.Persistence.Save.Run()
 	h.Settle(tt)
 	if len(fake.saved) != 1 || fake.saved[0]["openEditor"] != false || fake.saved[0]["askWhereToSave"] != false {
 		t.Fatalf("saved %v", fake.saved)
@@ -326,7 +326,7 @@ func TestChooseDirectoryKeepsPageBusyUntilAnswered(t *testing.T) {
 	if dirty, busy := h.Env.Activity.State(); !dirty || busy {
 		t.Fatal("a chosen folder is an unsaved change")
 	}
-	h.Env.Rail.Undo.Run()
+	h.Env.Persistence.Undo.Run()
 	h.Env.Dialogs = stubDialogs{Dialogs: h.Env.Dialogs, result: pickerResult{}, titles: &titles}
 	tt.Frame()
 	click(t, tt, "选择目录")
@@ -436,11 +436,11 @@ func TestInvalidScrollDelayBlocksSaveAndLeadsToField(t *testing.T) {
 		if typed != "" {
 			tt.Type(typed)
 		}
-		if p.scrollText != typed || !tt.HasText("请输入 100–2000 的整数") || !h.Env.Rail.Save.Disabled {
+		if p.scrollText != typed || !tt.HasText("请输入 100–2000 的整数") || !h.Env.Persistence.Save.Disabled {
 			t.Fatalf("%q: text %q texts %q", typed, p.scrollText, tt.Texts())
 		}
 		click(t, tt, "截图后")
-		if !tt.HasText("滚动间隔须为 100–2000 毫秒的整数") || !h.Env.Rail.Save.Disabled {
+		if !tt.HasText("滚动间隔须为 100–2000 毫秒的整数") || !h.Env.Persistence.Save.Disabled {
 			t.Fatalf("%q: notice %q", typed, tt.Texts())
 		}
 		p.save()
@@ -454,7 +454,7 @@ func TestInvalidScrollDelayBlocksSaveAndLeadsToField(t *testing.T) {
 		tt.Key(ui.Cmd, ui.KeyA)
 		tt.Type("500")
 		tt.Frame()
-		h.Env.Rail.Save.Run()
+		h.Env.Persistence.Save.Run()
 		h.Settle(tt)
 		if len(fake.saved) != 1 || fake.saved[0]["scrollDelay"] != float64(500) {
 			t.Fatalf("%q: saved %v", typed, fake.saved)
@@ -523,7 +523,7 @@ func TestAISettingsSaveWholeConfigurationAndSurviveTabs(t *testing.T) {
 	if len(h.Called("capture.ai.configuration.get")) != 1 || p.ai.draft.Value.Tasks["ocr"].Model != "precise" {
 		t.Fatal("switching tabs keeps the AI draft")
 	}
-	h.Env.Rail.Save.Run()
+	h.Env.Persistence.Save.Run()
 	h.Settle(tt)
 	if len(fake.aiSaved) != 1 {
 		t.Fatalf("saved %d", len(fake.aiSaved))
@@ -557,7 +557,7 @@ func TestAIFollowDefaultRemovesTheTask(t *testing.T) {
 	if _, ok := p.ai.draft.Value.Tasks["chat"]; ok {
 		t.Fatal("following the default removes the task")
 	}
-	h.Env.Rail.Undo.Run()
+	h.Env.Persistence.Undo.Run()
 	h.Settle(tt)
 	if len(h.Called("capture.ai.configuration.get")) != 2 || p.ai.draft.Value.Tasks["chat"].Model != "gone" {
 		t.Fatal("Undo reads the configuration again")
@@ -574,15 +574,15 @@ func TestShortcutsTabUsesSharedEditor(t *testing.T) {
 	if len(h.Called("shortcuts.snapshot")) != 1 || !tt.HasText("开始截图") || !tt.HasText("截图识别并复制") || !tt.HasText("截图翻译") {
 		t.Fatalf("texts %q", tt.Texts())
 	}
-	if h.Env.Rail.Save.Label != i18n.T("shortcuts.save") {
-		t.Fatalf("rail %+v", h.Env.Rail.Save)
+	if h.Env.Persistence.Save.Label != i18n.T("shortcuts.save") {
+		t.Fatalf("rail %+v", h.Env.Persistence.Save)
 	}
 }
 
 func TestSavingKeepsTheSettingsEditable(t *testing.T) {
 	_, h, p, tt := setup(t, true)
 	click(t, tt, "复制到剪贴板")
-	h.Env.Rail.Save.Run()
+	h.Env.Persistence.Save.Run()
 	tt.Frame()
 	click(t, tt, "截图置顶")
 	if !p.draft.Value.PinAfterCapture {
@@ -655,7 +655,7 @@ func TestAITranslationWithAModel(t *testing.T) {
 	tt.Type("译成 {target}")
 	click(t, tt, "智能中英互译")
 	click(t, tt, "日语")
-	h.Env.Rail.Save.Run()
+	h.Env.Persistence.Save.Run()
 	h.Settle(tt)
 	saved := fake.aiSaved[0]
 	tasks, _ := saved["tasks"].(map[string]any)
@@ -689,7 +689,7 @@ func TestPinnedTranslationIsOptInAndSavesIndependently(t *testing.T) {
 		t.Fatal("legacy settings enabled pinned translation")
 	}
 	click(t, screen, "截图与贴图原位翻译")
-	h.Env.Rail.Save.Run()
+	h.Env.Persistence.Save.Run()
 	h.Settle(screen)
 	if len(fake.saved) != 1 || fake.saved[0]["pinTranslation"] != true || fake.saved[0]["pinAfterCapture"] != false {
 		t.Fatalf("pin preferences were not saved independently: %v", fake.saved)

@@ -65,8 +65,9 @@ type Shell struct {
 	// unmounted a page, leaving one ends its drafts and reads.
 	initial bool
 
-	pending *pending
-	closing bool
+	pending       *pending
+	closing       bool
+	reopenNotices bool
 
 	sidebarWidth float32
 	scroll       ui.ScrollState
@@ -129,7 +130,7 @@ func New(env *core.Env, window WindowPort, opts Options) *Shell {
 	}
 	env.Toast = func(message string) {
 		// Routine autosaves stay quiet; errors remain in the owning page.
-		if env.Rail.Saving() && (message == i18n.T("common.saved") || message == i18n.T("stroke.saved")) {
+		if env.Persistence.Saving() && (message == i18n.T("common.saved") || message == i18n.T("stroke.saved")) {
 			return
 		}
 		s.toasts = append(s.toasts, message)
@@ -138,8 +139,8 @@ func New(env *core.Env, window WindowPort, opts Options) *Shell {
 	if env.Activity == nil {
 		env.Activity = &core.Activity{}
 	}
-	if env.Rail == nil {
-		env.Rail = &core.Rail{}
+	if env.Persistence == nil {
+		env.Persistence = &core.Persistence{}
 	}
 	return s
 }
@@ -309,8 +310,9 @@ func (s *Shell) requestPageReady(target string, arrive func()) {
 }
 
 func (s *Shell) navigate(target string, arrive func()) {
+	s.reopenNotices = true
 	s.env.Activity.Reset()
-	s.env.Rail.Reset()
+	s.env.Persistence.Reset()
 	s.closePage()
 	s.page = target
 	s.scroll = ui.ScrollState{}
@@ -325,6 +327,7 @@ func (s *Shell) requestChange(apply func()) {
 }
 
 func (s *Shell) requestChangeReady(apply func()) {
+	s.reopenNotices = true
 	if dirty, busy := s.env.Activity.State(); !dirty && !busy {
 		apply()
 		return
@@ -355,7 +358,7 @@ func (s *Shell) Activity() (dirty, busy bool) { return s.env.Activity.State() }
 func (s *Shell) Discarded() {
 	s.env.Power.Close()
 	s.env.Activity.Reset()
-	s.env.Rail.Reset()
+	s.env.Persistence.Reset()
 	if closer, ok := s.instance.(core.Closer); ok {
 		closer.Close()
 	}
@@ -443,6 +446,10 @@ func (s *Shell) cancel() {
 
 // View builds the window.
 func (s *Shell) View(c *ui.Context) {
+	if s.pending != nil || s.reopenNotices {
+		kit.ReopenNotices(c)
+		s.reopenNotices = false
+	}
 	dark := c.Theme().Dark
 	switch s.snapshot.Settings.Theme {
 	case "dark":
@@ -470,7 +477,8 @@ func (s *Shell) View(c *ui.Context) {
 	kit.Toasts(c)
 	// Keep Ctrl+S as an optional immediate retry/flush, without a save icon.
 	if c.Shortcut(ui.Cmd, ui.KeyS) {
-		s.env.Rail.Retry()
+		kit.ReopenNotices(c)
+		s.env.Persistence.Retry()
 		c.After(0)
 	}
 }
@@ -480,7 +488,7 @@ func (s *Shell) guard(c *ui.Context) {
 	if !open {
 		return
 	}
-	if s.env.Rail.Saving() || s.env.Activity.Saving() {
+	if s.env.Persistence.Saving() || s.env.Activity.Saving() {
 		// Ordinary local saves finish without a dialog. Slow transactions
 		// retain the existing stay/leave choice instead of trapping close.
 		if s.pending.saveWaitUntil.IsZero() {

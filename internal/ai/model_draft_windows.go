@@ -31,6 +31,9 @@ func (draft ModelConnectionDraft) Provider(id string) (Provider, error) {
 	p.LimitRestOff = draft.LimitRestOff
 	p.Headers = draft.Headers
 	err := validateConfiguration(Configuration{Engine: "llm", OCREngine: "local", Target: "auto", Providers: []Provider{p}, Tasks: map[string]Selection{}})
+	if err == nil {
+		err = p.ValidateConnection()
+	}
 	return p, err
 }
 

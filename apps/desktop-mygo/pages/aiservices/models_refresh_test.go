@@ -93,7 +93,7 @@ func TestNativeModelSelectionSavesAndRestoresTheModelDefault(t *testing.T) {
 		t.Fatal(err)
 	}
 	settle(h, tt)
-	h.Env.Rail.Save.Run()
+	h.Env.Persistence.Save.Run()
 	settle(h, tt)
 	if p.err != "" || p.dirty() {
 		t.Fatal("native selection could not save", p.err)

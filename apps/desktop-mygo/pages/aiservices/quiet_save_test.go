@@ -19,7 +19,7 @@ func TestBackgroundSaveKeepsLaterProviderAndKeyEdits(t *testing.T) {
 		}
 		return fake.handle(method, params)
 	})
-	tt := ui.NewTester(func(c *ui.Context) { h.Env.Rail.Clear(); p.View(c); h.Env.Rail.AutoSave(c, false) }, 1100, 1600)
+	tt := ui.NewTester(func(c *ui.Context) { h.Env.Persistence.BeginFrame(); p.View(c); h.Env.Persistence.Tick(c, false) }, 1100, 1600)
 	p.draft.Value.find("one").Name = "first"
 	p.changeKey("one", "primary", new("first-secret"))
 	tt.Frame()

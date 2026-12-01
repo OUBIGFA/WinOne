@@ -213,10 +213,10 @@ func TestSavingKeepsFieldsThePageDoesNotEdit(t *testing.T) {
 	}
 	p.change("one", func(pr *provider) { pr.BaseURL = "https://other.example/v1" })
 	h.Settle(tt)
-	if h.Env.Rail.Save.Disabled {
+	if h.Env.Persistence.Save.Disabled {
 		t.Fatal("an edit does not enable Save")
 	}
-	h.Env.Rail.Save.Run()
+	h.Env.Persistence.Save.Run()
 	h.Settle(tt)
 	saved := f.lastSave()
 	if saved == nil {
@@ -264,7 +264,7 @@ func TestNewKeysTravelApartAndSavedKeysAreRevealedOnRequest(t *testing.T) {
 	if p.keys["one"]["primary"] != "sk-new-456" || !p.dirty() {
 		t.Fatalf("key edits %v", p.keys)
 	}
-	h.Env.Rail.Save.Run()
+	h.Env.Persistence.Save.Run()
 	h.Settle(tt)
 	saved := f.lastSave()
 	updates, _ := saved["keyUpdates"].(map[string]any)
@@ -383,14 +383,14 @@ func TestGatewayValidatesItsPortAndSavesApart(t *testing.T) {
 	g := p.gateway
 	g.port = "80"
 	h.Settle(tt)
-	h.Env.Rail.Save.Run()
+	h.Env.Persistence.Save.Run()
 	h.Settle(tt)
 	if len(f.gatewaySaves) != 0 || !tt.HasText(i18n.T("gateway.portError")) {
 		t.Fatalf("port 80 saved: %v", f.gatewaySaves)
 	}
 	g.port, g.enabled = "3500", true
 	h.Settle(tt)
-	h.Env.Rail.Save.Run()
+	h.Env.Persistence.Save.Run()
 	h.Settle(tt)
 	if len(f.gatewaySaves) != 1 || f.gatewaySaves[0]["settings"].(map[string]any)["port"] != 3500.0 || len(f.saves) != 0 {
 		t.Fatalf("gateway saves %v, configuration saves %d", f.gatewaySaves, len(f.saves))

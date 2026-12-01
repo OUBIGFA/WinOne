@@ -202,10 +202,10 @@ func TestSaveSendsTheWholeDraftOnceAndReadsAgain(t *testing.T) {
 	f := setup(t, "running", programDocument("a", "播放器", `C:\Apps\player.exe`))
 	f.click(t, "启动与计划")
 	f.click(t, "正常启动")
-	if f.h.Env.Rail.Save.Disabled {
+	if f.h.Env.Persistence.Save.Disabled {
 		t.Fatal("an edit left Save unavailable")
 	}
-	f.h.Env.Rail.Save.Run()
+	f.h.Env.Persistence.Save.Run()
 	f.h.Settle(f.tt)
 	saved := f.fake.saved
 	if len(saved) != 1 || saved[0]["future"] != "kept" {
@@ -228,7 +228,7 @@ func TestFailedSaveKeepsTheDraftAndOffersDiscard(t *testing.T) {
 	f.click(t, "移除程序")
 	f.fake.failSave = testhost.Error{Code: "conflict", Message: "配置已变化"}
 	f.fake.errors["startupError"] = "登录任务失败"
-	f.h.Env.Rail.Save.Run()
+	f.h.Env.Persistence.Save.Run()
 	f.h.Settle(f.tt)
 	if len(f.page.apps()) != 0 || !f.tt.HasText("配置已变化 (conflict)") || !f.tt.HasText("登录任务失败") {
 		t.Fatalf("after failure %q", f.tt.Texts())
@@ -248,15 +248,15 @@ func TestInvalidNumbersStayAsTypedAndBlockSaving(t *testing.T) {
 	f.tt.Key(ui.Cmd, ui.KeyA)
 	f.tt.Type("121")
 	f.h.Settle(f.tt)
-	if !f.tt.HasText("请输入 0–120 的整数") || !f.tt.HasText("请检查数值：启动设置") || !f.h.Env.Rail.Save.Disabled {
-		t.Fatalf("texts %q, save %+v", f.tt.Texts(), f.h.Env.Rail.Save)
+	if !f.tt.HasText("请输入 0–120 的整数") || !f.tt.HasText("请检查数值：启动设置") || !f.h.Env.Persistence.Save.Disabled {
+		t.Fatalf("texts %q, save %+v", f.tt.Texts(), f.h.Env.Persistence.Save)
 	}
 	if f.page.draft.Value.StartupIntervalSeconds != 3 {
 		t.Fatal("an invalid number reached the draft")
 	}
 	// The summary stays on the other tab, and Save stays unavailable.
 	f.click(t, "程序列表")
-	if !f.tt.HasText("请检查数值：启动设置") || !f.h.Env.Rail.Save.Disabled {
+	if !f.tt.HasText("请检查数值：启动设置") || !f.h.Env.Persistence.Save.Disabled {
 		t.Fatalf("texts %q", f.tt.Texts())
 	}
 	f.click(t, "启动设置")
@@ -266,10 +266,10 @@ func TestInvalidNumbersStayAsTypedAndBlockSaving(t *testing.T) {
 	f.tt.Key(ui.Cmd, ui.KeyA)
 	f.tt.Type("8")
 	f.h.Settle(f.tt)
-	if f.tt.HasText("请检查数值：启动设置") || f.h.Env.Rail.Save.Disabled || f.page.draft.Value.StartupIntervalSeconds != 8 {
+	if f.tt.HasText("请检查数值：启动设置") || f.h.Env.Persistence.Save.Disabled || f.page.draft.Value.StartupIntervalSeconds != 8 {
 		t.Fatalf("corrected %q", f.tt.Texts())
 	}
-	f.h.Env.Rail.Save.Run()
+	f.h.Env.Persistence.Save.Run()
 	f.h.Settle(f.tt)
 	if len(f.fake.saved) != 1 || f.fake.saved[0]["startupIntervalSeconds"] != 8.0 {
 		t.Fatalf("saved %v", f.fake.saved)
@@ -285,7 +285,7 @@ func TestEmptyNameBlocksSavingAcrossTabs(t *testing.T) {
 	f.tt.Key(ui.Cmd, ui.KeyA)
 	f.tt.Key(0, ui.KeyBackspace)
 	f.h.Settle(f.tt)
-	if f.page.active().Name != "" || !f.tt.HasText("请在程序信息中填写名称：识别player") || !f.h.Env.Rail.Save.Disabled {
+	if f.page.active().Name != "" || !f.tt.HasText("请在程序信息中填写名称：识别player") || !f.h.Env.Persistence.Save.Disabled {
 		t.Fatalf("texts %q", f.tt.Texts())
 	}
 	f.page.save()
@@ -605,14 +605,14 @@ func TestReadFailureOffersRetry(t *testing.T) {
 
 func TestUndoReadsTheSavedSettingsAgain(t *testing.T) {
 	f := setup(t, "running", programDocument("a", "播放器", `C:\Apps\player.exe`))
-	if !f.h.Env.Rail.Undo.Disabled {
+	if !f.h.Env.Persistence.Undo.Disabled {
 		t.Fatal("Undo is available without a change")
 	}
 	f.click(t, "移除程序")
-	if !f.page.dirty() || f.h.Env.Rail.Undo.Disabled {
+	if !f.page.dirty() || f.h.Env.Persistence.Undo.Disabled {
 		t.Fatal("the removal is not undoable")
 	}
-	f.h.Env.Rail.Undo.Run()
+	f.h.Env.Persistence.Undo.Run()
 	f.h.Settle(f.tt)
 	if len(f.page.apps()) != 1 || f.page.dirty() || len(f.fake.saved) != 0 || len(f.h.Called("wintray.snapshot")) != 2 {
 		t.Fatalf("after undoing %d programs, calls %+v", len(f.page.apps()), f.h.Calls())
@@ -695,7 +695,7 @@ func TestScheduleFieldsFollowTheirSwitches(t *testing.T) {
 	}
 	f.click(t, "启动设置")
 	f.click(t, "登录任务完成后，无常驻功能时退出 WinOne")
-	f.h.Env.Rail.Save.Run()
+	f.h.Env.Persistence.Save.Run()
 	f.h.Settle(f.tt)
 	if len(f.fake.saved) != 1 || f.fake.saved[0]["exitAfterManagedAppsCompleted"] != true {
 		t.Fatalf("saved %v", f.fake.saved)

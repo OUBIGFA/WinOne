@@ -60,7 +60,7 @@ func TestGesturesOpenExplorerFirstWithoutReorderingScopes(t *testing.T) {
 	if tab.draft.Scopes[0].ID != first {
 		t.Fatal("showing the scenes reordered them")
 	}
-	if !h.Env.Rail.Save.Disabled {
+	if !h.Env.Persistence.Save.Disabled {
 		t.Fatal("Save is available before any edit")
 	}
 	h.Shots(t, "gestures", gestureView(tab), 1600, nil)
@@ -84,7 +84,7 @@ func TestAssigningAGestureCopiesOnlyThisScenesPackage(t *testing.T) {
 		t.Fatal(err)
 	}
 	h.Settle(tt)
-	h.Env.Rail.Save.Run()
+	h.Env.Persistence.Save.Run()
 	h.Settle(tt)
 	var explorer, global stroke.Scope
 	for _, scope := range saved.Scopes {
@@ -183,7 +183,7 @@ func TestPenOffIsSavedWithoutChangingItsLook(t *testing.T) {
 		t.Fatal(err)
 	}
 	h.Settle(tt)
-	h.Env.Rail.Save.Run()
+	h.Env.Persistence.Save.Run()
 	h.Settle(tt)
 	if saved.Pen.Enabled == nil || *saved.Pen.Enabled || saved.Pen.Color != preferences.Pen.Color || saved.Pen.Thickness != preferences.Pen.Thickness {
 		t.Fatalf("pen %+v", saved.Pen)

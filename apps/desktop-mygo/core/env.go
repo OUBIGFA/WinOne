@@ -1,6 +1,6 @@
 // Package core is what every page of the desktop window shares beyond the
 // visual kit: the Host client, the UI thread, the shell's navigation and
-// save rail, and helpers for drafts that must keep fields this window does
+// persistence lifecycle, and helpers for drafts that must keep fields this window does
 // not edit.
 package core
 
@@ -36,8 +36,8 @@ type Env struct {
 	RequestChange func(apply func())
 	// Activity collects the drafts and running operations of the page.
 	Activity *Activity
-	// Rail holds the current settings transaction for automatic saving.
-	Rail *Rail
+	// Persistence owns settings writes, completion, retry and navigation flush.
+	Persistence *Persistence
 	// Dialogs runs native dialogs owned by the window.
 	Dialogs Dialogs
 	// Spawn starts background work; nil starts a goroutine. Tests set it

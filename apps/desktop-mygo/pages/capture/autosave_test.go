@@ -17,9 +17,9 @@ import (
 func TestAutoSaveCaptureEditsPreserveFieldsAndRevision(t *testing.T) {
 	fake, h, p, _ := setup(t, true)
 	tt := ui.NewTester(func(c *ui.Context) {
-		h.Env.Rail.Clear()
+		h.Env.Persistence.BeginFrame()
 		p.View(c)
-		h.Env.Rail.AutoSave(c, false)
+		h.Env.Persistence.Tick(c, false)
 	}, 1000, 1200)
 	click(t, tt, "复制到剪贴板")
 	tt.Advance(time.Second)
@@ -53,9 +53,9 @@ func TestAutoSaveCanvasShortcutWaitsForRecording(t *testing.T) {
 		}
 	})
 	tt := ui.NewTester(func(c *ui.Context) {
-		h.Env.Rail.Clear()
+		h.Env.Persistence.BeginFrame()
 		p.View(c)
-		h.Env.Rail.AutoSave(c, false)
+		h.Env.Persistence.Tick(c, false)
 	}, 1000, 1600)
 	click(t, tt, "快捷键")
 	h.Settle(tt)
@@ -78,9 +78,9 @@ func TestAutoSaveKeepsTextFocusAfterSave(t *testing.T) {
 	_, h, p, _ := setup(t, true)
 	p.tab = tabFileName
 	tt := ui.NewTester(func(c *ui.Context) {
-		h.Env.Rail.Clear()
+		h.Env.Persistence.BeginFrame()
 		p.View(c)
-		h.Env.Rail.AutoSave(c, false)
+		h.Env.Persistence.Tick(c, false)
 	}, 1000, 1200)
 	h.Settle(tt)
 	field, ok := tt.AccessByRole(ui.RoleTextField, i18n.T("capture.fileNameTemplate"))
@@ -116,9 +116,9 @@ func TestAutoSaveAllowsEditingWhileAReplyIsPending(t *testing.T) {
 		return fake.handle(method, params)
 	})
 	tt := ui.NewTester(func(c *ui.Context) {
-		h.Env.Rail.Clear()
+		h.Env.Persistence.BeginFrame()
 		p.View(c)
-		h.Env.Rail.AutoSave(c, false)
+		h.Env.Persistence.Tick(c, false)
 	}, 1000, 1200)
 	click(t, tt, "复制到剪贴板")
 	tt.Advance(time.Second)

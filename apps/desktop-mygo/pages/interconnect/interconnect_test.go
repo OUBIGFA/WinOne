@@ -66,15 +66,15 @@ func TestSettingsSaveOnlyTheChangedPart(t *testing.T) {
 		t.Fatal(err)
 	}
 	h.Settle(tt)
-	if !tt.HasText("共享设置") || !h.Env.Rail.Save.Disabled {
+	if !tt.HasText("共享设置") || !h.Env.Persistence.Save.Disabled {
 		t.Fatalf("general tab %q", tt.Texts())
 	}
 	p.draft.Port = 9090
 	h.Settle(tt)
-	if h.Env.Rail.Save.Disabled {
+	if h.Env.Persistence.Save.Disabled {
 		t.Fatal("a changed port does not enable Save")
 	}
-	h.Env.Rail.Save.Run()
+	h.Env.Persistence.Save.Run()
 	h.Settle(tt)
 	saves := called(calls, "interconnect.preferences.save")
 	if len(saves) != 1 || saves[0].params["port"] != 9090.0 || len(called(calls, "interconnect.general.save")) != 0 {

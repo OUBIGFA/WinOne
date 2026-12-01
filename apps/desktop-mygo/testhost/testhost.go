@@ -119,7 +119,7 @@ func New(t testing.TB, handler Handler) *Harness {
 		Navigate:      func(string, func()) {},
 		RequestChange: func(apply func()) { apply() },
 		Activity:      &core.Activity{},
-		Rail:          &core.Rail{},
+		Persistence:   &core.Persistence{},
 		Dialogs:       dialogs{h},
 		Directory:     t.TempDir(),
 	}

@@ -518,9 +518,10 @@ func (p *page) View(c *ui.Context) {
 	p.env.Activity.Report("wintray", dirty, p.busy, func() { p.reload(false, nil) })
 	invalid, unnamed := p.invalidSections(), p.unnamed()
 	if p.draft != nil {
-		p.env.Rail.Set(
-			core.Action{Label: i18n.T("wintray.save"), Key: func() string { return core.EditKey(p.draft, p.texts) }, Disabled: p.busy || !dirty || len(invalid) > 0 || len(unnamed) > 0 || p.recovering(),
-				Busy: p.job == "settings.save", Run: p.save},
+		p.env.Persistence.Bind(
+			core.Action{Label: i18n.T("wintray.save"), ID: "wintray", State: func() core.SaveState {
+				return core.SaveState{Key: core.EditKey(p.draft, p.texts), Dirty: p.dirty(), Saving: p.busy && p.job == "settings.save", Blocked: p.busy && p.job != "settings.save" || p.anyInvalid() || len(p.unnamed()) > 0 || p.recovering(), Error: p.err}
+			}, Run: p.save},
 			core.Action{Disabled: p.busy || !dirty, Run: func() { p.reload(false, nil) }},
 		)
 	}

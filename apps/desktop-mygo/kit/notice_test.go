@@ -8,6 +8,26 @@ import (
 	"winone/desktopmygo/i18n"
 )
 
+func TestUnresolvedWarningReturnsAfterTemporaryDismissal(t *testing.T) {
+	for _, show := range []func(*ui.Context){
+		func(c *ui.Context) { Notice(c, Caution, "", "Still unresolved", nil) },
+		func(c *ui.Context) { InlineError(c, "Still unresolved") },
+	} {
+		tt := ui.NewTester(show, 560, 250)
+		if err := tt.Click(i18n.T("notices.dismiss")); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
+		if tt.HasText("Still unresolved") {
+			t.Fatal("dismiss did not temporarily close the warning")
+		}
+		tt.Advance(6 * time.Second)
+		if !tt.HasText("Still unresolved") {
+			t.Fatal("unresolved warning was permanently hidden")
+		}
+	}
+}
+
 func TestNoticesDismissOnlyTheirCurrentContentAndNewMessagesReturn(t *testing.T) {
 	defer i18n.SetLocale(i18n.Chinese)
 	for _, locale := range []string{i18n.Chinese, i18n.English} {

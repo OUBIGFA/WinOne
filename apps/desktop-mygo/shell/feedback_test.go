@@ -55,6 +55,9 @@ func TestClosingShellFeedbackDoesNotRemoveUnsavedCloseProtection(t *testing.T) {
 	if s.pending != nil || window.canceled != 1 {
 		t.Fatal("continuing editing did not cancel the close")
 	}
+	if !tt.HasText(s.snapshot.RuntimeWarning) {
+		t.Fatal("unresolved warning remained hidden after the user continued editing")
+	}
 	if dirty, _ := s.Activity(); !dirty {
 		t.Fatal("the owner's unsaved state was discarded")
 	}

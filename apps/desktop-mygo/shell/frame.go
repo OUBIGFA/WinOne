@@ -264,7 +264,7 @@ func (s *Shell) content(c *ui.Context) {
 			s.instance = unavailable(s.env, current)
 		}
 	}
-	s.env.Rail.Clear()
+	s.env.Persistence.BeginFrame()
 	ui.Box(c).Grow(1).MinWidth(0).FillHeight().Children(func() {
 		width, _ := c.Size()
 		margin := float32(32)
@@ -308,8 +308,11 @@ func (s *Shell) content(c *ui.Context) {
 				s.pageView(c)
 			})
 		_ = scroller
-		s.env.Rail.AutoSave(c, s.pending != nil)
-		s.env.Activity.Report("auto-save", false, s.env.Rail.Saving(), nil)
+		s.env.Persistence.Tick(c, s.pending != nil)
+		if s.env.Persistence.Changed() {
+			kit.ReopenNotices(c)
+		}
+		s.env.Activity.Report("auto-save", false, s.env.Persistence.Saving(), nil)
 		s.rail(c, &s.scroll)
 	})
 }
@@ -334,10 +337,11 @@ func (s *Shell) pageView(c *ui.Context) {
 
 // rail keeps scroll navigation and an explicit retry only after a failed save.
 func (s *Shell) rail(c *ui.Context, scroll *ui.ScrollState) {
-	rail := s.env.Rail
+	rail := s.env.Persistence
 	ui.Column(c).Absolute().Right(16).Bottom(16).Gap(8).AlignItems(ui.Center).Children(func() {
 		if rail.Failed() {
 			if kit.OutlineIconButton(c, icons.RefreshCw, i18n.T("common.retry"), false).Clicked() {
+				kit.ReopenNotices(c)
 				rail.Retry()
 				c.After(0)
 			}

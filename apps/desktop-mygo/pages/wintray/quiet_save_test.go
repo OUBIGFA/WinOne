@@ -20,7 +20,7 @@ func TestBackgroundSaveKeepsEditsDuringTheSnapshotReload(t *testing.T) {
 		return f.fake.handle(method, params)
 	})
 	p := f.page
-	tt := ui.NewTester(func(c *ui.Context) { f.h.Env.Rail.Clear(); p.View(c); f.h.Env.Rail.AutoSave(c, false) }, 1300, 1200)
+	tt := ui.NewTester(func(c *ui.Context) { f.h.Env.Persistence.BeginFrame(); p.View(c); f.h.Env.Persistence.Tick(c, false) }, 1300, 1200)
 	p.draft.Value.ManagedApps[0].Value.Args = "first"
 	tt.Frame()
 	tt.Advance(time.Second)

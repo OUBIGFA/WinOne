@@ -25,7 +25,7 @@ import (
 func (s *Store) runtimeProvidersLocked(c Configuration) ([]RuntimeProvider, error) {
 	result := []RuntimeProvider{}
 	for _, p := range c.Providers {
-		if p.Off || len(p.Models) == 0 {
+		if p.Off || len(p.Models) == 0 || p.ValidateConnection() != nil {
 			continue
 		}
 		if err := s.hydrateProviderSecrets(&p); err != nil {

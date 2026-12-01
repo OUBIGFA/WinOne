@@ -75,20 +75,44 @@ func mergeSavedEdit(before, current, saved any) any {
 	oldList, oldOK := before.([]any)
 	nextList, nextOK := current.([]any)
 	savedList, savedOK := saved.([]any)
-	if oldOK && nextOK && savedOK && len(oldList) == len(nextList) && len(nextList) == len(savedList) {
-		for i := range nextList {
-			a, aOK := oldList[i].(map[string]any)
-			b, bOK := nextList[i].(map[string]any)
-			d, dOK := savedList[i].(map[string]any)
-			if !aOK || !bOK || !dOK || a["id"] == nil || a["id"] != b["id"] || b["id"] != d["id"] {
-				goto scalar
+	if oldOK && nextOK && savedOK {
+		indexed := func(list []any) (map[string]any, bool) {
+			items := map[string]any{}
+			for _, item := range list {
+				object, ok := item.(map[string]any)
+				if !ok {
+					return nil, false
+				}
+				id, ok := object["id"].(string)
+				if !ok || id == "" || items[id] != nil {
+					return nil, false
+				}
+				items[id] = item
 			}
+			return items, true
 		}
-		for i := range nextList {
-			savedList[i] = mergeSavedEdit(oldList[i], nextList[i], savedList[i])
+		oldByID, oldValid := indexed(oldList)
+		nextByID, nextValid := indexed(nextList)
+		savedByID, savedValid := indexed(savedList)
+		if oldValid && nextValid && savedValid {
+			result := make([]any, 0, len(nextList))
+			for _, item := range nextList {
+				id := item.(map[string]any)["id"].(string)
+				if prior, exists := oldByID[id]; exists && savedByID[id] != nil {
+					item = mergeSavedEdit(prior, item, savedByID[id])
+				}
+				result = append(result, item)
+			}
+			// Keep entries added by the writer, but never resurrect an entry
+			// explicitly removed from the submitted list by later editing.
+			for _, item := range savedList {
+				id := item.(map[string]any)["id"].(string)
+				if oldByID[id] == nil && nextByID[id] == nil {
+					result = append(result, item)
+				}
+			}
+			return result
 		}
-		return savedList
 	}
-scalar:
 	return current
 }

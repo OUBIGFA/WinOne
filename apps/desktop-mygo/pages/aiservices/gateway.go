@@ -261,8 +261,11 @@ func (g *gatewayPanel) View(c *ui.Context, providers []widgets.AIProvider, owner
 	}
 	s := g.saved
 	dirty := g.dirty()
-	g.env.Rail.Set(
-		core.Action{Label: i18n.T("gateway.save"), Key: func() string { return core.EditKey(g.enabled, g.native, g.port, g.models, g.network, g.bareMode) }, Disabled: busy || !dirty, Busy: g.working,
+	g.env.Persistence.Bind(
+		core.Action{Label: i18n.T("gateway.save"), ID: "ai-gateway", State: func() core.SaveState {
+			port, err := strconv.Atoi(g.port)
+			return core.SaveState{Key: core.EditKey(g.edit()), Dirty: g.dirty(), Saving: g.saving, Blocked: g.working && !g.saving || err != nil || !gatewayPort.MatchString(g.port) || port < 1024 || port > 65535, Error: g.err}
+		},
 			Run: func() { g.save(false) }},
 		core.Action{Disabled: busy || !dirty, Run: func() { g.accept(*s) }},
 	)

@@ -2,6 +2,17 @@ package core
 
 import "testing"
 
+func TestSavedEditMergesChangedListMembershipByIdentity(t *testing.T) {
+	before := map[string]any{"providers": []any{map[string]any{"id": "one", "name": "One", "models": []any{"a"}}, map[string]any{"id": "two", "name": "Two"}}}
+	current := map[string]any{"providers": []any{map[string]any{"id": "new", "name": "New"}, map[string]any{"id": "one", "name": "Renamed", "models": []any{"a"}}}}
+	saved := CopyEdit(before)
+	saved["providers"].([]any)[0].(map[string]any)["models"] = []any{"a", "b"}
+	next := SavedEdit(before, current, saved)["providers"].([]any)
+	if len(next) != 2 || next[0].(map[string]any)["id"] != "new" || next[1].(map[string]any)["name"] != "Renamed" || len(next[1].(map[string]any)["models"].([]any)) != 2 {
+		t.Fatalf("add/remove/reorder lost a later edit or a returned catalog: %+v", next)
+	}
+}
+
 func TestSavedEditKeepsLatestInputAndReturnedRevision(t *testing.T) {
 	submitted := map[string]any{"revision": 4, "name": "first", "enabled": true, "future": "kept", "providers": []any{map[string]any{"id": "one", "name": "old", "models": []any{"a"}}}}
 	current := CopyEdit(submitted)

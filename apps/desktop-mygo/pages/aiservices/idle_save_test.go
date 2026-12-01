@@ -34,9 +34,9 @@ func TestIdlePageSavesDraftAndKeysAfterCatalogRefresh(t *testing.T) {
 	}
 	p.accept(document)
 	tt = ui.NewTester(func(c *ui.Context) {
-		h.Env.Rail.Clear()
+		h.Env.Persistence.BeginFrame()
 		p.View(c)
-		h.Env.Rail.AutoSave(c, false)
+		h.Env.Persistence.Tick(c, false)
 	}, 1100, 1200)
 	h.SetHandler(func(method string, params json.RawMessage) (any, error) {
 		if method == "capture.ai.configuration.save" {

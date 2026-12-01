@@ -35,7 +35,7 @@ func TestWeChatAutoLoginIsSaved(t *testing.T) {
 			if !f.page.active().WeChatAutoLogin {
 				t.Fatal("option not turned on")
 			}
-			f.h.Env.Rail.Save.Run()
+			f.h.Env.Persistence.Save.Run()
 			f.h.Settle(f.tt)
 			if len(f.fake.saved) != 1 {
 				t.Fatalf("saved %v", f.fake.saved)

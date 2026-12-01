@@ -259,9 +259,12 @@ func (p *page) View(c *ui.Context) {
 		p.tab = tabFiles
 		p.files.Apply(intent)
 	}
-	validPort := p.draft != nil && p.draft.Port == float64(int(p.draft.Port)) && p.draft.Port >= 0 && p.draft.Port <= 65535
-	p.env.Rail.Set(
-		core.Action{Label: tr("saveSettings"), Key: func() string { return core.EditKey(p.draft, p.draftGen) }, Disabled: p.busy || !settingsDirty || p.draft == nil || p.draftGen == nil || !validPort, Busy: p.busy, Run: p.save},
+	p.env.Persistence.Bind(
+		core.Action{Label: tr("saveSettings"), ID: "interconnect", State: func() core.SaveState {
+			a, b := p.dirty()
+			valid := p.draft != nil && p.draft.Port == float64(int(p.draft.Port)) && p.draft.Port >= 0 && p.draft.Port <= 65535
+			return core.SaveState{Key: core.EditKey(p.draft, p.draftGen), Dirty: a || b, Saving: p.saving, Blocked: p.busy && !p.saving || p.draftGen == nil || !valid, Error: p.err}
+		}, Run: p.save},
 		core.Action{Disabled: p.busy || !settingsDirty, Run: p.undo},
 	)
 	kit.Page(c, func() {

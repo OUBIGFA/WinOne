@@ -259,7 +259,17 @@ func (c Configuration) ValidateSelection(selection Selection) error {
 	if !slices.Contains(p.Models, selection.Model) || selection.Model == "" {
 		return errors.New("请选择该供应商中已勾选启用的模型")
 	}
-	return nil
+	return p.ValidateConnection()
+}
+
+// ValidateConnection checks readiness at the operation boundary. Saving text
+// while a connection is being edited must not require a usable endpoint.
+func (p Provider) ValidateConnection() error {
+	probe := Preferences{Engine: "llm", OCREngine: "local", Target: "auto", Protocol: p.Protocol, AuthMode: p.AuthMode, BaseURL: p.BaseURL, Agent: p.Agent, AgentBackend: p.AgentBackend, Model: "validation"}
+	if p.AuthMode == "account" {
+		probe.Protocol = "chat"
+	}
+	return validate(probe)
 }
 func validateConfiguration(c Configuration) error {
 	if err := c.MagpieSettings.validate(); err != nil {
@@ -272,7 +282,6 @@ func validateConfiguration(c Configuration) error {
 		return errors.New("最多配置 32 个服务")
 	}
 	ids := map[string]bool{}
-	names := map[string]bool{}
 	for _, p := range c.Providers {
 		if err := p.ProviderPreferences.validate(); err != nil {
 			return err
@@ -313,15 +322,10 @@ func validateConfiguration(c Configuration) error {
 		if !providerIDPattern.MatchString(p.ID) || ids[p.ID] {
 			return errors.New("供应商标识无效或重复，请重新添加此服务")
 		}
-		if strings.TrimSpace(p.Name) == "" || len(p.Name) > 240 {
-			return errors.New("有供应商未填写有效名称，请选择未命名服务，填写名称或移除空白项")
+		if len(p.Name) > 240 || strings.ContainsRune(p.Name, '\x00') || len(p.BaseURL) > 2048 || strings.ContainsRune(p.BaseURL, '\x00') {
+			return errors.New("供应商名称或地址过长或含无效字符")
 		}
 		ids[p.ID] = true
-		name := strings.ToLower(strings.TrimSpace(p.Name))
-		if names[name] {
-			return errors.New("请为每个服务使用不同名称")
-		}
-		names[name] = true
 		if len(p.Models) > MaxProviderModels {
 			return fmt.Errorf("每个服务最多配置 %d 个模型", MaxProviderModels)
 		}
@@ -445,16 +449,21 @@ func validateConfiguration(c Configuration) error {
 				return fmt.Errorf("%s：%w", p.ModelName(id), err)
 			}
 		}
-		// An account can be saved before sign-in/model discovery. Its eventual
-		// task binding still requires a real model in ValidateSelection.
-		probe := Preferences{Engine: "llm", OCREngine: "local", Target: c.Target, Protocol: p.Protocol, AuthMode: p.AuthMode, BaseURL: p.BaseURL, Agent: p.Agent, AgentBackend: p.AgentBackend, Model: "validation"}
+		// Persist the connection being edited, just as ordinary preferences.
+		// IDs, bounds and types protect stored data; endpoint readiness belongs
+		// to discovery, connection tests and invocation, not typing or loading.
 		if p.AuthMode == "account" {
-			probe.Protocol = "chat"
+			if err := p.ValidateConnection(); err != nil {
+				return err
+			}
 		} else if p.AuthMode != "api-key" {
 			return errors.New("请选择有效的服务类型")
-		}
-		if err := validate(probe); err != nil {
-			return fmt.Errorf("%s：%w", p.Name, err)
+		} else {
+			switch p.Protocol {
+			case "chat", "responses", "anthropic", "gemini", "decide":
+			default:
+				return errors.New("请选择有效的 AI 协议")
+			}
 		}
 	}
 	for task, selection := range c.Tasks {

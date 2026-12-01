@@ -307,8 +307,10 @@ func (p *page) settingsTab(c *ui.Context) {
 		p.unavailable(c)
 		return
 	}
-	p.env.Rail.Set(
-		core.Action{Label: i18n.T("capture.save"), Key: func() string { return core.EditKey(p.draft, p.scrollText) }, Disabled: p.busy() || !p.dirty() || !p.validScroll(), Busy: p.saving, Run: p.save},
+	p.env.Persistence.Bind(
+		core.Action{Label: i18n.T("capture.save"), ID: "capture", State: func() core.SaveState {
+			return core.SaveState{Key: core.EditKey(p.draft, p.scrollText), Dirty: p.dirty(), Saving: p.saving, Blocked: p.choosing || !p.validScroll(), Error: p.err}
+		}, Run: p.save},
 		core.Action{Disabled: p.busy() || !p.dirty(), Run: p.discard},
 	)
 	ui.Column(c).FillWidth().Gap(kit.GroupGap).Disabled(p.choosing).Children(func() {

@@ -335,8 +335,10 @@ func (p *page) View(c *ui.Context) {
 			}
 			return
 		}
-		p.env.Rail.Set(
-			core.Action{Label: i18n.T("selection.save"), Key: func() string { return core.EditKey(p.pending()) }, Disabled: !p.dirty() || p.busy(), Busy: p.working, Run: p.save},
+		p.env.Persistence.Bind(
+			core.Action{Label: i18n.T("selection.save"), ID: p.module, State: func() core.SaveState {
+				return core.SaveState{Key: core.EditKey(p.pending()), Dirty: p.dirty(), Saving: p.working, Blocked: p.loading, Error: p.err}
+			}, Run: p.save},
 			core.Action{Disabled: !p.dirty() || p.busy(), Run: p.load},
 		)
 		ui.Column(c).FillWidth().Gap(kit.GroupGap).Disabled(p.loading).Children(func() {

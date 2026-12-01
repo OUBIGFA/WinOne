@@ -19,7 +19,7 @@ func TestSettingsSaveWithoutClickingSave(t *testing.T) {
 	s.instance = core.PageFunc(func(c *ui.Context) {
 		ui.Checkbox(c, &draft, "Preference")
 		h.Env.Activity.Report("test", draft != saved, false, nil)
-		h.Env.Rail.Set(core.Action{Label: "Save preference", Key: func() string { return core.EditKey(draft) }, Disabled: draft == saved, Run: func() {
+		h.Env.Persistence.Bind(core.Action{Label: "Save preference", State: func() core.SaveState { return core.SaveState{Key: core.EditKey(draft), Dirty: draft != saved} }, Run: func() {
 			saved = draft
 			writes++
 		}}, core.Action{})
@@ -48,7 +48,13 @@ func TestAutoSaveCoalescesInputAndDoesNotRetryFailedEdits(t *testing.T) {
 	busy, fail := false, true
 	s.instance = core.PageFunc(func(c *ui.Context) {
 		h.Env.Activity.Report("test", draft != saved, busy, nil)
-		h.Env.Rail.Set(core.Action{Key: func() string { return core.EditKey(draft) }, Disabled: draft == saved || busy, Busy: busy, Run: func() {
+		h.Env.Persistence.Bind(core.Action{State: func() core.SaveState {
+			failure := ""
+			if fail && writes > 0 && !busy {
+				failure = "write failed"
+			}
+			return core.SaveState{Key: core.EditKey(draft), Dirty: draft != saved, Saving: busy, Error: failure}
+		}, Run: func() {
 			busy = true
 			writes++
 			h.Env.Post(func() {
@@ -110,7 +116,7 @@ func TestAutoSaveFlushesBeforeTabPageAndClose(t *testing.T) {
 			writes := 0
 			s.instance = core.PageFunc(func(c *ui.Context) {
 				h.Env.Activity.Report("test", dirty, busy, nil)
-				h.Env.Rail.Set(core.Action{Key: func() string { return core.EditKey(dirty) }, Disabled: !dirty || busy, Busy: busy, Run: func() { busy = true; writes++ }}, core.Action{})
+				h.Env.Persistence.Bind(core.Action{State: func() core.SaveState { return core.SaveState{Key: core.EditKey(dirty), Dirty: dirty, Saving: busy} }, Run: func() { busy = true; writes++ }}, core.Action{})
 			})
 			tt := ui.NewTester(s.View, 1000, 900)
 			dirty = true
@@ -148,7 +154,7 @@ func TestAutoSaveInvalidEditDoesNotWriteOrSilentlyClose(t *testing.T) {
 	writes := 0
 	s.instance = core.PageFunc(func(c *ui.Context) {
 		h.Env.Activity.Report("invalid", true, false, nil)
-		h.Env.Rail.Set(core.Action{Key: func() string { return core.EditKey("invalid") }, Disabled: true, Run: func() { writes++ }}, core.Action{})
+		h.Env.Persistence.Bind(core.Action{State: func() core.SaveState { return core.SaveState{Key: "invalid", Dirty: true, Blocked: true} }, Run: func() { writes++ }}, core.Action{})
 	})
 	tt := ui.NewTester(s.View, 1000, 900)
 	tt.Advance(time.Second)
@@ -168,7 +174,7 @@ func TestAutoSaveSlowCloseRetainsTheExistingLeaveChoice(t *testing.T) {
 	busy := false
 	s.instance = core.PageFunc(func(c *ui.Context) {
 		h.Env.Activity.Report("slow", true, busy, nil)
-		h.Env.Rail.Set(core.Action{Key: func() string { return "slow" }, Busy: busy, Disabled: busy, Run: func() { busy = true }}, core.Action{})
+		h.Env.Persistence.Bind(core.Action{State: func() core.SaveState { return core.SaveState{Key: "slow", Dirty: true, Saving: busy} }, Run: func() { busy = true }}, core.Action{})
 	})
 	tt := ui.NewTester(s.View, 1000, 900)
 	if s.RequestClose() {

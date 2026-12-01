@@ -405,7 +405,7 @@ func (p *page) add(a *agent) string {
 func (p *page) addPreset(preset servicePreset) {
 	current := p.draft.Value.find(p.selected)
 	var empty *provider
-	if current != nil && current.AuthMode == "api-key" && (p.saved == nil || p.saved.Value.find(current.ID) == nil) &&
+	if current != nil && current.AuthMode == "api-key" &&
 		strings.TrimSpace(current.Name) == "" && strings.TrimSpace(current.BaseURL) == "" && len(current.Models) == 0 &&
 		len(value(current.AvailableModels)) == 0 && p.keys[current.ID] == nil && !hasSavedKey(current) {
 		empty = current
@@ -645,8 +645,10 @@ func (p *page) rail() {
 		return
 	}
 	dirty := p.dirty()
-	p.env.Rail.Set(
-		core.Action{Label: i18n.T("ai.save"), Key: func() string { return core.EditKey(p.draft, p.keys) }, Disabled: !dirty || p.saving || p.locked() || p.preferencesInvalid(), Busy: p.saving, Run: p.save},
+	p.env.Persistence.Bind(
+		core.Action{Label: i18n.T("ai.save"), ID: "ai-services", State: func() core.SaveState {
+			return core.SaveState{Key: core.EditKey(p.draft, p.keys), Dirty: p.dirty(), Saving: p.saving, Blocked: p.locked() || p.preferencesInvalid(), Error: p.err}
+		}, Run: p.save},
 		core.Action{Disabled: !dirty || p.locked(), Run: p.load},
 	)
 }

@@ -214,35 +214,37 @@ func (p *page) canvasShortcutRow(c *ui.Context, action captureprefs.CanvasAction
 }
 
 func (p *page) shortcutsRail(c *ui.Context) {
-	if !p.env.Rail.Active() && p.draft == nil {
+	if !p.env.Persistence.Active() && p.draft == nil {
 		return
 	}
 	globalDirty := p.shortcuts != nil && p.shortcuts.Dirty()
 	canvasDirty := p.dirty()
 	anyDirty := globalDirty || canvasDirty
 	anyBusy := p.busy() || (p.shortcuts != nil && p.shortcuts.Busy())
-	anyRecording := p.canvasRecording() || (p.shortcuts != nil && p.shortcuts.Recording())
-	anySaving := p.saving || (p.shortcuts != nil && p.shortcuts.Saving())
-	saveDisabled := !anyDirty || anyBusy || anyRecording || (canvasDirty && !p.validScroll())
 	undoDisabled := !anyDirty || anyBusy
+	p.env.Persistence.Replace("shortcuts/capture", "capture")
 
-	p.env.Rail.Set(
+	p.env.Persistence.Bind(
 		core.Action{
 			Label: i18n.T("shortcuts.save"),
-			Key: func() string {
-				global := ""
+			ID:    "capture-shortcuts",
+			State: func() core.SaveState {
+				global := core.SaveState{}
 				if p.shortcuts != nil {
-					global = p.shortcuts.EditKey()
+					global = p.shortcuts.SaveState()
 				}
-				return core.EditKey(p.draft, p.scrollText, global)
+				failure := p.err
+				if failure == "" {
+					failure = global.Error
+				}
+				return core.SaveState{Key: core.EditKey(p.draft, p.scrollText, global.Key), Dirty: p.dirty() || global.Dirty,
+					Saving: p.saving || global.Saving, Blocked: p.choosing || p.canvasRecording() || global.Blocked || (p.dirty() && !p.validScroll()), Error: failure}
 			},
-			Disabled: saveDisabled,
-			Busy:     anySaving,
 			Run: func() {
-				if globalDirty {
+				if p.shortcuts != nil && p.shortcuts.Dirty() {
 					p.shortcuts.Save(c)
 				}
-				if canvasDirty {
+				if p.dirty() {
 					p.save()
 				}
 			},

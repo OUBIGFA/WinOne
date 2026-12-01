@@ -225,10 +225,23 @@ func (s *Shortcuts) Save(c *ui.Context) {
 		return
 	}
 	s.working, s.err = true, ""
-	draft := core.CopyEdit(*s.draft)
+	draft, base := core.CopyEdit(*s.draft), core.CopyEdit(*s.saved)
 	core.Go(s.env, func() (settings.Settings, error) {
+		// Shortcuts and global preferences share one file. Rebase only the
+		// edited bindings on its latest revision, retaining unknown fields.
+		var snapshot struct {
+			Settings core.Preserved[settings.Settings] `json:"settings"`
+		}
+		if err := s.env.Host.CallInto("snapshot", nil, &snapshot); err != nil {
+			return settings.Settings{}, err
+		}
+		for _, field := range shortcutFields(s.module) {
+			if shortcut(&draft, field.key) != shortcut(&base, field.key) {
+				setShortcut(&snapshot.Settings.Value, field.key, shortcut(&draft, field.key))
+			}
+		}
 		var saved settings.Settings
-		err := s.env.Host.CallCompletingInto("settings.save", draft, &saved)
+		err := s.env.Host.CallCompletingInto("settings.save", snapshot.Settings, &saved)
 		return saved, err
 	}, func(saved settings.Settings, err error) {
 		s.working = false
@@ -242,6 +255,11 @@ func (s *Shortcuts) Save(c *ui.Context) {
 		s.env.Refresh()
 		s.refreshStatus()
 	})
+}
+
+// SaveState is also used by the combined capture/global shortcut editor.
+func (s *Shortcuts) SaveState() core.SaveState {
+	return core.SaveState{Key: s.EditKey(), Dirty: s.Dirty(), Saving: s.working, Blocked: s.loading || s.recording(), Error: s.err}
 }
 
 func (s *Shortcuts) binding(id string) (registered bool, failure string, known bool) {
@@ -271,8 +289,8 @@ func (s *Shortcuts) View(c *ui.Context) {
 		}
 	}
 	if s.draft != nil {
-		s.env.Rail.Set(
-			core.Action{Label: i18n.T("shortcuts.save"), Key: s.EditKey, Disabled: !dirty || recording || busy, Busy: s.working, Run: func() { s.Save(c) }},
+		s.env.Persistence.Bind(
+			core.Action{Label: i18n.T("shortcuts.save"), ID: "shortcuts/" + s.module, State: s.SaveState, Run: func() { s.Save(c) }},
 			core.Action{Disabled: !dirty || busy, Run: s.Reload},
 		)
 	}

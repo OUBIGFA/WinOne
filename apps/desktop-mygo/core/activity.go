@@ -70,12 +70,14 @@ func (a *Activity) Discard() {
 	}
 }
 
-// Rail supplies the current settings transaction to automatic saving.
-// Undo is retained for explicit discard after a failed or invalid edit.
-type Rail struct {
-	Save, Undo Action
-	active     bool
-	auto       autoSave
+// Persistence owns the page's independently saved forms. Save/Undo describe the last
+// bound form for explicit actions; automatic persistence visits every binding.
+type Persistence struct {
+	Save, Undo                      Action
+	active                          bool
+	forms                           []Action
+	states                          map[string]*saveTransaction
+	waiting, failed, retry, changed bool
 }
 
 // Action describes a settings transaction or explicit discard.
@@ -86,16 +88,57 @@ type Action struct {
 	Disabled bool
 	Busy     bool
 	Run      func()
-	// Key reads the complete edit after the page has handled input. It
-	// includes text and credentials staged outside the settings document.
-	Key func() string
+	// ID is stable across renders and distinct for independently saved forms.
+	ID string
+	// State reads live values after input, rather than reusing button flags
+	// captured before the controls handled that input.
+	State func() SaveState
+	// Immediate is for completed choices such as theme/language toggles.
+	Immediate bool
 }
 
-// Set registers the visible page's settings transaction and discard action.
-func (r *Rail) Set(save, undo Action) { r.Save, r.Undo, r.active = save, undo, true }
+// SaveState separates unsaved input, an in-progress write, an unfinished
+// control and an actual write failure. Incomplete connection text is data;
+// readiness for a network operation is not a persistence requirement.
+type SaveState struct {
+	Key                    string
+	Dirty, Saving, Blocked bool
+	Error                  string
+}
+
+// Bind registers a form's live persistence state and explicit discard action.
+func (r *Persistence) Bind(save, undo Action) {
+	if save.State != nil {
+		state := save.State()
+		save.Disabled, save.Busy = !state.Dirty || state.Saving || state.Blocked, state.Saving
+	}
+	r.Save, r.Undo, r.active = save, undo, true
+	for i, form := range r.forms {
+		if form.ID == save.ID {
+			r.forms[i] = save
+			return
+		}
+	}
+	r.forms = append(r.forms, save)
+}
+
+// Replace combines forms that share one request or completion boundary.
+func (r *Persistence) Replace(ids ...string) {
+	for _, id := range ids {
+		for i, form := range r.forms {
+			if form.ID == id {
+				r.forms = append(r.forms[:i], r.forms[i+1:]...)
+				break
+			}
+		}
+	}
+}
 
 // Active reports whether the page set an action this frame.
-func (r *Rail) Active() bool { return r.active }
+func (r *Persistence) Active() bool { return r.active }
 
-// Clear removes the page's actions; the shell calls it before each build.
-func (r *Rail) Clear() { r.Save, r.Undo, r.active = Action{}, Action{}, false }
+// BeginFrame clears bindings, retaining transaction outcomes across renders.
+func (r *Persistence) BeginFrame() {
+	r.Save, r.Undo, r.active = Action{}, Action{}, false
+	r.forms = r.forms[:0]
+}

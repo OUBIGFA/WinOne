@@ -96,8 +96,8 @@ func TestCanvasShortcutsDisclosureCustomStatusConflictAndReset(t *testing.T) {
 	if !tt.HasText("已修改 · 默认 R") || !tt.HasText("11 项 · 已改 1") {
 		t.Fatalf("expected custom indicator and summary, texts: %q", tt.Texts())
 	}
-	if h.Env.Rail.Save.Disabled || h.Env.Rail.Undo.Disabled {
-		t.Fatalf("expected unified rail Save and Undo enabled, save=%+v undo=%+v", h.Env.Rail.Save, h.Env.Rail.Undo)
+	if h.Env.Persistence.Save.Disabled || h.Env.Persistence.Undo.Disabled {
+		t.Fatalf("expected unified rail Save and Undo enabled, save=%+v undo=%+v", h.Env.Persistence.Save, h.Env.Persistence.Undo)
 	}
 
 	// Clearing Ellipse shows disabled status.
@@ -111,7 +111,7 @@ func TestCanvasShortcutsDisclosureCustomStatusConflictAndReset(t *testing.T) {
 	}
 
 	// Unified Rail Save persists canvasShortcuts and clears dirty state.
-	h.Env.Rail.Save.Run()
+	h.Env.Persistence.Save.Run()
 	h.Settle(tt)
 	if len(fake.saved) != 1 {
 		t.Fatalf("expected 1 save call, got %d", len(fake.saved))
@@ -120,7 +120,7 @@ func TestCanvasShortcutsDisclosureCustomStatusConflictAndReset(t *testing.T) {
 	if savedShortcuts["rectangle"] != "F8" || savedShortcuts["ellipse"] != "" {
 		t.Fatalf("unexpected saved canvasShortcuts: %+v", fake.saved[0]["canvasShortcuts"])
 	}
-	if !h.Env.Rail.Save.Disabled {
+	if !h.Env.Persistence.Save.Disabled {
 		t.Fatal("expected Save disabled after saving")
 	}
 
@@ -130,7 +130,7 @@ func TestCanvasShortcutsDisclosureCustomStatusConflictAndReset(t *testing.T) {
 	if p.draft.Value.CanvasShortcuts != nil || tt.HasText("已修改 · 默认 R") {
 		t.Fatalf("expected reset to defaults, draft=%+v", p.draft.Value.CanvasShortcuts)
 	}
-	if h.Env.Rail.Save.Disabled {
+	if h.Env.Persistence.Save.Disabled {
 		t.Fatal("expected Save enabled after resetting customized shortcuts")
 	}
 }

@@ -2,6 +2,7 @@ package kit
 
 import (
 	"github.com/egoist/mygo/ui"
+	"time"
 
 	"winone/desktopmygo/i18n"
 	"winone/desktopmygo/kit/icons"
@@ -22,7 +23,7 @@ const (
 // Notice is a message in the flow of a page, above what it concerns.
 // Actions follow the message on their own line, so long translations
 // never overlap them. The message can be selected and copied.
-type noticeDismissal struct{ closed bool }
+type noticeDismissal struct{ until time.Time }
 
 type noticeContent struct {
 	kind           string
@@ -30,22 +31,46 @@ type noticeContent struct {
 	title, message string
 }
 
-// Keep dismissal on the window's UI root, not an implicit row index. A sibling
-// disappearing must not revive the same content. This state ends with this
-// window and never clears a page's validation, permission or operation state.
+// Dismissal is temporary, scoped to this window. Keeping a warning hidden is
+// never evidence that its cause has been resolved. Content identity keeps a
+// disappearing sibling from immediately reopening another row's warning.
 func noticeState(c *ui.Context, content noticeContent) *noticeDismissal {
-	return ui.Local(c.Root(), content, func() noticeDismissal { return noticeDismissal{} })
+	states := ui.Local(c.Root(), "notice-dismissals", func() map[noticeContent]*noticeDismissal { return map[noticeContent]*noticeDismissal{} })
+	state := (*states)[content]
+	if state == nil {
+		state = &noticeDismissal{}
+		(*states)[content] = state
+	}
+	return state
+}
+
+func (state *noticeDismissal) hidden(c *ui.Context) bool {
+	if delay := state.until.Sub(c.Now()); delay > 0 {
+		c.After(delay)
+		return true
+	}
+	return false
+}
+
+// ReopenNotices reveals current problems when the user retries or navigates.
+// It changes presentation only; owners still decide whether a problem exists.
+func ReopenNotices(c *ui.Context) {
+	states := ui.Local(c.Root(), "notice-dismissals", func() map[noticeContent]*noticeDismissal { return map[noticeContent]*noticeDismissal{} })
+	for _, state := range *states {
+		state.until = time.Time{}
+	}
 }
 func closeNotice(c *ui.Context, state *noticeDismissal) {
 	if IconButton(c, icons.X, i18n.T("notices.dismiss")).Size(24, 24).Radius(ItemRadius).Clicked() {
-		state.closed = true
+		state.until = c.Now().Add(5 * time.Second)
+		c.After(5 * time.Second)
 	}
 }
 
 func Notice(c *ui.Context, tone Tone, title, message string, actions func()) ui.Element {
 	n := ui.Row(c)
 	state := noticeState(c, noticeContent{kind: "notice", tone: tone, title: title, message: message})
-	if state.closed {
+	if state.hidden(c) {
 		return n.Hidden(true)
 	}
 	t, p := c.Theme(), Colors(c)
@@ -88,7 +113,7 @@ func InlineError(c *ui.Context, message string) ui.Element {
 	}
 	n := ui.Row(c)
 	state := noticeState(c, noticeContent{kind: "error", message: message})
-	if state.closed {
+	if state.hidden(c) {
 		return n.Hidden(true)
 	}
 	t := c.Theme()
@@ -108,7 +133,7 @@ func Status(c *ui.Context, message string) ui.Element {
 	}
 	n := ui.Row(c)
 	state := noticeState(c, noticeContent{kind: "status", message: message})
-	if state.closed {
+	if state.hidden(c) {
 		return n.Hidden(true)
 	}
 	return n.Gap(8).MinWidth(0).AlignItems(ui.Center).Role(ui.RoleStatus).Children(func() {

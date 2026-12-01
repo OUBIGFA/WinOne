@@ -10,6 +10,9 @@ import (
 )
 
 func (t Translator) Models(ctx context.Context, p Provider, key string) ([]ModelOption, error) {
+	if err := p.ValidateConnection(); err != nil {
+		return nil, err
+	}
 	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
 	input := map[string]any{"operation": "models.fetch", "protocol": p.Protocol, "baseUrl": p.BaseURL, "key": key}

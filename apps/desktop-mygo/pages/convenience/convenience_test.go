@@ -50,20 +50,20 @@ func TestPinningSavesEditsAndKeepsUnknownFields(t *testing.T) {
 	if !tt.HasText("显示置顶边框") || !tt.HasText("启用always-on-top") && !tt.HasText("开启 always-on-top") && len(h.Called("modules.snapshot")) == 0 {
 		t.Fatalf("pinning tab %q", tt.Texts())
 	}
-	if h.Env.Rail.Save.Disabled == false {
+	if h.Env.Persistence.Save.Disabled == false {
 		t.Fatal("Save is available before any edit")
 	}
 	if err := tt.Click("播放提示音"); err != nil {
 		t.Fatal(err)
 	}
 	h.Settle(tt)
-	if h.Env.Rail.Save.Disabled {
+	if h.Env.Persistence.Save.Disabled {
 		t.Fatal("an edit does not enable Save")
 	}
 	if dirty, _ := h.Env.Activity.State(); !dirty {
 		t.Fatal("an edit is not guarded")
 	}
-	h.Env.Rail.Save.Run()
+	h.Env.Persistence.Save.Run()
 	h.Settle(tt)
 	var sent map[string]any
 	if err := json.Unmarshal(saved, &sent); err != nil {

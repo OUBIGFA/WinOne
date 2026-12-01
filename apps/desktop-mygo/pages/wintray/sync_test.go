@@ -25,7 +25,7 @@ func TestLatestStartupModeKeepsScheduleIndependent(t *testing.T) {
 	if f.page.active().RunOnStartup || !f.page.active().Schedule.Value.Enabled {
 		t.Fatal("normal startup changed the independent schedule")
 	}
-	f.h.Env.Rail.Save.Run()
+	f.h.Env.Persistence.Save.Run()
 	f.h.Settle(f.tt)
 	if f.page.active().RunOnStartup || mode(*f.page.active()) != "normal" || !f.page.active().Schedule.Value.Enabled {
 		t.Fatal("startup mode or schedule did not survive save and reload")
@@ -58,7 +58,7 @@ func TestInstalledAppsFilterSelectAndSaveCompleteLaunchData(t *testing.T) {
 	if first.Args != apps[0].Args || first.WorkingDirectory != apps[0].WorkingDirectory || first.RunOnStartup || f.page.meta[first.ExePath].icon == nil {
 		t.Fatalf("launch data or original icon lost: %+v", first)
 	}
-	f.h.Env.Rail.Save.Run()
+	f.h.Env.Persistence.Save.Run()
 	f.h.Settle(f.tt)
 	if len(f.fake.saved) != 1 || len(f.page.apps()) != 2 || f.page.apps()[1].Value.ExePath != apps[1].Path {
 		t.Fatal("selected application IDs did not survive save/reload")

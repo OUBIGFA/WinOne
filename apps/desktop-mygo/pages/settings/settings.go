@@ -166,6 +166,14 @@ func (p *page) View(c *ui.Context) {
 			content.Children(func() { p.about(c) })
 		}
 	})
+	// Global preferences use the same persistence lifecycle as every module.
+	// Serialize them ahead of shortcuts, which share the Host settings file.
+	if len(p.preferenceEdits) > 0 || p.preferenceSaving {
+		p.env.Persistence.Bind(core.Action{ID: "global-preferences", Immediate: true, State: func() core.SaveState {
+			return core.SaveState{Key: core.EditKey(p.settings), Dirty: len(p.preferenceEdits) > 0, Saving: p.preferenceSaving,
+				Blocked: p.working && !p.preferenceSaving || p.reconnecting || p.closing, Error: p.err}
+		}, Run: p.savePreferences}, core.Action{})
+	}
 }
 
 // change saves the preference the user just chose. It reads the Host's
@@ -181,7 +189,6 @@ func (p *page) change(edit func(*internalsettings.Settings)) {
 	p.settings = core.CopyEdit(p.settings)
 	edit(&p.settings)
 	p.preferenceEdits = append(p.preferenceEdits, edit)
-	p.savePreferences()
 }
 
 func (p *page) savePreferences() {
@@ -218,7 +225,6 @@ func (p *page) savePreferences() {
 		// The shell applies the theme, the language and whether closing
 		// keeps the window, from the snapshot it reads again.
 		p.env.Refresh()
-		p.savePreferences()
 	})
 }
 
@@ -235,7 +241,7 @@ func (p *page) reconnect() {
 		return
 	}
 	if len(p.preferenceEdits) > 0 {
-		p.savePreferences()
+		p.env.Persistence.Retry()
 		return
 	}
 	p.reconnecting = true
@@ -367,9 +373,13 @@ func (p *page) startup(c *ui.Context, disabled bool) {
 	if p.working || p.reconnecting || p.closing {
 		// The editor's Save and Undo live in the rail, outside this
 		// fieldset: keep them unavailable while a preference saves.
-		save, undo := p.env.Rail.Save, p.env.Rail.Undo
+		save, undo := p.env.Persistence.Save, p.env.Persistence.Undo
+		state := save.State
+		if state != nil {
+			save.State = func() core.SaveState { current := state(); current.Blocked = true; return current }
+		}
 		save.Disabled, undo.Disabled = true, true
-		p.env.Rail.Set(save, undo)
+		p.env.Persistence.Bind(save, undo)
 	}
 }
 

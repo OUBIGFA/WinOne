@@ -168,7 +168,7 @@ func TestSaveSendsParsedExclusions(t *testing.T) {
 	if dirty, _ := h.Env.Activity.State(); !dirty {
 		t.Fatal("edits are unsaved changes")
 	}
-	h.Env.Rail.Save.Run()
+	h.Env.Persistence.Save.Run()
 	h.Settle(tt)
 	if len(fake.saved) != 1 {
 		t.Fatalf("saved %d", len(fake.saved))
@@ -201,7 +201,7 @@ func TestUndoReadsTheSettingsAgain(t *testing.T) {
 	if p.draft.Value.Actions[1].Value.Enabled {
 		t.Fatal("switch did not hide the action")
 	}
-	h.Env.Rail.Undo.Run()
+	h.Env.Persistence.Undo.Run()
 	h.Settle(tt)
 	if len(h.Called("selection.settings.get")) != 2 || !p.draft.Value.Actions[1].Value.Enabled {
 		t.Fatal("Undo reads the settings again")
@@ -322,7 +322,7 @@ func TestCustomActionFlow(t *testing.T) {
 		t.Fatal("only enabled models are offered")
 	}
 	click(t, tt, "precise")
-	h.Env.Rail.Save.Run()
+	h.Env.Persistence.Save.Run()
 	h.Settle(tt)
 	if len(fake.saved) != 1 {
 		t.Fatalf("saved %d", len(fake.saved))
@@ -347,7 +347,7 @@ func TestFollowDefaultRemovesTheActionsModel(t *testing.T) {
 	edit(t, tt, "解释")
 	click(t, tt, "解释 · 模型")
 	click(t, tt, "跟随 AI 服务默认设置")
-	h.Env.Rail.Save.Run()
+	h.Env.Persistence.Save.Run()
 	h.Settle(tt)
 	actions, _ := fake.saved[0]["actions"].([]any)
 	explain, _ := actions[1].(map[string]any)
@@ -437,7 +437,7 @@ func TestQuickLoadsItsOwnSettingsAndSavesItsFields(t *testing.T) {
 		t.Fatal("the Quick assistant has no triggers or exclusions")
 	}
 	click(t, tt, "默认置顶快捷助手")
-	h.Env.Rail.Save.Run()
+	h.Env.Persistence.Save.Run()
 	h.Settle(tt)
 	saved := fake.saved[0]
 	for _, field := range []string{"automatic", "keyboard", "excludedApps", "showReasoning", "toolbarVersion"} {
@@ -451,7 +451,7 @@ func TestQuickLoadsItsOwnSettingsAndSavesItsFields(t *testing.T) {
 		t.Fatalf("saved %v", saved)
 	}
 	click(t, tt, "显示快捷助手的思考过程")
-	h.Env.Rail.Save.Run()
+	h.Env.Persistence.Save.Run()
 	h.Settle(tt)
 	if fake.saved[1]["showReasoning"] != false {
 		t.Fatalf("saved %v", fake.saved[1])
@@ -487,7 +487,7 @@ func TestShortcutsTabUsesSharedEditor(t *testing.T) {
 	_, h, _, tt := setup(t, "selection", "running", selectionDocument())
 	click(t, tt, "快捷键")
 	h.Settle(tt)
-	if len(h.Called("shortcuts.snapshot")) != 1 || !tt.HasText("显示划词工具栏") || h.Env.Rail.Save.Label != i18n.T("shortcuts.save") {
+	if len(h.Called("shortcuts.snapshot")) != 1 || !tt.HasText("显示划词工具栏") || h.Env.Persistence.Save.Label != i18n.T("shortcuts.save") {
 		t.Fatalf("texts %q", tt.Texts())
 	}
 }
@@ -500,7 +500,7 @@ func TestHeadingsAndEditingDuringBackgroundSave(t *testing.T) {
 		}
 	}
 	click(t, tt, "显示 解释")
-	h.Env.Rail.Save.Run()
+	h.Env.Persistence.Save.Run()
 	tt.Frame()
 	click(t, tt, "显示 翻译")
 	if p.draft.Value.Actions[0].Value.Enabled {
@@ -536,7 +536,7 @@ func TestQuickDisabledNoteAndShortcuts(t *testing.T) {
 	}
 	click(t, tt, "快捷键")
 	h.Settle(tt)
-	if len(h.Called("shortcuts.snapshot")) != 1 || h.Env.Rail.Save.Label != i18n.T("shortcuts.save") {
+	if len(h.Called("shortcuts.snapshot")) != 1 || h.Env.Persistence.Save.Label != i18n.T("shortcuts.save") {
 		t.Fatalf("calls %+v", h.Calls())
 	}
 }
