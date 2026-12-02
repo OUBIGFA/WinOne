@@ -1,6 +1,6 @@
 # 上游 Settings 逐字段核对（2026-11-08）
 
-固定上游 `691a10446ec2b66142cee2203edf72d73b12d76d` 的 `internal/settings/settings.go` 共185个JSON字段。本表区分AI数据、WinOne自有窗口职责和用户明确排除的外部客户端功能。字段存在仅是接入位置证据，真实执行与测试结论见 [完整接入记录](ai-full-integration-20261108.md)。
+固定上游 `691a10446ec2b66142cee2203edf72d73b12d76d` 的 `internal/settings/settings.go` 共185个JSON字段。本表区分AI数据、WinOne自有窗口职责和用户明确排除的外部客户端功能。字段存在仅是接入位置证据，真实执行与测试结论见 [完整接入记录](https://github.com/OUBIGFA/WinOne/blob/bbd7a2166e41f7787d460a5ead13bcb30d5fa42e/docs/ai-full-integration-20261108.md)。
 
 | 上游字段 | 归属或处理 | 定位 |
 | --- | --- | --- |

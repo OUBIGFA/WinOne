@@ -22,6 +22,9 @@ func TestProfileGlobalPreferencesExportAndImport(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if archive.CreatedBy != updateVersion {
+		t.Fatalf("profile created by %q, running Host version %q", archive.CreatedBy, updateVersion)
+	}
 	raw, _ := json.Marshal(archive.Preferences)
 	var exported map[string]any
 	_ = json.Unmarshal(raw, &exported)

@@ -8,7 +8,7 @@ Chat、自动化、OneBot（含 Bot 模式）与本地工作面板使用 MyGo �
 
 - MyGo **v0.8.1**，原始提交 `8f07b6f282873fd526a4f8153d727063b00dcdeb`；Pi **1.5.0**。
 - Cindy 固定 `2d8d3c3605ee9073613dcd4069bc59f799be61ae`。不宣称跟进了该提交之后的 main。
-- 完整本地能力对照：[本地插件平台](mygo-parity/local-plugins.md)。18 个原生追踪模块、9 份同步规格的固定基线 strict 检查通过；两个旧功能 pending 已依据实际行为证据核销，未移动上游基准以掩盖差异。
+- 完整本地能力对照：[本地插件平台](https://github.com/OUBIGFA/WinOne/blob/bbd7a2166e41f7787d460a5ead13bcb30d5fa42e/docs/mygo-parity/local-plugins.md)。18 个原生追踪模块、9 份同步规格的固定基线 strict 检查通过；两个旧功能 pending 已依据实际行为证据核销，未移动上游基准以掩盖差异。
 - 排除范围仍仅为用户已指定的 Cindy 云服务、远程电脑、Chat Server、非 Pi 引擎。直连 OAuth、本机浏览器扩展、邮件、MCP Apps、Library 与文件 handoff 没有被删减。
 
 ## 三项追加整改

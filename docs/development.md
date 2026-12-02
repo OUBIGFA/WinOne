@@ -1,5 +1,10 @@
 # 开发状态
 
+## 仓库清理（2026-12-02）
+
+- 主分支移除 23 份已退役功能的重复文档。逐份核对内容与移除前的归档提交 `bbd7a216` 一致，历史记录中的引用指向该提交。当前要求、版本说明与历史资料从[文档索引](README.md)进入。
+- 使用说明和中英文 README 按正式版修正快捷助手、设置自动保存与置顶快捷键。配置导出使用运行中 Host 的构建版本，兼容桌面预览使用自身包版本。本次为主分支清理，已发布的 0.1.1 安装器仍对应原发布提交。
+
 ## 0.1.1 正式版已发布（2026-12-01）
 
 - [GitHub Release](https://github.com/OUBIGFA/WinOne/releases/tag/v0.1.1) 标题为 `WinOne 0.1.1`，已公开并设为最新正式版。正文采用已确认的设置保存、NetMount 启动恢复及 Argus 托盘打开修复说明；`v0.1.1` 固定指向 `eeba8e6e0445e7dfe4af71fc695a21789d879b27`。
@@ -526,7 +531,7 @@
 - 按用户确认保留浏览器通信引擎，YouTube 改为原生按钮在默认浏览器播放。身份、群聊/私聊、加密文件、音视频、屏幕、设置和资料能力按完整对照接入；源码及第三方许可继续保留。
 - 修复连续设置后昵称保存覆盖网络配置、未打开私聊时首条消息丢失、隐藏页面图片/媒体加载挂起、文件下载阻塞输入和按住说话释放丢失。后台绘制区域始终由原生页面覆盖，文档设为 inert；不会显示网页控件。
 - 原生实际操作、三端消息/私聊/文件/实时媒体与文件媒体/资料/切页/释放、语言主题和宽窄渲染通过；前端 376 项、MyGo 全部默认测试与静态检查、统一完整构建通过。公共强制中继两端双向消息成立，但三端发现出现超时，失败记录保留，不称为公共网络全流程通过。
-- 设计、验证范围、资源数据和未覆盖条件见 [本轮记录](flashchat-native-ui-20261110.md)；完整入口对照见 [功能矩阵](mygo-parity/flash-chat.md)。
+- 设计、验证范围、资源数据和未覆盖条件见 [本轮记录](https://github.com/OUBIGFA/WinOne/blob/bbd7a2166e41f7787d460a5ead13bcb30d5fa42e/docs/flashchat-native-ui-20261110.md)；完整入口对照见 [功能矩阵](https://github.com/OUBIGFA/WinOne/blob/bbd7a2166e41f7787d460a5ead13bcb30d5fa42e/docs/mygo-parity/flash-chat.md)。
 - 含程序管理同步改动的完整包已完成 8,029 文件回读、隔离首装/覆盖/两处回退/卸载/配置保留与启动检查，完整载荷及正式安装/卸载器安全扫描通过。固定包与校验记录同步维护在 `dist/release/`；真实安装未修改。
 
 ## 程序管理跟进 WinTray（2026-11-10，交由闪聊任务统一打包）
@@ -566,7 +571,7 @@
 - 前端 375 项、完整浏览器 23 项、公开发现与强制中转 24 项通过；两个原生客户端经公共中转双向收发消息通过。WebView2 合成采集/下载/主题/生命周期通过；修复资料导入昵称覆盖、中文通知遗漏和输入法确认回车误发。
 - 不更改电脑代理/TUN，iPhone Safari 使用移动数据与同版页面，双方实际收到文字。临时页面经单独授权开放，测试后关闭。用户确认本次交付 WinOne 客户端互通，不发布网页；原官网页面同条件未通过，不冒充手机网页入口已修好。
 - 三轮核查、完整构建、8,029 文件回读、隔离首装/覆盖/两处失败回退/卸载及配置保留通过。包内文件、安装辅助程序、最终安装器和卸载器安全扫描通过；固定安装器与 SHA-256 已更新，旧包保留备份。
-- 详细能力矩阵、失败记录与未验证边界见 [闪聊完整功能对照](mygo-parity/flash-chat.md) 和 [三轮核查](flashchat-full-integration-20261110.md)。交付证据在 `dist/reports/flashchat-complete-20261110/`，源码提交与推送结果记录在 `dist/release/release-info.json`。
+- 详细能力矩阵、失败记录与未验证边界见 [闪聊完整功能对照](https://github.com/OUBIGFA/WinOne/blob/bbd7a2166e41f7787d460a5ead13bcb30d5fa42e/docs/mygo-parity/flash-chat.md) 和 [三轮核查](https://github.com/OUBIGFA/WinOne/blob/bbd7a2166e41f7787d460a5ead13bcb30d5fa42e/docs/flashchat-full-integration-20261110.md)。交付证据在 `dist/reports/flashchat-complete-20261110/`，源码提交与推送结果记录在 `dist/release/release-info.json`。
 
 ## AI 服务整改与启动、互传、保存修复（2026-11-09）
 
@@ -585,11 +590,11 @@
 - 修复获取模型后保存报未知模型、列表顺序变化、插件工具状态假翻转、独立 MCP 端口、资料库 JSON 原始值损失及批量重名。模型菜单增加分组间距与细线，常用页恢复上下布局和左右等距。修复图标缓存反复逐出与请求失败逐帧重试。
 - 源码测试、静态检查、桌面与结果窗相关回归、真实外部 worker、完整构建及来源许可检查通过。256 张原生实窗截图覆盖中英、明暗和宽窄；第三方 SDK/权限读取与最终包内 AI 程序复验通过。7,571 个包文件清单校验通过；隔离安装启动握手通过，维护标记和用户输入桌面保持不变。
 - 本轮完整安装器及配套卸载器已生成，SHA-256 与包清单关联检查通过。固定交付及最终提交信息见 `dist/release/release-info.json`；旧包保留在本轮 `prior-release/`。
-- 完整功能对照、验证证据和交付位置见 [本次记录](ai-upstream-ui-20261109.md)。未使用真实付费账号、真实外部客户端配置，也未执行实际安装/覆盖/卸载和提权测试；用户自行安装。
+- 完整功能对照、验证证据和交付位置见 [本次记录](https://github.com/OUBIGFA/WinOne/blob/bbd7a2166e41f7787d460a5ead13bcb30d5fa42e/docs/ai-upstream-ui-20261109.md)。未使用真实付费账号、真实外部客户端配置，也未执行实际安装/覆盖/卸载和提权测试；用户自行安装。
 
 ## 闪聊开源替代调研（2026-11-09）
 
-- 用户要求先提交方案，并明确必须无账号、无自建服务器。已完成 [候选比较与可行性方案](闪聊开源替代可行性方案.md)，建议先验证 SimpleX Chat，Jami 作为备选。
+- 用户要求先提交方案，并明确必须无账号、无自建服务器。已完成 [候选比较与可行性方案](https://github.com/OUBIGFA/WinOne/blob/bbd7a2166e41f7787d460a5ead13bcb30d5fa42e/docs/%E9%97%AA%E8%81%8A%E5%BC%80%E6%BA%90%E6%9B%BF%E4%BB%A3%E5%8F%AF%E8%A1%8C%E6%80%A7%E6%96%B9%E6%A1%88.md)，建议先验证 SimpleX Chat，Jami 作为备选。
 - 源码核对确认默认仅有 STUN、没有 TURN 数据中转兜底；现有本机互通与历史候选地址证据不能证明跨网络聊天成功。本轮未复现用户当前故障，不把架构缺口写成唯一根因。
 - 方案记录邀请方式、本地资料、8 GiB 文件上限、包体及上游接口版本差异，给出异网双端验收门槛。候选尚未运行，未修改产品代码、真实配置或正式安装器；替换实施等待审阅。
 
@@ -611,7 +616,7 @@
 ## OneBot 首次打开提速（2026-11-08）
 
 - 首屏不再提前加载五种消息平台、Pi 完整导出和技能/插件检查库；对应功能按需加载，保留全部能力和原有退出顺序，无后台预热。
-- 五次新进程、空配置样本：首页数据返回中位耗时从 1569.95 ms 降至 643.79 ms，减少约 59%。这不是完整桌面绘制时间，也不是清空文件缓存的冷启动。性能方法、产物哈希与限制见 [本次记录](onebot-first-open-20261108.md)。
+- 五次新进程、空配置样本：首页数据返回中位耗时从 1569.95 ms 降至 643.79 ms，减少约 59%。这不是完整桌面绘制时间，也不是清空文件缓存的冷启动。性能方法、产物哈希与限制见 [本次记录](https://github.com/OUBIGFA/WinOne/blob/bbd7a2166e41f7787d460a5ead13bcb30d5fa42e/docs/onebot-first-open-20261108.md)。
 - OneBot 122 项运行测试、28 项 Host 联动、完整构建/桌面测试/静态检查及 6086 文件包校验通过。新增回归确认首屏不加载可选执行库，并实际加载、关闭五种消息平台。
 - 按用户要求停止可能触发联网授权的测试。旧运行库的桌面基线检查有姓名框点击定位失败；新版整窗首次切换未复测。已通过的后台数据计时不冒充整窗结果。
 - 隔离首装、覆盖、卸载及配置/额外文件保留通过。首次覆盖自检超时并回滚，独立桌面同包复验通过；保留失败记录，不跳过产品检查。正式安装器、配套卸载器和 SHA-256 更新到 `dist/release/`，证据在 `dist/reports/onebot-first-open-20261108/`。用户自行安装，真实安装和配置未修改。
@@ -630,7 +635,7 @@
 - AI服务改为常用首页、连接与模型、更多功能；模型设置四分区，网关按任务分区，路由紧凑列表，修复悬停重复与Chat侧栏白缝。英语学习重做原文/词条/释义层级，支持持久化忽略与加强、状态管理及完整原文朗读，保留Anki与全部模板。
 - 三轮审核完成：完整功能与执行、Impeccable/Unslop界面与权限、最终构建及隔离安装。统一源码测试、MyGo全测/双模式vet、真实AI协议与隐私回归、184组原生页面截图、真实学习结果窗和6,086个包文件验证通过。安装、覆盖、修复、回退、自包含恢复、卸载恢复和配置保留通过；正式候选包及载荷安全扫描通过。
 - 一次安装维护助手未就绪被安全拒绝，同包完整重跑通过；外部会话全测的4项上游Windows差异不在本次启用范围，已记录，未篡改为通过。真实付费账号、外部服务、物理多屏和读屏软件未验证。
-- 详细对照、修复与证据见 [完整接入与三轮审核](ai-full-integration-20261108.md)、[调研与界面设计](ai-learning-ui-design-20261108.md)。正式安装器入口仍为 `dist/release/WinOne-setup.exe`，SHA及来源提交以 `release-info.json` 为准；交付证据在 `dist/reports/ai-learning-20261108/`。用户自行安装，自动化未改真实安装和配置。
+- 详细对照、修复与证据见 [完整接入与三轮审核](https://github.com/OUBIGFA/WinOne/blob/bbd7a2166e41f7787d460a5ead13bcb30d5fa42e/docs/ai-full-integration-20261108.md)、[调研与界面设计](ai-learning-ui-design-20261108.md)。正式安装器入口仍为 `dist/release/WinOne-setup.exe`，SHA及来源提交以 `release-info.json` 为准；交付证据在 `dist/reports/ai-learning-20261108/`。用户自行安装，自动化未改真实安装和配置。
 
 ## 恢复设置分区底块（2026-11-08）
 
@@ -711,7 +716,7 @@
 - 完整统一构建、最后MyGo全包测试/普通与生产vet/生产EXE/许可、原生启动探针、7类正常关闭、5863文件隔离安装/回滚/修复/覆盖/历史及残缺自包含恢复/卸载保护通过；正式候选/载荷/帮助程序/安装器及匹配卸载器Defender静态扫描明确未检出，安全设置和真实安装不改。
 - **启动性能没有标为达标**：21次新进程完整重开/退出，暖P95 805.1264ms；首次GPU呈现是实测主要慢段。用户2026-11-07明确选择本次先交付已验收功能，历史300ms目标保留后续优化，不作本次正式包硬门槛，其他检查不放宽。
 - **统一交付已完成**：代码提交 `8655c2f554d0afa0c913f122127c059857ecba81` 已推送到 `OUBIGFA/WinOne` 的 `main`，GitHub实际分支回执一致。固定 `dist/release/WinOne-setup.exe` **305341894字节**，SHA-256 `542f398e9510259e4a47b438481cfe98dd193ad6682d3d8bf81ab6e87776435b`；匹配卸载器/摘要/release-info同步并核对。旧四件套在 `_temp/plugin-task-close/resume-20261106/prior-release-final-081-2/`。没有运行用户真实安装器，没有签名/发布tag或对外发布。
-- 当前代码和证据细则见 [本次验收](2026-11-07-native-local-delivery.md)、[完整本地对照](mygo-parity/local-plugins.md)。其他对话已授权WinTray/微信同步和既有工作树保留；下面旧编译/待验条目仅为历史。临时PowerShell缓存及来源不明的空 `menu.txt` 不进提交，磁盘原样保留。实际固定产物以元数据为准。
+- 当前代码和证据细则见 [本次验收](2026-11-07-native-local-delivery.md)、[完整本地对照](https://github.com/OUBIGFA/WinOne/blob/bbd7a2166e41f7787d460a5ead13bcb30d5fa42e/docs/mygo-parity/local-plugins.md)。其他对话已授权WinTray/微信同步和既有工作树保留；下面旧编译/待验条目仅为历史。临时PowerShell缓存及来源不明的空 `menu.txt` 不进提交，磁盘原样保留。实际固定产物以元数据为准。
 
 ## 微信自动登录直接同步 WinTray（2026-11-06，保留工作区供统一推送）
 
@@ -732,13 +737,13 @@
 
 ## Chat、自动化、OneBot 全部原生与上游追踪（2026-11-04）
 
-- **2026-11-07 当前事实**：旧混合承载和 SDK 缺接线清单不再有效。Chat/自动化/OneBot/Bot 模式已原生，本地插件全能力映射及新证据见 [本地插件平台](mygo-parity/local-plugins.md) 与 [续接核查](mygo-parity/chat-onebot-audit.md)。专用当前 SDK **139/0、无跳过**；实际邮件 provider **10/0**、browser bridge **4/0**，原生邮件三组合；原生 rich 窗口 **216 项**。MyGo 本轮跟进至 **v0.8.1**，Pi **1.5.0**；Cindy固定 `2d8d3c360`，不宣称最新main一致。当前真前台手势/草稿媒体ACK、typed COM/App、完整候选/正常退出/5863文件隔离安装与安全检查通过；提交推送及固定包同步最后执行，实际交付按固定元数据。下方2026-11-04/05条目保留历史口径。
+- **2026-11-07 当前事实**：旧混合承载和 SDK 缺接线清单不再有效。Chat/自动化/OneBot/Bot 模式已原生，本地插件全能力映射及新证据见 [本地插件平台](https://github.com/OUBIGFA/WinOne/blob/bbd7a2166e41f7787d460a5ead13bcb30d5fa42e/docs/mygo-parity/local-plugins.md) 与 [续接核查](https://github.com/OUBIGFA/WinOne/blob/bbd7a2166e41f7787d460a5ead13bcb30d5fa42e/docs/mygo-parity/chat-onebot-audit.md)。专用当前 SDK **139/0、无跳过**；实际邮件 provider **10/0**、browser bridge **4/0**，原生邮件三组合；原生 rich 窗口 **216 项**。MyGo 本轮跟进至 **v0.8.1**，Pi **1.5.0**；Cindy固定 `2d8d3c360`，不宣称最新main一致。当前真前台手势/草稿媒体ACK、typed COM/App、完整候选/正常退出/5863文件隔离安装与安全检查通过；提交推送及固定包同步最后执行，实际交付按固定元数据。下方2026-11-04/05条目保留历史口径。
 
 - **决定**：用户改为全部原生（取代 11-01 的混合方案），OneBot 的 Bot 模式也改原生；只有浏览器标签与 HTML 预览继续用网页视图。同时要求原生代码能随时跟进 Cindy 上游。计划见 [MyGo 前端迁移](MyGo前端迁移.md) 第 9 节。
-- **2026-11-05 字体许可与安装续验**：保留现有 MathJax NewCM 4.1.3，从原包 105 份字体元数据补齐版权/GUST 授权，保存 GUST、LPPL 和锁定上游 Apache 全文、完整源包及摘要；独立公式清单按真实 bundle 依赖校验。许可回归 6 项、公式 6 项、Chat/Pi 94 项、OneBot 120 项、真实 Ghost 20 项、`internal/chat`、分发全包/vet 通过。仅重建受影响 Chat/Host 后，候选启动/许可/清单、5,840 文件包、16 次隔离安装/覆盖/回滚/修复/卸载操作以及载荷/帮助程序/测试安装器 Defender 扫描均通过。中浅/英深窄窗实查公式不再丢项。**完整本地插件 API 与功能矩阵仍未完成，未提交推送或替换正式安装器**；没有修改真实安装与配置。当前剩余项和准确证据见 [最新续接核查](mygo-parity/chat-onebot-audit.md)。
+- **2026-11-05 字体许可与安装续验**：保留现有 MathJax NewCM 4.1.3，从原包 105 份字体元数据补齐版权/GUST 授权，保存 GUST、LPPL 和锁定上游 Apache 全文、完整源包及摘要；独立公式清单按真实 bundle 依赖校验。许可回归 6 项、公式 6 项、Chat/Pi 94 项、OneBot 120 项、真实 Ghost 20 项、`internal/chat`、分发全包/vet 通过。仅重建受影响 Chat/Host 后，候选启动/许可/清单、5,840 文件包、16 次隔离安装/覆盖/回滚/修复/卸载操作以及载荷/帮助程序/测试安装器 Defender 扫描均通过。中浅/英深窄窗实查公式不再丢项。**完整本地插件 API 与功能矩阵仍未完成，未提交推送或替换正式安装器**；没有修改真实安装与配置。当前剩余项和准确证据见 [最新续接核查](https://github.com/OUBIGFA/WinOne/blob/bbd7a2166e41f7787d460a5ead13bcb30d5fa42e/docs/mygo-parity/chat-onebot-audit.md)。
 - **2026-11-05 前轮实窗与构建核查（字体/安装状态已由上条更新）**：修复插件跨 Host 的 `[]byte`→Base64 参数错误、插件设置返回崩溃、广播回声、Node 停用回收、模型选择器错接/漏字段，以及群聊 PromptPanel 未打开会话。真实窗口已完成插件安装、设置/面板通信、Pi 双层批准和原生卡片；异步公式完成缓存与行内 SVG 只取首项的缺陷均有回归。当时最终包因字体空许可记录阻断，没有以局部验证冒称完整交付。
-- **2026-11-05 续接核查**：以下原生主体/React 承载状态已过时。工作面板、OneBot/Bot 模式、富文本与图表已有原生实现，前一完整构建通过；本轮修复窄窗与占位文案，新增真实 Ghost 检查核心和共享原生入口，受影响原生包、Chat/OneBot 构建回归与 Host 合并回归通过。**仍未全部完成**：完整 Ghost 本地 SDK、未授权的上游本地差异、当前源码实窗/资源/安装与最终交付仍待完成。准确范围和证据以 [续接核查](mygo-parity/chat-onebot-audit.md) 为准；未提交、推送或更新正式安装器。
-- **完成度核查：未全部完成**。普通 Chat 核心、设置与自动化主体已有原生实现；右侧工作面板、OneBot 与 Bot 模式仍经 `webui` 运行 React。自动化已接入原生列表/历史/表单/模板及项目确认，但插件前置检查和完整实窗链路仍待验收，见 [自动化对照](mygo-parity/automations.md)。逐项事实、证据与接续顺序见 [原生迁移核查](mygo-parity/chat-onebot-audit.md)。旧混合方案的“已实现”不是当前目标的完成标记。
+- **2026-11-05 续接核查**：以下原生主体/React 承载状态已过时。工作面板、OneBot/Bot 模式、富文本与图表已有原生实现，前一完整构建通过；本轮修复窄窗与占位文案，新增真实 Ghost 检查核心和共享原生入口，受影响原生包、Chat/OneBot 构建回归与 Host 合并回归通过。**仍未全部完成**：完整 Ghost 本地 SDK、未授权的上游本地差异、当前源码实窗/资源/安装与最终交付仍待完成。准确范围和证据以 [续接核查](https://github.com/OUBIGFA/WinOne/blob/bbd7a2166e41f7787d460a5ead13bcb30d5fa42e/docs/mygo-parity/chat-onebot-audit.md) 为准；未提交、推送或更新正式安装器。
+- **完成度核查：未全部完成**。普通 Chat 核心、设置与自动化主体已有原生实现；右侧工作面板、OneBot 与 Bot 模式仍经 `webui` 运行 React。自动化已接入原生列表/历史/表单/模板及项目确认，但插件前置检查和完整实窗链路仍待验收，见 [自动化对照](https://github.com/OUBIGFA/WinOne/blob/bbd7a2166e41f7787d460a5ead13bcb30d5fa42e/docs/mygo-parity/automations.md)。逐项事实、证据与接续顺序见 [原生迁移核查](https://github.com/OUBIGFA/WinOne/blob/bbd7a2166e41f7787d460a5ead13bcb30d5fa42e/docs/mygo-parity/chat-onebot-audit.md)。旧混合方案的“已实现”不是当前目标的完成标记。
 - **9.1 工具已实现、覆盖未完成**：`third_party/cindy/native-ports.json` 登记 12 个原生 Chat 模块（新增自动化保留 pending），`build/check-cindy-ports.mjs` 可报告变化并拒绝提前 accept 未完成模块；工具测试 3 项通过。当前构建脚本没有调用此检查器，撤回此前“已接入 build.ps1”的说法；自动化、面板与 OneBot 的原生覆盖仍待建立。
 - **当前同步目标**：8 组规格更新到 Cindy `2d8d3c3605ee9073613dcd4069bc59f799be61ae`。原生严格核查仍有 7 个落后模块：`chat-model`、`chat-paths`、`chat-sidebar`、`chat-composer`、`chat-transcript`、`chat-dialogs`、`chat-page`；没有提前 accept。2026-11-04 GitHub 查询 `main` 已到 `3568430e`，后续区间尚待核对。
 - **本轮验证**：上游 OneBot 1138 通过/4 条件跳过；Bun 119 通过；Host OneBot 27 通过；MyGo 现有 Go 包全套通过；Chat/OneBot/调度器包构建及许可通过。当前 `npm run build:mygo` 仍因新增接口缺失失败；尚未完成完整原生 UI、生产构建和实窗验收，未更新正式安装器。
@@ -830,7 +835,7 @@
 - 可见变化：工具栏为 8 DIP 圆角面板；按钮悬停、按下为 6 DIP 圆角底色；当前工具加底色和侧栏同款选中条；禁用项半透明；图标按主题文字色着色；字体为 Segoe UI Variable Text（Windows 10 回退 Segoe UI）。“样式”按钮加 kit 下拉箭头并与图标按钮等高；线宽改为 kit 数字框（无微调按钮，方向键与滚轮仍可调）。更多操作、样式、自定义工具栏和置顶截图菜单采用 kit 下拉样式：内缩圆角悬停、对勾、次要文字色的分组标题与快捷键；Windows 11 菜单请求系统圆角并设置边框色。去掉菜单最小宽度，修正此前菜单项未填满菜单宽度的问题。
 - 截图验证沿用未变化的 2026-10-31 证据：私有桌面 `toolbar`（深浅色 × 中英）、`customization`（深浅色）、`preferences`、`workflow`、`scroll-progress`、`paint`、`--menu-arrows` 与 `--native-pin-menu` 均通过，渲染图在 `_temp/capture-toolbar-style/`；本次统一构建重新通过截图单元测试及发布编译。`workflow` 首轮在重拍的 8 秒等待处超时（原因未确认），随后连续 3 轮通过；未改期限。`preferences` 的原期望缺少已上线的视频/GIF 固定按钮，改动前基线同样失败，已更新期望。Windows 11 菜单系统圆角/边框/阴影、真实鼠标和高 DPI 仍待验收。
 - **结果窗**：`apps/result-ui` 改用原版 MyGo v0.7.3/Go 1.27.3；删除旧选区/指针/ICO 构建补丁，使用公开选区、`OnTextKey`、`Panel`、原生顶边和 Markdown 接口。共享阅读/输入区重新组织，保留原文弱化与居中拖动把手；IME Enter、无末尾换行的 Mermaid 围栏、窄窗“更多”功能等回归通过。功能核查与未验证边界见 [结果窗对照](mygo-parity/result-window.md)。
-- **AI 用量**：原生概览、请求明细、上下文、会话和模型归并实际挂载到 AI 服务页；父页测试覆盖未保存草稿、统一保存和撤销。原父页失败是测试按错误坐标点击字段，改用 MyGo `Field` 的标签聚焦行为后通过，未削减产品功能。35 张中英/深浅/1100、700、520 宽的正式组件渲染图在 `_temp/mygo-test-installer/usage-shots/`，已检查窄窗、请求与归并；见 [用量对照](mygo-parity/ai-usage.md)。
+- **AI 用量**：原生概览、请求明细、上下文、会话和模型归并实际挂载到 AI 服务页；父页测试覆盖未保存草稿、统一保存和撤销。原父页失败是测试按错误坐标点击字段，改用 MyGo `Field` 的标签聚焦行为后通过，未削减产品功能。35 张中英/深浅/1100、700、520 宽的正式组件渲染图在 `_temp/mygo-test-installer/usage-shots/`，已检查窄窗、请求与归并；见 [用量对照](https://github.com/OUBIGFA/WinOne/blob/bbd7a2166e41f7787d460a5ead13bcb30d5fa42e/docs/mygo-parity/ai-usage.md)。
 - **安装接线**：补齐 `app/probe_windows.go` 的 `--check-ui`：校验配套 Host，只读私有管道驱动正式 Shell，等待请求及 UI 回调、原生绘制和 PNG 导出后正常退出；失败只写 stderr、不弹消息框。维护锁/未完成标记下的原生探针通过，实际窗口图和回执在 `desktop-native/`。MyGo 许可校验正确识别第一方 `winone/resultui`，外部模块仍必须逐项匹配声明。
 - **构建与回归**：统一入口已完成前端、截图/录制与 AI；Cindy 来源校验发现 4 份原版文件的 EOF 空行被删，已用锁定生成器恢复并保留其摘要/空白约束，8 份同步规格全部复验。随后从 `build/` 剩余入口续接，没有重做已完成页面。React **195 文件/1238 项**、Pi/自动化 **91 项**、OneBot 后台 **117 项**、暂停恢复 **2 项**、Go 全源与 vet、MyGo/结果窗全套与普通/生产 vet、Rust 录制 **12**/图表 **5**/局域网 **16**、源码/二进制许可及最终包清单均通过；后台测试通过不表示这三个暂停页面在 MyGo 中可用。
 - **实窗与安装**：当前结果 EXE 的中英 × 深浅 4 组真实窗口、句柄/PID/令牌、置顶、工具窗口/owner、顶边 HTTOP、空选区、关闭/quit 及启动握手通过；4 张 `result-native/*/quick.png` 无黑边。`install-test/result.json` 的 **14 次真实隔离进程操作**覆盖两处失败回滚、旧修复兼容、普通覆盖、历史日志、组合残缺/损坏配置普通安装、两处卸载中断恢复、5279 文件哈希/登记/快捷方式与配置/额外文件保留，各退出码和保留状态符合预期。生产更新帮助程序与已测帮助程序 SHA-256 相同。
@@ -881,7 +886,7 @@
 - 修复断点代码的时间线首次消息前未落盘，以及排队切换时前一输入无独立结束回执的问题。通过 Pi 公共文件 API 保持纯呈现记录；按 Durable submission 的精确 answer entry 生成 `input_settled`，不将会话变为空闲，也不借用后一输入结果。自动化读取器同步兼容。
 - 验证：上游 64 文件 **932 通过 / 4 条件跳过**；OneBot 接入 **67 通过**；普通 Chat/自动化 **89 通过**、暂停恢复 **2 通过**及 internal/chat 通过。最终 Host 全套默认测试（带显式隔离 runtime）、Go vet 和 internal/distribution 通过。211 后端文件、36 任务文件及 92 项 npm 声明通过。证据为 `_temp/onebot-native-task-resume/`，最后候选 `chat/`，可复用 Host 入口为 `build/test-onebot-host.ps1`。
 - 全 Host 初验同时发现自动化回执读取遗漏和旧 AI 候选不含归档/媒体功能；前者修复，后者按原交接选择 `ai-media-policy/`，保留失败记录与断言后复验通过。
-- **仍未完成**：完整任务卡/导航、任务控制和代答、工作树、原始请求/隐藏续接呈现、未受理任务及整机重开恢复，以及例行/学习、IM、市场/导入/语音等完整清单。没有把时间线元数据或真实执行回路等同于全量产品完成。未做本阶段产品实窗/完整安装验收，未提交/推送/更新固定安装器，未触碰真实安装与配置；全量状态见 [OneBot](OneBot.md)。
+- **仍未完成**：完整任务卡/导航、任务控制和代答、工作树、原始请求/隐藏续接呈现、未受理任务及整机重开恢复，以及例行/学习、IM、市场/导入/语音等完整清单。没有把时间线元数据或真实执行回路等同于全量产品完成。未做本阶段产品实窗/完整安装验收，未提交/推送/更新固定安装器，未触碰真实安装与配置；全量状态见 [OneBot](https://github.com/OUBIGFA/WinOne/blob/bbd7a2166e41f7787d460a5ead13bcb30d5fa42e/docs/OneBot.md)。
 
 ## OneBot 共用模型选择器续接（2026-10-27，整体任务继续）
 
@@ -889,7 +894,7 @@
 - 原版模型设置组件保留主模型、备用排序/增删、恢复默认、独立任务模型及恢复继承、自动保存失败草稿和禁用时关闭弹层。测试夹具明确提供模型自己的档位，不再依赖已移除的固定档位列表。此次未改上游同步源码或新增依赖。
 - 验证：前端全套 **193 文件 / 1232 项通过**；TypeScript 与生产构建通过（保留既有依赖 `use client` 与大 chunk 警告）。中英 × 深浅 × 520/1000 的 **8 组浏览器组件流程通过**，保存字段、弹层边界与无横向滚动已检查，窄窗截图已目检。OneBot 运行时 **65 项通过**，其中 6 项独立任务测试仍使用原版协调器/真实 SQLite + 隔离 native 回调，不能当成真实 Host/Pi 派发证据。来源检查为 renderer 27 文件、tasks 36 文件，后端 211 文件及 92 项 npm 声明通过。
 - 当前接续点：`modules/chat-pi/onebot/worker.mjs` 初始化只传 `lifecycle`，尚未传入 `tasks`；`task-host.mjs` 已有任务协调器、授权重查和执行回执保护，但仍缺真实 native 适配（模型目录/选择、会话读取、可见时间线持久化、派发、执行身份、完成回传）。`internal/chat/task_conversation.go` 的普通 Chat 任务登记能力已存在。不要重做模型页或把这些存储/替身测试视为任务已执行。
-- 证据在 `_temp/resume-onebot-tasks-20261028/`（目录名称不代表测试日期）。完整 OneBot 入口及其他能力仍以 [能力对照](OneBot.md) 为准；未做产品实窗、完整安装验收，未提交、推送或更新固定安装器，也未修改真实安装/配置。
+- 证据在 `_temp/resume-onebot-tasks-20261028/`（目录名称不代表测试日期）。完整 OneBot 入口及其他能力仍以 [能力对照](https://github.com/OUBIGFA/WinOne/blob/bbd7a2166e41f7787d460a5ead13bcb30d5fa42e/docs/OneBot.md) 为准；未做产品实窗、完整安装验收，未提交、推送或更新固定安装器，也未修改真实安装/配置。
 
 ## OneBot 模型失败切换续接（2026-10-27，整体任务继续）
 
@@ -915,7 +920,7 @@
 - 能力页复用原版 `BotCapabilitySettings`。Host 只返回可选技能/工具集/MCP 的显示元数据；不启动扩展/MCP，不把地址、请求头或密钥返回页面。Pi 新建/重载时仅加载明确选择的外部技能，个人技能优先，插件代码和个人技能分开控制；模型失效时的只读资源浏览使用同一策略。档案及共享资源变更已触发空闲会话重载。忙时排队消息的快照切换与完整模型链仍待完成，当前不能覆盖全部回合语义。
 - 能力续接验证：52 项 OneBot 运行时、22 项相关前端、13 项 Host 检查及 Rust 默认套件通过；能力页另做 8 组双语/主题/宽窄浏览器操作和目检，包含真实自动保存。统一 Chat 回归包含无模型资源读取。另修复 OneBot 未配置独立 Chat 模型时不跟随全局默认的问题。原生测试的 Bun 硬链接与并发构建发生清理冲突，改用测试独立副本后退出检查通过。相关证据见同目录 `capabilities-*`，最新 Chat 候选为 `chat-capabilities/`。
 - 关联项目阶段证据：前端相关 19 项、OneBot 运行时 46 项、Host OneBot 11 项通过；真实 Host→OneBot→Pi→Magpie→本地 HTTP 回路包含项目列表与持久关联。Rust 默认套件、前端完整构建、Chat/自动化与暂停恢复回归及 `internal/chat` 通过。浏览器中英×深浅×520/1000 共 8 场景通过，并修复目检发现的标题语言资源漏项。该阶段来源校验为后端 211 文件、renderer 22 文件、91 项 npm 通知，候选为 `chat-projects/`；后续能力阶段已推进到上文的 `chat-capabilities/`。证据均位于 `_temp/resume-onebot-20261027-0915/`；产品实窗及整体安装验收仍待完成。
-- 仍须完成 [OneBot 能力对照](OneBot.md) 和原合并任务清单，再统一提交、推送、资源/退出及隔离安装验收，最后更新固定安装器。本轮未修改真实安装/配置，未提交、推送或替换正式安装器。
+- 仍须完成 [OneBot 能力对照](https://github.com/OUBIGFA/WinOne/blob/bbd7a2166e41f7787d460a5ead13bcb30d5fa42e/docs/OneBot.md) 和原合并任务清单，再统一提交、推送、资源/退出及隔离安装验收，最后更新固定安装器。本轮未修改真实安装/配置，未提交、推送或替换正式安装器。
 
 ## OneBot 生命周期与历史保留续接（2026-10-26，合并任务继续）
 
@@ -950,7 +955,7 @@
 
 ## Cindy 自动化与 OneBot 续接（2026-10-26，整体未完成）
 
-- 核对原任务后保留自动化主体，不重做已有页面、权限迁移、模板和项目配置。OneBot 从记忆服务宿主适配中断处继续，详细能力对照见 [OneBot](OneBot.md)。
+- 核对原任务后保留自动化主体，不重做已有页面、权限迁移、模板和项目配置。OneBot 从记忆服务宿主适配中断处继续，详细能力对照见 [OneBot](https://github.com/OUBIGFA/WinOne/blob/bbd7a2166e41f7787d460a5ead13bcb30d5fa42e/docs/OneBot.md)。
 - OneBot 新增本地档案/版本库、可恢复的 Home 内容写入、同源记忆/FTS/技能/待办接口和私有 Bun worker；Go Host 复用 Chat Runner/Windows Job，按需启动。Rust/Wails 方法边界及读写保护同步，内部 init/行动回执不开放给页面。没有访问真实 Cindy/WinOne 配置或 IM 账号。
 - 修复真实 SQLite 测试发现的 Windows 句柄占用：Cindy prepare 接口通过 Bun query 缓存适配，关闭显式回收语句；验证数据库可立即重命名并重开。补齐目录链接防护、精确原文对账、自动事件不冒充用户指派、编辑版本冲突与 EOF 排空。
 - 验证：上游基础 111 通过/4 条件跳过；当前 OneBot/Bun 集成 19 通过；共享 Chat 构建、89 项回归与 2 项暂停恢复、internal/chat 进程测试通过；apps/host 与 internal/distribution 默认全套及 vet 通过，最终 bundle 的 Host 真进程/退出复验通过；Rust OneBot bridge 测试通过。43 个 OneBot 源文件、13 项依赖许可和 9 imports/303 adaptations 校验通过。
@@ -1191,7 +1196,7 @@
 
 ## Cindy Chat 提交链路与隔离实窗续验（2026-10-18，已进入固定安装器）
 
-接续 `_temp/20261017-chat-cindy-corrections/` 与上一轮中断，保留既有产品修复和其他会话改动。Cindy 的 Enter 意图、发送快照、Send/Stop 槽位、自动跟随、编辑重发与 Host/Pi 收据路径已逐项核对，完整对照见 [Chat 界面复用](chat-ui-reuse.md)。本轮补齐生产构建和原生验收，不重复另造提交逻辑。
+接续 `_temp/20261017-chat-cindy-corrections/` 与上一轮中断，保留既有产品修复和其他会话改动。Cindy 的 Enter 意图、发送快照、Send/Stop 槽位、自动跟随、编辑重发与 Host/Pi 收据路径已逐项核对，完整对照见 [Chat 界面复用](https://github.com/OUBIGFA/WinOne/blob/bbd7a2166e41f7787d460a5ead13bcb30d5fa42e/docs/chat-ui-reuse.md)。本轮补齐生产构建和原生验收，不重复另造提交逻辑。
 
 - **Chat 实际链路通过**：7 次本地受控模型请求覆盖普通发送、同轮插入、排队、双击重试、编辑重发、纯附件、主动停止。插入不取消当前请求，早于排队消费；连续观察重试／编辑期间的顺序，用户文字实际可见、旧回复不重复。停止时上游流确实断开，下一条草稿保留。切页重开保留历史、收据与草稿，已受理队列的内容不再回到未发送输入框。
 - **右栏及布局通过**：固定文件／资料与动态标签两个大 Tab，资料预览转入标签、返回保留原选择；浅／深色、1280×940 和 800×600 的导航独立占位、工具完整可见、背板 3px 同心圆角及无横向溢出。浏览器 13 场景另覆盖最近五项、展开／收回、长短过程收起和增高输入框不移动正文。已查看原生截图，抽查截图四边均无黑边。
@@ -1233,7 +1238,7 @@
 
 证据集中于 _temp/resume-20261016-b3e1/：agents-all-frontend.log、agents-worker-build-test.log、nested-codemode-pause.log、background-compaction-2.log、background-subagents-1.log；agents-layout-green-2/ 保存生产窗口与短窗口截图、result.json 和 ai-sync-result.json；balance-ui-green.log、balance-host-green.log、balance-adapter-green-2.log、balance-ai-build.log、balance-frontend-build.log、balance-desktop-build.log；balance-mantle-native/ 保存真实链路和 17×3 地址核查。失败现场保留，没有计入通过结果。activation-bundle/ 仅为隔离验收装配目录，旧 build-info.json 不代表后来替换组件的新整包摘要；统一构建仍需重新生成清单。
 
-仍按 [AI/Pi 对照](ai-pi-durable.md) 与 [Magpie 增量对照](magpie-update-20261017.md) 继续，包含协作工作树、fan-out 链、oh-my-pi 完整能力、MCP OAuth、剩余 Magpie 专项以及整包来源/许可、安装生命周期和正式安装器交付。
+仍按 [AI/Pi 对照](https://github.com/OUBIGFA/WinOne/blob/bbd7a2166e41f7787d460a5ead13bcb30d5fa42e/docs/ai-pi-durable.md) 与 [Magpie 增量对照](magpie-update-20261017.md) 继续，包含协作工作树、fan-out 链、oh-my-pi 完整能力、MCP OAuth、剩余 Magpie 专项以及整包来源/许可、安装生命周期和正式安装器交付。
 
 ## 路径拖入、设置布局与链接历史（2026-10-16，本次不更新安装器）
 
@@ -1253,7 +1258,7 @@ Chat 文件标签以 `file.stat` 按 64 个合并读取元数据，后台读取�
 
 托盘保留 Win32 菜单选择、焦点、助记键及子菜单机制，局部接管尺寸与灰阶绘制；实测双主题和 96/144/192 DPI。open-claude-ui 的 CDS 2.0 局部适配固定到 `02d021fceaf2a907f9e63a8125621bdda1b85d60`（MIT），补齐设计语言中的来源和取舍。新引入与改编文件在编译前通过来源、许可和摘要检查，避免首次发现缺声明发生在打包阶段。
 
-录制使用现有选区和 Rust DLL，保留有界队列、缓冲复用、真实 PTS、暂停补偿、控制窗排除、保存/取消与原图草稿保护；不调用外部 ffmpeg，不落临时序列帧，不设置已取消的内存硬上限。本轮修复首帧晚到时 MP4 归零 PTS 导致成片变短的问题：故意延迟首帧 250ms、只提交 3 帧，仍保留完整 6000ms。完整对照与限制见 [录制接入](recording-integration.md)，Chat 对照见 [Chat 界面复用](chat-ui-reuse.md)。
+录制使用现有选区和 Rust DLL，保留有界队列、缓冲复用、真实 PTS、暂停补偿、控制窗排除、保存/取消与原图草稿保护；不调用外部 ffmpeg，不落临时序列帧，不设置已取消的内存硬上限。本轮修复首帧晚到时 MP4 归零 PTS 导致成片变短的问题：故意延迟首帧 250ms、只提交 3 帧，仍保留完整 6000ms。完整对照与限制见 [录制接入](recording-integration.md)，Chat 对照见 [Chat 界面复用](https://github.com/OUBIGFA/WinOne/blob/bbd7a2166e41f7787d460a5ead13bcb30d5fa42e/docs/chat-ui-reuse.md)。
 
 验证与证据：
 
@@ -1318,7 +1323,7 @@ Chat 文件标签以 `file.stat` 按 64 个合并读取元数据，后台读取�
 
 主窗口对 Chat 取消外层滚动条预留，右侧栏填满可用范围。分栏可拖到收纳，重新打开恢复正常宽度；存在未保存文件时保护内容。标题 AI 请求失败时，自动标题用当前输入，显式 AI 重命名用已保存活动分支的首条用户文字作为持久兜底，最多 40 个字符；原始错误仍可见，后续手动改名优先。设置每次打开读取最新已勾选模型，加载期间禁用旧选择，读取失败显示原因。
 
-验证：前端全量 118 文件、612 项测试通过（线程模式、2 个工作线程，142.05 秒）；Host 与 `internal/chat` 全量测试通过，补充标题 Unicode 截断与手动改名保护测试通过。浏览器共 26 组通过：完整窗口 8 组、Markdown 14 组、侧栏与底部停靠 4 组，覆盖浅色/深色、窄窗/宽窗、生成中/完成态、实际追加消息、修改卡操作、拖动收纳后再打开、90 个模型首次展开及首尾项可达。截图已目视检查。对照表与可复现入口见 [Chat 界面复用对照](chat-ui-reuse.md)。
+验证：前端全量 118 文件、612 项测试通过（线程模式、2 个工作线程，142.05 秒）；Host 与 `internal/chat` 全量测试通过，补充标题 Unicode 截断与手动改名保护测试通过。浏览器共 26 组通过：完整窗口 8 组、Markdown 14 组、侧栏与底部停靠 4 组，覆盖浅色/深色、窄窗/宽窗、生成中/完成态、实际追加消息、修改卡操作、拖动收纳后再打开、90 个模型首次展开及首尾项可达。截图已目视检查。对照表与可复现入口见 [Chat 界面复用对照](https://github.com/OUBIGFA/WinOne/blob/bbd7a2166e41f7787d460a5ead13bcb30d5fa42e/docs/chat-ui-reuse.md)。
 
 Host 独立构建和前端生产构建通过；前端保留依赖原有的 `use client` 打包警告。当前工作区没有已登记的 Rust/NSIS 工具链与完整打包资源，因此本轮未生成或更新 `dist/release/WinOne-setup.exe`，未验证新的安装生命周期，也未修改真实安装或配置。后续需恢复 `docs/repository.md` 登记的资源，再执行统一构建和安装器验收。以下安装器摘要属于历史交付，不代表本轮源码已进入安装包。
 
@@ -1406,7 +1411,7 @@ Magpie 路由：完整复用上游路由编辑页，入口位于用量统计前�
 
 当前 Agent 接回原聊天及三个子代理的已有改动，未再使用子代理。Chat 的项目选择与真实 Git 分支、会话管理、资源设置、MCP/插件/技能、附件、双侧栏和欢迎文案已接入；自动化按 Cindy 保留排期、模板、项目配置、脚本与前置检查、能力接口、运行记录、通知状态和会话绑定。最后“未指定思考/Fast 时保留绑定会话已有选项”的修复已重新打包。AI 服务采用连接/高级标签、自定义头像、完整模型快捷预设和用量四页，默认最近 7 天、15 条分页；大 CSV 由 Host 原子保存。两个助手提供清空/重新开始，按钮位于快捷功能栏最右侧；快捷助手关闭不保留内容，发送提示按机器仅显示一次。
 
-全局设置接入默认页、默认开启的后台界面和 Alt+A 呼出，旧档案保留本机未包含的字段。目录链接保留符号链接、目录联接、文件硬链接及真实状态检查；Stroke 完整动作与录制功能接入便捷功能，默认仅资源管理器范围开启。完整能力及验证限制见 [本轮验收](2026-10-10-Chat补齐验收.md)。
+全局设置接入默认页、默认开启的后台界面和 Alt+A 呼出，旧档案保留本机未包含的字段。目录链接保留符号链接、目录联接、文件硬链接及真实状态检查；Stroke 完整动作与录制功能接入便捷功能，默认仅资源管理器范围开启。完整能力及验证限制见 [本轮验收](https://github.com/OUBIGFA/WinOne/blob/bbd7a2166e41f7787d460a5ead13bcb30d5fa42e/docs/2026-10-10-Chat%E8%A1%A5%E9%BD%90%E9%AA%8C%E6%94%B6.md)。
 
 前端 93 个文件、487 项测试及生产编译通过；41 项打包 Pi/Bun、3 项能力、9 项真实 Host 自动化、12 项 Stroke Go 回归、Go/vet、Rust、原生结果窗、WinTray 和依赖声明检查通过。用量四页在 540/1040 px 的 8 组实时 DOM 检查无控件文字溢出；右栏调宽改变其自身宽度，工作区总宽不变。前序未变化实现的结果窗与自动化截图已查看。浏览器截图接口本轮超时，未把 DOM 检查说成完整原生实窗验收。
 
@@ -1418,7 +1423,7 @@ Magpie 路由：完整复用上游路由编辑页，入口位于用量统计前�
 
 ## Pi Chat、AI 头像与 WinTray（2026-10-10，整体验收中）
 
-技术路线与固定 Cindy 参考见 [Chat](Chat.md)。Pi 会话已接入项目目录、独立保存位置、转存、分支、权限及真实文件/PowerShell 工具。工具调用、中间说明、重试、压缩和权限处理进入统一过程区；操作与真实耗时写入 Pi 会话，重开可读取，未完成记录不补造耗时。Cindy 组件与动效通过适配层接入，Lobe UI 提供长内容滚动；静态 CSS 中的动画定义已从嵌套规则移到合法的样式表层级。
+技术路线与固定 Cindy 参考见 [Chat](https://github.com/OUBIGFA/WinOne/blob/bbd7a2166e41f7787d460a5ead13bcb30d5fa42e/docs/Chat.md)。Pi 会话已接入项目目录、独立保存位置、转存、分支、权限及真实文件/PowerShell 工具。工具调用、中间说明、重试、压缩和权限处理进入统一过程区；操作与真实耗时写入 Pi 会话，重开可读取，未完成记录不补造耗时。Cindy 组件与动效通过适配层接入，Lobe UI 提供长内容滚动；静态 CSS 中的动画定义已从嵌套规则移到合法的样式表层级。
 
 AI 自定义供应商的请求头已贯通模型获取、生成与 Chat。头像复用 Magpie 的图片保存、链接获取和网站图标能力，并提供内置图标；自定义头像与默认图标分开保存。图片按块传输，保留 1 MiB 管道帧和图片大小上限。原生结果页在后台读取图片；ICO 使用开源解码器，在隔离构建副本修正 256 像素 BMP 图标的透明度问题。
 
@@ -2105,7 +2110,7 @@ ZIP 包校验 3,708 个载荷文件，清单 SHA-256 `b0df54cce493a8ec1c68212f10
 
 本轮把 Chat 的 Pi 内核从原生 Pi 会话切换到官方 Pi Durable（不是更名）：Worker 直接运行 `@earendil-works/pi-durable` Harness（SQLite 存储 + JSONL 投影），启动即 `resume()` 续接中断运行；提交携带 requestId 与收据去重，重开不重放；thinking、fast、control 命令打通思考强度、快速模式与子代理列表/停止；usage 与 durable_state 事件进入输入框。修复三处接线问题：上下文用量改用 `estimateContextTokens`（原 `calculateContextTokens` 的参数是 Usage，传入消息数组会得到 NaN）；run_end 与完成提交的竞态会把 `agent_settled` 发两次，现用共享的单次结算；极快响应在进度提交窗口内完成时不产生流式思考事件，改为在 message_end 按内容块补记一条观察窗口，历史里仍写入 `winone.thinking`。输入区新增思考强度档位菜单（含快速模式）、上下文/Token/缓存/费用面板（未知费用显式）、手动压缩按钮（回报前后 Token）与完成提示音（WebAudio 双音，无 WebAudio 时静默）；Chat 设置新增默认思考强度、自动压缩与自动重试，经 runtimeSettings 在重新打开的会话生效。Host 与内部服务白名单同步增加 thinking、fast、control，thinking 纳入运行中门禁。
 
-验证证据：`build/build-chat.ps1 -Test` 干净通过——bun 14 文件 57 项（含 durable-session、worker-controls、worker-followup、worker-cancellation、worker-history），`go test ./internal/chat` 通过（含 thinking 计时持久化的真实本地 HTTP 固件）；前端 `tsc --noEmit` 通过，vitest 126 文件 658 项全部通过。`worker-followup` 曾在三方并发负载下出现一次未复现的偶发失败，已为断言补充 stderr 诊断输出。能力对照表的逐行状态更新见 [AI 插件与 Pi Durable 能力对照](ai-pi-durable.md)。日志在 `_temp/20261016-ai-pi-durable/`（mirror-run.log、build-run2.log、vitest-full2.log）。
+验证证据：`build/build-chat.ps1 -Test` 干净通过——bun 14 文件 57 项（含 durable-session、worker-controls、worker-followup、worker-cancellation、worker-history），`go test ./internal/chat` 通过（含 thinking 计时持久化的真实本地 HTTP 固件）；前端 `tsc --noEmit` 通过，vitest 126 文件 658 项全部通过。`worker-followup` 曾在三方并发负载下出现一次未复现的偶发失败，已为断言补充 stderr 诊断输出。能力对照表的逐行状态更新见 [AI 插件与 Pi Durable 能力对照](https://github.com/OUBIGFA/WinOne/blob/bbd7a2166e41f7787d460a5ead13bcb30d5fa42e/docs/ai-pi-durable.md)。日志在 `_temp/20261016-ai-pi-durable/`（mirror-run.log、build-run2.log、vitest-full2.log）。
 
 未做：实窗 UI 与窄窗、暗色、键盘验收；整段语音朗读；结构化提问 UI（当前返回“Question UI is unavailable”）；oh-my-pi 长尾能力。正式安装器仍未更新（本轮没有更新安装器的授权），未提交、未推送、未对外发布。
 

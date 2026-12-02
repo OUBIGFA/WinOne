@@ -406,7 +406,7 @@
   "gateway.copyFailed": "复制失败；请显示访问密钥后手动复制",
   "gateway.copyKey": "复制访问密钥",
   "gateway.disableAll": "全部停用",
-  "gateway.empty": "请先在自定义供应商或账号供应商中勾选并保存模型",
+  "gateway.empty": "请先在自定义供应商或账号供应商中勾选模型",
   "gateway.enable": "启用本地网关",
   "gateway.enableAll": "全部启用",
   "gateway.enableProvider": "启用 {{provider}} 的全部模型",

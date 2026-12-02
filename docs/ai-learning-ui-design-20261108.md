@@ -63,4 +63,4 @@ Signature：模型始终带供应商身份；学习页以大词条和紧随的�
 
 Unslop九轮逐项核对：间距使用既有4DIP尺度与必要细调；表面保留中性灰阶；图标复用Lucide；文案说明动作与范围；词条、正文、次级信息三层；布局按任务和宽度组织；错误、空态、禁用、加载可辨；不添加装饰性图像；使用已有减少动效支持，不新增装饰动画。保留产品真值，不生成虚假的可用账号、使用量或学习效果。
 
-测试定位：`home_test.go`、`full_integration_test.go`、`gateway_access_test.go`、`usage_test.go`、`selection/learning_test.go`、`result-ui/learning_layout_test.go`、`learning_preferences_test.go`、`internal/learning/term_state_test.go` 与 `apps/host/result_learning_windows_test.go`。过程证据目录：`_temp/ai-full-20261108/ui-review4/`、`ui-final/`、`learning-review4/`；最终安装与三轮收尾状态以 [完整接入记录](ai-full-integration-20261108.md) 为准。
+测试定位：`home_test.go`、`full_integration_test.go`、`gateway_access_test.go`、`usage_test.go`、`selection/learning_test.go`、`result-ui/learning_layout_test.go`、`learning_preferences_test.go`、`internal/learning/term_state_test.go` 与 `apps/host/result_learning_windows_test.go`。过程证据目录：`_temp/ai-full-20261108/ui-review4/`、`ui-final/`、`learning-review4/`；最终安装与三轮收尾状态以 [完整接入记录](https://github.com/OUBIGFA/WinOne/blob/bbd7a2166e41f7787d460a5ead13bcb30d5fa42e/docs/ai-full-integration-20261108.md) 为准。

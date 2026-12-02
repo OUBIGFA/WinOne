@@ -93,7 +93,7 @@ Windows 专项验收与代码签名不作为发布前置条件；本地测试按
 
 资源入口为 `build/use-local-resources.ps1`，版本和摘要以源码锁、运行时清单及工具自报版本核对。下载、安装或生成前先查已有资源；只有版本缺失、校验失败或明确升级时才补齐，不因新任务重复准备。新增资源归入固定目录，同步来源、版本、摘要、调用方法及下表。
 
-2026-11-28 新一轮 AI 基座更新锁定 Magpie `0d310af00f2934b4331609251340e7336a1f9d0c`、账号适配器 `46ba1e4eb4b26c4b4993709e78e7841562fa5c41`，见 `docs/performance-ai-20261128.md`。2026-11-20 的固定来源 `f65fe92`、`ae9dba9` 留作回退；WinTray `89c246a0b0c2808d7d594ab91758468517d61fdd`、MyGo 正式 `v0.10.0`（`ebde9399baf2734b3361856a53f4036859973d1d`）本轮不变。后续构建只核对本轮锁定源码、许可、编译和产物，不在构建时自动刷新上游。
+构建按[来源清单](../third_party/sources.json)、[账号适配器](../third_party/ai-plugins.json)、[WinTray](../third_party/wintray-source.json) 和 [MyGo](../third_party/mygo-winone/source.json) 的锁定记录校验版本与许可。WinTray 的完整同步基线和此后单独采用的修复分别记录。
 
 | 固定子目录 | 用途与维护方式 |
 | --- | --- |

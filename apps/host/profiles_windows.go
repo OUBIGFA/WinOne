@@ -39,7 +39,7 @@ func collectProfile(store *configuration.HostStore, states *modulestate.Store, n
 		return profiles.Archive{}, err
 	}
 	archive := profiles.Archive{
-		CreatedBy:   "0.1.0-alpha.1",
+		CreatedBy:   updateVersion,
 		Preferences: profiles.Preferences{Name: name, Theme: global.Theme, Language: tray.Language, RunAtLogon: tray.RunAtLogon, StartMinimized: tray.StartMinimizedToTray, Enabled: map[string]bool{}, Shortcuts: map[string]string{"capture.region": global.CaptureShortcut, "capture.ocr": global.OCRBinding(), "capture.translate": global.TranslateBinding(), "always-on-top.toggle": global.PinShortcut, "selection.show": global.SelectionBinding(), "quick-assistant.show": global.QuickAssistantBinding()}},
 		Modules:     map[string]profiles.ModuleSettings{}, Paths: map[string]profiles.PathReference{},
 	}

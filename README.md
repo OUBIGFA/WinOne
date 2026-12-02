@@ -1,6 +1,9 @@
 <div align="center">
 
-<img src="internal/branding/logo.png" alt="WinOne Logo" width="96">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="internal/branding/logo-dark.png">
+  <img src="internal/branding/logo.png" alt="WinOne" width="96">
+</picture>
 
 # WinOne
 
@@ -89,7 +92,7 @@ WinOne 是面向 Windows 11 的桌面工具集。截取屏幕、提取图片文�
 
 ### 在图片中显示译文
 
-在“截图助手 → 截图后”中开启“截图与贴图原位翻译”，然后保存。这个选项默认关闭。
+在“截图助手 → 截图后”中开启“截图与贴图原位翻译”。这个选项默认关闭，更改后自动保存。
 
 开启后，点击截图工具栏或贴图上的“翻译”，译文才会显示在图片中，不会自动翻译新截图或贴图。按 `Tab` 对照原图与译图。贴图中可按住 `Shift` 拖选范围，只翻译局部文字。
 

@@ -407,7 +407,7 @@
   "gateway.copyFailed": "Could not copy; Show the access key and copy it manually",
   "gateway.copyKey": "Copy access key",
   "gateway.disableAll": "Disable all",
-  "gateway.empty": "Enable and save models under custom providers or account providers first",
+  "gateway.empty": "Select a model under Custom providers or Account providers first",
   "gateway.enable": "Enable local gateway",
   "gateway.enableAll": "Enable all",
   "gateway.enableProvider": "Enable all models for {{provider}}",

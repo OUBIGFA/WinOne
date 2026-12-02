@@ -71,7 +71,7 @@ fn settle(fixture:&Fixture,snapshot:&Value){
             Task::ShortcutStatus=>json!({"bindings":[{"id":"capture","shortcut":"Ctrl+Alt+C","registered":true},{"id":"pin","shortcut":"Ctrl+Alt+P","registered":true}],"lastError":"","actionErrors":{}}),
             Task::ProgramIcon{path}=>json!({"path":path,"icon":crate::icon::base64_encode(&red_icon())}),
             Task::Logs{..}=>json!({"folderAvailable":true,"entries":[{"name":"process","available":true,"truncated":false,"text":"Configuration loaded\r\nReady\r\n配置已载入，等待操作"}]}),
-            Task::UpdateInfo{..}=>json!({"version":"0.0.1","configured":false}),
+            Task::UpdateInfo{..}=>json!({"version":env!("CARGO_PKG_VERSION"),"configured":false}),
             Task::CaptureFileName{..}=>json!({"name":"WinOne-20261005090000-OK.png"}),
             Task::ModulesSnapshot{..}=>json!({"revision":1,"modules":[{"manifest":{"id":"capture"},"enabled":true,"runtime":{"id":"capture","state":"ready"}},
                 {"manifest":{"id":"always-on-top"},"enabled":true,"runtime":{"id":"always-on-top","state":"ready"}},{"manifest":{"id":"wintray"},"enabled":true,"runtime":{"id":"wintray","state":"ready"}}]}),

@@ -1,6 +1,9 @@
 <div align="center">
 
-<img src="internal/branding/logo.png" alt="WinOne Logo" width="96">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="internal/branding/logo-dark.png">
+  <img src="internal/branding/logo.png" alt="WinOne" width="96">
+</picture>
 
 # WinOne
 
@@ -89,7 +92,7 @@ Change shortcuts in each tool's settings. The shortcut for opening WinOne is und
 
 ### Show translations inside images
 
-Under **Capture assistant → After capture**, enable **Translate captures and pinned images in place**, then save. This option is off by default.
+Under **Capture assistant → After capture**, enable **Translate captures and pinned images in place**. This option is off by default. Changes are saved automatically.
 
 Translation starts when you click **Translate** on the capture toolbar or a pinned image. New images are not translated automatically. Press `Tab` to compare the original and translated image. On a pinned image, hold `Shift` and drag to translate only a selected area.
 

@@ -1,6 +1,6 @@
 # WinOne 架构与开发计划
 
-更新：2026-10-02。状态：**截图及新增模块采用统一原生控件，性能优先；置顶和程序管理保持现状，整体尚未完成。**
+本文记录 2026-10-02 的架构计划。当前模块范围、技术路线和验证要求见[架构与性能约定](working-rules/architecture-performance.md)，实现入口见[工程导航](engineering-map.md)。
 
 当前策略：Windows 验收保留为本地测试能力，见[Windows 本地验收与发布策略](working-rules/architecture-performance.md#windows-本地验收与发布策略)。本计划中的版本、真实桌面、硬件/权限、干净机器、安装生命周期与安全检查可用于本地回归，其通过报告不作为发布前置条件；Windows 代码签名同样不设发布门槛。
 
