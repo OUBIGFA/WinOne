@@ -15,10 +15,12 @@ var ErrConflict = errors.New("正在编辑的设置已被其他操作修改，�
 
 // Settings contains only global preferences; feature settings belong to their modules.
 type Settings struct {
-	SchemaVersion          int                 `json:"schemaVersion"`
-	Revision               uint64              `json:"revision"`
-	Theme                  string              `json:"theme"`
-	Language               string              `json:"language,omitempty"`
+	SchemaVersion int    `json:"schemaVersion"`
+	Revision      uint64 `json:"revision"`
+	Theme         string `json:"theme"`
+	Language      string `json:"language,omitempty"`
+	// Automatic updates only check and download; installation requires a click.
+	AutoUpdate             bool                `json:"autoUpdate,omitempty"`
 	DefaultPage            string              `json:"defaultPage,omitempty"`
 	OpenShortcut           *string             `json:"openShortcut,omitempty"`
 	CaptureShortcut        string              `json:"captureShortcut"`

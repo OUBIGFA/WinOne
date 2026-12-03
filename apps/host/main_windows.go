@@ -221,8 +221,8 @@ func run() (runErr error) {
 			return err
 		}
 		service := host.New(store)
-		closeUpdates := registerUpdates(service, ctx, executablePath)
-		defer closeUpdates()
+		updateControl := registerUpdates(service, ctx, executablePath, *data)
+		defer updateControl.close()
 		registerDiagnostics(service, *data)
 		service.SetAdministrator(windows.GetCurrentProcessToken().IsElevated())
 		service.SetLocaleResolver(func(value settings.Settings) string { return applicationLanguage(value.Language) })
@@ -467,8 +467,17 @@ func run() (runErr error) {
 	service.SetAdministrator(windows.GetCurrentProcessToken().IsElevated())
 	service.SetLocaleResolver(func(value settings.Settings) string { return applicationLanguage(value.Language) })
 	service.RegisterModule("profiles", func() host.Module { return host.Module{ID: "profiles", State: "ready"} }, profileHandler(store, moduleState))
-	closeUpdates := registerUpdates(service, ctx, executable)
-	defer closeUpdates()
+	updateControl := registerUpdates(service, ctx, executable, *data)
+	defer updateControl.close()
+	updatePreferenceChanged := make(chan struct{}, 1)
+	store.OnSettled(func() {
+		refreshCaptureReadiness()
+		select {
+		case updatePreferenceChanged <- struct{}{}:
+		default:
+		}
+	})
+	go updateControl.online.RunAutomatic(func() bool { return store.Snapshot().AutoUpdate }, updatePreferenceChanged)
 	configurationJobs = host.NewConfigurationQueue(service)
 	selectionModule.actionGuard = configurationJobs.AcquireAction
 	resultWindows.ai.mu.Lock()
@@ -597,6 +606,10 @@ func run() (runErr error) {
 		}
 		if store.Snapshot().OpenBinding() != "" {
 			state.Reasons = append(state.Reasons, "open-winone-shortcut")
+		}
+		updateState := updateControl.online.Snapshot().State
+		if store.Snapshot().AutoUpdate || updateState == "checking" || updateState == "downloading" || updateState == "installing" {
+			state.Reasons = append(state.Reasons, "online-update")
 		}
 		return state
 	}
@@ -756,6 +769,24 @@ func run() (runErr error) {
 		return openRestartExitWait(owner, helper, filepath.Join(filepath.Dir(executable), "WinOne.exe"), 30*time.Second)
 	}
 	restart.exit = cancel
+	updateControl.install = func(installer string) error {
+		// Use the same close guards as tray exit. Setup waits for this Host's
+		// process to exit before it acquires the installation maintenance lock.
+		if err := validateOnlineInstallation(executable, *data); err != nil {
+			return err
+		}
+		if err := closeSettingsForExit(executable, *pipe); err != nil {
+			openWindow()
+			return err
+		}
+		if err := startOnlineInstaller(installer, filepath.Dir(executable), os.Getpid(), closeModules); err != nil {
+			openWindow()
+			return err
+		}
+		cancel()
+		systray.Quit()
+		return nil
+	}
 	restart.failed = func(err error) { fmt.Fprintln(os.Stderr, "restart:", err); openWindow() }
 	service.SetRuntimeWarningResolver(func() string {
 		value := store.Snapshot()

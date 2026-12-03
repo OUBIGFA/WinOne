@@ -1,4 +1,4 @@
-param([string]$GoExe='go',[Parameter(Mandatory)][string]$OutputDirectory,[string]$Version,[string]$UpdateRepository='',[string]$ModulePublishers='',[string]$TestOnboardingDirectory='', [switch]$Test, [string]$TestRun='.')
+param([string]$GoExe='go',[Parameter(Mandatory)][string]$OutputDirectory,[string]$Version,[string]$UpdateRepository='OUBIGFA/WinOne',[string]$ModulePublishers='',[string]$TestOnboardingDirectory='', [switch]$Test, [string]$TestRun='.')
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 $output=[IO.Path]::GetFullPath($OutputDirectory)

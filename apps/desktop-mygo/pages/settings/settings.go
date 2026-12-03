@@ -89,6 +89,7 @@ type page struct {
 func newPage(env *core.Env) *page {
 	p := &page{env: env, shortcuts: widgets.NewShortcuts(env, "application")}
 	p.export.page, p.importer.page, p.logs.page, p.updates.env = p, p, p, env
+	p.updates.page = p
 	p.sync()
 	return p
 }

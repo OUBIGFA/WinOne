@@ -23,7 +23,7 @@
 | 打开日志 | 设置 → 诊断日志 | 已可读取近期记录和打开模块日志文件夹；原生文件夹打开待实测 |
 | 清空托管程序并还原 | 高级启动设置 → 清空托管程序并还原 | 真实 Host 重启保持结果；普通任务、Run/快捷方式还原已测，跨权限矩阵待补 |
 | 原 WinTray 遗留自启、彻底清理数据 | 待接维护/卸载流程 | **尚未完整实现** |
-| 检查更新 | 规划为 WinOne 统一更新 | **尚未实现** |
+| 检查更新 | WinOne 统一更新 | 设置 → 关于与诊断；支持检查、下载和点击安装，自动检查与下载默认关闭 |
 
 本轮依据：原项目 `internal/ui/programs_view_windows.go` 的 `onAddProgram`、`onSelectProgramForSelected`，以及 `internal/ui/settings_view_windows.go` 的 `buildTroubleshooting`。维护操作还需对照 `internal/app/bootstrap_windows.go` 的实际回调。
 

@@ -37,8 +37,9 @@ func (p *page) about(c *ui.Context) {
 
 // updateInfo is the build's version and whether it has an update source.
 type updateInfo struct {
-	Version    string `json:"version"`
-	Configured bool   `json:"configured"`
+	Version    string          `json:"version"`
+	Configured bool            `json:"configured"`
+	Online     *onlineSnapshot `json:"online,omitempty"`
 }
 
 // updateReply is the state of one update check (internal/updates.Reply).
@@ -56,6 +57,7 @@ type updateReply struct {
 // and only a release that check confirmed can be opened.
 type updater struct {
 	env      *core.Env
+	page     *page
 	info     *updateInfo
 	checking bool
 	// id is the check running; last is the check whose release can be
@@ -64,10 +66,14 @@ type updater struct {
 	opening  bool
 	result   *updateReply
 	// err is an error code of a check, as "network".
-	err string
+	err              string
+	online           *onlineSnapshot
+	polling, action  bool
+	polled           time.Time
+	onlineGeneration int
 }
 
-var updateErrors = []string{"network", "timeout", "rate_limited", "not_found", "cancelled", "unavailable", "invalid_response", "invalid_version", "invalid_source", "busy", "open_failed"}
+var updateErrors = []string{"network", "timeout", "rate_limited", "not_found", "cancelled", "unavailable", "invalid_response", "invalid_version", "invalid_source", "busy", "open_failed", "download_failed", "integrity_failed", "installer_unavailable", "install_failed", "installation_required"}
 
 func (u *updater) load() {
 	u.err = ""
@@ -81,6 +87,8 @@ func (u *updater) load() {
 			return
 		}
 		u.info = &info
+		u.online = info.Online
+		u.polled = time.Now()
 	})
 }
 
@@ -88,6 +96,7 @@ func (u *updater) check() {
 	if u.checking || u.info == nil || !u.info.Configured {
 		return
 	}
+	u.onlineGeneration++
 	var random [16]byte
 	_, _ = rand.Read(random[:])
 	id := hex.EncodeToString(random[:])
@@ -123,6 +132,9 @@ func (u *updater) check() {
 			return
 		}
 		u.checking, u.id = false, ""
+		if u.online != nil {
+			u.refreshOnline()
+		}
 		switch {
 		case err != nil:
 			// The React page reported every failed request alike.
@@ -161,14 +173,19 @@ func (u *updater) open() {
 	}
 	u.opening, u.err = true, ""
 	id, host := u.last, u.env.Host
+	online := u.online != nil
 	core.Do(u.env, func() error {
-		if id == "" {
+		if id == "" && !online {
 			return core.Errorf("no check")
 		}
 		var release struct {
 			URL string `json:"url"`
 		}
-		if err := host.CallInto("updates.release", map[string]string{"id": id}, &release); err != nil {
+		method := "updates.release"
+		if online {
+			method = "updates.online.release"
+		}
+		if err := host.CallInto(method, map[string]string{"id": id}, &release); err != nil {
 			return err
 		}
 		if !releaseURL(release.URL) {
@@ -210,6 +227,10 @@ func releaseURL(address string) bool {
 }
 
 func (u *updater) view(c *ui.Context) {
+	if u.online != nil {
+		u.viewOnline(c)
+		return
+	}
 	kit.Section(c, icons.RefreshCw, i18n.T("updates.title"), "", func() {
 		kit.Panel(c, func() {
 			label := i18n.T("updates.loading")

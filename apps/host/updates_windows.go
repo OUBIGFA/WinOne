@@ -17,12 +17,13 @@ import (
 
 // Only the build specifies the publisher. Neither RPC input nor imported
 // settings can redirect update checks to another repository.
-var updateRepository string
+var updateRepository = "OUBIGFA/WinOne"
 var updateVersion = "development"
 
 type updateBuildInfo struct {
-	Version    string `json:"version"`
-	Configured bool   `json:"configured"`
+	Version    string            `json:"version"`
+	Configured bool              `json:"configured"`
+	Online     *updates.Snapshot `json:"online,omitempty"`
 }
 type updateOwner interface {
 	Wait(context.Context) error
@@ -49,16 +50,20 @@ type updateControl struct {
 	mu      sync.Mutex
 	current *updateCheck
 	closed  bool
+	online  *updates.Manager
+	install func(string) error
 }
 
 func newUpdateControl(ctx context.Context, info updateBuildInfo, run func(context.Context) (updates.Result, error), observe func(uint32) (updateOwner, error)) *updateControl {
 	return &updateControl{ctx: ctx, info: info, run: run, observe: observe}
 }
-func registerUpdates(service *host.Service, ctx context.Context, executable string) func() {
+func registerUpdates(service *host.Service, ctx context.Context, executable, profile string) *updateControl {
 	checker := updates.Checker{Repository: updateRepository, CurrentVersion: updateVersion}
 	control := newUpdateRPC(ctx, executable, checker)
+	control.online = updates.NewManager(ctx, checker, filepath.Join(profile, "cache", "updates"))
+	control.run = control.online.Check
 	service.RegisterModule("updates", func() host.Module { return host.Module{ID: "updates", State: "ready"} }, control.handle)
-	return control.close
+	return control
 }
 func newUpdateRPC(ctx context.Context, executable string, checker updates.Checker) *updateControl {
 	return newUpdateControl(ctx, updateBuildInfo{Version: checker.CurrentVersion, Configured: checker.Repository != ""}, checker.Check, func(pid uint32) (updateOwner, error) {
@@ -143,6 +148,9 @@ func (c *updateControl) check(ctx context.Context, job *updateCheck, owner updat
 	job.running = false
 }
 func (c *updateControl) close() {
+	if c.online != nil {
+		c.online.Close()
+	}
 	c.mu.Lock()
 	c.closed = true
 	job := c.current
@@ -170,7 +178,42 @@ func (c *updateControl) handle(request host.Request) host.Response {
 		return host.Response{ID: request.ID, Result: raw}
 	}
 	if request.Method == "info" {
-		return respond(c.info)
+		info := c.info
+		if c.online != nil {
+			state := c.online.Snapshot()
+			info.Online = &state
+		}
+		return respond(info)
+	}
+	if strings.HasPrefix(request.Method, "online.") && c.online != nil {
+		// Downloads outlive their window, but every control request still has
+		// to come from this installation's verified settings executable.
+		owner, err := c.observe(request.PeerPID)
+		if err != nil {
+			return fail(err)
+		}
+		owner.Close()
+		switch request.Method {
+		case "online.status":
+		case "online.download":
+			err = c.online.StartDownload()
+		case "online.cancel":
+			c.online.Cancel()
+		case "online.install":
+			err = c.online.StartInstall(c.install)
+		case "online.release":
+			state := c.online.Snapshot()
+			if state.ReleaseURL == "" {
+				return fail(errors.New("没有已确认的更新发布页"))
+			}
+			return respond(map[string]string{"url": state.ReleaseURL})
+		default:
+			return fail(errors.New("不支持的更新操作"))
+		}
+		if err != nil {
+			return fail(err)
+		}
+		return respond(c.online.Snapshot())
 	}
 	var params struct {
 		ID string `json:"id"`

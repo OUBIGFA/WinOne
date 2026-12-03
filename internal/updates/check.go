@@ -1,4 +1,4 @@
-// Package updates checks published versions without downloading or executing code.
+// Package updates checks the configured publisher and prepares verified installers.
 package updates
 
 import (
@@ -34,6 +34,7 @@ type Result struct {
 	LatestVersion  string     `json:"latestVersion,omitempty"`
 	ReleaseURL     string     `json:"releaseUrl,omitempty"`
 	PublishedAt    *time.Time `json:"publishedAt,omitempty"`
+	Installer      *Installer `json:"installer,omitempty"`
 }
 
 // CheckError exposes a stable UI code while retaining cancellation/network causes.
@@ -123,10 +124,11 @@ func (c Checker) Check(ctx context.Context) (Result, error) {
 		return failed("invalid_response", err)
 	}
 	var release struct {
-		Tag         string     `json:"tag_name"`
-		Draft       *bool      `json:"draft"`
-		Prerelease  *bool      `json:"prerelease"`
-		PublishedAt *time.Time `json:"published_at"`
+		Tag         string         `json:"tag_name"`
+		Draft       *bool          `json:"draft"`
+		Prerelease  *bool          `json:"prerelease"`
+		PublishedAt *time.Time     `json:"published_at"`
+		Assets      []releaseAsset `json:"assets"`
 	}
 	if err = json.Unmarshal(body, &release); err != nil {
 		return failed("invalid_response", err)
@@ -147,5 +149,6 @@ func (c Checker) Check(ctx context.Context) (Result, error) {
 	result.PublishedAt = release.PublishedAt
 	// Ignore html_url from the response: only open this configured publisher's tag.
 	result.ReleaseURL = "https://github.com/" + c.Repository + "/releases/tag/" + url.PathEscape(release.Tag)
+	result.Installer = selectInstaller(c.Repository, release.Tag, release.Assets)
 	return result, nil
 }

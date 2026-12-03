@@ -58,6 +58,8 @@ Var WinOneRegisteredLocation
 Var WinOneUninstallRecovery
 Var WinOneUpdateMode
 Var WinOneUpdateError
+Var WinOneOnlineUpdate
+Var WinOneOnlineDirectory
 !ifdef WINONE_TEST_BUILD
   Var WinOneFailurePoint
 !endif
@@ -73,7 +75,9 @@ Var WinOneUpdateError
 !define MUI_PAGE_HEADER_SUBTEXT ""
 !define MUI_LICENSEPAGE_TEXT_TOP "$(LicenseScroll)"
 !define MUI_LICENSEPAGE_TEXT_BOTTOM "$(LicenseAccept)"
+!define MUI_PAGE_CUSTOMFUNCTION_PRE WinOneOnlineSkipPage
 !insertmacro MUI_PAGE_LICENSE "${WINONE_PAYLOAD_DIR}\LICENSE.txt"
+!define MUI_PAGE_CUSTOMFUNCTION_PRE WinOneOnlineSkipPage
 !define MUI_PAGE_CUSTOMFUNCTION_LEAVE WinOneDirectorySelected
 !define MUI_PAGE_HEADER_SUBTEXT ""
 !define MUI_DIRECTORYPAGE_TEXT_TOP "$(NeedEmpty)"
@@ -107,6 +111,8 @@ LangString BrowseFolder ${LANG_ENGLISH} "Browse"
 LangString BrowseFolder ${LANG_SIMPCHINESE} "浏览"
 LangString QuitSetup ${LANG_ENGLISH} "Quit setup"
 LangString QuitSetup ${LANG_SIMPCHINESE} "退出安装程序"
+LangString OnlineExitFailed ${LANG_ENGLISH} "WinOne did not exit or its installation changed; Open WinOne and try the update again"
+LangString OnlineExitFailed ${LANG_SIMPCHINESE} "WinOne 尚未退出或安装位置已变化，请打开 WinOne 后重新更新"
 LangString LicenseScroll ${LANG_ENGLISH} "Scroll down to read the complete agreement"
 LangString LicenseScroll ${LANG_SIMPCHINESE} "向下滚动以阅读完整协议"
 LangString LicenseAccept ${LANG_ENGLISH} "Accept the agreement to continue installing WinOne"
@@ -208,6 +214,7 @@ Function .onInit
   ; both handles so the shared close path never waits on an empty variable.
   StrCpy $WinOneGuardHandle 0
   StrCpy $WinOneGuardRelease 0
+  Call WinOneOnlineHandoff
   StrCpy $WinOneUpdateMode 0
   StrCpy $WinOneRepairMode 0
   ${GetParameters} $0
@@ -227,6 +234,12 @@ Function .onInit
   ${EndIf}
   SetRegView 64
   ReadRegStr $WinOneRegisteredLocation HKCU "${WINONE_REGISTRY_KEY}" "InstallLocation"
+  ${If} $WinOneOnlineUpdate == 1
+  ${AndIf} $WinOneRegisteredLocation != $WinOneOnlineDirectory
+    MessageBox MB_ICONSTOP "$(OnlineExitFailed)" /SD IDOK
+    SetErrorLevel 4
+    Abort
+  ${EndIf}
   ${If} $WinOneRegisteredLocation != ""
   ${AndIf} $WinOneRepairMode != 1
   ${AndIf} $WinOneUninstallRecovery != 1
@@ -239,6 +252,8 @@ Function .onInit
     Abort
   ${EndIf}
 FunctionEnd
+
+!include "online-update.nsh"
 
 ; Check after the destination page so graphical uninstall recovery also works
 ; without WebView2 when registration was already removed before interruption.
@@ -276,6 +291,12 @@ Section "WinOne"
   ; registration, not the .onInit snapshot used to suggest the directory.
   SetRegView 64
   ReadRegStr $WinOneRegisteredLocation HKCU "${WINONE_REGISTRY_KEY}" "InstallLocation"
+  ${If} $WinOneOnlineUpdate == 1
+  ${AndIf} $WinOneRegisteredLocation != $WinOneOnlineDirectory
+    MessageBox MB_ICONSTOP "$(OnlineExitFailed)" /SD IDOK
+    SetErrorLevel 4
+    Abort
+  ${EndIf}
   Call WinOneCheckWebView
   ${If} $WinOneRepairMode == 1
     StrCpy $WinOneRecoveryOperation "install"

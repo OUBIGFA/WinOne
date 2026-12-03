@@ -1,7 +1,7 @@
 param(
     [Parameter(Mandatory)][string]$OutputDirectory,
     [string]$GoExe = 'dist/resources/tools/go-1.27.3/bin/go.exe',
-    [string]$UpdateRepository = '',
+    [string]$UpdateRepository = 'OUBIGFA/WinOne',
     [string]$Version = '',
     [switch]$SkipTests,
     [string]$NodeExe = 'node'

@@ -13,6 +13,18 @@ import (
 	"winone/internal/updates"
 )
 
+func TestOnlineControlsRejectForeignProcesses(t *testing.T) {
+	c := newUpdateControl(context.Background(), updateBuildInfo{Version: "1.0.0", Configured: true}, nil, func(uint32) (updateOwner, error) { return nil, errors.New("foreign process") })
+	c.online = updates.NewManager(context.Background(), updates.Checker{}, t.TempDir())
+	defer c.close()
+	for _, method := range []string{"online.status", "online.download", "online.install", "online.cancel", "online.release"} {
+		response := c.handle(host.Request{PeerPID: 99, ID: "test", Method: method})
+		if response.Error == nil {
+			t.Fatal("foreign process accepted", method)
+		}
+	}
+}
+
 type updateTestOwner struct {
 	gone   chan struct{}
 	closed atomic.Int32

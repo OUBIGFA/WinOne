@@ -1,0 +1,16 @@
+{
+ "updates.automatic": "Automatic updates",
+ "updates.automaticHint": "Check for and download new versions automatically, install only when you select Update now",
+ "updates.download": "Download update",
+ "updates.install": "Update now",
+ "updates.downloading": "Downloading update",
+ "updates.cancelDownload": "Cancel download",
+ "updates.ready": "Update downloaded",
+ "updates.installHint": "WinOne will close before installation, you can restart it when setup finishes, your settings are kept",
+ "updates.installing": "Preparing installation, respond to any unsaved work prompts",
+ "updates.download_failed": "Download failed, check your connection and disk space and try again",
+ "updates.integrity_failed": "Installer verification failed, download it again",
+ "updates.installer_unavailable": "No verifiable installer is available for this release, view the release notes",
+ "updates.install_failed": "Could not start installation, resolve unsaved work or running tasks and try again",
+ "updates.installation_required": "This program or profile is not the registered installation, download and run the official installer"
+}
