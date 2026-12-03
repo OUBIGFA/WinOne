@@ -93,6 +93,9 @@ func (c *Controller) View(context *ui.Context) {
 			}
 		})
 	})
+	if c.tooltip != nil {
+		c.tooltip.sync(context, t)
+	}
 }
 
 func (c *Controller) openSelectionAction(action resultwindow.SelectionAction) {

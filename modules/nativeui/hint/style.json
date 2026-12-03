@@ -1,8 +1,21 @@
 {
-  "colors": {"background": "#181818", "foreground": "#fafafa", "border": "#3a3a3a"},
+  "colors": {
+    "background": "#181818",
+    "foreground": "#fafafa",
+    "border": "#3a3a3a",
+    "shadow": "#000000",
+    "shadowAlpha": 0.24
+  },
   "fontSize": 13,
+  "lineHeight": 1.45,
   "radius": 8,
   "paddingX": 12,
-  "paddingY": 8,
-  "maxWidth": 360
+  "paddingY": 4,
+  "offset": 8,
+  "maxWidth": 320,
+  "shadowOffsetY": 4,
+  "shadowBlur": 12,
+  "fadeDurationMs": 140,
+  "delayMs": 450,
+  "warmMs": 350
 }

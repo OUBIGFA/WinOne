@@ -95,7 +95,6 @@ private:
     Handle instanceMutex_;
     HWND window_ = nullptr;
     HWND ocrFeedback_ = nullptr;
-    HFONT ocrFeedbackFont_ = nullptr;
     POINT ocrFeedbackPosition_{};
     std::wstring ocrFeedbackText_;
     std::unique_ptr<PipeServer> server_;

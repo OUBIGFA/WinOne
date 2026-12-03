@@ -1,7 +1,11 @@
 // Package design holds the visual vocabulary shared by every native WinOne window.
 package design
 
-import "github.com/egoist/mygo/ui"
+import (
+	"time"
+
+	"github.com/egoist/mygo/ui"
+)
 
 // Shared corner radius scale in DIPs, 8 to 40 by size and layer. Nested
 // surfaces step concentrically (outer radius = inner radius + padding) so
@@ -64,6 +68,7 @@ var (
 		Spacing:        4,
 		FontSize:       14,
 		Font:           SystemFont,
+		TooltipDelay:   450 * time.Millisecond,
 	}
 	lightPalette = Palette{
 		Panel:       ui.Hex("#ffffff"),
@@ -102,6 +107,7 @@ var (
 		Spacing:        4,
 		FontSize:       14,
 		Font:           SystemFont,
+		TooltipDelay:   450 * time.Millisecond,
 	}
 	darkPalette = Palette{
 		Panel:       ui.Hex("#1f1f1f"),

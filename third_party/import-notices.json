@@ -1926,7 +1926,7 @@
       "files": [
         {
           "path": "build/prepare-capture-native.mjs",
-          "sha256": "17d9c302e26aea4fb52a3e045e4424dd6f96c7477ad8a050891f43868b4bc5d2"
+          "sha256": "2c0e45f84a13b1df2d7ff724704c28c5789f5cf95993a1982c15459096bd425a"
         },
         {
           "path": "build/capture-native-visual.mjs",

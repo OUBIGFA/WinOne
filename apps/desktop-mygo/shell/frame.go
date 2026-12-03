@@ -113,8 +113,12 @@ func (s *Shell) sidebar(c *ui.Context) {
 			if compact {
 				label = i18n.T("navigation.expandSidebar")
 			}
-			b := hint.Attach(c, ui.ButtonBase(c).Size(48, 36).Justify(ui.Center).AlignItems(ui.Center).Radius(t.Radius).
-				Label(label), label)
+			b := ui.ButtonBase(c).Size(48, 36).Justify(ui.Center).AlignItems(ui.Center).Radius(t.Radius).Label(label)
+			if compact {
+				hint.AttachSide(c, b, label)
+			} else {
+				hint.Attach(c, b, label)
+			}
 			if b.Hovered() {
 				b.Background(t.SurfaceHover)
 			}
@@ -158,7 +162,7 @@ func (s *Shell) navItem(c *ui.Context, item pageSpec, compact bool) {
 	if compact {
 		hint.
 			// The icon alone, in the middle of the narrow sidebar.
-			Attach(c, row.Justify(ui.Center), title)
+			AttachSide(c, row.Justify(ui.Center), title)
 	} else {
 		// Icons line up in one column and names start at one edge.
 		row.Justify(ui.Start).Padding(0, 12)

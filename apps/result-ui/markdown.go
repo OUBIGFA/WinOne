@@ -8,6 +8,7 @@ import (
 	"github.com/egoist/mygo/ui/editor"
 	"github.com/egoist/mygo/ui/markdown"
 	"github.com/egoist/mygo/ui/markdown/parser"
+	"winone/modules/nativeui/hint"
 )
 
 // Replies and results are MyGo's own Markdown view (ui/markdown): CommonMark
@@ -50,6 +51,7 @@ func (p *Panel) markdownOptions(c *ui.Context, role markdownRole, working bool) 
 		o = &markdown.Options{
 			WrapCode:  true,
 			OnLink:    p.openLink,
+			Preview:   hint.LinkPreview,
 			CodeBlock: p.codeBlock,
 			Block:     p.markdownBlock,
 		}

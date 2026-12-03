@@ -1,5 +1,15 @@
 # 开发状态
 
+## 全软件悬停提示样式统一（2026-12-03）
+
+- 以截图工具栏的深色圆角胶囊样式为唯一基准，统一扩展 `modules/nativeui/hint/style.json`、`modules/nativeui/hint` 与 `modules/nativeui/design/theme.go`：深浅色主题统一使用 `#181818` 底色、`#fafafa` 13px 常规体文字、`#3a3a3a` 1px 细腻圆角边框（8 DIP 圆角）、`12 × 4` 内边距、8 DIP 锚点间距、单层柔和阴影（`0, 4, 12, rgba(0,0,0,0.24)`）、140 ms `ease-out` 淡入微移（尊重 `ReduceMotion`）以及 450 ms 悬停延时 / 350 ms 热切换窗口。
+- 统一设置窗口与结果窗口提示：`modules/nativeui/hint` 新增 `AttachSide` 与 `LinkPreview`；`apps/desktop-mygo/shell/frame.go` 与 `timed_power.go` 在侧栏折叠状态下改为向右弹出；`apps/result-ui/markdown.go` 接入 `Preview: hint.LinkPreview`，消除深色模式下 Markdown 链接回退为白底默认提示的差异。
+- 彻底移除划词工具栏与截图 OCR 浮动反馈中的 Windows 经典 `tooltips_class32` / `SetWindowTheme("", "")` 控件：
+  - `apps/result-ui/toolbar_tooltip_windows.go` 重写为自定义无激活透明分层浮窗 `WinOneHintPopup`（`WS_EX_LAYERED | WS_EX_NOACTIVATE | WS_EX_TRANSPARENT` + 3-pass 分离盒式模糊阴影 + SDF 圆角发丝边 + GDI+ `AntiAliasGridFit` 文本），并支持高对比度、多行换行、屏幕工作区翻转钳制、450 ms 延时/350 ms 热切换与 140 ms 平滑淡入。
+  - `modules/capture-native/capture_app.{h,cpp}` 的 OCR 浮动提示同步改为 `WinOneHintPopup` 分层浮窗，使用 Direct2D/DirectWrite 与共享 `winone::hint::draw` 渲染。
+- 更新 `build/prepare-capture-native.mjs` 与 `third_party/import-notices.json` 适配摘要：同步升级 `winone/hint_style.h`，统一截图工具栏（常规字重 13px、`paddingX=12`、`paddingY=4`）与贴图工具栏（随 `m_hoverAlpha` 同步淡入淡出）提示样式，并同步 `tests/capture-native/ui_probe.py`、`tests/selection-probe/SelectionPipelineProbe.cs`、`docs/界面设计规范.md` 与 `docs/working-rules/ui.md`。
+- 验证结果：`build/test-native-ui.ps1` 全量通过（含 `hint`、`toolbar_tooltip_windows_test.go` 与所有设置/结果页测试）；`build/build-desktop-mygo.ps1`、`build/build-results.ps1`、`build/build-host.ps1` 与 `build/build-capture-native.ps1`（复用既有已校验录屏运行时 `_temp/quiet-save-20261129/bundle/capture`，本机未配置 `cargo`）编译及依赖/C++ 单元测试通过；私有桌面 `build/test-capture-native-cpp.ps1` 的 `toolbar`（浅/深色）与 `ocr-copy` 探针通过；已逐张核查 `mygo-hint-*`、`toolbar-hint-*` 及截图工具栏 `tooltip-crop.png` 渲染截图。源码检查中 `verify-repository.ps1`、`verify-import-notices.mjs`、`apps/host`/`internal`/`tests/architecture` 等根包及 `always-on-top`/`stroke`/`systray` 测试与全部 `go vet` 通过；`modules/wintray` 测试在 `internal/logging` 之后挂起（与桌面运行中 WinTray 同框，未跑完其余 WinTray 子包），亦未在本轮运行真实的 `SelectionPipelineProbe` 集成进程测试或重打 `WinOne-setup.exe` 安装包。
+
 ## 在线更新与 README 清理（2026-12-03）
 
 - 设置 → 关于与诊断新增下载更新、下载进度、取消、重试和立即更新。自动更新默认关闭；用户选择自动检查和下载，点击后才安装。关闭设置窗口保留下载，关闭自动更新只取消自动任务。

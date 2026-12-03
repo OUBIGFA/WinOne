@@ -8,12 +8,18 @@
 #include "core/events/MainThreadDispatcher.h"
 #include "core/hotkey/KeyboardHook.h"
 #include "core/logger/Logger.h"
+#include "core/utils/DWriteFontUtils.h"
 #include "core/utils/OutOfProcessFileDialog.h"
 #include "core/utils/WinUtils.h"
+#include <dwrite.h>
 #include <opencv2/imgcodecs.hpp>
+#include <algorithm>
+#include <cmath>
+#include <cstring>
 #include <fstream>
 #include <future>
 #include <iomanip>
+#include <mutex>
 #include <sstream>
 #include <iostream>
 #include "toolbar_icons.h"
@@ -660,46 +666,150 @@ void CaptureApp::setOcrBackground(bool background) {
 void CaptureApp::hideOcrFeedback() {
     if (window_) KillTimer(window_, 2);
     if (ocrFeedback_) { DestroyWindow(ocrFeedback_); ocrFeedback_ = nullptr; }
-    if (ocrFeedbackFont_) { DeleteObject(ocrFeedbackFont_); ocrFeedbackFont_ = nullptr; }
 }
 
+namespace {
+LRESULT CALLBACK ocrFeedbackWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
+    if (msg == WM_MOUSEACTIVATE) return MA_NOACTIVATE;
+    return DefWindowProcW(hwnd, msg, wParam, lParam);
+}
+
+bool ensureOcrFeedbackClass() {
+    static std::once_flag once;
+    static bool registered = false;
+    std::call_once(once, [] {
+        WNDCLASSEXW wc{sizeof(wc)};
+        wc.lpfnWndProc = ocrFeedbackWndProc;
+        wc.hInstance = GetModuleHandleW(nullptr);
+        wc.lpszClassName = L"WinOneHintPopup";
+        const ATOM atom = RegisterClassExW(&wc);
+        registered = (atom != 0 || GetLastError() == ERROR_CLASS_ALREADY_EXISTS);
+    });
+    return registered;
+}
+} // namespace
+
 void CaptureApp::showOcrFeedback(const std::wstring& text) {
-    // A native tracking tooltip gives feedback without an editor, activation
-    // or mouse interception. It uses the shared hint palette.
+    // A layered non-activating popup renders the shared rounded hint surface
+    // via Direct2D/DirectWrite without taking focus or intercepting input.
     if (!ocrFeedback_) {
-        INITCOMMONCONTROLSEX controls{sizeof(controls), ICC_WIN95_CLASSES};
-        if (!InitCommonControlsEx(&controls)) throw systemError("Cannot initialize OCR feedback");
-        ocrFeedback_ = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TRANSPARENT,
-            TOOLTIPS_CLASSW, nullptr, WS_POPUP | TTS_ALWAYSTIP | TTS_NOPREFIX | TTS_NOANIMATE | TTS_NOFADE,
+        if (!ensureOcrFeedbackClass()) throw systemError("Cannot register OCR feedback");
+        ocrFeedback_ = CreateWindowExW(
+            WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TRANSPARENT,
+            L"WinOneHintPopup", nullptr, WS_POPUP,
             0, 0, 0, 0, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
         if (!ocrFeedback_) throw systemError("Cannot create OCR feedback");
-        SendMessageW(ocrFeedback_, TTM_SETWINDOWTHEME, 0, reinterpret_cast<LPARAM>(L""));
-        const auto color = [](D2D1_COLOR_F c) { return RGB(static_cast<int>(c.r * 255 + .5f), static_cast<int>(c.g * 255 + .5f), static_cast<int>(c.b * 255 + .5f)); };
-        SendMessageW(ocrFeedback_, TTM_SETTIPBKCOLOR, color(winone::hint::background()), 0);
-        SendMessageW(ocrFeedback_, TTM_SETTIPTEXTCOLOR, color(winone::hint::foreground()), 0);
-        const float scale = std::max(1.f, upstream::CaptureOverlay::instance().winoneState().dpiScale);
-        ocrFeedbackFont_ = CreateFontW(-static_cast<int>(winone::hint::fontSize * scale), 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
-            DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH, L"Microsoft YaHei UI");
-        if (!ocrFeedbackFont_) throw systemError("Cannot create OCR feedback font");
-        SendMessageW(ocrFeedback_, WM_SETFONT, reinterpret_cast<WPARAM>(ocrFeedbackFont_), FALSE);
-        RECT margin{static_cast<LONG>(winone::hint::paddingX * scale), static_cast<LONG>(winone::hint::paddingY * scale),
-                    static_cast<LONG>(winone::hint::paddingX * scale), static_cast<LONG>(winone::hint::paddingY * scale)};
-        SendMessageW(ocrFeedback_, TTM_SETMARGIN, 0, reinterpret_cast<LPARAM>(&margin));
-        // The worker also runs without a v6 common-controls manifest. The v2
-        // layout is supported by both Windows tooltip implementations.
-        TOOLINFOW tool{TTTOOLINFOW_V2_SIZE};
-        tool.hwnd = window_; tool.uId = 1; tool.uFlags = TTF_TRACK | TTF_CENTERTIP;
-        tool.lpszText = const_cast<wchar_t*>(L"");
-        if (!SendMessageW(ocrFeedback_, TTM_ADDTOOLW, 0, reinterpret_cast<LPARAM>(&tool))) throw std::runtime_error("Cannot attach OCR feedback");
     }
     ocrFeedbackText_ = text;
-    TOOLINFOW tool{TTTOOLINFOW_V2_SIZE};
-    tool.hwnd = window_; tool.uId = 1; tool.lpszText = ocrFeedbackText_.data();
-    SendMessageW(ocrFeedback_, TTM_UPDATETIPTEXTW, 0, reinterpret_cast<LPARAM>(&tool));
-    // Let the native control measure and keep itself inside the monitor.
-    // Its pre-activation size query is unsafe in the v5 control implementation.
-    SendMessageW(ocrFeedback_, TTM_TRACKPOSITION, 0, MAKELPARAM(ocrFeedbackPosition_.x, ocrFeedbackPosition_.y));
-    SendMessageW(ocrFeedback_, TTM_TRACKACTIVATE, TRUE, reinterpret_cast<LPARAM>(&tool));
+    const float scale = std::max(1.f, upstream::CaptureOverlay::instance().winoneState().dpiScale);
+    const float padX = std::round(winone::hint::paddingX * scale);
+    const float padY = std::round(winone::hint::paddingY * scale);
+    const float maxTextW = std::max(80.f * scale, winone::hint::maxWidth * scale - 2.f * padX);
+
+    Microsoft::WRL::ComPtr<ID2D1Factory> d2dFactory;
+    Microsoft::WRL::ComPtr<IDWriteFactory> dwriteFactory;
+    if (FAILED(D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, d2dFactory.GetAddressOf())) ||
+        FAILED(DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED, __uuidof(IDWriteFactory),
+            reinterpret_cast<IUnknown**>(dwriteFactory.GetAddressOf())))) {
+        throw std::runtime_error("Cannot initialize OCR feedback graphics");
+    }
+    const wchar_t* uiFont = tools3000::core::resolveInstalledUiFontFamily(dwriteFactory.Get());
+    Microsoft::WRL::ComPtr<IDWriteTextFormat> format;
+    if (FAILED(dwriteFactory->CreateTextFormat(
+            uiFont, nullptr, DWRITE_FONT_WEIGHT_NORMAL, DWRITE_FONT_STYLE_NORMAL,
+            DWRITE_FONT_STRETCH_NORMAL, winone::hint::fontSize * scale, L"zh-CN",
+            format.GetAddressOf())) || !format) {
+        throw std::runtime_error("Cannot create OCR feedback text format");
+    }
+    format->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_LEADING);
+    format->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_NEAR);
+    format->SetWordWrapping(DWRITE_WORD_WRAPPING_WRAP);
+
+    Microsoft::WRL::ComPtr<IDWriteTextLayout> layout;
+    if (FAILED(dwriteFactory->CreateTextLayout(
+            ocrFeedbackText_.c_str(), static_cast<UINT32>(ocrFeedbackText_.size()),
+            format.Get(), maxTextW, 1000.f * scale, layout.GetAddressOf())) || !layout) {
+        throw std::runtime_error("Cannot lay out OCR feedback");
+    }
+    DWRITE_TEXT_METRICS metrics{};
+    if (FAILED(layout->GetMetrics(&metrics))) {
+        throw std::runtime_error("Cannot measure OCR feedback");
+    }
+    const float textW = std::max(1.f, std::ceil(metrics.width));
+    const float minLineH = std::ceil(winone::hint::fontSize * winone::hint::lineHeight * scale);
+    const float textH = std::max(minLineH, std::ceil(metrics.height));
+    const int pillW = static_cast<int>(textW + 2.f * padX);
+    const int pillH = static_cast<int>(textH + 2.f * padY);
+    const int shadowPad = static_cast<int>(std::ceil(winone::hint::shadowBlur * 0.85f * scale) +
+                                           std::ceil(std::abs(winone::hint::shadowOffsetY * scale)) + 4.f);
+    const int winW = pillW + 2 * shadowPad;
+    const int winH = pillH + 2 * shadowPad;
+
+    HDC screenDC = GetDC(nullptr);
+    HDC memDC = CreateCompatibleDC(screenDC);
+    BITMAPINFO bi{};
+    bi.bmiHeader.biSize = sizeof(bi.bmiHeader);
+    bi.bmiHeader.biWidth = winW;
+    bi.bmiHeader.biHeight = -winH;
+    bi.bmiHeader.biPlanes = 1;
+    bi.bmiHeader.biBitCount = 32;
+    bi.bmiHeader.biCompression = BI_RGB;
+    void* bits = nullptr;
+    HBITMAP bmp = CreateDIBSection(memDC, &bi, DIB_RGB_COLORS, &bits, nullptr, 0);
+    if (!memDC || !bmp || !bits) {
+        if (bmp) DeleteObject(bmp);
+        if (memDC) DeleteDC(memDC);
+        if (screenDC) ReleaseDC(nullptr, screenDC);
+        throw std::runtime_error("Cannot allocate OCR feedback surface");
+    }
+    std::memset(bits, 0, static_cast<size_t>(winW) * static_cast<size_t>(winH) * 4);
+    HGDIOBJ oldBmp = SelectObject(memDC, bmp);
+
+    const auto rtProps = D2D1::RenderTargetProperties(
+        D2D1_RENDER_TARGET_TYPE_DEFAULT,
+        D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED),
+        96.f, 96.f, D2D1_RENDER_TARGET_USAGE_NONE, D2D1_FEATURE_LEVEL_DEFAULT);
+    Microsoft::WRL::ComPtr<ID2D1DCRenderTarget> dcRt;
+    const RECT bindRc{0, 0, winW, winH};
+    if (SUCCEEDED(d2dFactory->CreateDCRenderTarget(&rtProps, dcRt.GetAddressOf())) &&
+        SUCCEEDED(dcRt->BindDC(memDC, &bindRc))) {
+        dcRt->BeginDraw();
+        dcRt->Clear(D2D1::ColorF(0, 0, 0, 0));
+        const D2D1_RECT_F pillRect = D2D1::RectF(
+            static_cast<float>(shadowPad), static_cast<float>(shadowPad),
+            static_cast<float>(shadowPad + pillW), static_cast<float>(shadowPad + pillH));
+        winone::hint::draw(dcRt.Get(), pillRect, scale);
+        Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> textBrush;
+        if (SUCCEEDED(dcRt->CreateSolidColorBrush(winone::hint::foreground(), textBrush.GetAddressOf())) && textBrush) {
+            const D2D1_POINT_2F origin = D2D1::Point2F(
+                pillRect.left + padX,
+                pillRect.top + (static_cast<float>(pillH) - metrics.height) * 0.5f);
+            dcRt->DrawTextLayout(origin, layout.Get(), textBrush.Get());
+        }
+        dcRt->EndDraw();
+    }
+
+    MONITORINFO mi{sizeof(mi)};
+    RECT work{0, 0, GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN)};
+    if (HMONITOR mon = MonitorFromPoint(ocrFeedbackPosition_, MONITOR_DEFAULTTONEAREST); mon && GetMonitorInfoW(mon, &mi)) {
+        work = mi.rcWork;
+    }
+    const int margin = static_cast<int>(std::round(8.f * scale));
+    const int maxX = std::max(static_cast<int>(work.left) + margin, static_cast<int>(work.right) - margin - pillW);
+    const int maxY = std::max(static_cast<int>(work.top) + margin, static_cast<int>(work.bottom) - margin - pillH);
+    const int px = std::clamp(static_cast<int>(ocrFeedbackPosition_.x) - pillW / 2, static_cast<int>(work.left) + margin, maxX);
+    const int py = std::clamp(static_cast<int>(ocrFeedbackPosition_.y), static_cast<int>(work.top) + margin, maxY);
+
+    POINT dst{px - shadowPad, py - shadowPad}, src{0, 0};
+    SIZE sz{winW, winH};
+    BLENDFUNCTION blend{AC_SRC_OVER, 0, 255, AC_SRC_ALPHA};
+    UpdateLayeredWindow(ocrFeedback_, nullptr, &dst, &sz, memDC, &src, 0, &blend, ULW_ALPHA);
+    ShowWindow(ocrFeedback_, SW_SHOWNOACTIVATE);
+
+    SelectObject(memDC, oldBmp);
+    DeleteObject(bmp);
+    DeleteDC(memDC);
+    if (screenDC) ReleaseDC(nullptr, screenDC);
 }
 
 void CaptureApp::stop(bool preserve) {

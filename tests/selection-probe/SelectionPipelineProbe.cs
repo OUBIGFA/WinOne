@@ -155,7 +155,7 @@ internal static partial class SelectionPipelineProbe
                     if(Control(root,"复制").Current.BoundingRectangle.Left<=Control(root,"代码").Current.BoundingRectangle.Left)throw new Exception("Copy action was not placed last");
                     var hover=Control(root,cycle==0?"翻译":"自定义功能").Current.BoundingRectangle;
                     SetCursorPos((int)(hover.Left+hover.Width/2),(int)(hover.Top+hover.Height/2));
-                    IntPtr tip=IntPtr.Zero;await Until(()=>{tip=FindWindow(resultPid,"tooltips_class32");return tip!=IntPtr.Zero&&IsWindowVisible(tip);},"native toolbar tooltip");
+                    IntPtr tip=IntPtr.Zero;await Until(()=>{tip=FindWindow(resultPid,"WinOneHintPopup");return tip!=IntPtr.Zero&&IsWindowVisible(tip);},"native toolbar tooltip");
                     GetWindowRect(tip,out var tipBounds);GetWindowRect(window,out var stripBounds);
                     if(tipBounds.Bottom<=stripBounds.Bottom&&tipBounds.Top>=stripBounds.Top)throw new Exception("Tooltip remained clipped inside the toolbar");
                     if(GetForegroundWindow()!=form.Handle)throw new Exception("Tooltip stole source focus");

@@ -1327,20 +1327,123 @@ await adapt('src/capture/CaptureRendererToolbar.cpp', [
     // 几何规格与自适应留白 (MECE 双列对齐，杜绝重叠与横向跑动)`],
 ]);
 await adapt('src/capture/CaptureRendererToolbar.cpp', [
-    ['            float labelW = 0.0f;', '            kbdPart.clear(); // Canvas shortcuts live in WinOne settings, not hover hints.\n            float labelW = 0.0f;'],
+    ['            float labelW = 0.0f;\n            float textH = 14.0f * scale;\n            if (m_dwriteFactory && m_infoTextFormat) {\n                ComPtr<IDWriteTextLayout> layout;\n                if (SUCCEEDED(m_dwriteFactory->CreateTextLayout(\n                    labelPart.c_str(), static_cast<UINT32>(labelPart.size()),\n                    m_infoTextFormat.Get(), 800.0f * scale, 100.0f * scale, layout.GetAddressOf())) && layout) {',
+     `            kbdPart.clear(); // Canvas shortcuts live in WinOne settings, not hover hints.
+            ComPtr<IDWriteTextFormat> tipFmtOwner;
+            if (m_dwriteFactory) {
+                const wchar_t* uiFontFamily = tools3000::core::resolveInstalledUiFontFamily(m_dwriteFactory.Get());
+                if (SUCCEEDED(m_dwriteFactory->CreateTextFormat(
+                        uiFontFamily, nullptr, DWRITE_FONT_WEIGHT_NORMAL, DWRITE_FONT_STYLE_NORMAL,
+                        DWRITE_FONT_STRETCH_NORMAL, winone::hint::fontSize * scale, L"zh-CN",
+                        tipFmtOwner.GetAddressOf())) && tipFmtOwner) {
+                    tipFmtOwner->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_LEADING);
+                    tipFmtOwner->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
+                    tipFmtOwner->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
+                }
+            }
+            IDWriteTextFormat* tipFmt = tipFmtOwner ? tipFmtOwner.Get() : m_infoTextFormat.Get();
+            float labelW = 0.0f;
+            float textH = winone::hint::fontSize * winone::hint::lineHeight * scale;
+            if (m_dwriteFactory && tipFmt) {
+                ComPtr<IDWriteTextLayout> layout;
+                if (SUCCEEDED(m_dwriteFactory->CreateTextLayout(
+                    labelPart.c_str(), static_cast<UINT32>(labelPart.size()),
+                    tipFmt, 800.0f * scale, 100.0f * scale, layout.GetAddressOf())) && layout) {`],
+    ['            const float padX = 10.0f * scale;\n            const float kbdGap = kbdPart.empty() ? 0.0f : 8.0f * scale;\n            float tw = padX * 2.0f + labelW + kbdGap + kbdW;\n            float th = 26.0f * scale;',
+     `            const float padX = winone::hint::paddingX * scale;
+            const float kbdGap = kbdPart.empty() ? 0.0f : 8.0f * scale;
+            float tw = padX * 2.0f + labelW + kbdGap + kbdW;
+            float th = (std::max)(textH, std::ceil(winone::hint::fontSize * winone::hint::lineHeight * scale)) + 2.0f * winone::hint::paddingY * scale;`],
     ['            FloatingGlassBar::drawGlassPanel(m_renderTarget.Get(), tipRect, 7.5f * scale, true);',
      '            winone::hint::draw(m_renderTarget.Get(), tipRect, scale);'],
+    ['            if (m_infoTextFormat && textBrush) {\n                TextFormatScope scopeLabel(m_infoTextFormat.Get(), DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_PARAGRAPH_ALIGNMENT_CENTER, DWRITE_WORD_WRAPPING_NO_WRAP);\n                m_renderTarget->DrawText(labelPart.c_str(), static_cast<UINT32>(labelPart.size()),\n                    m_infoTextFormat.Get(),',
+     `            if (tipFmt && textBrush) {
+                TextFormatScope scopeLabel(tipFmt, DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_PARAGRAPH_ALIGNMENT_CENTER, DWRITE_WORD_WRAPPING_NO_WRAP);
+                m_renderTarget->DrawText(labelPart.c_str(), static_cast<UINT32>(labelPart.size()),
+                    tipFmt,`],
     ['#include "capture/CaptureRendererInternal.h"', '#include "capture/CaptureRendererInternal.h"\n#include "hint_style.h"'],
 ]);
-{
-    const relative='src/capture/PinWindowRender.cpp';
-    let text=prepared.get(relative).toString('utf8');
-    text='#include "hint_style.h"\n'+text;
-    // Keep the community placement/animation; use the same popup surface.
-    text=text.replace(/FloatingGlassBar::drawGlassPanel\(m_renderTarget.Get\(\), tipRect, ([^;]+?), true\);/g,
-        'winone::hint::draw(m_renderTarget.Get(), tipRect, dpiScale);');
-    prepared.set(relative,Buffer.from(text));
-}
+await adapt('src/capture/PinWindowRender.cpp', [
+    ['#include "capture/PinWindowInternal.h"', '#include "capture/PinWindowInternal.h"\n#include "hint_style.h"'],
+    [`            const float margin = 4.0f * dpiScale;
+            const float measuredW = measureUiTextWidth(tipText, dpiScale);
+            const float maxAvailW = (std::max)(40.0f * dpiScale, size.width - 2.0f * margin);
+            const float tipW = std::clamp(std::ceil(measuredW + 20.0f * dpiScale), 44.0f * dpiScale, maxAvailW);
+            const float maxTipX = (std::max)(margin, size.width - tipW - margin);
+            const float tipX = std::clamp(anchorX - tipW * 0.5f, margin, maxTipX);
+            const float desiredTipH = (std::max)(baseTipRect.bottom - baseTipRect.top, 24.0f * dpiScale);
+            const float tipH = (baseTipRect.top + desiredTipH + margin <= size.height)
+                ? desiredTipH
+                : (baseTipRect.bottom - baseTipRect.top);
+            const D2D1_RECT_F tipRect = D2D1::RectF(tipX, baseTipRect.top, tipX + tipW, baseTipRect.top + tipH);
+
+            // 贴图工具栏悬停提示气泡（Tooltip HUD）恒定采用高级暗房深色，保持操作心流
+            const auto tipPal = FloatingGlassBar::resolveHudPalette();
+            FloatingGlassBar::drawGlassPanel(m_renderTarget.Get(), tipRect, 5.0f * dpiScale, true);
+            ComPtr<ID2D1SolidColorBrush> tipTextBr;
+            D2D1_COLOR_F tipTxtCol = tipPal.textPrimary;
+            tipTxtCol.a *= m_hoverAlpha;
+            m_renderTarget->CreateSolidColorBrush(tipTxtCol, tipTextBr.GetAddressOf());
+            const D2D1_RECT_F tipTextRect = D2D1::RectF(
+                tipRect.left + 6.0f * dpiScale,
+                tipRect.top,
+                (std::max)(tipRect.left + 6.0f * dpiScale, tipRect.right - 6.0f * dpiScale),
+                tipRect.bottom);
+            m_renderTarget->DrawTextW(
+                tipText, static_cast<UINT32>(wcslen(tipText)),
+                m_uiCenterTextFormat.Get(), tipTextRect, tipTextBr ? tipTextBr.Get() : textBrush.Get(),
+                D2D1_DRAW_TEXT_OPTIONS_CLIP);`,
+     `            const float margin = 4.0f * dpiScale;
+            ComPtr<IDWriteTextFormat> pinTipFmt;
+            if (m_dwriteFactory) {
+                const wchar_t* uiFont = tools3000::core::resolveInstalledUiFontFamily(m_dwriteFactory.Get());
+                const wchar_t* localeName = tools3000::core::trWCstrFor(isZh, L"zh-CN", L"en-US");
+                if (SUCCEEDED(m_dwriteFactory->CreateTextFormat(
+                        uiFont, nullptr, DWRITE_FONT_WEIGHT_NORMAL, DWRITE_FONT_STYLE_NORMAL,
+                        DWRITE_FONT_STRETCH_NORMAL, winone::hint::fontSize * dpiScale, localeName,
+                        pinTipFmt.GetAddressOf())) && pinTipFmt) {
+                    pinTipFmt->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
+                    pinTipFmt->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
+                    pinTipFmt->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
+                }
+            }
+            float measuredW = measureUiTextWidth(tipText, dpiScale);
+            if (pinTipFmt && m_dwriteFactory) {
+                ComPtr<IDWriteTextLayout> tipLayout;
+                if (SUCCEEDED(m_dwriteFactory->CreateTextLayout(
+                        tipText, static_cast<UINT32>(wcslen(tipText)), pinTipFmt.Get(),
+                        4096.0f * (std::max)(1.0f, dpiScale), 64.0f * (std::max)(1.0f, dpiScale),
+                        tipLayout.GetAddressOf())) && tipLayout) {
+                    DWRITE_TEXT_METRICS tm{};
+                    if (SUCCEEDED(tipLayout->GetMetrics(&tm))) measuredW = tm.widthIncludingTrailingWhitespace;
+                }
+            }
+            const float maxAvailW = (std::max)(40.0f * dpiScale, size.width - 2.0f * margin);
+            const float tipW = std::clamp(std::ceil(measuredW + 2.0f * winone::hint::paddingX * dpiScale), 44.0f * dpiScale, maxAvailW);
+            const float maxTipX = (std::max)(margin, size.width - tipW - margin);
+            const float tipX = std::clamp(anchorX - tipW * 0.5f, margin, maxTipX);
+            const float desiredTipH = (std::max)(baseTipRect.bottom - baseTipRect.top,
+                std::ceil(winone::hint::fontSize * winone::hint::lineHeight * dpiScale) + 2.0f * winone::hint::paddingY * dpiScale);
+            const float tipH = (baseTipRect.top + desiredTipH + margin <= size.height)
+                ? desiredTipH
+                : (baseTipRect.bottom - baseTipRect.top);
+            const D2D1_RECT_F tipRect = D2D1::RectF(tipX, baseTipRect.top, tipX + tipW, baseTipRect.top + tipH);
+
+            winone::hint::draw(m_renderTarget.Get(), tipRect, dpiScale, m_hoverAlpha);
+            ComPtr<ID2D1SolidColorBrush> tipTextBr;
+            m_renderTarget->CreateSolidColorBrush(winone::hint::foreground(m_hoverAlpha), tipTextBr.GetAddressOf());
+            const float textPadX = (std::min)(winone::hint::paddingX * dpiScale, (tipRect.right - tipRect.left) * 0.25f);
+            const D2D1_RECT_F tipTextRect = D2D1::RectF(
+                tipRect.left + textPadX,
+                tipRect.top,
+                (std::max)(tipRect.left + textPadX, tipRect.right - textPadX),
+                tipRect.bottom);
+            m_renderTarget->DrawTextW(
+                tipText, static_cast<UINT32>(wcslen(tipText)),
+                pinTipFmt ? pinTipFmt.Get() : m_uiCenterTextFormat.Get(),
+                tipTextRect, tipTextBr ? tipTextBr.Get() : textBrush.Get(),
+                D2D1_DRAW_TEXT_OPTIONS_CLIP);`],
+]);
 {
     const style=JSON.parse(await fs.readFile(path.join(root,'modules/nativeui/hint/style.json'),'utf8'));
     const hex=value=>'0x'+value.slice(1);
@@ -1348,16 +1451,38 @@ await adapt('src/capture/CaptureRendererToolbar.cpp', [
 #include <d2d1.h>
 #include <wrl/client.h>
 namespace winone::hint {
-inline constexpr float fontSize = ${style.fontSize}.f, paddingX = ${style.paddingX}.f, paddingY = ${style.paddingY}.f;
-inline D2D1_COLOR_F background(){return D2D1::ColorF(${hex(style.colors.background)},1);}
-inline D2D1_COLOR_F foreground(){return D2D1::ColorF(${hex(style.colors.foreground)},1);}
-inline D2D1_COLOR_F border(){return D2D1::ColorF(${hex(style.colors.border)},1);}
-inline void draw(ID2D1RenderTarget* target,const D2D1_RECT_F& rect,float scale) {
+inline constexpr float fontSize = ${style.fontSize}.f, lineHeight = ${style.lineHeight}f, radius = ${style.radius}.f;
+inline constexpr float paddingX = ${style.paddingX}.f, paddingY = ${style.paddingY}.f, offset = ${style.offset}.f, maxWidth = ${style.maxWidth}.f;
+inline constexpr float shadowOffsetY = ${style.shadowOffsetY}.f, shadowBlur = ${style.shadowBlur}.f, shadowAlpha = ${style.colors.shadowAlpha}f;
+inline D2D1_COLOR_F background(float alpha = 1.f){return D2D1::ColorF(${hex(style.colors.background)},alpha);}
+inline D2D1_COLOR_F foreground(float alpha = 1.f){return D2D1::ColorF(${hex(style.colors.foreground)},alpha);}
+inline D2D1_COLOR_F border(float alpha = 1.f){return D2D1::ColorF(${hex(style.colors.border)},alpha);}
+inline D2D1_COLOR_F shadow(float alpha = 1.f){return D2D1::ColorF(${hex(style.colors.shadow)},shadowAlpha * alpha);}
+inline void draw(ID2D1RenderTarget* target,const D2D1_RECT_F& rect,float scale,float alpha = 1.f) {
+    if(!target || alpha <= 0.001f) return;
+    constexpr int steps = 6;
+    const float maxSpread = shadowBlur * 0.65f * scale;
+    const float offY = shadowOffsetY * scale;
+    const float r = radius * scale;
+    for(int i = steps; i >= 1; --i) {
+        const float t = static_cast<float>(i) / static_cast<float>(steps);
+        const float expand = maxSpread * t;
+        const float weight = static_cast<float>(steps + 1 - i) / 21.0f;
+        Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> shBr;
+        if(SUCCEEDED(target->CreateSolidColorBrush(shadow(alpha * weight),shBr.GetAddressOf())) && shBr) {
+            const D2D1_RECT_F sRect = D2D1::RectF(rect.left - expand, rect.top - expand + offY, rect.right + expand, rect.bottom + expand + offY);
+            const float sr = r + expand;
+            target->FillRoundedRectangle(D2D1::RoundedRect(sRect, sr, sr), shBr.Get());
+        }
+    }
     Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> fill,line;
-    if(FAILED(target->CreateSolidColorBrush(background(),fill.GetAddressOf())) ||
-       FAILED(target->CreateSolidColorBrush(border(),line.GetAddressOf()))) return;
-    const auto shape=D2D1::RoundedRect(rect,${style.radius}.f*scale,${style.radius}.f*scale);
-    target->FillRoundedRectangle(shape,fill.Get());target->DrawRoundedRectangle(shape,line.Get(),scale);
+    if(FAILED(target->CreateSolidColorBrush(background(alpha),fill.GetAddressOf())) ||
+       FAILED(target->CreateSolidColorBrush(border(alpha),line.GetAddressOf()))) return;
+    target->FillRoundedRectangle(D2D1::RoundedRect(rect,r,r),fill.Get());
+    const float inset = 0.5f * scale;
+    const D2D1_RECT_F bRect = D2D1::RectF(rect.left + inset, rect.top + inset, rect.right - inset, rect.bottom - inset);
+    const float br = (r > inset) ? (r - inset) : r;
+    target->DrawRoundedRectangle(D2D1::RoundedRect(bRect,br,br),line.Get(),scale);
 }
 }
 `));

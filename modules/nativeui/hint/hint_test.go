@@ -1,10 +1,15 @@
 package hint
 
 import (
-	"github.com/egoist/mygo/ui"
+	"image/png"
 	"math"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
+
+	"github.com/egoist/mygo/ui"
+	"winone/modules/nativeui/design"
 )
 
 func TestHintContrastAndActualHoverText(t *testing.T) {
@@ -18,8 +23,9 @@ func TestHintContrastAndActualHoverText(t *testing.T) {
 		}
 		return .2126*channel(c.R) + .7152*channel(c.G) + .0722*channel(c.B)
 	}
+	shotsDir := os.Getenv("WINONE_SHOTS")
 	for _, dark := range []bool{false, true} {
-		bg, fg, _ := Colors(dark)
+		bg, fg, border := Colors(dark)
 		a, b := luminance(bg), luminance(fg)
 		if a > b {
 			a, b = b, a
@@ -27,12 +33,24 @@ func TestHintContrastAndActualHoverText(t *testing.T) {
 		if (b+.05)/(a+.05) < 7 {
 			t.Fatalf("insufficient tooltip contrast: dark=%v", dark)
 		}
+		if border.A == 0 {
+			t.Fatalf("tooltip border should be visible: dark=%v", dark)
+		}
+		_, _, blur, _, shadow := Shadow(dark)
+		if blur <= 0 || shadow.A <= 0 {
+			t.Fatalf("tooltip shadow missing: blur=%v alpha=%v", blur, shadow.A)
+		}
 		tt := ui.NewTester(func(c *ui.Context) {
 			theme := *c.Theme()
 			theme.Dark = dark
+			if dark {
+				theme.Background = ui.Hex("#161616")
+			} else {
+				theme.Background = ui.Hex("#f5f5f7")
+			}
 			c.SetTheme(&theme)
-			ui.Column(c).Fill().Padding(70).Children(func() {
-				button := ui.ButtonBase(c).Size(40, 32).Label("action").TextColor(ui.Hex("#292927"))
+			ui.Column(c).Fill().Background(theme.Background).Padding(70).Children(func() {
+				button := ui.ButtonBase(c).Size(40, 32).Radius(8).Background(theme.Surface).Label("action").TextColor(ui.Hex("#292927"))
 				Attach(c, button, "输入说明 Tooltip")
 			})
 		}, 400, 220)
@@ -45,6 +63,13 @@ func TestHintContrastAndActualHoverText(t *testing.T) {
 		tt.Advance(time.Second)
 		if !tt.HasText("输入说明 Tooltip") {
 			t.Fatal("hover text missing")
+		}
+		tipRect, ok := tt.Find("输入说明 Tooltip")
+		if !ok {
+			t.Fatal("tooltip box missing")
+		}
+		if tipRect.Y+tipRect.H > rect.Y {
+			t.Fatalf("expected tooltip above button: tip=%+v button=%+v", tipRect, rect)
 		}
 		image := tt.Image()
 		light, darkPixels := 0, 0
@@ -62,5 +87,98 @@ func TestHintContrastAndActualHoverText(t *testing.T) {
 		if darkPixels < 50 || light < 10 {
 			t.Fatalf("actual popup did not contain contrast pair: dark=%d light=%d", darkPixels, light)
 		}
+		if shotsDir != "" {
+			if err := os.MkdirAll(shotsDir, 0o755); err != nil {
+				t.Fatal(err)
+			}
+			name := "mygo-hint-light.png"
+			if dark {
+				name = "mygo-hint-dark.png"
+			}
+			f, err := os.Create(filepath.Join(shotsDir, name))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := png.Encode(f, image); err != nil {
+				_ = f.Close()
+				t.Fatal(err)
+			}
+			_ = f.Close()
+		}
+	}
+}
+
+func TestAttachSidePlacesTooltipRightAndReduceMotionShowsImmediately(t *testing.T) {
+	tt := ui.NewTesterWith(func(c *ui.Context) {
+		theme := design.Base(false)
+		c.SetTheme(&theme)
+		ui.Column(c).Fill().Background(c.Theme().Background).Padding(24).Gap(8).Children(func() {
+			first := ui.ButtonBase(c).Size(40, 36).Radius(8).Background(c.Theme().Surface).Label("first")
+			AttachSide(c, first, "侧栏展开")
+			second := ui.ButtonBase(c).Size(40, 36).Radius(8).Background(c.Theme().Surface).Label("second")
+			AttachSide(c, second, "通用设置")
+		})
+	}, 360, 180, ui.TesterOptions{Preferences: ui.Preferences{ReduceMotion: true}})
+	tt.Advance(0)
+	firstRect, ok := tt.Find("first")
+	if !ok {
+		t.Fatal("first button missing")
+	}
+	secondRect, ok := tt.Find("second")
+	if !ok {
+		t.Fatal("second button missing")
+	}
+	tt.Move(secondRect.X+secondRect.W/2, secondRect.Y+secondRect.H/2)
+	tt.Advance(Spec().Delay + 10*time.Millisecond)
+	tipRect, ok := tt.Find("通用设置")
+	if !ok {
+		t.Fatal("side tooltip missing")
+	}
+	if tipRect.X < secondRect.X+secondRect.W {
+		t.Fatalf("expected side tooltip to the right of button: tip=%+v button=%+v", tipRect, secondRect)
+	}
+	if tipRect.Y < firstRect.Y+firstRect.H-4 {
+		t.Fatalf("side tooltip overlapped sibling above: tip=%+v first=%+v", tipRect, firstRect)
+	}
+	if shotsDir := os.Getenv("WINONE_SHOTS"); shotsDir != "" {
+		if err := os.MkdirAll(shotsDir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		f, err := os.Create(filepath.Join(shotsDir, "mygo-hint-side.png"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := png.Encode(f, tt.Image()); err != nil {
+			_ = f.Close()
+			t.Fatal(err)
+		}
+		_ = f.Close()
+	}
+}
+
+func TestLinkPreviewRespectsDestAndProducesUnifiedTip(t *testing.T) {
+	if fn := LinkPreview(nil, ""); fn != nil {
+		t.Fatal("empty dest should return nil preview")
+	}
+	if fn := LinkPreview(nil, "#section"); fn != nil {
+		t.Fatal("fragment link should return nil preview")
+	}
+	tt := ui.NewTester(func(c *ui.Context) {
+		ui.Column(c).Fill().Padding(60).Children(func() {
+			link := ui.ButtonBase(c).Size(80, 24).Label("docs")
+			if fill := LinkPreview(c, "https://example.com/docs"); fill != nil {
+				ui.TooltipBase(c, link, fill)
+			}
+		})
+	}, 420, 200)
+	tt.Advance(0)
+	r, ok := tt.Find("docs")
+	if !ok {
+		t.Fatal("link missing")
+	}
+	tt.Move(r.X+r.W/2, r.Y+r.H/2)
+	tt.Advance(time.Second)
+	if !tt.HasText("https://example.com/docs") {
+		t.Fatal("link preview tooltip missing")
 	}
 }

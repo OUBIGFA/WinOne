@@ -9,6 +9,7 @@ import (
 	"winone/desktopmygo/i18n"
 	"winone/desktopmygo/kit"
 	"winone/desktopmygo/kit/icons"
+	"winone/modules/nativeui/hint"
 )
 
 // The task stays at the bottom of every page. The narrow rail keeps all time
@@ -35,6 +36,9 @@ func (s *Shell) timedPower(c *ui.Context, compact bool) {
 	open := false
 	panel.Children(func() {
 		button := ui.ButtonBase(c).FillWidth().Label(i18n.T("timedPower.openTask")).AlignItems(ui.Center)
+		if compact {
+			hint.AttachSide(c, button, label)
+		}
 		button.Children(func() {
 			if !compact {
 				ui.Text(c, label).SingleLine()

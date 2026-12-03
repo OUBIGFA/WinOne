@@ -255,7 +255,7 @@ def ocr_feedback():
     def check(window,_):
         pid=w.DWORD();user.GetWindowThreadProcessId(window,ctypes.byref(pid))
         name=ctypes.create_unicode_buffer(128);user.GetClassNameW(window,name,len(name))
-        if pid.value==child.pid and name.value=='tooltips_class32' and user.IsWindowVisible(window):found.append(window)
+        if pid.value==child.pid and name.value=='WinOneHintPopup' and user.IsWindowVisible(window):found.append(window)
         return True
     user.EnumWindows(check,0)
     return found[0] if len(found)==1 else None
