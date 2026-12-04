@@ -14,6 +14,7 @@ import (
 	"time"
 	"unsafe"
 
+	"golang.org/x/sys/windows"
 	"winone/internal/ai"
 	"winone/internal/host"
 	"winone/internal/protocol"
@@ -91,6 +92,9 @@ func TestNativeResultProcess(t *testing.T) {
 					stdin.Close()
 					cancel()
 					<-exited
+					if t.Failed() {
+						t.Log(diagnostics.String())
+					}
 				}()
 				send := func(command resultwindow.Command) {
 					t.Helper()
@@ -166,6 +170,9 @@ func TestNativeResultProcess(t *testing.T) {
 					if (ws&0x40000 == 0) != toolbar {
 						t.Fatalf("resize policy toolbar=%v style=%#x", toolbar, ws)
 					}
+					if toolbar {
+						verifyNativeToolbarHint(t, window)
+					}
 					if !toolbar {
 						var client struct{ Left, Top, Right, Bottom int32 }
 						frameUser.NewProc("GetClientRect").Call(window, uintptr(unsafe.Pointer(&client)))
@@ -238,6 +245,52 @@ func TestNativeResultProcess(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+func verifyNativeToolbarHint(t *testing.T, window uintptr) {
+	t.Helper()
+	// Focus opens the same popup as hover. Use a targeted Tab message because
+	// Windows immediately cancels synthetic hover on a non-input desktop;
+	// this never moves the user's cursor or changes their foreground window.
+	surfaceClass, _ := windows.UTF16PtrFromString("MyGoSurface")
+	surface, _, _ := frameFind.Call(window, 0, uintptr(unsafe.Pointer(surfaceClass)), 0)
+	if surface == 0 {
+		t.Fatal("selection native surface missing")
+	}
+	class, _ := windows.UTF16PtrFromString(hintPopupClassName)
+	var popup uintptr
+	var observed string
+	deadline := time.Now().Add(3 * time.Second)
+	for time.Now().Before(deadline) {
+		frameUser.NewProc("SendMessageW").Call(surface, 0x100, 9, 0)
+		frameUser.NewProc("SendMessageW").Call(surface, 0x101, 9, 0)
+		observed = ""
+		for next := uintptr(0); ; {
+			next, _, _ = frameFind.Call(0, next, uintptr(unsafe.Pointer(class)), 0)
+			if next == 0 {
+				break
+			}
+			owner, _, _ := frameUser.NewProc("GetWindow").Call(next, 4)
+			visible, _, _ := frameUser.NewProc("IsWindowVisible").Call(next)
+			observed += fmt.Sprintf(" hwnd=%x owner=%x visible=%d", next, owner, visible)
+			if owner == window && visible != 0 {
+				popup = next
+				break
+			}
+		}
+		if popup != 0 {
+			break
+		}
+		time.Sleep(25 * time.Millisecond)
+	}
+	if popup == 0 {
+		t.Fatalf("selection focus did not open the shared native hint popup: owner=%x surface=%x%s", window, surface, observed)
+	}
+	ex, _, _ := frameUser.NewProc("GetWindowLongPtrW").Call(popup, ^uintptr(19))
+	const required = wsExLayered | wsExNoActivate | wsExTransparent
+	if ex&required != required {
+		t.Fatalf("hint must be transparent and non-activating: ex=%#x", ex)
 	}
 }
 

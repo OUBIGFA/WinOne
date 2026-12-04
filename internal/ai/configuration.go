@@ -247,6 +247,24 @@ func (c Configuration) Selected(task string) Selection {
 	}
 	return selection
 }
+
+// ResolveSelection falls back only when an existing binding is no longer
+// usable. An explicitly cleared binding stays cleared, and no saved choice is
+// rewritten. Resolve before sending so a failed request is never sent twice.
+func (c Configuration) ResolveSelection(selection Selection) (Selection, error) {
+	if err := c.ValidateSelection(selection); err != nil {
+		fallback := c.Selected("default")
+		if selection == (Selection{}) || selection == fallback {
+			return selection, err
+		}
+		if fallbackErr := c.ValidateSelection(fallback); fallbackErr != nil {
+			return selection, fmt.Errorf("自定义供应商不可用，默认供应商也不可用：%w", fallbackErr)
+		}
+		return fallback, nil
+	}
+	return selection, nil
+}
+
 func (c Configuration) ValidateSelection(selection Selection) error {
 	p, ok := c.Provider(selection.Provider)
 	if !ok {

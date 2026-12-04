@@ -12,6 +12,27 @@ func TestClearedFeatureDoesNotFallBackToAnotherProvider(t *testing.T) {
 	}
 }
 
+func TestSelectionFallbackPreservesValidAndExplicitlyClearedChoices(t *testing.T) {
+	c := Configuration{Providers: []Provider{
+		{ID: "default", AuthMode: "api-key", Protocol: "chat", BaseURL: "https://default.invalid", Models: []string{"fast"}},
+		{ID: "custom", AuthMode: "api-key", Protocol: "chat", BaseURL: "https://custom.invalid", Models: []string{"precise"}},
+	}, Tasks: map[string]Selection{"default": {Provider: "default", Model: "fast"}, "translate": {}}}
+	custom := Selection{Provider: "custom", Model: "precise"}
+	if got, err := c.ResolveSelection(custom); err != nil || got != custom {
+		t.Fatal("valid custom choice changed", got, err)
+	}
+	if got, err := c.ResolveSelection(c.Selected("translate")); err == nil || got != (Selection{}) {
+		t.Fatal("explicitly cleared binding must remain an error", got, err)
+	}
+	c.Providers[1].Off = true
+	if got, err := c.ResolveSelection(custom); err != nil || got != c.Selected("default") {
+		t.Fatal("disabled custom choice did not use the global default", got, err)
+	}
+	if custom.Provider != "custom" || c.Tasks["translate"] != (Selection{}) {
+		t.Fatal("resolving changed a saved choice")
+	}
+}
+
 func TestModelCatalogKeepsDisabledAndManualModelsOutOfActiveChoices(t *testing.T) {
 	c := Configuration{Engine: "llm", OCREngine: "local", Target: "auto", Providers: []Provider{{ID: "one", Name: "Service", AuthMode: "api-key", Protocol: "chat", BaseURL: "https://example.invalid/v1", Models: []string{"manual"}, AvailableModels: []string{"remote", "disabled"}}}, Tasks: map[string]Selection{"translate": {Provider: "one", Model: "disabled"}}}
 	if err := validateConfiguration(c); err != nil {

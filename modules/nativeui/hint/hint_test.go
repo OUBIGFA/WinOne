@@ -1,4 +1,4 @@
-package hint
+package hint_test
 
 import (
 	"image/png"
@@ -10,6 +10,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 	"winone/modules/nativeui/design"
+	"winone/modules/nativeui/hint"
 )
 
 func TestHintContrastAndActualHoverText(t *testing.T) {
@@ -25,7 +26,7 @@ func TestHintContrastAndActualHoverText(t *testing.T) {
 	}
 	shotsDir := os.Getenv("WINONE_SHOTS")
 	for _, dark := range []bool{false, true} {
-		bg, fg, border := Colors(dark)
+		bg, fg, border := hint.Colors(dark)
 		a, b := luminance(bg), luminance(fg)
 		if a > b {
 			a, b = b, a
@@ -36,7 +37,7 @@ func TestHintContrastAndActualHoverText(t *testing.T) {
 		if border.A == 0 {
 			t.Fatalf("tooltip border should be visible: dark=%v", dark)
 		}
-		_, _, blur, _, shadow := Shadow(dark)
+		_, _, blur, _, shadow := hint.Shadow(dark)
 		if blur <= 0 || shadow.A <= 0 {
 			t.Fatalf("tooltip shadow missing: blur=%v alpha=%v", blur, shadow.A)
 		}
@@ -51,7 +52,7 @@ func TestHintContrastAndActualHoverText(t *testing.T) {
 			c.SetTheme(&theme)
 			ui.Column(c).Fill().Background(theme.Background).Padding(70).Children(func() {
 				button := ui.ButtonBase(c).Size(40, 32).Radius(8).Background(theme.Surface).Label("action").TextColor(ui.Hex("#292927"))
-				Attach(c, button, "输入说明 Tooltip")
+				hint.Attach(c, button, "输入说明 Tooltip")
 			})
 		}, 400, 220)
 		tt.Advance(0)
@@ -114,9 +115,9 @@ func TestAttachSidePlacesTooltipRightAndReduceMotionShowsImmediately(t *testing.
 		c.SetTheme(&theme)
 		ui.Column(c).Fill().Background(c.Theme().Background).Padding(24).Gap(8).Children(func() {
 			first := ui.ButtonBase(c).Size(40, 36).Radius(8).Background(c.Theme().Surface).Label("first")
-			AttachSide(c, first, "侧栏展开")
+			hint.AttachSide(c, first, "侧栏展开")
 			second := ui.ButtonBase(c).Size(40, 36).Radius(8).Background(c.Theme().Surface).Label("second")
-			AttachSide(c, second, "通用设置")
+			hint.AttachSide(c, second, "通用设置")
 		})
 	}, 360, 180, ui.TesterOptions{Preferences: ui.Preferences{ReduceMotion: true}})
 	tt.Advance(0)
@@ -129,7 +130,7 @@ func TestAttachSidePlacesTooltipRightAndReduceMotionShowsImmediately(t *testing.
 		t.Fatal("second button missing")
 	}
 	tt.Move(secondRect.X+secondRect.W/2, secondRect.Y+secondRect.H/2)
-	tt.Advance(Spec().Delay + 10*time.Millisecond)
+	tt.Advance(hint.Spec().Delay + 10*time.Millisecond)
 	tipRect, ok := tt.Find("通用设置")
 	if !ok {
 		t.Fatal("side tooltip missing")
@@ -157,16 +158,16 @@ func TestAttachSidePlacesTooltipRightAndReduceMotionShowsImmediately(t *testing.
 }
 
 func TestLinkPreviewRespectsDestAndProducesUnifiedTip(t *testing.T) {
-	if fn := LinkPreview(nil, ""); fn != nil {
+	if fn := hint.LinkPreview(nil, ""); fn != nil {
 		t.Fatal("empty dest should return nil preview")
 	}
-	if fn := LinkPreview(nil, "#section"); fn != nil {
+	if fn := hint.LinkPreview(nil, "#section"); fn != nil {
 		t.Fatal("fragment link should return nil preview")
 	}
 	tt := ui.NewTester(func(c *ui.Context) {
 		ui.Column(c).Fill().Padding(60).Children(func() {
 			link := ui.ButtonBase(c).Size(80, 24).Label("docs")
-			if fill := LinkPreview(c, "https://example.com/docs"); fill != nil {
+			if fill := hint.LinkPreview(c, "https://example.com/docs"); fill != nil {
 				ui.TooltipBase(c, link, fill)
 			}
 		})

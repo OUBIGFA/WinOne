@@ -11,6 +11,7 @@ import (
 	"time"
 	"unsafe"
 
+	"github.com/egoist/mygo/ui"
 	"winone/modules/nativeui/hint"
 )
 
@@ -46,6 +47,25 @@ func readBitmapNRGBA(t *testing.T, memDC, hbmp uintptr, w, h int32) *image.NRGBA
 		}
 	}
 	return img
+}
+
+func TestHintBorderScalesWithThePopup(t *testing.T) {
+	// Read pixels from the real renderer: at 200% a one-DIP border must cover
+	// two physical pixels, just like the Direct2D screenshot toolbar.
+	const w, h, pad, pillW, pillH = 100, 80, 10, 80, 60
+	for _, scale := range []float32{1, 1.5, 2} {
+		pixels := make([]byte, w*h*4)
+		width := hint.Spec().BorderWidth * scale
+		paintHintSurface(pixels, w, h, pad, pillW, pillH, 8*scale, width, 1, 0,
+			ui.Hex("#000000"), ui.Hex("#ffffff"), ui.RGBA(0, 0, 0, 0))
+		var coverage float32
+		for y := pad; y < pad+8; y++ {
+			coverage += float32(pixels[(y*w+w/2)*4]) / 255
+		}
+		if math.Abs(float64(coverage-width)) > .02 {
+			t.Fatalf("scale=%v: border coverage=%v, want %v", scale, coverage, width)
+		}
+	}
 }
 
 func saveShotOnBackdrop(t *testing.T, path string, fg *image.NRGBA, bg color.RGBA) {

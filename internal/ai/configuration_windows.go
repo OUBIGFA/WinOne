@@ -283,7 +283,8 @@ func (s *Store) ForTaskKeys(task string, override *Selection) (Preferences, KeyP
 	if override != nil {
 		selection = *override
 	}
-	if err := c.ValidateSelection(selection); err != nil {
+	selection, err := c.ResolveSelection(selection)
+	if err != nil {
 		return p, KeyPlan{}, err
 	}
 	provider, _ := c.Provider(selection.Provider)
@@ -309,7 +310,6 @@ func (s *Store) ForTaskKeys(task string, override *Selection) (Preferences, KeyP
 	p.Headers = maps.Clone(provider.Headers)
 	p.ModelMetadata = provider.ModelMetadataFor(selection.Model)
 	p.RequestLimits = provider.RequestLimits
-	var err error
 	p.MagpieSettings, err = s.runtimeMagpieSettingsLocked(c)
 	if err != nil {
 		return p, KeyPlan{}, err

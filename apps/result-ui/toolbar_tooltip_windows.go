@@ -792,7 +792,7 @@ func renderHintBitmap(text string, scale, fontScale float32, dark, highContrast 
 
 	pixels := unsafe.Slice((*byte)(bitsPtr), int(winW)*int(winH)*4)
 	paintHintSurface(pixels, int(winW), int(winH), int(shadowPad), int(pillW), int(pillH),
-		radius, boxRadius, shadowOffYPx, bgCol, borderCol, shadowCol)
+		radius, spec.BorderWidth*scale, boxRadius, shadowOffYPx, bgCol, borderCol, shadowCol)
 
 	var gpBmp, gpGfx, gpBrush uintptr
 	if st, _, _ := procGdipCreateBitmapFromScan0.Call(
@@ -837,11 +837,11 @@ func renderHintBitmap(text string, scale, fontScale float32, dark, highContrast 
 func createHintFont(hdc uintptr, sizePx float32) (uintptr, error) {
 	lf := logfontW{
 		height:  -int32(math.Round(float64(sizePx))),
-		weight:  400,
+		weight:  int32(hint.Spec().FontWeight),
 		charset: 1,
 		quality: 5,
 	}
-	for _, face := range []string{"Microsoft YaHei UI", "Segoe UI"} {
+	for _, face := range []string{hint.Spec().FontFamily, "Segoe UI"} {
 		u16, err := windows.UTF16FromString(face)
 		if err != nil {
 			continue
@@ -870,9 +870,9 @@ func createHintStringFormat() (uintptr, error) {
 	return cloned, nil
 }
 
-// paintHintSurface renders an antialiased rounded pill with a 1px crisp border
+// paintHintSurface renders an antialiased rounded pill with a scaled border
 // and a 3-pass Gaussian-approximated soft elevation shadow in premultiplied BGRA.
-func paintHintSurface(pixels []byte, w, h, pad, pillW, pillH int, radius float32, blurR, shadowOffY int, bg, border, shadow ui.Color) {
+func paintHintSurface(pixels []byte, w, h, pad, pillW, pillH int, radius, borderWidth float32, blurR, shadowOffY int, bg, border, shadow ui.Color) {
 	clear(pixels)
 	cx := float32(pad) + float32(pillW)/2
 	cy := float32(pad) + float32(pillH)/2
@@ -935,12 +935,13 @@ func paintHintSurface(pixels []byte, w, h, pad, pillW, pillH int, radius float32
 				if d > -0.5 {
 					outerCov = 0.5 - d
 				}
-				// Border lives in [-1.0, 0.0] inside the pill edge; inner fade at [-1.5, -0.5].
+				// Scale the shared border width with the surface, keeping a one
+				// physical pixel antialias band at the inner edge.
 				var pillR, pillG, pillB float32
-				if d >= -0.5 {
+				if d >= -borderWidth+0.5 {
 					pillR, pillG, pillB = bdOnBgR, bdOnBgG, bdOnBgB
-				} else if d > -1.5 {
-					t := d + 1.5 // 0 at -1.5 (bg), 1 at -0.5 (border)
+				} else if d > -borderWidth-0.5 {
+					t := d + borderWidth + 0.5
 					pillR = bgR*(1-t) + bdOnBgR*t
 					pillG = bgG*(1-t) + bdOnBgG*t
 					pillB = bgB*(1-t) + bdOnBgB*t

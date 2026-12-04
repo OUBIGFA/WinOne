@@ -72,6 +72,33 @@ func pickerPanel() *Panel {
 	return p
 }
 
+func TestModelPickerShowsDefaultWhenActionProviderIsUnavailable(t *testing.T) {
+	for _, source := range []string{"selection", "quick-assistant"} {
+		for _, temporary := range []bool{false, true} {
+			p := NewPanel("chat", "zh-CN", "light")
+			p.Source = source
+			p.Configuration = ai.Configuration{Providers: []ai.Provider{
+				{ID: "default", Name: "默认服务", AuthMode: "api-key", Protocol: "chat", BaseURL: "https://default.invalid", Models: []string{"default-model"}},
+			}, Tasks: map[string]ai.Selection{"default": {Provider: "default", Model: "default-model"}}}
+			missing := ai.Selection{Provider: "deleted", Model: "old-model"}
+			p.ActionSelection = missing
+			if temporary {
+				p.Selection = &missing
+			}
+			tt := ui.NewTester(p.View, 600, 400)
+			if _, ok := tt.Find("当前供应商：默认服务"); !ok {
+				t.Fatalf("%s temporary=%v: fallback provider is not visible", source, temporary)
+			}
+			if _, ok := tt.Find("当前模型：default-model"); !ok {
+				t.Fatal("fallback model is not visible")
+			}
+			if p.ActionSelection != missing || temporary && *p.Selection != missing {
+				t.Fatal("display changed the user's configured action")
+			}
+		}
+	}
+}
+
 func TestModelPickerTriggerFitsContent(t *testing.T) {
 	p := pickerPanel()
 	tt := ui.NewTester(p.View, 780, 600)

@@ -312,7 +312,7 @@ func TestConfigurationMigratesLegacyAndRoutesTasksWithoutSharingKeys(t *testing.
 	}
 }
 
-func TestConfigurationRejectsMissingRoutesAndPreservesCredentials(t *testing.T) {
+func TestConfigurationFallsBackFromMissingModelAndPreservesCredentials(t *testing.T) {
 	s, _ := Open(filepath.Join(t.TempDir(), "ai.json"))
 	config := s.Configuration()
 	config.Providers = []Provider{{ID: "one", Name: "One", AuthMode: "api-key", Protocol: "chat", BaseURL: "https://one.example/v1", Models: []string{"m"}}}
@@ -327,8 +327,8 @@ func TestConfigurationRejectsMissingRoutesAndPreservesCredentials(t *testing.T) 
 	if _, err = s.SaveConfiguration(invalid, nil); err == nil {
 		t.Fatal("referenced provider deletion accepted")
 	}
-	if _, _, err = s.ForTask("chat", &Selection{Provider: "one", Model: "unknown"}); err == nil {
-		t.Fatal("unconfigured model accepted")
+	if got, secret, e := s.ForTask("chat", &Selection{Provider: "one", Model: "unknown"}); e != nil || got.Model != "m" || secret != key {
+		t.Fatal("unconfigured model did not fall back to the saved default", e)
 	}
 	config.Providers[0].Name = "Renamed"
 	if _, err = s.SaveConfiguration(config, nil); err != nil {
@@ -337,6 +337,57 @@ func TestConfigurationRejectsMissingRoutesAndPreservesCredentials(t *testing.T) 
 	_, got, err := s.ForTask("chat", nil)
 	if err != nil || got != key {
 		t.Fatal("rename lost credentials")
+	}
+}
+
+func TestInvalidFeatureProviderFallsBackWithoutChangingSavedSelection(t *testing.T) {
+	for _, reason := range []string{"deleted", "disabled", "model-disabled", "incomplete-address"} {
+		t.Run(reason, func(t *testing.T) {
+			store, err := Open(filepath.Join(t.TempDir(), "ai.json"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			config := store.Configuration()
+			config.Providers = []Provider{
+				{ID: "default", Name: "Default", AuthMode: "api-key", Protocol: "chat", BaseURL: "https://default.invalid/v1", Models: []string{"default-model"}},
+				{ID: "custom", Name: "Custom", AuthMode: "api-key", Protocol: "chat", BaseURL: "https://custom.invalid/v1", Models: []string{"custom-model"}},
+			}
+			config.Tasks["default"] = Selection{Provider: "default", Model: "default-model"}
+			selection := Selection{Provider: "custom", Model: "custom-model"}
+			switch reason {
+			case "deleted":
+				config.Providers = config.Providers[:1]
+			case "disabled":
+				config.Providers[1].Off = true
+			case "model-disabled":
+				config.Providers[1].Models = nil
+			case "incomplete-address":
+				config.Providers[1].BaseURL = ""
+			}
+			key := "default-fixture-secret"
+			if _, err = store.SaveConfiguration(config, map[string]*string{"default": &key}); err != nil {
+				t.Fatal(err)
+			}
+			before, _ := os.ReadFile(store.path)
+			for _, task := range []string{"chat", "translate", "ocr"} {
+				got, secret, err := store.ForTask(task, &selection)
+				if err != nil || got.ProviderID != "default" || got.Model != "default-model" || secret != key || got.Engine != "llm" {
+					t.Fatalf("%s did not select the global AI default: provider=%s model=%s err=%v", task, got.ProviderID, got.Model, err)
+				}
+			}
+			after, _ := os.ReadFile(store.path)
+			if string(before) != string(after) || selection.Provider != "custom" {
+				t.Fatal("runtime fallback changed saved configuration or the caller's selection")
+			}
+			config = store.Configuration()
+			config.Providers[0].Off = true
+			if _, err = store.SaveConfiguration(config, nil); err != nil {
+				t.Fatal(err)
+			}
+			if _, _, err = store.ForTask("chat", &selection); err == nil {
+				t.Fatal("invalid default must report an error")
+			}
+		})
 	}
 }
 

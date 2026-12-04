@@ -1331,14 +1331,14 @@ await adapt('src/capture/CaptureRendererToolbar.cpp', [
      `            kbdPart.clear(); // Canvas shortcuts live in WinOne settings, not hover hints.
             ComPtr<IDWriteTextFormat> tipFmtOwner;
             if (m_dwriteFactory) {
-                const wchar_t* uiFontFamily = tools3000::core::resolveInstalledUiFontFamily(m_dwriteFactory.Get());
+                const wchar_t* uiFontFamily = winone::hint::fontFamily;
                 if (SUCCEEDED(m_dwriteFactory->CreateTextFormat(
-                        uiFontFamily, nullptr, DWRITE_FONT_WEIGHT_NORMAL, DWRITE_FONT_STYLE_NORMAL,
+                        uiFontFamily, nullptr, static_cast<DWRITE_FONT_WEIGHT>(winone::hint::fontWeight), DWRITE_FONT_STYLE_NORMAL,
                         DWRITE_FONT_STRETCH_NORMAL, winone::hint::fontSize * scale, L"zh-CN",
                         tipFmtOwner.GetAddressOf())) && tipFmtOwner) {
                     tipFmtOwner->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_LEADING);
                     tipFmtOwner->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
-                    tipFmtOwner->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
+                    tipFmtOwner->SetWordWrapping(DWRITE_WORD_WRAPPING_WRAP);
                 }
             }
             IDWriteTextFormat* tipFmt = tipFmtOwner ? tipFmtOwner.Get() : m_infoTextFormat.Get();
@@ -1348,7 +1348,8 @@ await adapt('src/capture/CaptureRendererToolbar.cpp', [
                 ComPtr<IDWriteTextLayout> layout;
                 if (SUCCEEDED(m_dwriteFactory->CreateTextLayout(
                     labelPart.c_str(), static_cast<UINT32>(labelPart.size()),
-                    tipFmt, 800.0f * scale, 100.0f * scale, layout.GetAddressOf())) && layout) {`],
+                    tipFmt, (std::max)(1.f, winone::hint::maxWidth - 2.f * winone::hint::paddingX) * scale,
+                    10000.0f * scale, layout.GetAddressOf())) && layout) {`],
     ['            const float padX = 10.0f * scale;\n            const float kbdGap = kbdPart.empty() ? 0.0f : 8.0f * scale;\n            float tw = padX * 2.0f + labelW + kbdGap + kbdW;\n            float th = 26.0f * scale;',
      `            const float padX = winone::hint::paddingX * scale;
             const float kbdGap = kbdPart.empty() ? 0.0f : 8.0f * scale;
@@ -1358,7 +1359,7 @@ await adapt('src/capture/CaptureRendererToolbar.cpp', [
      '            winone::hint::draw(m_renderTarget.Get(), tipRect, scale);'],
     ['            if (m_infoTextFormat && textBrush) {\n                TextFormatScope scopeLabel(m_infoTextFormat.Get(), DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_PARAGRAPH_ALIGNMENT_CENTER, DWRITE_WORD_WRAPPING_NO_WRAP);\n                m_renderTarget->DrawText(labelPart.c_str(), static_cast<UINT32>(labelPart.size()),\n                    m_infoTextFormat.Get(),',
      `            if (tipFmt && textBrush) {
-                TextFormatScope scopeLabel(tipFmt, DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_PARAGRAPH_ALIGNMENT_CENTER, DWRITE_WORD_WRAPPING_NO_WRAP);
+                TextFormatScope scopeLabel(tipFmt, DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_PARAGRAPH_ALIGNMENT_CENTER, DWRITE_WORD_WRAPPING_WRAP);
                 m_renderTarget->DrawText(labelPart.c_str(), static_cast<UINT32>(labelPart.size()),
                     tipFmt,`],
     ['#include "capture/CaptureRendererInternal.h"', '#include "capture/CaptureRendererInternal.h"\n#include "hint_style.h"'],
@@ -1396,10 +1397,10 @@ await adapt('src/capture/PinWindowRender.cpp', [
      `            const float margin = 4.0f * dpiScale;
             ComPtr<IDWriteTextFormat> pinTipFmt;
             if (m_dwriteFactory) {
-                const wchar_t* uiFont = tools3000::core::resolveInstalledUiFontFamily(m_dwriteFactory.Get());
+                const wchar_t* uiFont = winone::hint::fontFamily;
                 const wchar_t* localeName = tools3000::core::trWCstrFor(isZh, L"zh-CN", L"en-US");
                 if (SUCCEEDED(m_dwriteFactory->CreateTextFormat(
-                        uiFont, nullptr, DWRITE_FONT_WEIGHT_NORMAL, DWRITE_FONT_STYLE_NORMAL,
+                        uiFont, nullptr, static_cast<DWRITE_FONT_WEIGHT>(winone::hint::fontWeight), DWRITE_FONT_STYLE_NORMAL,
                         DWRITE_FONT_STRETCH_NORMAL, winone::hint::fontSize * dpiScale, localeName,
                         pinTipFmt.GetAddressOf())) && pinTipFmt) {
                     pinTipFmt->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
@@ -1418,7 +1419,8 @@ await adapt('src/capture/PinWindowRender.cpp', [
                     if (SUCCEEDED(tipLayout->GetMetrics(&tm))) measuredW = tm.widthIncludingTrailingWhitespace;
                 }
             }
-            const float maxAvailW = (std::max)(40.0f * dpiScale, size.width - 2.0f * margin);
+            const float maxAvailW = (std::min)(winone::hint::maxWidth * dpiScale,
+                (std::max)(40.0f * dpiScale, size.width - 2.0f * margin));
             const float tipW = std::clamp(std::ceil(measuredW + 2.0f * winone::hint::paddingX * dpiScale), 44.0f * dpiScale, maxAvailW);
             const float maxTipX = (std::max)(margin, size.width - tipW - margin);
             const float tipX = std::clamp(anchorX - tipW * 0.5f, margin, maxTipX);
@@ -1444,16 +1446,31 @@ await adapt('src/capture/PinWindowRender.cpp', [
                 tipTextRect, tipTextBr ? tipTextBr.Get() : textBrush.Get(),
                 D2D1_DRAW_TEXT_OPTIONS_CLIP);`],
 ]);
+// Geometry comes from the same source as the surface; upstream defaults must
+// not keep a separate capture/pin gap or minimum line height.
+await adapt('src/capture/CaptureToolbarLayout.cpp', [
+    ['#include "capture/CaptureToolbarLayout.h"', '#include "capture/CaptureToolbarLayout.h"\n#include "hint_style.h"'],
+    ['    const float gap = 6.0f * safeScale;', '    const float gap = winone::hint::offset * safeScale;'],
+    ['        const float sideGap = 8.0f * safeScale;', '        const float sideGap = winone::hint::offset * safeScale;'],
+]);
+await adapt('src/capture/PinInputController.cpp', [
+    ['#include "capture/PinInputController.h"', '#include "capture/PinInputController.h"\n#include "hint_style.h"'],
+    ['    const float tipH = 22.0f * safeScale;\n    const float tipY = toolbarRect.bottom + margin;',
+     '    const float tipH = std::ceil(winone::hint::fontSize * winone::hint::lineHeight * safeScale) + 2.f * winone::hint::paddingY * safeScale;\n    const float tipY = toolbarRect.bottom + winone::hint::offset * safeScale;'],
+]);
 {
     const style=JSON.parse(await fs.readFile(path.join(root,'modules/nativeui/hint/style.json'),'utf8'));
     const hex=value=>'0x'+value.slice(1);
+    const float=value=>Number.isInteger(value)?`${value}.f`:`${value}f`;
     prepared.set('winone/hint_style.h',Buffer.from(`#pragma once
 #include <d2d1.h>
 #include <wrl/client.h>
 namespace winone::hint {
-inline constexpr float fontSize = ${style.fontSize}.f, lineHeight = ${style.lineHeight}f, radius = ${style.radius}.f;
-inline constexpr float paddingX = ${style.paddingX}.f, paddingY = ${style.paddingY}.f, offset = ${style.offset}.f, maxWidth = ${style.maxWidth}.f;
-inline constexpr float shadowOffsetY = ${style.shadowOffsetY}.f, shadowBlur = ${style.shadowBlur}.f, shadowAlpha = ${style.colors.shadowAlpha}f;
+inline constexpr wchar_t fontFamily[] = L${JSON.stringify(style.fontFamily)};
+inline constexpr int fontWeight = ${style.fontWeight};
+inline constexpr float fontSize = ${float(style.fontSize)}, lineHeight = ${float(style.lineHeight)}, radius = ${float(style.radius)}, borderWidth = ${float(style.borderWidth)};
+inline constexpr float paddingX = ${float(style.paddingX)}, paddingY = ${float(style.paddingY)}, offset = ${float(style.offset)}, maxWidth = ${float(style.maxWidth)};
+inline constexpr float shadowOffsetY = ${float(style.shadowOffsetY)}, shadowBlur = ${float(style.shadowBlur)}, shadowAlpha = ${float(style.colors.shadowAlpha)};
 inline D2D1_COLOR_F background(float alpha = 1.f){return D2D1::ColorF(${hex(style.colors.background)},alpha);}
 inline D2D1_COLOR_F foreground(float alpha = 1.f){return D2D1::ColorF(${hex(style.colors.foreground)},alpha);}
 inline D2D1_COLOR_F border(float alpha = 1.f){return D2D1::ColorF(${hex(style.colors.border)},alpha);}
@@ -1479,10 +1496,10 @@ inline void draw(ID2D1RenderTarget* target,const D2D1_RECT_F& rect,float scale,f
     if(FAILED(target->CreateSolidColorBrush(background(alpha),fill.GetAddressOf())) ||
        FAILED(target->CreateSolidColorBrush(border(alpha),line.GetAddressOf()))) return;
     target->FillRoundedRectangle(D2D1::RoundedRect(rect,r,r),fill.Get());
-    const float inset = 0.5f * scale;
+    const float inset = borderWidth * 0.5f * scale;
     const D2D1_RECT_F bRect = D2D1::RectF(rect.left + inset, rect.top + inset, rect.right - inset, rect.bottom - inset);
     const float br = (r > inset) ? (r - inset) : r;
-    target->DrawRoundedRectangle(D2D1::RoundedRect(bRect,br,br),line.Get(),scale);
+    target->DrawRoundedRectangle(D2D1::RoundedRect(bRect,br,br),line.Get(),borderWidth * scale);
 }
 }
 `));

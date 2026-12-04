@@ -713,10 +713,10 @@ void CaptureApp::showOcrFeedback(const std::wstring& text) {
             reinterpret_cast<IUnknown**>(dwriteFactory.GetAddressOf())))) {
         throw std::runtime_error("Cannot initialize OCR feedback graphics");
     }
-    const wchar_t* uiFont = tools3000::core::resolveInstalledUiFontFamily(dwriteFactory.Get());
+    const wchar_t* uiFont = winone::hint::fontFamily;
     Microsoft::WRL::ComPtr<IDWriteTextFormat> format;
     if (FAILED(dwriteFactory->CreateTextFormat(
-            uiFont, nullptr, DWRITE_FONT_WEIGHT_NORMAL, DWRITE_FONT_STYLE_NORMAL,
+            uiFont, nullptr, static_cast<DWRITE_FONT_WEIGHT>(winone::hint::fontWeight), DWRITE_FONT_STYLE_NORMAL,
             DWRITE_FONT_STRETCH_NORMAL, winone::hint::fontSize * scale, L"zh-CN",
             format.GetAddressOf())) || !format) {
         throw std::runtime_error("Cannot create OCR feedback text format");

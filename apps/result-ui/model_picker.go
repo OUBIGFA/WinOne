@@ -105,6 +105,12 @@ func (p *Panel) modelPickerFor(c *ui.Context, t *ui.Theme, translation bool) {
 	if translation {
 		selected = p.translationModel()
 	}
+	// Preview the same fallback the Host resolves at request admission. Keep
+	// invalid choices visible when neither route is usable; the Host reports
+	// that error without rewriting the action or the window's saved choice.
+	if resolved, err := p.Configuration.ResolveSelection(selected); err == nil {
+		selected = resolved
+	}
 	label := selected.Model
 	if label == "" {
 		label = p.T("选择模型", "Choose model")

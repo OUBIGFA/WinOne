@@ -2,9 +2,8 @@
 package design
 
 import (
-	"time"
-
 	"github.com/egoist/mygo/ui"
+	"winone/modules/nativeui/hint"
 )
 
 // Shared corner radius scale in DIPs, 8 to 40 by size and layer. Nested
@@ -68,7 +67,6 @@ var (
 		Spacing:        4,
 		FontSize:       14,
 		Font:           SystemFont,
-		TooltipDelay:   450 * time.Millisecond,
 	}
 	lightPalette = Palette{
 		Panel:       ui.Hex("#ffffff"),
@@ -107,7 +105,6 @@ var (
 		Spacing:        4,
 		FontSize:       14,
 		Font:           SystemFont,
-		TooltipDelay:   450 * time.Millisecond,
 	}
 	darkPalette = Palette{
 		Panel:       ui.Hex("#1f1f1f"),
@@ -134,10 +131,13 @@ const MonoFont = "Cascadia Mono, Consolas, Microsoft YaHei UI"
 // Base returns a value, so a window can apply accessibility preferences
 // without mutating another window's theme.
 func Base(dark bool) ui.Theme {
+	theme := lightTheme
 	if dark {
-		return darkTheme
+		theme = darkTheme
 	}
-	return lightTheme
+	// Keep the framework's hover delay on the same source as native popups.
+	theme.TooltipDelay = hint.Spec().Delay
+	return theme
 }
 
 // Colors returns the surface roles for the requested theme.

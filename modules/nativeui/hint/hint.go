@@ -20,18 +20,22 @@ type palette struct {
 }
 
 type style struct {
-	Colors                                                 palette
-	FontSize, LineHeight, Radius, PaddingX, PaddingY       float32
-	Offset, MaxWidth, ShadowOffsetY, ShadowBlur            float32
-	FadeDurationMs, DelayMs, WarmMs                        int
+	Colors                                                        palette
+	FontFamily                                                    string
+	FontSize, LineHeight, Radius, BorderWidth, PaddingX, PaddingY float32
+	FontWeight                                                    int
+	Offset, MaxWidth, ShadowOffsetY, ShadowBlur                   float32
+	FadeDurationMs, DelayMs, WarmMs                               int
 }
 
 // Metrics holds the shared sizing, spacing, shadow, and timing tokens for
 // every hover tooltip surface.
 type Metrics struct {
-	FontSize, LineHeight, Radius, PaddingX, PaddingY float32
-	Offset, MaxWidth, ShadowOffsetY, ShadowBlur      float32
-	FadeDuration, Delay, Warm                        time.Duration
+	FontFamily                                                    string
+	FontSize, LineHeight, Radius, BorderWidth, PaddingX, PaddingY float32
+	FontWeight                                                    int
+	Offset, MaxWidth, ShadowOffsetY, ShadowBlur                   float32
+	FadeDuration, Delay, Warm                                     time.Duration
 }
 
 var shared = func() style {
@@ -45,9 +49,12 @@ var shared = func() style {
 // Spec returns the shared geometry and timing tokens from style.json.
 func Spec() Metrics {
 	return Metrics{
+		FontFamily:    shared.FontFamily,
 		FontSize:      shared.FontSize,
+		FontWeight:    shared.FontWeight,
 		LineHeight:    shared.LineHeight,
 		Radius:        shared.Radius,
+		BorderWidth:   shared.BorderWidth,
 		PaddingX:      shared.PaddingX,
 		PaddingY:      shared.PaddingY,
 		Offset:        shared.Offset,
@@ -85,9 +92,9 @@ func styleTip(c *ui.Context, tip ui.Element, text string, enter ui.Motion) {
 		dur = -1
 	}
 	tip.MaxWidth(shared.MaxWidth).Padding(shared.PaddingY, shared.PaddingX).
-		Radius(shared.Radius).Background(background).Border(1, border).
+		Radius(shared.Radius).Background(background).Border(shared.BorderWidth, border).
 		Shadow(sx, sy, blur, spread, shadowColor).
-		TextColor(foreground).FontSize(fontSize).LineHeight(shared.LineHeight).
+		TextColor(foreground).Font(shared.FontFamily).FontSize(fontSize).FontWeight(shared.FontWeight).LineHeight(shared.LineHeight).
 		Transition(ui.ElementTransition{
 			Duration:     dur,
 			Ease:         ui.EaseOut,
@@ -95,7 +102,8 @@ func styleTip(c *ui.Context, tip ui.Element, text string, enter ui.Motion) {
 			Enter:        &enter,
 		}).
 		Children(func() {
-			ui.Text(c, text).TextColor(foreground).FontSize(fontSize).LineHeight(shared.LineHeight)
+			// A bold parent must not turn an informational hint into a heading.
+			ui.Text(c, text).TextColor(foreground).Font(shared.FontFamily).FontSize(fontSize).FontWeight(shared.FontWeight).LineHeight(shared.LineHeight)
 		})
 }
 

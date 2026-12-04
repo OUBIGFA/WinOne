@@ -3,6 +3,8 @@
 #include "capture/MarkupEngine.h"
 #include "capture/CaptureToolbarLayout.h"
 #include "capture/CaptureInteractionPolicy.h"
+#include "capture/PinInputController.h"
+#include "hint_style.h"
 #include "number_label.h"
 #include "markup_preferences.h"
 #include <opencv2/imgcodecs.hpp>
@@ -17,6 +19,23 @@ int wmain(int argc, wchar_t** argv) {
         if (!destination.is_absolute() || destination.wstring().find(L"_temp") == std::wstring::npos || std::filesystem::exists(destination))
             throw std::invalid_argument("Choose a new task-owned image path");
         if (!initializeMarkupTextRenderer()) throw std::runtime_error("Community text renderer did not initialize");
+        // Both native toolbar layouts must consume the shared hint spacing,
+        // including when the surface is scaled for a different display.
+        for (const float scale : {1.f, 1.5f, 2.f}) {
+            const auto button = D2D1::RectF(100 * scale, 200 * scale, 130 * scale, 230 * scale);
+            const auto tip = calculateTooltipRect(button, 100 * scale, 28 * scale, scale,
+                D2D1::SizeF(800 * scale, 600 * scale), {}, {}, {}, false);
+            if (std::abs(button.top - tip.bottom - winone::hint::offset * scale) > .01f)
+                throw std::runtime_error("Capture tooltip ignores shared anchor spacing");
+            const auto pin = PinInputController::computeTooltipRect(button, 115 * scale,
+                800 * scale, 600 * scale, scale);
+            if (std::abs(pin.top - button.bottom - winone::hint::offset * scale) > .01f)
+                throw std::runtime_error("Pin tooltip ignores shared anchor spacing");
+            const float height = std::ceil(winone::hint::fontSize * winone::hint::lineHeight * scale) +
+                2 * winone::hint::paddingY * scale;
+            if (std::abs(pin.bottom - pin.top - height) > .01f)
+                throw std::runtime_error("Pin tooltip ignores shared text height and padding");
+        }
         // Exercise the production layout for capture, recording setup, and the
         // number tool. Edges may clamp, but an unconstrained bar must center.
         for (const auto mode : {OverlayMode::Screenshot, OverlayMode::RecordRegion}) {
