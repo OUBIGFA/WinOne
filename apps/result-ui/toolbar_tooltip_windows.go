@@ -30,64 +30,33 @@ const (
 	acSrcOver        = 0
 	acSrcAlpha       = 1
 	monitorNearest   = 2
-
-	pixelFormat32bppPARGB          = 0x000E200B
-	textRenderingHintAntiAliasGrid = 3
-	stringFormatFlagsLineLimit     = 0x00002000
-	stringAlignmentNear            = 0
-	stringAlignmentCenter          = 1
-	stringTrimmingEllipsisWord     = 4
 )
 
 var (
-	tooltipGDI32   = windows.NewLazySystemDLL("gdi32.dll")
-	tooltipGDIPlus = windows.NewLazySystemDLL("gdiplus.dll")
+	tooltipGDI32 = windows.NewLazySystemDLL("gdi32.dll")
 
-	procRegisterClassExW  = frameUser.NewProc("RegisterClassExW")
-	procDefWindowProcW    = frameUser.NewProc("DefWindowProcW")
-	procCreateWindowExW   = frameUser.NewProc("CreateWindowExW")
-	procDestroyWindow     = frameUser.NewProc("DestroyWindow")
-	procShowWindow        = frameUser.NewProc("ShowWindow")
-	procUpdateLayeredWnd  = frameUser.NewProc("UpdateLayeredWindow")
-	procClientToScreen    = frameUser.NewProc("ClientToScreen")
-	procMonitorFromRect   = frameUser.NewProc("MonitorFromRect")
-	procGetMonitorInfoW   = frameUser.NewProc("GetMonitorInfoW")
-	procGetDC             = frameUser.NewProc("GetDC")
-	procReleaseDC         = frameUser.NewProc("ReleaseDC")
+	procRegisterClassExW   = frameUser.NewProc("RegisterClassExW")
+	procDefWindowProcW     = frameUser.NewProc("DefWindowProcW")
+	procCreateWindowExW    = frameUser.NewProc("CreateWindowExW")
+	procDestroyWindow      = frameUser.NewProc("DestroyWindow")
+	procShowWindow         = frameUser.NewProc("ShowWindow")
+	procUpdateLayeredWnd   = frameUser.NewProc("UpdateLayeredWindow")
+	procClientToScreen     = frameUser.NewProc("ClientToScreen")
+	procMonitorFromRect    = frameUser.NewProc("MonitorFromRect")
+	procGetMonitorInfoW    = frameUser.NewProc("GetMonitorInfoW")
+	procGetDC              = frameUser.NewProc("GetDC")
+	procReleaseDC          = frameUser.NewProc("ReleaseDC")
 	procCreateCompatibleDC = tooltipGDI32.NewProc("CreateCompatibleDC")
-	procDeleteDC          = tooltipGDI32.NewProc("DeleteDC")
-	procCreateDIBSection  = tooltipGDI32.NewProc("CreateDIBSection")
-	procSelectObject      = tooltipGDI32.NewProc("SelectObject")
-	procDeleteObject      = tooltipGDI32.NewProc("DeleteObject")
-
-	procGdiplusStartup              = tooltipGDIPlus.NewProc("GdiplusStartup")
-	procGdipCreateBitmapFromScan0   = tooltipGDIPlus.NewProc("GdipCreateBitmapFromScan0")
-	procGdipDisposeImage            = tooltipGDIPlus.NewProc("GdipDisposeImage")
-	procGdipGetImageGraphicsContext = tooltipGDIPlus.NewProc("GdipGetImageGraphicsContext")
-	procGdipDeleteGraphics          = tooltipGDIPlus.NewProc("GdipDeleteGraphics")
-	procGdipSetTextRenderingHint    = tooltipGDIPlus.NewProc("GdipSetTextRenderingHint")
-	procGdipCreateFontFromLogfontW  = tooltipGDIPlus.NewProc("GdipCreateFontFromLogfontW")
-	procGdipDeleteFont              = tooltipGDIPlus.NewProc("GdipDeleteFont")
-	procGdipTypographicFormat       = tooltipGDIPlus.NewProc("GdipStringFormatGetGenericTypographic")
-	procGdipCloneStringFormat       = tooltipGDIPlus.NewProc("GdipCloneStringFormat")
-	procGdipSetStringFormatFlags    = tooltipGDIPlus.NewProc("GdipSetStringFormatFlags")
-	procGdipSetStringFormatAlign    = tooltipGDIPlus.NewProc("GdipSetStringFormatAlign")
-	procGdipSetStringFormatLineAlign = tooltipGDIPlus.NewProc("GdipSetStringFormatLineAlign")
-	procGdipSetStringFormatTrimming = tooltipGDIPlus.NewProc("GdipSetStringFormatTrimming")
-	procGdipDeleteStringFormat      = tooltipGDIPlus.NewProc("GdipDeleteStringFormat")
-	procGdipMeasureString           = tooltipGDIPlus.NewProc("GdipMeasureString")
-	procGdipDrawString              = tooltipGDIPlus.NewProc("GdipDrawString")
-	procGdipCreateSolidFill         = tooltipGDIPlus.NewProc("GdipCreateSolidFill")
-	procGdipDeleteBrush             = tooltipGDIPlus.NewProc("GdipDeleteBrush")
+	procDeleteDC           = tooltipGDI32.NewProc("DeleteDC")
+	procCreateDIBSection   = tooltipGDI32.NewProc("CreateDIBSection")
+	procSelectObject       = tooltipGDI32.NewProc("SelectObject")
+	procDeleteObject       = tooltipGDI32.NewProc("DeleteObject")
 )
 
 var (
-	hintClassOnce    sync.Once
-	hintClassErr     error
-	hintWndProcPtr   uintptr
-	gdipStartupOnce  sync.Once
-	gdipStartupErr   error
-	gdipStartupToken uintptr
+	hintClassOnce  sync.Once
+	hintClassErr   error
+	hintWndProcPtr uintptr
 )
 
 type wndClassExW struct {
@@ -140,21 +109,6 @@ type bitmapInfoHeader struct {
 type bitmapInfo struct {
 	header bitmapInfoHeader
 	colors [1]uint32
-}
-
-type logfontW struct {
-	height, width, escapement, orientation, weight                                     int32
-	italic, underline, strikeout, charset, outPrecision, clipPrecision, quality, pitch byte
-	face                                                                               [32]uint16
-}
-
-type gpRectF struct{ X, Y, W, H float32 }
-
-type gdiplusStartupInput struct {
-	version                uint32
-	debugEventCallback     uintptr
-	suppressBgThread       int32
-	suppressExternalCodecs int32
 }
 
 type toolbarItemState struct {
@@ -233,32 +187,10 @@ func ensureHintPopupClass() error {
 	return hintClassErr
 }
 
-func ensureGdiplus() error {
-	gdipStartupOnce.Do(func() {
-		in := gdiplusStartupInput{version: 1}
-		status, _, err := procGdiplusStartup.Call(
-			uintptr(unsafe.Pointer(&gdipStartupToken)),
-			uintptr(unsafe.Pointer(&in)),
-			0,
-		)
-		if status != 0 {
-			if err != nil && err != syscall.Errno(0) {
-				gdipStartupErr = err
-			} else {
-				gdipStartupErr = errors.New("无法初始化 GDI+")
-			}
-		}
-	})
-	return gdipStartupErr
-}
-
 // A native layered popup owns its own window so it can render soft shadows and
 // extend beyond the 44-DIP selection toolbar without taking focus.
 func newToolbarTooltip(owner uintptr, t *ui.Theme) (*toolbarTooltip, error) {
 	if err := ensureHintPopupClass(); err != nil {
-		return nil, err
-	}
-	if err := ensureGdiplus(); err != nil {
 		return nil, err
 	}
 	classPtr, _ := windows.UTF16PtrFromString(hintPopupClassName)
@@ -497,13 +429,14 @@ func (t *toolbarTooltip) hide() {
 }
 
 func (t *toolbarTooltip) freeBitmap() {
-	if t.hbmp != 0 {
-		procDeleteObject.Call(t.hbmp)
-		t.hbmp = 0
-	}
+	// Release the DC first so the selected bitmap can be deleted immediately.
 	if t.memDC != 0 {
 		procDeleteDC.Call(t.memDC)
 		t.memDC = 0
+	}
+	if t.hbmp != 0 {
+		procDeleteObject.Call(t.hbmp)
+		t.hbmp = 0
 	}
 }
 
@@ -662,9 +595,6 @@ func placeHintRect(anchor, work winRect, pillW, pillH, offsetPx, marginPx int32)
 }
 
 func renderHintBitmap(text string, scale, fontScale float32, dark, highContrast bool) (memDC, hbmp uintptr, winW, winH, pillW, pillH, shadowPad int32, err error) {
-	if err = ensureGdiplus(); err != nil {
-		return 0, 0, 0, 0, 0, 0, 0, err
-	}
 	spec := hint.Spec()
 	bgCol, fgCol, borderCol := hint.Colors(dark)
 	if highContrast {
@@ -672,14 +602,9 @@ func renderHintBitmap(text string, scale, fontScale float32, dark, highContrast 
 	}
 	_, shadowOffY, shadowBlur, _, shadowCol := hint.Shadow(dark)
 
-	fontSizePx := spec.FontSize * scale * fontScale
 	padX := float32(math.Round(float64(spec.PaddingX * scale)))
 	padY := float32(math.Round(float64(spec.PaddingY * scale)))
 	radius := spec.Radius * scale
-	maxTextW := spec.MaxWidth*scale - 2*padX
-	if maxTextW < 80*scale {
-		maxTextW = 80 * scale
-	}
 
 	screenDC, _, _ := procGetDC.Call(0)
 	if screenDC == 0 {
@@ -692,68 +617,24 @@ func renderHintBitmap(text string, scale, fontScale float32, dark, highContrast 
 		return 0, 0, 0, 0, 0, 0, 0, errors.New("无法创建内存绘制上下文")
 	}
 	cleanupDC := true
-	defer func() {
-		if cleanupDC && memDC != 0 {
-			procDeleteDC.Call(memDC)
+	defer func(dc uintptr) {
+		// Keep the allocated handle even when named error returns clear it.
+		if cleanupDC {
+			procDeleteDC.Call(dc)
 		}
-	}()
+	}(memDC)
 
-	gpFont, err := createHintFont(memDC, fontSizePx)
+	textImage, ink, measuredW, measuredH, err := renderHintText(text, scale, fontScale, fgCol)
 	if err != nil {
 		return 0, 0, 0, 0, 0, 0, 0, err
 	}
-	defer procGdipDeleteFont.Call(gpFont)
 
-	gpFmt, err := createHintStringFormat()
-	if err != nil {
-		return 0, 0, 0, 0, 0, 0, 0, err
-	}
-	defer procGdipDeleteStringFormat.Call(gpFmt)
-
-	utf16Text, err := windows.UTF16FromString(text)
-	if err != nil {
-		return 0, 0, 0, 0, 0, 0, 0, err
-	}
-	// GdipMeasureString / GdipDrawString take UTF-16 length excluding trailing NUL.
-	textLen := int32(len(utf16Text) - 1)
-	if textLen < 0 {
-		textLen = 0
-	}
-
-	// Measure with a temporary 1x1 PARGB bitmap graphics context.
-	var tmpBits [4]byte
-	var tmpBmp, tmpGfx uintptr
-	if st, _, _ := procGdipCreateBitmapFromScan0.Call(1, 1, 4, pixelFormat32bppPARGB, uintptr(unsafe.Pointer(&tmpBits[0])), uintptr(unsafe.Pointer(&tmpBmp))); st != 0 {
-		return 0, 0, 0, 0, 0, 0, 0, errors.New("无法创建文本测量位图")
-	}
-	if st, _, _ := procGdipGetImageGraphicsContext.Call(tmpBmp, uintptr(unsafe.Pointer(&tmpGfx))); st != 0 {
-		procGdipDisposeImage.Call(tmpBmp)
-		return 0, 0, 0, 0, 0, 0, 0, errors.New("无法创建文本测量上下文")
-	}
-	procGdipSetTextRenderingHint.Call(tmpGfx, textRenderingHintAntiAliasGrid)
-	layoutRect := gpRectF{X: 0, Y: 0, W: maxTextW, H: 10000}
-	var measured gpRectF
-	var codepoints, lines int32
-	procGdipMeasureString.Call(
-		tmpGfx,
-		uintptr(unsafe.Pointer(&utf16Text[0])),
-		uintptr(textLen),
-		gpFont,
-		uintptr(unsafe.Pointer(&layoutRect)),
-		gpFmt,
-		uintptr(unsafe.Pointer(&measured)),
-		uintptr(unsafe.Pointer(&codepoints)),
-		uintptr(unsafe.Pointer(&lines)),
-	)
-	procGdipDeleteGraphics.Call(tmpGfx)
-	procGdipDisposeImage.Call(tmpBmp)
-
-	textW := float32(math.Ceil(float64(measured.W)))
+	textW := float32(math.Ceil(float64(measuredW * scale)))
 	if textW < 1 {
 		textW = 1
 	}
-	minLineH := float32(math.Ceil(float64(fontSizePx * spec.LineHeight)))
-	textH := float32(math.Ceil(float64(measured.H)))
+	minLineH := float32(math.Ceil(float64(spec.FontSize * scale * fontScale * spec.LineHeight)))
+	textH := float32(math.Ceil(float64(measuredH * scale)))
 	if textH < minLineH {
 		textH = minLineH
 	}
@@ -783,91 +664,25 @@ func renderHintBitmap(text string, scale, fontScale float32, dark, highContrast 
 		return 0, 0, 0, 0, 0, 0, 0, errors.New("无法分配工具提示位图")
 	}
 	cleanupBmp := true
-	defer func() {
-		if cleanupBmp && hbmp != 0 {
-			procDeleteObject.Call(hbmp)
+	previousBitmap, _, _ := procSelectObject.Call(memDC, hbmp)
+	defer func(dc, bitmap uintptr) {
+		if cleanupBmp {
+			procSelectObject.Call(dc, previousBitmap)
+			procDeleteObject.Call(bitmap)
 		}
-	}()
-	procSelectObject.Call(memDC, hbmp)
+	}(memDC, hbmp)
 
 	pixels := unsafe.Slice((*byte)(bitsPtr), int(winW)*int(winH)*4)
 	paintHintSurface(pixels, int(winW), int(winH), int(shadowPad), int(pillW), int(pillH),
 		radius, spec.BorderWidth*scale, boxRadius, shadowOffYPx, bgCol, borderCol, shadowCol)
 
-	var gpBmp, gpGfx, gpBrush uintptr
-	if st, _, _ := procGdipCreateBitmapFromScan0.Call(
-		uintptr(winW), uintptr(winH), uintptr(winW*4), pixelFormat32bppPARGB, uintptr(bitsPtr), uintptr(unsafe.Pointer(&gpBmp)),
-	); st != 0 {
-		return 0, 0, 0, 0, 0, 0, 0, errors.New("无法绑定工具提示位图")
-	}
-	defer procGdipDisposeImage.Call(gpBmp)
-	if st, _, _ := procGdipGetImageGraphicsContext.Call(gpBmp, uintptr(unsafe.Pointer(&gpGfx))); st != 0 {
-		return 0, 0, 0, 0, 0, 0, 0, errors.New("无法创建工具提示图形上下文")
-	}
-	defer procGdipDeleteGraphics.Call(gpGfx)
-	procGdipSetTextRenderingHint.Call(gpGfx, textRenderingHintAntiAliasGrid)
-
-	argb := uint32(fgCol.A)<<24 | uint32(fgCol.R)<<16 | uint32(fgCol.G)<<8 | uint32(fgCol.B)
-	if st, _, _ := procGdipCreateSolidFill.Call(uintptr(argb), uintptr(unsafe.Pointer(&gpBrush))); st != 0 {
-		return 0, 0, 0, 0, 0, 0, 0, errors.New("无法创建文本画刷")
-	}
-	defer procGdipDeleteBrush.Call(gpBrush)
-
-	drawRect := gpRectF{
-		X: float32(shadowPad) + padX,
-		Y: float32(shadowPad) + (float32(pillH)-measured.H)/2,
-		W: textW + 2,
-		H: measured.H + 2,
-	}
-	procGdipDrawString.Call(
-		gpGfx,
-		uintptr(unsafe.Pointer(&utf16Text[0])),
-		uintptr(textLen),
-		gpFont,
-		uintptr(unsafe.Pointer(&drawRect)),
-		gpFmt,
-		gpBrush,
-	)
+	drawHintPixels(pixels, int(winW), int(winH), textImage, ink,
+		int(math.Round(float64(float32(shadowPad)+padX))),
+		int(math.Round(float64(float32(shadowPad)+(float32(pillH)-textH)/2-2*scale))))
 
 	cleanupDC = false
 	cleanupBmp = false
 	return memDC, hbmp, winW, winH, pillW, pillH, shadowPad, nil
-}
-
-func createHintFont(hdc uintptr, sizePx float32) (uintptr, error) {
-	lf := logfontW{
-		height:  -int32(math.Round(float64(sizePx))),
-		weight:  int32(hint.Spec().FontWeight),
-		charset: 1,
-		quality: 5,
-	}
-	for _, face := range []string{hint.Spec().FontFamily, "Segoe UI"} {
-		u16, err := windows.UTF16FromString(face)
-		if err != nil {
-			continue
-		}
-		copy(lf.face[:], u16)
-		var font uintptr
-		if st, _, _ := procGdipCreateFontFromLogfontW.Call(hdc, uintptr(unsafe.Pointer(&lf)), uintptr(unsafe.Pointer(&font))); st == 0 && font != 0 {
-			return font, nil
-		}
-	}
-	return 0, errors.New("无法创建工具提示字体")
-}
-
-func createHintStringFormat() (uintptr, error) {
-	var base, cloned uintptr
-	if st, _, _ := procGdipTypographicFormat.Call(uintptr(unsafe.Pointer(&base))); st != 0 || base == 0 {
-		return 0, errors.New("无法获取排版格式")
-	}
-	if st, _, _ := procGdipCloneStringFormat.Call(base, uintptr(unsafe.Pointer(&cloned))); st != 0 || cloned == 0 {
-		return 0, errors.New("无法复制排版格式")
-	}
-	procGdipSetStringFormatFlags.Call(cloned, stringFormatFlagsLineLimit)
-	procGdipSetStringFormatAlign.Call(cloned, stringAlignmentNear)
-	procGdipSetStringFormatLineAlign.Call(cloned, stringAlignmentNear)
-	procGdipSetStringFormatTrimming.Call(cloned, stringTrimmingEllipsisWord)
-	return cloned, nil
 }
 
 // paintHintSurface renders an antialiased rounded pill with a scaled border

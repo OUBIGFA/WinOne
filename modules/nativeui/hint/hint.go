@@ -103,7 +103,10 @@ func styleTip(c *ui.Context, tip ui.Element, text string, enter ui.Motion) {
 		}).
 		Children(func() {
 			// A bold parent must not turn an informational hint into a heading.
-			ui.Text(c, text).TextColor(foreground).Font(shared.FontFamily).FontSize(fontSize).FontWeight(shared.FontWeight).LineHeight(shared.LineHeight)
+			// Keep the text on its own transparent layer: MyGo then uses
+			// DirectWrite grayscale coverage, as the capture overlay does,
+			// rather than RGB subpixels against the opaque dark hint surface.
+			ui.Text(c, text).TextColor(foreground).Font(shared.FontFamily).FontSize(fontSize).FontWeight(shared.FontWeight).LineHeight(shared.LineHeight).Cache()
 		})
 }
 

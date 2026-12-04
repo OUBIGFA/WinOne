@@ -1,6 +1,7 @@
 package hint_test
 
 import (
+	"fmt"
 	"image/png"
 	"math"
 	"os"
@@ -12,6 +13,53 @@ import (
 	"winone/modules/nativeui/design"
 	"winone/modules/nativeui/hint"
 )
+
+func TestHintTextUsesSmoothGrayscaleAtDisplayScales(t *testing.T) {
+	for _, scale := range []float32{1, 1.25, 1.5, 2} {
+		for _, dark := range []bool{false, true} {
+			t.Run(fmt.Sprintf("scale-%g-dark-%v", scale, dark), func(t *testing.T) {
+				const text = "输入说明 Tooltip"
+				tt := ui.NewTesterWith(func(c *ui.Context) {
+					theme := design.Base(dark)
+					c.SetTheme(&theme)
+					ui.Column(c).Fill().Background(theme.Background).Padding(70).Children(func() {
+						button := ui.ButtonBase(c).Size(40, 32).Label("action")
+						hint.Attach(c, button, text)
+					})
+				}, 400, 220, ui.TesterOptions{Preferences: ui.Preferences{ReduceMotion: true}})
+				tt.SetScale(scale)
+				tt.Advance(0)
+				button, _ := tt.Find("action")
+				tt.Move(button.X+button.W/2, button.Y+button.H/2)
+				tt.Advance(time.Second)
+				r, ok := tt.Find(text)
+				if !ok {
+					t.Fatal("tooltip text missing")
+				}
+				img := tt.Image()
+				levels := map[uint8]bool{}
+				colored := 0
+				for y := int(math.Ceil(float64(r.Y * scale))); y < int((r.Y+r.H)*scale); y++ {
+					for x := int(math.Ceil(float64(r.X * scale))); x < int((r.X+r.W)*scale); x++ {
+						p := img.RGBAAt(x, y)
+						if max(p.R, p.G, p.B)-min(p.R, p.G, p.B) > 2 {
+							colored++
+						}
+						if p.R == p.G && p.G == p.B && p.R > 30 && p.R < 240 {
+							levels[p.R] = true
+						}
+					}
+				}
+				// White-on-dark hints need neutral antialiased edges, as the
+				// screenshot's transparent DirectWrite target does. Coverage
+				// levels depend on the font's strokes, not a fixed color count.
+				if colored != 0 || len(levels) == 0 {
+					t.Fatalf("rough tooltip text: colored pixels=%d, gray levels=%d", colored, len(levels))
+				}
+			})
+		}
+	}
+}
 
 func TestHintContrastAndActualHoverText(t *testing.T) {
 	luminance := func(c ui.Color) float64 {

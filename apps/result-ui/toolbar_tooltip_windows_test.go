@@ -1,6 +1,7 @@
 package resultui
 
 import (
+	"fmt"
 	"image"
 	"image/color"
 	"image/png"
@@ -16,6 +17,128 @@ import (
 )
 
 var procGetDIBits = tooltipGDI32.NewProc("GetDIBits")
+
+func TestHintBitmapReleasesSurfacesOnSuccessAndFailure(t *testing.T) {
+	resources := frameUser.NewProc("GetGuiResources")
+	render := func(text string, scale float32) {
+		t.Helper()
+		dc, bitmap, _, _, _, _, _, err := renderHintBitmap(text, scale, 1, false, false)
+		if (err != nil) != (scale == 0) {
+			t.Fatalf("unexpected render result for %q: %v", text, err)
+		}
+		tip := toolbarTooltip{memDC: dc, hbmp: bitmap}
+		tip.freeBitmap()
+	}
+	render("输入说明 Tooltip", 1)
+	before, _, _ := resources.Call(^uintptr(0), 0)
+	for range 30 {
+		render("输入说明 Tooltip", 1)
+		render("输入说明 Tooltip", 0)
+	}
+	after, _, _ := resources.Call(^uintptr(0), 0)
+	if after != before {
+		t.Fatalf("hint renders leaked GDI resources: before=%d after=%d", before, after)
+	}
+}
+
+func TestHintBitmapTextMatchesSharedHintAtDisplayScales(t *testing.T) {
+	for _, scale := range []float32{1, 1.25, 1.5, 2} {
+		t.Run(fmt.Sprint(scale), func(t *testing.T) {
+			dc, bitmap, w, h, pillW, pillH, pad, err := renderHintBitmap("输入说明 Tooltip", scale, 1, false, false)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer procDeleteObject.Call(bitmap)
+			defer procDeleteDC.Call(dc)
+			img := readBitmapNRGBA(t, dc, bitmap, w, h)
+			levels := map[uint8]bool{}
+			inset := int(math.Ceil(float64(hint.Spec().PaddingX * scale)))
+			for y := int(pad) + 2; y < int(pad+pillH)-2; y++ {
+				for x := int(pad) + inset; x < int(pad+pillW)-inset; x++ {
+					p := img.NRGBAAt(x, y)
+					if max(p.R, p.G, p.B)-min(p.R, p.G, p.B) > 2 {
+						t.Fatal("tooltip text has colored subpixel fringes")
+					}
+					if p.R > 30 && p.R < 240 {
+						levels[p.R] = true
+					}
+				}
+			}
+			if len(levels) < 3 {
+				t.Fatalf("tooltip text lacks grayscale edge coverage: levels=%d", len(levels))
+			}
+			// The popup bitmap and shared UI must use the same font metrics
+			// and grayscale glyph coverage at common display scales.
+			tt := ui.NewTesterWith(func(c *ui.Context) {
+				ui.Column(c).Fill().Padding(70).Children(func() {
+					button := ui.ButtonBase(c).Size(40, 32).Label("action")
+					hint.Attach(c, button, "输入说明 Tooltip")
+				})
+			}, 400, 220, ui.TesterOptions{Preferences: ui.Preferences{ReduceMotion: true}})
+			tt.SetScale(scale)
+			button, _ := tt.Find("action")
+			tt.Move(button.X+button.W/2, button.Y+button.H/2)
+			tt.Advance(time.Second)
+			textRect, ok := tt.Find("输入说明 Tooltip")
+			if !ok {
+				t.Fatal("shared hint missing")
+			}
+			shared := tt.Image()
+			bgCol, foreground, _ := hint.Colors(false)
+			coverage := func(r uint8) uint8 {
+				if r <= bgCol.R {
+					return 0
+				}
+				if r >= foreground.R {
+					return 255
+				}
+				return uint8((uint16(r-bgCol.R)*255 + uint16(foreground.R-bgCol.R)/2) / uint16(foreground.R-bgCol.R))
+			}
+			cropCoverage := func(src image.Image, area image.Rectangle) (image.Rectangle, [][]uint8) {
+				var bounds image.Rectangle
+				for y := area.Min.Y; y < area.Max.Y; y++ {
+					for x := area.Min.X; x < area.Max.X; x++ {
+						p := color.NRGBAModel.Convert(src.At(x, y)).(color.NRGBA)
+						if coverage(p.R) != 0 {
+							bounds = bounds.Union(image.Rect(x, y, x+1, y+1))
+						}
+					}
+				}
+				if bounds.Empty() {
+					return bounds, nil
+				}
+				pixels := make([][]uint8, bounds.Dy())
+				for y := range pixels {
+					pixels[y] = make([]uint8, bounds.Dx())
+					for x := range pixels[y] {
+						p := color.NRGBAModel.Convert(src.At(bounds.Min.X+x, bounds.Min.Y+y)).(color.NRGBA)
+						pixels[y][x] = coverage(p.R)
+					}
+				}
+				return bounds, pixels
+			}
+			nativeArea := image.Rect(int(pad)+inset, int(pad)+2, int(pad+pillW)-inset, int(pad+pillH)-2)
+			sharedArea := image.Rect(int(textRect.X*scale), int(textRect.Y*scale), int(math.Ceil(float64((textRect.X+textRect.W)*scale))), int(math.Ceil(float64((textRect.Y+textRect.H)*scale))))
+			nativeBounds, nativeCoverage := cropCoverage(img, nativeArea)
+			sharedBounds, sharedCoverage := cropCoverage(shared, sharedArea)
+			if nativeBounds.Empty() || sharedBounds.Empty() || math.Abs(float64(nativeBounds.Dx()-sharedBounds.Dx())) > 1 || math.Abs(float64(nativeBounds.Dy()-sharedBounds.Dy())) > 1 {
+				t.Fatalf("glyph bounds differ: native=%v shared=%v", nativeBounds, sharedBounds)
+			}
+			var difference int
+			width, height := min(nativeBounds.Dx(), sharedBounds.Dx()), min(nativeBounds.Dy(), sharedBounds.Dy())
+			for y := 0; y < height; y++ {
+				for x := 0; x < width; x++ {
+					difference += int(math.Abs(float64(int(nativeCoverage[y][x]) - int(sharedCoverage[y][x]))))
+				}
+			}
+			mean := float64(difference) / float64(width*height)
+			t.Logf("native/shared glyph mean coverage difference: %.2f/255", mean)
+			if mean > 255*.05 {
+				t.Fatalf("native/shared glyph coverage differs by %.2f/255", mean)
+			}
+		})
+	}
+}
 
 func readBitmapNRGBA(t *testing.T, memDC, hbmp uintptr, w, h int32) *image.NRGBA {
 	t.Helper()
@@ -119,6 +242,9 @@ func TestRenderHintBitmapSurfaceAndContrast(t *testing.T) {
 		{"single-dark", "在快捷助手中打开", 1.0, true},
 		{"multiline", "无法启动快捷助手\n请检查快捷助手状态后重试", 1.0, false},
 		{"hidpi", "翻译并复制", 1.5, false},
+		{"fractional", "输入说明 Tooltip", 1.25, false},
+		{"double", "输入说明 Tooltip", 2, false},
+		{"wrapped", "输入说明：长提示应在最大宽度内自动换行，并保留完整内容。 A long tooltip should wrap without clipping its glyphs.", 1.5, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			memDC, hbmp, winW, winH, pillW, pillH, pad, err := renderHintBitmap(tc.text, tc.scale, 1.0, tc.dark, false)
