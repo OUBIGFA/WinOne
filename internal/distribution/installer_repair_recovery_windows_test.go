@@ -68,10 +68,7 @@ func TestCurrentInstallerInterruptedRetry(t *testing.T) {
 	if _, err = VerifyInstalled(r.Installation, r.PreviousPackage); err != nil {
 		t.Fatal(err)
 	}
-	attempts, err := filepath.Glob(r.Installation + ".install-*")
-	if err != nil || len(attempts) != 2 {
-		t.Fatal("both attempts must retain their backups", attempts, err)
-	}
+	assertNoInstallerHistory(t, r.Installation)
 }
 
 func TestCurrentInstallerRejectsDirectoryInsteadOfProgram(t *testing.T) {

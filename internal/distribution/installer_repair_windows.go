@@ -22,8 +22,9 @@ import (
 // InstallCurrentPackage is the explicit, local setup/repair entry. Unlike an
 // automatic upgrade, it must work with a partial installation and without the
 // previous installer, manifest, journal, registration or configuration. Only
-// the current verified package authorizes writes. Older recovery directories
-// are immutable evidence, NOT prerequisites for installing a newer repair.
+// the current verified package authorizes writes. Old recovery records are
+// never prerequisites for repair; owned obsolete storage is reclaimed after
+// the new installation commits, while the maintenance lease is still held.
 //
 // Before live writes it backs up the actual overwritten bytes (not bytes an old
 // manifest claims should exist). Failure rolls back this attempt; termination
@@ -50,17 +51,34 @@ func InstallCurrentPackage(r InstallerUpdate) (err error) {
 	if err = maintenance.RequireStoppedAt(r.Installation); err != nil {
 		return err
 	}
-	// No directory scan: damaged/foreign/unfinished .update-* records cannot
-	// poison an unrelated future installation. Never rename or delete them.
 	work, err := os.MkdirTemp(filepath.Dir(r.Installation), filepath.Base(r.Installation)+".install-")
 	if err != nil {
 		return err
 	}
-	defer func() {
-		if err != nil {
-			err = fmt.Errorf("安装未完成：%w；本次备份：%s；可直接重新运行当前或更新的安装包", err, work)
-		}
-	}()
+	owner, err := json.Marshal(installerUpdateOwner{r.Installation, filepath.Clean(r.Profile), r.RegistryKey, filepath.Clean(r.ShortcutPath)})
+	if err != nil {
+		return err
+	}
+	if err = writeBackupMetadata(work, "owner.json", owner); err != nil {
+		return err
+	}
+	settled := true
+	err = installCurrentPackage(r, work, &settled)
+	// The inner operation closes every root and probe before reclamation. A
+	// cleanup error after commit must never trigger rollback using removed bytes.
+	if err == nil {
+		reportUpgradeProgress(r.Progress, "cleaning-up")
+		return CleanupInstallerHistory(r)
+	}
+	if settled {
+		err = errors.Join(err, removeInstallerHistory(r, work))
+	} else {
+		err = fmt.Errorf("%w；恢复备份：%s", err, work)
+	}
+	return fmt.Errorf("安装未完成：%w；可重新运行当前或更新的安装包", err)
+}
+
+func installCurrentPackage(r InstallerUpdate, work string, settled *bool) (err error) {
 	reportUpgradeProgress(r.Progress, "verifying")
 	archive := filepath.Join(work, "current.zip")
 	if err = snapshotInstallerPackage(r.Staged, archive); err != nil {
@@ -150,19 +168,22 @@ func InstallCurrentPackage(r InstallerUpdate) (err error) {
 		owned[strings.ToLower(file.Path)] = true
 		files = append(files, installerRepairFile{Path: file.Path, After: file.SHA256})
 	}
-	// Remove retired program files only when their bytes still match the old
-	// inventory. An unreadable/missing inventory never prevents repair, and
-	// modified or unrecognised files are retained, not guessed to be disposable.
-	if old, _, readErr := readInstalledManifest(target); readErr == nil && old.SchemaVersion == 1 && old.Product == "WinOne" {
+	// Retired package paths remain installer-owned even after an interrupted
+	// write changes their bytes. Back up the actual bytes for rollback. History
+	// inventories also cover installations whose live manifest was lost.
+	for _, old := range installerOwnedInventories(r) {
 		for _, file := range old.Files {
 			key := strings.ToLower(file.Path)
 			if owned[key] || !safeName(file.Path) || !allowedHistorical(file.Path) {
 				continue
 			}
-			if hash, hashErr := upgradeFileHash(target, file.Path); hashErr == nil && hash != "" && hash == file.SHA256 {
-				owned[key] = true
-				files = append(files, installerRepairFile{Path: file.Path})
+			_, hashErr := upgradeFileHash(target, file.Path)
+			if hashErr != nil {
+				return fmt.Errorf("检查旧程序文件 %s：%w", file.Path, hashErr)
 			}
+			// Absence still owns the old directory chain for pruning.
+			owned[key] = true
+			files = append(files, installerRepairFile{Path: file.Path})
 		}
 	}
 	for _, name := range []string{"manifest.json", "Uninstall.exe", ".winone-recovery.ini"} {
@@ -201,12 +222,7 @@ func InstallCurrentPackage(r InstallerUpdate) (err error) {
 			return err
 		}
 	}
-	receipt := struct {
-		SchemaVersion                                                           int
-		Installation, Profile, Package, Shortcut, ShortcutBefore, PendingBefore string
-		Registration                                                            RegistrationSnapshot
-		Files                                                                   []installerRepairFile
-	}{1, r.Installation, r.Profile, manifestFingerprint(manifest), r.ShortcutPath, linkHash, markerHash, registration, files}
+	receipt := installerRepairReceipt{1, r.Installation, r.Profile, manifestFingerprint(manifest), r.ShortcutPath, linkHash, markerHash, registration, files}
 	raw, err := json.MarshalIndent(receipt, "", "  ")
 	if err != nil {
 		return err
@@ -239,6 +255,7 @@ func InstallCurrentPackage(r InstallerUpdate) (err error) {
 	if err = replaceUpgradeFile(target, workRoot, ".winone-pending", ".winone-pending", pendingHash, markerHash); err != nil {
 		return err
 	}
+	*settled = false
 	desired := installerRepairRegistration(registration, r.Installation, manifest.Version)
 	touched, registrationTouched, linkTouched := 0, false, false
 	defer func() {
@@ -284,6 +301,7 @@ func InstallCurrentPackage(r InstallerUpdate) (err error) {
 			return restoreInstallerRepairFile(target, backup, ".winone-pending", ".winone-pending", markerHash, pendingHash)
 		}()
 		err = errors.Join(err, rollbackErr)
+		*settled = rollbackErr == nil
 	}()
 	reportUpgradeProgress(r.Progress, "applying")
 	for i, file := range files {
@@ -334,10 +352,29 @@ func InstallCurrentPackage(r InstallerUpdate) (err error) {
 	if err = maintenance.RequireStoppedAt(r.Installation); err != nil {
 		return err
 	}
+	// Remove emptied retired package directories as well as their files.
+	prune := UpgradePlan{}
+	for _, file := range files {
+		prune.Files = append(prune.Files, UpgradeFile{Path: file.Path, PreviousSHA256: file.After, NextSHA256: "owned"})
+	}
+	if err = removeRolledBackDirectories(target, prune); err != nil {
+		return err
+	}
 	if err = writeBackupMetadata(work, "complete.json", []byte(`{"schemaVersion":1,"verified":true}`)); err != nil {
 		return err
 	}
-	return clearExecutionMarker(target, marker)
+	if err = clearExecutionMarker(target, marker); err != nil {
+		return err
+	}
+	*settled = true
+	return nil
+}
+
+type installerRepairReceipt struct {
+	SchemaVersion                                                           int
+	Installation, Profile, Package, Shortcut, ShortcutBefore, PendingBefore string
+	Registration                                                            RegistrationSnapshot
+	Files                                                                   []installerRepairFile
 }
 
 type installerRepairFile struct {

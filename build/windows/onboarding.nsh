@@ -6,6 +6,7 @@
 
 Function WinOnePrepareOnboarding
   InitPluginsDir
+  Call WinOneRegisterScratch
   SetOutPath "$PLUGINSDIR"
   File /oname=WinOne.Onboarding.exe "${WINONE_ONBOARDING_HELPER}"
   nsExec::ExecToStack /TIMEOUT=30000 '"$PLUGINSDIR\WinOne.Onboarding.exe"'

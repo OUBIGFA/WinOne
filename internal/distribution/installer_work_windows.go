@@ -12,10 +12,9 @@ import (
 	"strings"
 )
 
-// Completed transactions are immutable history. Do not rename their root:
-// WebView2 or a diagnostic reader can still have a cache directory open there.
-// Search all numbered siblings before allocating, so a removed history entry
-// cannot hide a later unfinished transaction that must be resumed.
+// Select a resumable transaction without disturbing recovery data. Completed
+// legacy entries may still be present until post-commit cleanup runs. Search
+// every numbered sibling so a gap cannot hide an unfinished transaction.
 func installerWorkDirectory(r InstallerUpdate, base string) (string, error) {
 	entries, err := os.ReadDir(filepath.Dir(base))
 	if err != nil {

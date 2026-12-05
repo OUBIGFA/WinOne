@@ -18,16 +18,22 @@ func main() {
 	flag.StringVar(&request.Staged, "staged", "", "installer-owned extracted payload")
 	flag.StringVar(&request.RegistryKey, "registry-key", "", "current-user uninstall key")
 	flag.StringVar(&request.ShortcutPath, "shortcut", "", "registered product shortcut")
+	flag.StringVar(&request.ActiveInstaller, "active-installer", "", "running setup executable retained until exit")
+	flag.BoolVar(&request.RemoveInstalledPayload, "remove-installed-payload", false, "remove all inventoried program files after uninstall preparation")
 	report := flag.String("report", "", "diagnostic output")
 	progressWindow := flag.Uint64("progress-window", 0, "installer status label")
 	progressPID := flag.Uint("progress-pid", 0, "installer status label owner")
 	language := flag.Uint("language", 1033, "installer display language")
+	cleanup := flag.Bool("cleanup-history", false, "reclaim obsolete installer storage while the NSIS maintenance guard is held")
 	flag.Parse()
 	progress, progressErr := installerProgress(uintptr(*progressWindow), uint32(*progressPID), *language)
 	request.Progress = progress
 	if err := func() error {
 		if progressErr != nil {
 			return progressErr
+		}
+		if *cleanup {
+			return distribution.CleanupInstallerHistory(request)
 		}
 		return distribution.InstallCurrentPackage(request)
 	}(); err != nil {

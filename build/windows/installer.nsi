@@ -28,7 +28,6 @@ ManifestLongPathAware true
 !include "directory.nsh"
 !include "pending.nsh"
 !include "recovery.nsh"
-!include "uninstall.nsh"
 !include "${WINONE_FILES_NSH}"
 ; Tests override destinations, not the installation/removal control flow.
 !ifndef WINONE_REGISTRY_KEY
@@ -60,6 +59,8 @@ Var WinOneUpdateMode
 Var WinOneUpdateError
 Var WinOneOnlineUpdate
 Var WinOneOnlineDirectory
+!include "uninstall.nsh"
+!include "scratch.nsh"
 !ifdef WINONE_TEST_BUILD
   Var WinOneFailurePoint
 !endif
@@ -193,20 +194,28 @@ FunctionEnd
 
 Function .onGUIEnd
   Call WinOneCloseGuardHandle
+  SetOutPath "$TEMP"
 FunctionEnd
 Function un.onGUIEnd
   Call un.WinOneCloseGuardHandle
+  SetOutPath "$TEMP"
 FunctionEnd
 
-!ifdef WINONE_TEST_BUILD
-; A silent fixture failure otherwise loses its reason when t.TempDir is cleaned.
-; This callback runs only after failure and does not alter the install path.
 Function .onInstFailed
+  ; Silent Abort does not run .onGUIEnd. Reap the maintenance executable before
+  ; NSIS removes PLUGINSDIR, otherwise its loaded image remains on disk.
+  Call WinOneCloseGuardHandle
+  SetOutPath "$TEMP"
+  !ifdef WINONE_TEST_BUILD
   FileOpen $0 "${WINONE_PROFILE_DIR}.installer-failure.txt" w
   FileWrite $0 "guard=$WinOneGuardError;installStarted=$WinOneInstallStarted;registrationStarted=$WinOneRegistrationStarted;shortcutStarted=$WinOneShortcutStarted;repair=$WinOneRepairMode;registered=$WinOneRegisteredLocation;target=$INSTDIR$\r$\n"
   FileClose $0
+  !endif
 FunctionEnd
-!endif
+Function un.onUninstFailed
+  Call un.WinOneCloseGuardHandle
+  SetOutPath "$TEMP"
+FunctionEnd
 
 Function .onInit
   Call WinOneInitializeLanguage
@@ -389,6 +398,10 @@ targetAccepted:
   IfErrors failed
   Call WinOneClearPending
   IfErrors failed
+  ; An empty/new target may still have old siblings from an earlier uninstall.
+  ; Program installation is committed; cleanup failure must not roll it back.
+  Call WinOneCleanupHistory
+  IfErrors recoveryFailed
   Goto done
 completeUninstall:
   StrCpy $WinOneRecoveryOperation "uninstall"
@@ -399,6 +412,7 @@ completeUninstall:
     Goto repairUnavailable
   ${EndIf}
   InitPluginsDir
+  Call WinOneRegisterScratch
   SetOutPath "$PLUGINSDIR"
   ClearErrors
   File /oname=WinOne.Maintenance.exe "${WINONE_MAINTENANCE_HELPER}"
@@ -414,7 +428,7 @@ completeUninstall:
   Goto done
 uninstallRecoveryFailed:
   SetErrorLevel 2
-  MessageBox MB_ICONSTOP "$(Failed)" /SD IDOK
+  MessageBox MB_ICONSTOP "$(Failed)$\r$\n$WinOneUpdateError" /SD IDOK
   Abort
 failed:
   ${If} $WinOneRepairMode == 1
@@ -462,7 +476,7 @@ recoveryFailed:
   ${Else}
     SetErrorLevel $WinOneFailureCode
   ${EndIf}
-  MessageBox MB_ICONSTOP "$(Failed)" /SD IDOK
+  MessageBox MB_ICONSTOP "$(Failed)$\r$\n$WinOneUpdateError" /SD IDOK
   Abort
 repairUnavailable:
   SetErrorLevel 3
@@ -484,6 +498,7 @@ cleanupFailed:
   MessageBox MB_ICONSTOP "$(MaintenanceCloseFailed)" /SD IDOK
   Abort
 complete:
+  SetOutPath "$TEMP"
 SectionEnd
 
 Section "Uninstall"
@@ -492,15 +507,31 @@ Section "Uninstall"
     ${GetOptions} $0 "/FAILPOINT=" $WinOneFailurePoint
   !endif
   InitPluginsDir
+  Call un.WinOneRegisterScratch
   SetOutPath "$PLUGINSDIR"
   ClearErrors
   ; Embed the same helper in uninstall as setup; never execute a renamed copy
   ; of the installed Host, which may be missing, damaged or an older build.
   File /oname=WinOne.Maintenance.exe "${WINONE_MAINTENANCE_HELPER}"
   IfErrors failed
-  StrCpy $WinOneGuardCommand '"$PLUGINSDIR\WinOne.Maintenance.exe" --guard-installation "$INSTDIR" --data-dir "${WINONE_PROFILE_DIR}" --prepare-uninstall'
+  StrCpy $WinOneUninstallRecovery 0
+  StrCpy $WinOneRecoveryOperation "uninstall"
+  Call un.WinOneCheckRecoveryRecord
+  ${IfNot} ${Errors}
+    StrCpy $WinOneUninstallRecovery 1
+  ${EndIf}
+  StrCpy $WinOneGuardCommand '"$PLUGINSDIR\WinOne.Maintenance.exe" --guard-installation "$INSTDIR" --data-dir "${WINONE_PROFILE_DIR}"'
+  ${If} $WinOneUninstallRecovery != 1
+    StrCpy $WinOneGuardCommand '$WinOneGuardCommand --prepare-uninstall'
+  ${EndIf}
   Call un.WinOneStartGuard
   IfErrors failed
+  ${If} $WinOneUninstallRecovery == 1
+    ; Resource restoration already completed before the interrupted removal.
+    ; Retry with this uninstaller even if the worker was removed meanwhile.
+    Call un.WinOneCheckRecoveryRecord
+    IfErrors failed
+  ${EndIf}
   Call un.WinOneMarkPending
   IfErrors failed
   StrCpy $WinOneRecoveryOperation "uninstall"
@@ -510,7 +541,7 @@ Section "Uninstall"
   Goto done
 failed:
   SetErrorLevel 1
-  MessageBox MB_ICONSTOP "$(Failed)" /SD IDOK
+  MessageBox MB_ICONSTOP "$(Failed)$\r$\n$WinOneUpdateError" /SD IDOK
   Abort
 done:
   Call un.WinOneCloseGuardHandle
@@ -521,4 +552,5 @@ cleanupFailed:
   MessageBox MB_ICONSTOP "$(MaintenanceCloseFailed)" /SD IDOK
   Abort
 complete:
+  SetOutPath "$TEMP"
 SectionEnd

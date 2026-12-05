@@ -65,6 +65,7 @@ func progressText(stage string, language uint) string {
 		"restoring-resources":    {"正在关闭组件并恢复系统状态…", "Closing components and restoring system state…"},
 		"applying":               {"正在替换文件并更新安装登记…", "Replacing files and updating installation registration…"},
 		"checking-startup":       {"正在验证新版本能否正常启动…", "Verifying the updated application starts correctly…"},
+		"cleaning-up":            {"正在清理旧版本和安装备份…", "Removing old versions and installation backups…"},
 		"rolling-back":           {"更新未完成，正在恢复原版本…", "Update did not finish. Restoring the previous version…"},
 	}
 	index := 1

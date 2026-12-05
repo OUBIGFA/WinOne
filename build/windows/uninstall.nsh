@@ -30,9 +30,62 @@ FunctionEnd
   IfErrors ${FailureLabel}
 !macroend
 
+; Both uninstall and explicit interrupted-uninstall recovery use the same
+; cleanup helper. It runs outside the payload while the existing guard holds
+; the leases. A failure stops before unregistering the usable uninstall entry.
+!macro WinOneHistoryCleanup Prefix GuardFunction
+Function ${Prefix}WinOneCleanupHistory
+  StrCpy $WinOneUpdateError ""
+  Call ${GuardFunction}
+  IfErrors historyFailed
+  SetOutPath "$PLUGINSDIR"
+  ClearErrors
+  File /oname=WinOne.Cleanup.exe "${WINONE_UPDATE_HELPER}"
+  IfErrors historyFailed
+  StrCpy $3 ""
+  !ifdef __UNINSTALL__
+    StrCpy $3 "--remove-installed-payload"
+  !else
+    ${If} $WinOneUninstallRecovery == 1
+      StrCpy $3 "--remove-installed-payload"
+    ${EndIf}
+  !endif
+  Delete "${WINONE_PROFILE_DIR}\installer-error.txt"
+  ClearErrors
+  ExecWait '"$PLUGINSDIR\WinOne.Cleanup.exe" --cleanup-history $3 --installation "$INSTDIR" --profile "${WINONE_PROFILE_DIR}" --registry-key "${WINONE_REGISTRY_KEY}" --shortcut "${WINONE_SHORTCUT}" --active-installer "$EXEPATH" --report "${WINONE_PROFILE_DIR}\installer-error.txt"' $0
+  IfErrors historyFailed
+  ${If} $0 != 0
+    Goto historyFailed
+  ${EndIf}
+  Call ${GuardFunction}
+  Return
+historyFailed:
+  FileOpen $1 "${WINONE_PROFILE_DIR}\installer-error.txt" r
+  IfErrors reportUnavailable
+readHistoryReport:
+  ClearErrors
+  FileReadUTF16LE $1 $2
+  IfErrors historyReportRead
+  StrCpy $WinOneUpdateError "$WinOneUpdateError$2"
+  Goto readHistoryReport
+historyReportRead:
+  FileClose $1
+reportUnavailable:
+  SetErrors
+FunctionEnd
+!macroend
+!insertmacro WinOneHistoryCleanup "" WinOneCheckGuard
+!insertmacro WinOneHistoryCleanup "un." un.WinOneCheckGuard
+
 ; Shared by the installed uninstaller and the original package's recovery path.
 ; Resource restoration must already have completed before this macro is used.
 !macro WinOneCompleteUninstall GuardFunction ClearPendingFunction FailureLabel
+  !ifdef __UNINSTALL__
+    Call un.WinOneCleanupHistory
+  !else
+    Call WinOneCleanupHistory
+  !endif
+  IfErrors ${FailureLabel}
   !insertmacro WinOneCallRemoval Payload ${FailureLabel}
   !ifdef WINONE_TEST_BUILD
     ${If} $WinOneFailurePoint == "interrupt-after-removal"

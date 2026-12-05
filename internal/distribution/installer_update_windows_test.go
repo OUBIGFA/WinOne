@@ -4,7 +4,6 @@ package distribution
 
 import (
 	"errors"
-	"golang.org/x/sys/windows"
 	"golang.org/x/sys/windows/registry"
 	"os"
 	"path/filepath"
@@ -63,18 +62,11 @@ func TestInstallerEntryReinstallPreservesDataAndRollsBackFailure(t *testing.T) {
 				}
 			}
 			if !broken {
-				// WebView2 caches or a diagnostic reader can retain a completed
-				// transaction directory. Reinstall must not depend on renaming it.
-				workName, _ := windows.UTF16PtrFromString(req.Installation + ".update")
-				retained, err := windows.CreateFile(workName, windows.GENERIC_READ,
-					windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE, nil, windows.OPEN_EXISTING, windows.FILE_FLAG_BACKUP_SEMANTICS, 0)
-				if err != nil {
-					t.Fatal(err)
-				}
-				defer windows.CloseHandle(retained)
+				assertNoInstallerHistory(t, req.Installation)
 				if err := RunInstallerUpdate(update); err != nil {
 					t.Fatal("identical reinstall", err)
 				}
+				assertNoInstallerHistory(t, req.Installation)
 				raw, err := os.ReadFile(filepath.Join(req.Installation, "Uninstall.exe"))
 				if err != nil || string(raw) != "replacement uninstall" {
 					t.Fatal("uninstaller not replaced", err)

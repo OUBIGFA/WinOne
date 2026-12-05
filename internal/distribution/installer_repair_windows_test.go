@@ -73,10 +73,6 @@ func TestCurrentInstallerSupersedesOldTransactions(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			before, err := os.ReadFile(filepath.Join(work, "journal.json"))
-			if err != nil {
-				t.Fatal(err)
-			}
 			// A genuinely different same-version payload supersedes the old
 			// journal, rather than merely resuming the old requested installation.
 			bundle, license := fixture(t)
@@ -107,15 +103,21 @@ func TestCurrentInstallerSupersedesOldTransactions(t *testing.T) {
 					t.Fatalf("did not reproduce old package binding: %v", err)
 				}
 			}
-			if err = InstallCurrentPackage(update); err != nil {
+			err = InstallCurrentPackage(update)
+			if phase == "foreign-history" || phase == "damaged-history" {
+				if err == nil || !strings.Contains(err.Error(), "清理未完成") {
+					t.Fatal("unowned/unknown history was silently removed or reported clean", err)
+				}
+			} else if err != nil {
 				t.Fatal(err)
 			}
 			if _, err = VerifyInstalled(r.Installation, currentPackage); err != nil {
 				t.Fatal(err)
 			}
-			after, err := os.ReadFile(filepath.Join(work, "journal.json"))
-			if err != nil || string(before) != string(after) {
-				t.Fatal("old recovery evidence changed", err)
+			if phase != "foreign-history" && phase != "damaged-history" {
+				assertNoInstallerHistory(t, r.Installation)
+			} else if _, err := os.Stat(filepath.Join(work, "journal.json")); err != nil {
+				t.Fatal("unconfirmed history was removed", err)
 			}
 		})
 	}

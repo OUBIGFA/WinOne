@@ -213,7 +213,6 @@ func TestNativeInstallerSameVersionOverwrite(t *testing.T) {
 				}
 			}
 			verifyProfile := func() {}
-			var legacyJournal []byte
 			legacyWork := installation + ".update-27"
 			if !broken {
 				verifyProfile = checkInstalledProfilePreservation(t, profile)
@@ -229,10 +228,6 @@ func TestNativeInstallerSameVersionOverwrite(t *testing.T) {
 				if _, err = prepareInstallerUpdate(InstallerUpdate{Installation: installation, Profile: profile, Staged: oldStaged, RegistryKey: key, ShortcutPath: shortcut}, legacyWork); err != nil {
 					t.Fatal(err)
 				}
-				legacyJournal, err = os.ReadFile(filepath.Join(legacyWork, "journal.json"))
-				if err != nil {
-					t.Fatal(err)
-				}
 			}
 			want := 0
 			if broken {
@@ -245,17 +240,7 @@ func TestNativeInstallerSameVersionOverwrite(t *testing.T) {
 			if raw, err := os.ReadFile(hintMarker); err != nil || string(raw) != "keep" {
 				t.Fatal("upgrade/rollback reset the machine hint", err)
 			}
-			attempts, err := filepath.Glob(installation + ".install-*")
-			if err != nil || len(attempts) != 1 {
-				t.Fatal("installer backup missing", attempts, err)
-			}
-			if _, err = os.Stat(filepath.Join(attempts[0], "before.json")); err != nil {
-				t.Fatal("installer did not preserve original state", err)
-			}
-			_, completeErr := os.Stat(filepath.Join(attempts[0], "complete.json"))
-			if (!broken && completeErr != nil) || (broken && !os.IsNotExist(completeErr)) {
-				t.Fatal("installer completion differs from actual result", completeErr)
-			}
+			assertNoInstallerHistory(t, installation)
 			reference := nextPackage
 			if broken {
 				reference = oldPackage
@@ -264,11 +249,8 @@ func TestNativeInstallerSameVersionOverwrite(t *testing.T) {
 				t.Fatal(err)
 			}
 			if !broken {
-				after, err := os.ReadFile(filepath.Join(legacyWork, "journal.json"))
-				if err != nil || string(after) != string(legacyJournal) {
-					t.Fatal("setup modified old prepared recovery evidence", err)
-				}
 				runNativeSetupBounded(t, 0, 5*time.Minute, nextInstaller, "/S", "/D="+installation)
+				assertNoInstallerHistory(t, installation)
 				verifyProfile()
 			}
 			raw, err := os.ReadFile(filepath.Join(installation, "Uninstall.exe"))

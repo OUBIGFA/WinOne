@@ -54,7 +54,7 @@ progressReady:
   ; The helper writes actual phase names to this label. Do not replace them
   ; with the internal command line, or advance a percentage while it runs.
   SetDetailsPrint none
-  ExecWait '"$PLUGINSDIR\WinOne.Update.exe" --installation "$INSTDIR" --profile "${WINONE_PROFILE_DIR}" --staged "$PLUGINSDIR\payload" --registry-key "${WINONE_REGISTRY_KEY}" --shortcut "${WINONE_SHORTCUT}" --report "${WINONE_PROFILE_DIR}\installer-error.txt" $WinOneUpdateProgressArguments' $0
+  ExecWait '"$PLUGINSDIR\WinOne.Update.exe" --installation "$INSTDIR" --profile "${WINONE_PROFILE_DIR}" --staged "$PLUGINSDIR\payload" --registry-key "${WINONE_REGISTRY_KEY}" --shortcut "${WINONE_SHORTCUT}" --active-installer "$EXEPATH" --report "${WINONE_PROFILE_DIR}\installer-error.txt" $WinOneUpdateProgressArguments' $0
   SetDetailsPrint both
   IfErrors failed
   ${If} $0 != 0

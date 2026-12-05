@@ -23,6 +23,8 @@ import (
 // same-version reinstalls. Its work directory is a sibling of the resolved install.
 type InstallerUpdate struct {
 	Installation, Profile, Staged, RegistryKey, ShortcutPath string
+	ActiveInstaller                                          string
+	RemoveInstalledPayload                                   bool
 	Prepare, CheckStartup, CheckConfiguration                func() error
 	// Progress reports the work currently starting; it never implies success
 	// or a fraction of total duration. The caller owns completion presentation.
@@ -60,8 +62,25 @@ func RunInstallerUpdate(r InstallerUpdate) error {
 	request.Progress = r.Progress
 	// ExecuteUpgrade reacquires the lease and verifies the live payload against
 	// its backup before writing. Changes during handoff therefore fail closed.
-	if err = ExecuteUpgrade(request); err != nil {
-		return fmt.Errorf("覆盖安装：%w；恢复目录：%s", err, work)
+	err = ExecuteUpgrade(request)
+	// Explicit transaction callers have the same storage lifecycle as setup.
+	// Only settled operations may release their recovery payload.
+	phase := request.Journal.Snapshot().Phase
+	_, pendingErr := os.Lstat(filepath.Join(installation, ".winone-pending"))
+	if (phase == "committed" || phase == "rolled-back") && errors.Is(pendingErr, os.ErrNotExist) {
+		lease, lockErr := maintenance.AcquireMaintenanceForInstallation(r.Profile, installation)
+		if lockErr == nil {
+			if err == nil {
+				lockErr = CleanupInstallerHistory(r)
+			} else {
+				lockErr = removeInstallerHistory(r, work)
+			}
+			lockErr = errors.Join(lockErr, lease.Close())
+		}
+		err = errors.Join(err, lockErr)
+	}
+	if err != nil {
+		return fmt.Errorf("覆盖安装未完成：%w", err)
 	}
 	return nil
 }

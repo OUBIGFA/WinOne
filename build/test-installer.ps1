@@ -11,10 +11,41 @@ if($case.registryKey -notmatch '^Software\\WinOneInstallerTests\\[a-f0-9]{32}$')
 foreach($path in @($case.installation,$case.profile,$case.shortcut)){
     if(-not ([IO.Path]::GetFullPath($path)).StartsWith($testRoot+[IO.Path]::DirectorySeparatorChar,[StringComparison]::OrdinalIgnoreCase)){throw 'Test destination escapes context directory'}
 }
+. (Join-Path $PSScriptRoot 'private-test-desktop.ps1')
+if(-not [WinOnePrivateTestDesktop]::CurrentName().StartsWith('WinOne-Test-')) {
+    # Startup probes can create real windows. Run the entire installer family
+    # on one private desktop, without ever switching the user's desktop.
+    $arguments=foreach($entry in $PSBoundParameters.GetEnumerator()) {
+        if($entry.Value -is [Management.Automation.SwitchParameter]) {
+            if($entry.Value.IsPresent){'-'+$entry.Key}
+        } else {'-'+$entry.Key; "'"+([string]$entry.Value).Replace("'","''")+"'"}
+    }
+    $runner=Join-Path $testRoot 'run-private.ps1'
+    $log=Join-Path $testRoot 'lifecycle.log'
+    $script="`$ErrorActionPreference='Stop'`n`$env:LOCALAPPDATA='"+(Join-Path $testRoot 'localappdata').Replace("'","''")+"'`n`$env:TEMP='"+$testRoot.Replace("'","''")+"'`n`$env:TMP=`$env:TEMP`ntry { & '"+$PSCommandPath.Replace("'","''")+"' "+($arguments -join ' ')+" *> '"+$log.Replace("'","''")+"'; exit 0 } catch { `$_ | Out-String | Add-Content -LiteralPath '"+$log.Replace("'","''")+"'; exit 1 }`n"
+    [IO.File]::WriteAllText($runner,$script,[Text.UTF8Encoding]::new($false))
+    $desktop=New-Object WinOnePrivateTestDesktop
+    try {
+        $process=$desktop.Start((Get-Command pwsh.exe -ErrorAction Stop).Source,('-NoProfile -NonInteractive -File "'+$runner+'"'),(Split-Path -Parent $PSScriptRoot))
+        while(-not $process.WaitForExit(1000)){}
+        Get-Content -LiteralPath $log -Encoding UTF8
+        if($process.ExitCode -ne 0){throw "Private installer lifecycle failed: $log"}
+    } finally {$desktop.Dispose()}
+    return
+}
 if(Test-Path -LiteralPath $case.installation){throw 'Installation test directory already exists'}
 $old=[Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($case.registryKey)
 if($old){$old.Close();throw 'Test registry entry already exists'}
 $operationTimings=[Collections.Generic.List[object]]::new()
+function WriteHistoryOwner([string]$directory) {
+    $owner=@{Installation=$case.installation;Profile=$case.profile;RegistryKey=$case.registryKey;ShortcutPath=$case.shortcut}
+    [IO.File]::WriteAllText((Join-Path $directory 'owner.json'),($owner|ConvertTo-Json),[Text.UTF8Encoding]::new($false))
+}
+function AssertNoHistory {
+    $prefix=[IO.Path]::GetFileName($case.installation)
+    $remaining=@(Get-ChildItem -LiteralPath (Split-Path -Parent $case.installation) -Force | Where-Object { $_.Name -like "$prefix.install-*" -or $_.Name -like "$prefix.update*" -or $_.Name -like "$prefix.backup-*" })
+    if($remaining.Count){throw "Old installer storage remains: $($remaining.FullName -join ', ')"}
+}
 function RunChecked([string]$executable,[string]$arguments,[int]$expectedCode=0){
     $elapsed=[Diagnostics.Stopwatch]::StartNew()
     $process=Start-Process -FilePath $executable -ArgumentList $arguments -WindowStyle Hidden -PassThru
@@ -86,17 +117,16 @@ if($TestOverwrite){
     # payload, registration and shortcut to match again.
     RunChecked $case.installer ('/S /D='+$case.installation)
     if($TestHistoricalJournal){
-        # Closed legacy history is not a prerequisite for manual setup. Keep a
-        # retired dependency plus damaged neighbouring history in place and
-        # verify the real NSIS entry neither parses nor deletes either record.
+        # A damaged journal must not block replacement. Its ownership record
+        # authorizes cleanup once the new installation commits.
         $historyDirectory=$case.installation+'.update'
         [IO.Directory]::CreateDirectory($historyDirectory)|Out-Null
+        WriteHistoryOwner $historyDirectory
         $history=Join-Path $historyDirectory 'journal.json'
         $journal=@{schemaVersion=1;phase='committed';plan=@{files=@(@{path='capture/Ocr/python/Lib/site-packages/retired_fixture-1.0.dist-info/METADATA';action='unchanged'})}}
         [IO.File]::WriteAllText($history,($journal|ConvertTo-Json -Depth 12 -Compress),[Text.UTF8Encoding]::new($false))
-        $historyHash=(Get-FileHash -LiteralPath $history -Algorithm SHA256).Hash
         RunChecked $case.installer ('/S /D='+$case.installation)
-        if((Get-FileHash -LiteralPath $history -Algorithm SHA256).Hash -ne $historyHash){throw 'Reinstall changed the completed historical record'}
+        AssertNoHistory
     }
     $overwritten=Get-Content -LiteralPath (Join-Path $case.installation 'manifest.json') -Raw -Encoding UTF8|ConvertFrom-Json
     foreach($file in $overwritten.files){
@@ -115,6 +145,7 @@ if($TestSelfContainedRepair){
     # A normal /S install (no recovery switch) must repair from its own payload.
     $oldHistory=$case.installation+'.update-27'
     [IO.Directory]::CreateDirectory($oldHistory)|Out-Null
+    WriteHistoryOwner $oldHistory
     [IO.File]::WriteAllText((Join-Path $oldHistory 'journal.json'),'interrupted old journal')
     [IO.File]::WriteAllText((Join-Path $case.installation '.winone-pending'),'old-transaction')
     [IO.File]::WriteAllText((Join-Path $case.installation '.winone-recovery.ini'),'old-package-hash')
@@ -127,7 +158,7 @@ if($TestSelfContainedRepair){
     [IO.File]::WriteAllText($configuration,'configuration must be retained, not parsed by setup')
     RunChecked $case.installer ('/S /D='+$case.installation)
     if([IO.File]::ReadAllText($configuration) -ne 'configuration must be retained, not parsed by setup'){throw 'Repair changed user configuration'}
-    if([IO.File]::ReadAllText((Join-Path $oldHistory 'journal.json')) -ne 'interrupted old journal'){throw 'Repair changed old recovery evidence'}
+    AssertNoHistory
     foreach($file in $manifest.files){
         if((Get-FileHash -LiteralPath (Join-Path $case.installation $file.path) -Algorithm SHA256).Hash.ToLowerInvariant() -ne $file.sha256){throw "Repair hash mismatch: $($file.path)"}
     }
@@ -145,6 +176,11 @@ if($TestSelfContainedRepair){
 # deterministic process handle so completion is observable by the test.
 $uninstaller=Join-Path $testRoot 'run-uninstall.exe'
 $uninstallerSource=Join-Path $case.installation 'Uninstall.exe'
+# Exercise uninstall's independent cleanup, including old expanded payload.
+$uninstallHistory=$case.installation+'.install-uninstall-fixture'
+[IO.Directory]::CreateDirectory((Join-Path $uninstallHistory 'before'))|Out-Null
+WriteHistoryOwner $uninstallHistory
+[IO.File]::WriteAllText((Join-Path $uninstallHistory 'before/WinOne.exe'),'old executable')
 if($ExportedUninstaller){
     if((Get-FileHash -LiteralPath $ExportedUninstaller -Algorithm SHA256).Hash -ne (Get-FileHash -LiteralPath $uninstallerSource -Algorithm SHA256).Hash){throw 'Exported uninstaller differs from installed file'}
     $uninstallerSource=[IO.Path]::GetFullPath($ExportedUninstaller)
@@ -168,6 +204,14 @@ if($TestUninstallRecovery){
     RunChecked $case.installer ('/S /FINISHUNINSTALL /D='+$case.installation)
 }else{
     Copy-Item -LiteralPath $uninstallerSource -Destination $uninstaller
+    # Cleanup failure after resource restoration must be recoverable using
+    # the installed uninstaller, even after the worker payload was removed.
+    $lockedBackup=[IO.File]::Open((Join-Path $uninstallHistory 'before/WinOne.exe'),[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
+    try { RunChecked $uninstaller ('/S _?='+$case.installation) 1 } finally { $lockedBackup.Dispose() }
+    if(-not(Test-Path -LiteralPath (Join-Path $case.installation '.winone-recovery.ini')) -or -not(Test-Path -LiteralPath $case.shortcut)){throw 'Failed uninstall lost its retry state'}
+    $entry=[Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($case.registryKey)
+    if(-not $entry){throw 'Failed uninstall removed registration'}
+    $entry.Close()
     RunChecked $uninstaller ('/S _?='+$case.installation)
 }
 # In-place NSIS uninstall launches a temporary child and the registered
@@ -181,6 +225,9 @@ do {
     Start-Sleep -Milliseconds 200
 } while([DateTime]::UtcNow -lt $uninstallDeadline)
 if(-not $removalComplete){throw 'Unexpected files or shortcut remain after uninstall'}
+AssertNoHistory
+$temporaryPrograms=@(Get-ChildItem -LiteralPath $testRoot -Directory | Where-Object {$_.Name -match '^ns.+\.tmp$'} | ForEach-Object { Get-ChildItem -LiteralPath $_.FullName -Recurse -File -Force })
+if($temporaryPrograms.Count){throw "Installer temporary files remain: $($temporaryPrograms.FullName -join ', ')"}
 if((Get-Content -LiteralPath $extra -Raw) -ne 'extra' -or (Get-Content -LiteralPath $sentinel -Raw) -ne 'keep'){throw 'Uninstall removed retained content'}
 if(Test-Path -LiteralPath $case.shortcut){throw 'Shortcut remains after uninstall'}
 $registered=[Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($case.registryKey)
@@ -188,6 +235,7 @@ if($registered){$registered.Close();throw 'Registration remains after uninstall'
 $result=@{installedFiles=@($manifest.files).Count; hashesVerified=$true; registrationVerified=$true; shortcutVerified=$true; uninstalled=$true; configurationPreserved=$true; extraFilePreserved=$true; rollbackVerified=[bool]$TestRollback; repairVerified=[bool]$TestRepair; uninstallRecoveryVerified=[bool]$TestUninstallRecovery; exportedUninstallerVerified=[bool]$ExportedUninstaller; overwriteVerified=[bool]$TestOverwrite}
 $result.historicalJournalVerified=[bool]$TestHistoricalJournal
 $result.selfContainedRepairVerified=[bool]$TestSelfContainedRepair
+$result.historyReclaimed=$true
 $result.operationTimeoutSeconds=$OperationTimeoutSeconds
 $result.operationTimings=$operationTimings.ToArray()
 [IO.File]::WriteAllText((Join-Path $testRoot 'result.json'),($result|ConvertTo-Json -Depth 5),[Text.UTF8Encoding]::new($false))
