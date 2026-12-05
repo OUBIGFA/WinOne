@@ -95,10 +95,11 @@ func (s *pluginPanel) acceptInstalled(items []pluginItem) {
 	s.installed, s.loaded = items, true
 	for _, rows := range [][]pluginItem{s.results, s.discovered} {
 		for i := range rows {
-			rows[i].Installed, rows[i].Providers = false, nil
+			rows[i].Installed, rows[i].Providers, rows[i].Error = false, nil, ""
 			for _, item := range items {
 				if rows[i].Package == item.Package {
 					rows[i].Installed, rows[i].Providers = true, item.Providers
+					rows[i].Error = item.Error
 					if item.Version != "" {
 						rows[i].Version = item.Version
 					}

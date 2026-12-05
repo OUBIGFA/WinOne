@@ -60,6 +60,44 @@ func TestAutomaticDownloadRequiresOptInAndNeverInstalls(t *testing.T) {
 		t.Fatal("background download started installation")
 	}
 }
+
+func TestAutomaticRefreshesDownloadedReleaseAfterInterval(t *testing.T) {
+	var calls atomic.Int32
+	m := NewManager(context.Background(), onlineChecker(&calls), t.TempDir())
+	defer m.Close()
+	now := time.Now()
+	m.Automatic(now, true)
+	waitState(t, m, "ready")
+	m.work.Wait()
+	m.Automatic(now.Add(AutomaticInterval), true)
+	deadline := time.Now().Add(time.Second)
+	for calls.Load() < 3 && time.Now().Before(deadline) {
+		time.Sleep(time.Millisecond)
+	}
+	if calls.Load() != 3 {
+		t.Fatalf("a downloaded update prevented the next release check: %d requests", calls.Load())
+	}
+	waitState(t, m, "ready")
+}
+
+func TestAutomaticKeepsReleaseLinkWhenInstallerIsUnavailable(t *testing.T) {
+	m := NewManager(context.Background(), checker(200, release), t.TempDir())
+	defer m.Close()
+	m.Automatic(time.Now(), true)
+	deadline := time.Now().Add(time.Second)
+	for time.Now().Before(deadline) {
+		s := m.Snapshot()
+		if s.State == "available" || s.State == "failed" {
+			break
+		}
+		time.Sleep(time.Millisecond)
+	}
+	// Wait for the operation to finish so a transient available state cannot pass.
+	m.work.Wait()
+	if s := m.Snapshot(); s.State != "available" || s.CanDownload || s.ReleaseURL == "" || s.ErrorCode != "" {
+		t.Fatalf("release without an installer lost its manual download link: %+v", s)
+	}
+}
 func TestManualDownloadRequiresExplicitInstall(t *testing.T) {
 	var calls atomic.Int32
 	m := NewManager(context.Background(), onlineChecker(&calls), t.TempDir())

@@ -157,3 +157,30 @@ func TestPluginNavigationPrecedesGateway(t *testing.T) {
 		t.Fatal("plugin navigation must precede the gateway")
 	}
 }
+
+// Discovery must execute the selected adapter even before autosave completes,
+// including two plugins exposing the same provider ID.
+func TestPluginModelDiscoveryKeepsUnsavedAdapterSelection(t *testing.T) {
+	for _, saved := range []bool{false, true} {
+		t.Run(fmt.Sprintf("saved=%t", saved), func(t *testing.T) {
+			f, h, p, tt := setup(t)
+			pr := p.draft.Value.find("one")
+			pr.AuthMode, pr.Agent, pr.AgentBackend, pr.AgentPlugin = "account", "cline", "plugin", "selected-cline-auth"
+			if saved {
+				p.saved = ptr(clone(*p.draft))
+				p.saved.Value.find("one").AgentPlugin = "previous-cline-auth"
+			}
+			panel := newModelsPanel(p, pr)
+			defer panel.Close()
+			panel.fetch(pr)
+			settle(h, tt)
+			if len(f.fetched) != 1 {
+				t.Fatalf("model discovery requests: %v", f.fetched)
+			}
+			draft, _ := f.fetched[0]["draft"].(map[string]any)
+			if draft == nil || draft["agentPlugin"] != "selected-cline-auth" {
+				t.Fatalf("model discovery lost the chosen adapter: %v", f.fetched[0])
+			}
+		})
+	}
+}

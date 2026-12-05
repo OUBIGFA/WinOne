@@ -58,7 +58,8 @@ func (a *accountPanel) moveToAgy(pr *provider) {
 		}
 		// Both adapters used this same private profile. Change only its backend
 		// draft after every account succeeds; the original auth stays on disk.
-		a.p.change(pr.ID, func(p *provider) { p.Agent, p.AgentBackend = "agy-cli", "plugin" })
+		// The replacement is the bundled agy adapter, not the old selected package.
+		a.p.change(pr.ID, func(p *provider) { p.Agent, p.AgentBackend, p.AgentPlugin = "agy-cli", "plugin", "" })
 		a.p.env.Toast(i18n.T("aiSync.accountMoveSave"))
 	})
 }

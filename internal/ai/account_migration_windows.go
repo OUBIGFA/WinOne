@@ -13,6 +13,9 @@ import (
 // The Host scopes this translator to the existing provider's private home.
 // Migration responses carry account outcomes, never the imported credentials.
 func (t Translator) MoveAntigravityAccounts(ctx context.Context, p Provider) (json.RawMessage, error) {
+	// This operation loads both bundled adapters in the same private profile.
+	// The source account's package pin applies only to ordinary account work.
+	t.AccountPlugin = ""
 	ctx, cancel := context.WithTimeout(ctx, 3*time.Minute)
 	defer cancel()
 	raw, err := t.invoke(ctx, map[string]any{"operation": "accounts.move-agy", "agent": "antigravity", "agentBackend": t.AccountBackend, "providerPreferences": p.ProviderPreferences, "models": p.Models, "headers": p.Headers})

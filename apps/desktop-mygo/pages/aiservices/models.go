@@ -87,7 +87,7 @@ func (p *page) connectionSaved(pr *provider) bool {
 		return false
 	}
 	old := p.saved.Value.find(pr.ID)
-	return old != nil && pr.AuthMode == old.AuthMode && pr.Agent == old.Agent && pr.AgentBackend == old.AgentBackend &&
+	return old != nil && pr.AuthMode == old.AuthMode && pr.Agent == old.Agent && pr.AgentBackend == old.AgentBackend && pr.AgentPlugin == old.AgentPlugin &&
 		pr.Preset == old.Preset && pr.PresetRegion == old.PresetRegion && pr.BaseURL == old.BaseURL && pr.Protocol == old.Protocol &&
 		p.keys[pr.ID] == nil && equal(pr.Keys, old.Keys) && equal(pr.KeyPolicy, old.KeyPolicy) && equal(pr.Headers, old.Headers) && equal(pr.ProviderPreferences, old.ProviderPreferences)
 }
@@ -101,7 +101,7 @@ func (p *page) connectionPayload(pr *provider) map[string]any {
 		return payload
 	}
 	if pr.AuthMode == "account" {
-		payload["draft"] = draftAgent{Agent: pr.Agent, AgentBackend: pr.AgentBackend, Preferences: &pr.ProviderPreferences, Models: pr.Models, Headers: pr.Headers, LimitRestOff: pr.LimitRestOff, AdditionalTools: pr.AdditionalTools}
+		payload["draft"] = draftAgent{Agent: pr.Agent, AgentBackend: pr.AgentBackend, AgentPlugin: pr.AgentPlugin, Preferences: &pr.ProviderPreferences, Models: pr.Models, Headers: pr.Headers, LimitRestOff: pr.LimitRestOff, AdditionalTools: pr.AdditionalTools}
 		return payload
 	}
 	protocol := pr.Protocol

@@ -1,11 +1,42 @@
 package main
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"github.com/yetone/magpie/internal/plugin"
+	"github.com/yetone/magpie/internal/settings"
 	"os"
 	"path/filepath"
 	"testing"
 )
+
+func TestManagedPluginsRetainsLastLoadFailureWithoutExecutingCode(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	if err := applyRuntimeSettings(request{}); err != nil {
+		t.Fatal(err)
+	}
+	dir := settings.Dir()
+	if err := os.MkdirAll(dir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	registry := []byte(`{"plugins":[{"spec":"broken-fixture-auth@1.0.0"}]}`)
+	if err := os.WriteFile(filepath.Join(dir, "plugins.json"), registry, 0600); err != nil {
+		t.Fatal(err)
+	}
+	digest := sha256.Sum256(registry)
+	note, err := json.Marshal(map[string]any{"list": hex.EncodeToString(digest[:]), "plugins": []plugin.Loaded{{Spec: "broken-fixture-auth@1.0.0", Error: "fixture requires a missing client"}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "plugin-loaded.json"), note, 0600); err != nil {
+		t.Fatal(err)
+	}
+	items, err := managedPlugins()
+	if err != nil || len(items) != 1 || items[0].Error != "fixture requires a missing client" || len(items[0].Providers) != 0 {
+		t.Fatalf("installed plugin failure was lost: %+v, %v", items, err)
+	}
+}
 
 // Installed code is shared, but discovery must come from the manager's own
 // registry and never from another provider's authentication profile.

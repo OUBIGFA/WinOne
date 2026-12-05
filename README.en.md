@@ -100,7 +100,7 @@ Click **Translate** on the capture toolbar or a pinned image to show the transla
 
 ### Online updates
 
-Online updates are a new feature for the next official release. For the published version 0.1.1, get a newer installer from the official release page.
+Online updates are available from version 0.1.2. For version 0.1.1 or earlier, get a newer installer from the official release page.
 
 In a version that supports online updates:
 

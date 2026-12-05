@@ -28,7 +28,7 @@ func TestAntigravityMigrationKeepsSavedBackendUntilCompleteAndSaved(t *testing.T
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			f := newFakeAI(t)
-			f.configuration["providers"] = []any{map[string]any{"id": "old-private", "name": "My account", "authMode": "account", "agent": "antigravity", "agentBackend": "plugin", "models": []any{"gemini-model"}, "proxy": "direct"}}
+			f.configuration["providers"] = []any{map[string]any{"id": "old-private", "name": "My account", "authMode": "account", "agent": "antigravity", "agentBackend": "plugin", "agentPlugin": "@magpie-community/opencode-antigravity-auth", "models": []any{"gemini-model"}, "proxy": "direct"}}
 			f.configuration["tasks"] = map[string]any{}
 			h := testhost.New(t, func(method string, params json.RawMessage) (any, error) {
 				if method == "capture.ai.accounts.move-agy" {
@@ -47,6 +47,14 @@ func TestAntigravityMigrationKeepsSavedBackendUntilCompleteAndSaved(t *testing.T
 			settle(h, tt)
 			if got := p.draft.Value.find("old-private"); got.Agent != tc.want || got.Proxy != "direct" || got.Name != "My account" || len(got.Models) != 1 {
 				t.Fatalf("migration changed unrelated settings or lost its result: %+v", got)
+			}
+			wantPlugin := "@magpie-community/opencode-antigravity-auth"
+			if tc.want == "agy-cli" {
+				// The migration uses the bundled adapter, selected by agent ID.
+				wantPlugin = ""
+			}
+			if got := p.draft.Value.find("old-private").AgentPlugin; got != wantPlugin {
+				t.Fatalf("migration retained the old adapter binding: %q, want %q", got, wantPlugin)
 			}
 			if p.saved.Value.find("old-private").Agent != "antigravity" || len(f.saves) != 0 {
 				t.Fatal("migration silently saved the backend change")

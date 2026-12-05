@@ -79,6 +79,9 @@ func managedPlugins() ([]managedPlugin, error) {
 		return nil, err
 	}
 	providers, _ := plugin.Listed()
+	// Upstream binds this passive status record to the current registry hash.
+	// Listing an installed plugin must retain its failure without running it.
+	loaded, _ := plugin.LastLoaded()
 	result := []managedPlugin{}
 	for _, entry := range list.Plugins {
 		name := plugin.InstalledName(entry.Spec)
@@ -86,8 +89,14 @@ func managedPlugins() ([]managedPlugin, error) {
 			name = plugin.Name(entry.Spec)
 		}
 		item := managedPlugin{Spec: entry.Spec, Package: plugin.Name(entry.Spec), Name: name, Version: plugin.Installed(entry.Spec), Installed: true}
+		for _, state := range loaded {
+			if state.Spec == entry.Spec {
+				item.Error = state.Error
+				break
+			}
+		}
 		for _, p := range providers {
-			if p.Spec == entry.Spec && !entry.Off {
+			if p.Spec == entry.Spec && !entry.Off && item.Error == "" {
 				item.Providers = append(item.Providers, agentOption{ID: p.ID, Name: p.Name, Backend: "plugin", Plugin: item.Package})
 			}
 		}
@@ -180,6 +189,7 @@ func pluginOperation(ctx context.Context, in request, out io.Writer) error {
 				if items[i].Package == p.Package {
 					items[i].Installed = true
 					items[i].Providers = p.Providers
+					items[i].Error = p.Error
 				}
 			}
 		}

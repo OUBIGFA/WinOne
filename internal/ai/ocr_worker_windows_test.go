@@ -22,6 +22,14 @@ import (
 // The test executable can act as a deterministic peer of the real worker
 // protocol. Pipes, cancellation, crash recovery and Job Objects remain real.
 func TestMain(m *testing.M) {
+	if os.Getenv("WINONE_MIGRATION_TEST_PEER") == "1" {
+		var input struct{ Operation string }
+		if err := json.NewDecoder(os.Stdin).Decode(&input); err != nil || input.Operation != "accounts.move-agy" {
+			os.Exit(2)
+		}
+		_ = json.NewEncoder(os.Stdout).Encode(map[string]any{"results": []any{map[string]string{"plugin": os.Getenv("WINONE_AI_PLUGIN_PACKAGE")}}})
+		return
+	}
 	if len(os.Args) > 1 && os.Args[1] == "--ocr-worker" {
 		for {
 			var length uint32

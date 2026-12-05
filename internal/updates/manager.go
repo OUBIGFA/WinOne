@@ -180,7 +180,8 @@ func (m *Manager) Automatic(now time.Time, enabled bool) {
 	}
 	m.mu.Lock()
 	available := m.state.State == "available" && m.state.CanDownload
-	due := available || !now.Before(m.nextCheck) && m.state.State != "ready"
+	// A cached installer must not hide releases published after its download.
+	due := available || !now.Before(m.nextCheck)
 	m.mu.Unlock()
 	if !due {
 		return
@@ -193,12 +194,12 @@ func (m *Manager) Automatic(now time.Time, enabled bool) {
 	m.nextCheck = now.Add(AutomaticInterval)
 	m.mu.Unlock()
 	go func() {
-		result := Result{State: "available"}
 		var err error
 		if !available {
-			result, err = m.check(ctx)
+			_, err = m.check(ctx)
 		}
-		if err == nil && result.State == "available" {
+		// Releases without a verified asset keep their manual release-page path.
+		if err == nil && m.Snapshot().CanDownload {
 			err = m.download(ctx)
 		}
 		m.finish(err)

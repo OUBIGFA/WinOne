@@ -4,7 +4,7 @@
 
 | 主题 | 当前入口 |
 | --- | --- |
-| 使用与更新 | [使用说明](使用说明.md)、[0.1.1 发布说明](releases/v0.1.1.md)、[首次正式发布](releases/v0.1.0.md) |
+| 使用与更新 | [使用说明](使用说明.md)、[0.1.2 待审发布说明](releases/v0.1.2.md)、[0.1.1 发布说明](releases/v0.1.1.md)、[首次正式发布](releases/v0.1.0.md) |
 | 工程、构建与验证 | [工程导航](engineering-map.md)、[仓库目录与构建入口](repository.md)、[开发状态与验证范围](development.md) |
 | 功能范围与性能 | [架构与性能约定](working-rules/architecture-performance.md)、[性能测量](performance-baseline.md) |
 | 界面、导航与设置保存 | [界面约定](working-rules/ui.md)、[界面设计规范](界面设计规范.md)、[设置保存机制](settings-persistence-20261201.md) |
@@ -22,6 +22,7 @@
 | 主题 | 记录 |
 | --- | --- |
 | 2026-11-28 结构审核、缺陷修复与性能对照 | [2026-11-28 审核与治理](architecture-audit-20261128.md) |
+| 0.1.1 之后的三轮发布审核 | [2026-12-05 审核与验证边界](release-audit-20261205.md) |
 | AI 基座、截图与录制响应（2026-11-28） | [功能对照与性能验证](performance-ai-20261128.md) |
 | 上游 AI 基座及程序管理完整同步（2026-11-19） | [AI 功能对照](ai-base-update-20261119.md)、[WinTray 功能对照](wintray-sync-20261119.md) |
 | 2026-11-12 主分支模块移除记录 | [main 模块精简与验收](module-removal-20261112.md) |
