@@ -10,10 +10,11 @@ type AccountDraft struct {
 	AdditionalTools bool                 `json:"additionalTools,omitempty"`
 	Agent           string               `json:"agent"`
 	Backend         string               `json:"agentBackend,omitempty"`
+	Plugin          string               `json:"agentPlugin,omitempty"`
 }
 
 func (d AccountDraft) Provider(id string) (Provider, error) {
-	p := Provider{ID: id, Name: "Account", AuthMode: "account", Protocol: "chat", Agent: d.Agent, AgentBackend: d.Backend, Models: []string{}}
+	p := Provider{ID: id, Name: "Account", AuthMode: "account", Protocol: "chat", Agent: d.Agent, AgentBackend: d.Backend, AgentPlugin: d.Plugin, Models: []string{}}
 	if d.Preferences != nil {
 		p.ProviderPreferences = d.Preferences.clone()
 	}

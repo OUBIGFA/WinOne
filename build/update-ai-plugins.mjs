@@ -53,8 +53,8 @@ for(const name of ['@magpie-community/opencode-antigravity-auth']){
 for(const listed of listedPlugins){
  if(!listed.providers?.length)continue;
  const found=packages.get(listed.package);
- // Only self-contained, reviewed account adapters are distributed. WinOne
- // does not offer arbitrary package installation or extension discovery.
+ // Only self-contained, reviewed account adapters are distributed. User
+ // installations use the separate runtime manager and never enter this pack.
  if(!found || Object.keys(found.info.dependencies??{}).length || Object.keys(found.info.optionalDependencies??{}).length)continue;
  const {info,folder}=found,directory='packages/'+folder;
  const names=new Set(['package.json',...(await Promise.all((info.files??[]).map(name=>filesIn(path.join(source,directory),name)))).flat()]);

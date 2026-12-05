@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repository": "https://github.com/magpie-community/plugins",
-  "revision": "46ba1e4eb4b26c4b4993709e78e7841562fa5c41",
-  "registrySHA256": "94da7c1c8775fb5cd1dbeaf44aa8500bb6304d4ccdd3690c5a0133d1e1255e2d",
+  "revision": "11351cd2538e53bcbb327730e252c01a7f958963",
+  "registrySHA256": "0f52540ae20df3cf8e3f7177cd2bc90f17bf1328263967e1b2bd4ea468b8caa2",
   "license": {
     "file": "licenses/magpie-community-plugins-LICENSE.txt",
     "sha256": "bebc3d1ec74f197b010ed6f6b6743dbae73fe4865d71bd0670b0a4e203056679"
@@ -19,6 +19,54 @@
   },
   "plugins": [
     {
+      "package": "@magpie-community/opencode-elevenlabs-auth",
+      "name": "ElevenLabs",
+      "icon": "https://elevenlabs.io/favicon.ico",
+      "providers": [
+        "elevenlabs"
+      ],
+      "community": true,
+      "summary": {
+        "en": "ElevenLabs text-to-speech with your API key: the account's TTS models on OpenAI's /v1/audio/speech.",
+        "zh": "用你的 API key 接入 ElevenLabs 语音合成：按账号列出 TTS 模型，经 OpenAI 的 /v1/audio/speech 朗读。"
+      },
+      "version": "0.1.2",
+      "directory": "packages/elevenlabs",
+      "entry": "opencode.mjs",
+      "files": [
+        {
+          "path": "packages/elevenlabs/LICENSE",
+          "size": 1089,
+          "sha256": "6598de979d0d9593c44689e58f39f75c20f6815eccb01a392b887d2eead89596"
+        },
+        {
+          "path": "packages/elevenlabs/README.md",
+          "size": 3823,
+          "sha256": "f9122558af5e4a6bfdce0e634319e6e1bf23aaec594b6ac4f1365ed9d1567e20"
+        },
+        {
+          "path": "packages/elevenlabs/index.mjs",
+          "size": 17349,
+          "sha256": "213d8ada6606d073d911cc034e430b18b37068acf967e3ac2dfd2fbdb532facc"
+        },
+        {
+          "path": "packages/elevenlabs/opencode.mjs",
+          "size": 303,
+          "sha256": "73202d1cb03c7a918374b062f4ab28a4aeca7aa289a8ca38ba76f95bd01ea065"
+        },
+        {
+          "path": "packages/elevenlabs/opencode2.mjs",
+          "size": 26855,
+          "sha256": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129"
+        },
+        {
+          "path": "packages/elevenlabs/package.json",
+          "size": 842,
+          "sha256": "a363a8bef43be6049070bfa654236b4e4701efc38b2f957bd153823478e71047"
+        }
+      ]
+    },
+    {
       "package": "@magpie-community/opencode-v0-auth",
       "name": "Vercel v0",
       "providers": [
@@ -29,14 +77,14 @@
         "en": "Vercel v0 Mini, Pro, Max and Max Fast through the official v0 Platform API.",
         "zh": "通过 v0 官方 Platform API 接入 Mini、Pro、Max 和 Max Fast。"
       },
-      "version": "0.1.0",
+      "version": "0.1.3",
       "directory": "packages/v0",
       "entry": "opencode.mjs",
       "files": [
         {
           "path": "packages/v0/README.md",
-          "size": 1021,
-          "sha256": "a0c43ac367a60516713363ee64a1fac338773e20c55dec6619498dbd0247ec8a"
+          "size": 1359,
+          "sha256": "ef5910b3b59f5ee5101936b4214bc38090f701af7373395469c676af92009de4"
         },
         {
           "path": "packages/v0/chat.mjs",
@@ -45,18 +93,18 @@
         },
         {
           "path": "packages/v0/opencode.mjs",
-          "size": 562,
-          "sha256": "a53761bbe1fe12f3a2345e3a1ad2bc77143f7a55a25afd0aa2307172696ec752"
+          "size": 4243,
+          "sha256": "f84242bdd207ef80496c9685784a73923e3cbf8991a75efb8cbfa5e475156c89"
         },
         {
           "path": "packages/v0/opencode2.mjs",
-          "size": 26102,
-          "sha256": "e5acf6911e5378e11eac4ae487a20d0e4f953e7ca1276d6a584b274d39b66adf"
+          "size": 26855,
+          "sha256": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129"
         },
         {
           "path": "packages/v0/package.json",
           "size": 401,
-          "sha256": "8509e71e34cc6f18f797e3bd95f8bd0bb3625a7cdbc43d7aad45fd4619dd9840"
+          "sha256": "25c79ec8c8f4f10d9347a57eacf6aeabedc25235e4f18bc173406044f6ef8e97"
         }
       ]
     },
@@ -72,7 +120,7 @@
         "en": "Gumloop with your API key and user ID: account models, streaming, tool calls and a locally calibrated credit estimate.",
         "zh": "使用 API key 和用户 ID 接入 Gumloop：按账号发现模型，支持流式响应、工具调用和本地校准的积分估算。"
       },
-      "version": "0.1.2",
+      "version": "0.1.3",
       "directory": "packages/gumloop",
       "entry": "opencode.mjs",
       "files": [
@@ -103,13 +151,13 @@
         },
         {
           "path": "packages/gumloop/opencode2.mjs",
-          "size": 26102,
-          "sha256": "e5acf6911e5378e11eac4ae487a20d0e4f953e7ca1276d6a584b274d39b66adf"
+          "size": 26855,
+          "sha256": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129"
         },
         {
           "path": "packages/gumloop/package.json",
           "size": 934,
-          "sha256": "a1010ffce9e213772051d672dbd76b5f43230567f38d9fccc4b7168294377165"
+          "sha256": "3583296ecd203e8bfc80be82791c5cfdb2852e227c7c5a97a1c67fd0c0320580"
         },
         {
           "path": "packages/gumloop/proc.mjs",
@@ -123,14 +171,15 @@
       "name": "Agnes AI",
       "icon": "https://www.agnes-ai.com/images/biglogo.png",
       "providers": [
-        "agnes"
+        "agnes",
+        "agnes-cn"
       ],
       "community": true,
       "summary": {
-        "en": "Agnes AI international with Chrome browser sign-in: live OpenAI-compatible text models, Token Plan and Agent Plan usage, and the USD wallet balance.",
-        "zh": "通过 Chrome 浏览器登录 Agnes AI 国际版：动态发现 OpenAI 兼容文本模型，显示 Token Plan、Agent Plan 用量与美元余额，无需手动复制会话 token。"
+        "en": "Agnes AI international with Chrome browser sign-in: live OpenAI-compatible text models, Token Plan and Agent Plan usage, and the USD wallet balance. The China site (agnes-ai.cn) is a provider of its own, agnes-cn, with an API key.",
+        "zh": "通过 Chrome 浏览器登录 Agnes AI 国际版：动态发现 OpenAI 兼容文本模型，显示 Token Plan、Agent Plan 用量与美元余额，无需手动复制会话 token。中国站（agnes-ai.cn）是单独的提供商 agnes-cn，用 API Key 添加。"
       },
-      "version": "0.1.1",
+      "version": "0.1.4",
       "directory": "packages/agnes",
       "entry": "opencode.mjs",
       "files": [
@@ -141,28 +190,28 @@
         },
         {
           "path": "packages/agnes/README.md",
-          "size": 5664,
-          "sha256": "367717b35b406f0f4a2992c3f65f7fde40164eee4f94526a1a48277b7e0cf85f"
+          "size": 7466,
+          "sha256": "17aa966fb84f42559f5809754bd395413735db44a91f7574e4b2ae64454162b2"
         },
         {
           "path": "packages/agnes/index.mjs",
-          "size": 28164,
-          "sha256": "b31a9c0f92609a46c51d38a9a23ee19708044a70aab0821792610e7378a9a3a7"
+          "size": 33457,
+          "sha256": "9523501c00a3e16d6e375ecbddab52671c818582fa9cde732a0605b3db13816d"
         },
         {
           "path": "packages/agnes/opencode.mjs",
-          "size": 298,
-          "sha256": "b5ceedf976492892f396572f7effcc8f691a4f7f26eab7b013c9633abceb6a82"
+          "size": 313,
+          "sha256": "967eb55295798e08c917e2ec6ef475d82602f1bfb5e0c2d2f70490675ff197e7"
         },
         {
           "path": "packages/agnes/opencode2.mjs",
-          "size": 26102,
-          "sha256": "e5acf6911e5378e11eac4ae487a20d0e4f953e7ca1276d6a584b274d39b66adf"
+          "size": 26855,
+          "sha256": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129"
         },
         {
           "path": "packages/agnes/package.json",
-          "size": 842,
-          "sha256": "161e7378956d850d9aabe61b400492e3fd1d5aa716af88bf74bda31b22fd2f62"
+          "size": 896,
+          "sha256": "7d68abd5926707f12bc489511ee1ccdbc05d1eb13b004cef937148072f1ce77e"
         }
       ]
     },
@@ -178,7 +227,7 @@
         "en": "Unofficial AtomGit CodingPlan access for magpie and OpenCode: browser OAuth or local AtomCode CLI sign-in, signed OpenAI-compatible requests, live models, quota windows, and a read-only diagnostics page.",
         "zh": "非官方接入 AtomGit CodingPlan：支持浏览器 OAuth 或复用本机 AtomCode CLI 登录，发送签名请求，显示实时模型与额度窗口，并提供只读诊断页。"
       },
-      "version": "0.3.1",
+      "version": "0.3.4",
       "directory": "packages/atomcode",
       "entry": "opencode.mjs",
       "files": [
@@ -239,18 +288,18 @@
         },
         {
           "path": "packages/atomcode/i18n.mjs",
-          "size": 9434,
-          "sha256": "e89685a887d0b27f0d37f2e69e6de897c23c82a1ad6ca576c3c778c87d4a5f14"
+          "size": 9484,
+          "sha256": "189ebd740bb5146051d769a28f2cec0df075d08417cbebf5f9e07e49527d7f14"
         },
         {
           "path": "packages/atomcode/index.mjs",
-          "size": 53829,
-          "sha256": "4378687dee661d12886d709b771d005d4afa43c8a25c7543096f4bbd86ba68c3"
+          "size": 58044,
+          "sha256": "778d13cd1611e1ac99d895899906ef647e064a2ea1704444af36ecd2d12e31ef"
         },
         {
           "path": "packages/atomcode/internal.mjs",
-          "size": 10207,
-          "sha256": "9a73b3d431bf42e18f4c9339c6e33621ea947142c0a6a8b79a4e50e1449f7fe4"
+          "size": 10720,
+          "sha256": "e1c6dfbd719c825829a7cbeb87f9ff14d15335d8bf6b804e3b220d68b954cdee"
         },
         {
           "path": "packages/atomcode/models.mjs",
@@ -269,13 +318,13 @@
         },
         {
           "path": "packages/atomcode/opencode2.mjs",
-          "size": 26102,
-          "sha256": "e5acf6911e5378e11eac4ae487a20d0e4f953e7ca1276d6a584b274d39b66adf"
+          "size": 26855,
+          "sha256": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129"
         },
         {
           "path": "packages/atomcode/package.json",
           "size": 2544,
-          "sha256": "b58385b49c6151be5b5c6312a5196266b376f8071f5b60e61248a62552da8d51"
+          "sha256": "457420b7322ad021bde113573d9f8e7733b9351552e46cf6cf13d9d8561b30eb"
         },
         {
           "path": "packages/atomcode/page/app.css",
@@ -284,8 +333,8 @@
         },
         {
           "path": "packages/atomcode/page/app.js",
-          "size": 32172,
-          "sha256": "4249d9315d59a75d6b3889dde88dbd2b72e765a6d9439b93a8e46b72715f1d02"
+          "size": 33185,
+          "sha256": "e1539a4174d59460fd5bf04f5b33843d09df199a2272a34e12c0e771738d4a19"
         },
         {
           "path": "packages/atomcode/page/boot.js",
@@ -346,7 +395,7 @@
         "en": "GitHub Copilot on GitHub.com or GitHub Enterprise, with premium request or credit usage, remaining allowance and quota reset dates.",
         "zh": "GitHub Copilot：支持 GitHub.com 与 GitHub Enterprise，显示高级请求或积分用量、剩余额度和重置时间。"
       },
-      "version": "0.1.2",
+      "version": "0.1.3",
       "directory": "packages/copilot",
       "entry": "opencode.mjs",
       "files": [
@@ -377,13 +426,13 @@
         },
         {
           "path": "packages/copilot/opencode2.mjs",
-          "size": 26102,
-          "sha256": "e5acf6911e5378e11eac4ae487a20d0e4f953e7ca1276d6a584b274d39b66adf"
+          "size": 26855,
+          "sha256": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129"
         },
         {
           "path": "packages/copilot/package.json",
           "size": 690,
-          "sha256": "c061d9ceec0e5f9c95892d3de2566c138282e3d6a29160dff1e0bffc5359b186"
+          "sha256": "ec02e68bd123cf46526a4780760ffd0133cc1996a7ac90b71d8611a7ff1c0dfc"
         },
         {
           "path": "packages/copilot/usage.mjs",
@@ -403,19 +452,19 @@
         "en": "Unofficial JoyCode provider: JD account browser sign-in, live models and credit multipliers, plan credits and streaming tool calls.",
         "zh": "非官方 JoyCode 插件：京东账号浏览器登录，动态模型与积分倍率、套餐额度及流式工具调用。"
       },
-      "version": "0.2.8",
+      "version": "0.2.11",
       "directory": "packages/joycode",
       "entry": "opencode.mjs",
       "files": [
         {
           "path": "packages/joycode/CHANGELOG.md",
-          "size": 6354,
-          "sha256": "1e47a3260c1735a1e877f9e9f25112da904137072e6103d88fc2b250a3266c13"
+          "size": 7797,
+          "sha256": "633a1c14e3ca050f1a277059327ee01099fa249a71cee5673a7307d4a078c3c4"
         },
         {
           "path": "packages/joycode/README.md",
-          "size": 11540,
-          "sha256": "c84e3a6826d009c48131d03ba56ba91b4ca26011f77811bd27267d5574b08e7e"
+          "size": 11871,
+          "sha256": "14b99d5d04c5613aa03a1fe0b684df96888dac7e6c2459dcffcf277cf349edf6"
         },
         {
           "path": "packages/joycode/icon.png",
@@ -424,8 +473,8 @@
         },
         {
           "path": "packages/joycode/index.mjs",
-          "size": 47580,
-          "sha256": "87f4ee6d30b428f345cb2b70e1b781f7b34652dc1e31bba5fb26b3559794cdf8"
+          "size": 48495,
+          "sha256": "76ecc407a87ded59101bc8107fdd1d8fd6f34b8f5f5195135a537899e629a907"
         },
         {
           "path": "packages/joycode/opencode.mjs",
@@ -434,13 +483,13 @@
         },
         {
           "path": "packages/joycode/opencode2.mjs",
-          "size": 26102,
-          "sha256": "e5acf6911e5378e11eac4ae487a20d0e4f953e7ca1276d6a584b274d39b66adf"
+          "size": 26855,
+          "sha256": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129"
         },
         {
           "path": "packages/joycode/package.json",
-          "size": 3217,
-          "sha256": "aaa0cfb276c1317c161e5318b711a269586ba093938968af8e185987f7724660"
+          "size": 3226,
+          "sha256": "7197fc7608a2cf0d082963282945da1489b753dafbfe3248c8c5cb056f884841"
         }
       ]
     },
@@ -456,29 +505,29 @@
         "en": "Not a model API: Doubao Work has none for other clients. This drives its desktop app (or Doubao's) the way a person does, so each request is one run of Doubao's cloud agent in a new task, with the client's tools asked for as text. macOS and Windows; unofficial.",
         "zh": "不是模型接口：豆包工作没有给第三方客户端用的模型接口。本插件像人一样操作豆包工作（或豆包）桌面版，每个请求是豆包云端智能体在一个新任务里的一次执行，客户端的工具以文本方式调用。macOS 和 Windows；非官方。"
       },
-      "version": "0.1.16",
+      "version": "0.1.24",
       "directory": "packages/doubao-work",
       "entry": "opencode.mjs",
       "files": [
         {
           "path": "packages/doubao-work/README.md",
-          "size": 11265,
-          "sha256": "a4ece089528abeef405e68cd945765818dd14d0000ff3466870497eb9b83a7a5"
+          "size": 14089,
+          "sha256": "77cbc69dc01525644dd6a3e15d6bc19ef3e3189014b9576b6b70c8b8cb65fef7"
         },
         {
           "path": "packages/doubao-work/cdp.mjs",
-          "size": 10384,
-          "sha256": "09aa02817ca383d664d606055d0a25e5dadefb5e54c99225a156a7d6a7fcfb58"
+          "size": 16884,
+          "sha256": "503e264881eeaf42c9d30d4fc1f050d40be3bda2db44ac25a1931a6aaddfc383"
         },
         {
           "path": "packages/doubao-work/doubao.mjs",
-          "size": 65713,
-          "sha256": "336858eb25635db85cc0c3e6b0684aaf7cf4b89d7360c253f95d764b9e7b6d19"
+          "size": 79785,
+          "sha256": "ae0cdbec9d3bde8963755f3f9389288c57d9f35c5e70eecc1cd7f8b42a4f4969"
         },
         {
           "path": "packages/doubao-work/index.mjs",
-          "size": 11167,
-          "sha256": "a2f4780a557d5dffb7aabbe7ec76df3ace2b0da81ec10e852ba95a482025dcc7"
+          "size": 13329,
+          "sha256": "c303199b0f8c494d14220d5d242a2807c6958dc49fd724309efef88d22bb287e"
         },
         {
           "path": "packages/doubao-work/openai.mjs",
@@ -492,13 +541,13 @@
         },
         {
           "path": "packages/doubao-work/opencode2.mjs",
-          "size": 26102,
-          "sha256": "e5acf6911e5378e11eac4ae487a20d0e4f953e7ca1276d6a584b274d39b66adf"
+          "size": 26855,
+          "sha256": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129"
         },
         {
           "path": "packages/doubao-work/package.json",
-          "size": 790,
-          "sha256": "0d3896f6a7bdd7eb0fdb5e2372be8150024b33ff002b632db1b291dba525c1d0"
+          "size": 788,
+          "sha256": "a47c02c0776cb53ea4b80ce2c2a13cc7e70817589fbede2d3e07dadce4b949a4"
         },
         {
           "path": "packages/doubao-work/prompt.mjs",
@@ -519,7 +568,7 @@
         "en": "Not Google's API: the Gemini web app (gemini.google.com), with your Google account signed in through a browser window of its own, or as a visitor without one. Each request is one streamed call to the app's own endpoint, in a temporary chat, with the client's tools asked for as text. Unofficial.",
         "zh": "不是 Google 的 API：Gemini 网页版（gemini.google.com），在插件自己的浏览器窗口里登录 Google 账号，或不登录以访客使用。每个请求是对网页版自己接口的一次流式调用（临时对话，不进历史），客户端的工具以文本方式调用。非官方。"
       },
-      "version": "0.1.0",
+      "version": "0.1.4",
       "directory": "packages/gemini-web",
       "entry": "opencode.mjs",
       "files": [
@@ -530,23 +579,23 @@
         },
         {
           "path": "packages/gemini-web/README.md",
-          "size": 5668,
-          "sha256": "4f7b3b60d233582e2d5438e3e02da53dd055b13dd984ab02fa8e825aed31696e"
+          "size": 7150,
+          "sha256": "ce7cec4851bfc6f2ce00595e0aac431695a183c083b04da6110b055c34aff621"
         },
         {
           "path": "packages/gemini-web/browser.mjs",
-          "size": 8284,
-          "sha256": "efbb6db1cad6d09ae356cdd28c9cbd0230c820b646f7139972182099fc64a55c"
+          "size": 11836,
+          "sha256": "fb5e104be00f8eb5f8fc9d750430b62a9541c304f9d3c910615c6bd7285d22a0"
         },
         {
           "path": "packages/gemini-web/gemini.mjs",
-          "size": 17293,
-          "sha256": "a1a21bf9c277d4f9fc821b65d156b8d23aa2f469e0b2d6b7e41ad3ac221bfc66"
+          "size": 25288,
+          "sha256": "39780aacc1ba0c9d2d35fbbce8089e8d9a1e76413a046df732fcefec34298c01"
         },
         {
           "path": "packages/gemini-web/index.mjs",
-          "size": 9176,
-          "sha256": "0ad2143a66ad059798888d020f6d091e07663cf4142684f5aca5fa37fee75b1f"
+          "size": 10884,
+          "sha256": "804884e30cc21139d472c8e0e2ed9bfd4202fea754f1401db249087a5caf5b4d"
         },
         {
           "path": "packages/gemini-web/openai.mjs",
@@ -560,18 +609,71 @@
         },
         {
           "path": "packages/gemini-web/opencode2.mjs",
-          "size": 26102,
-          "sha256": "e5acf6911e5378e11eac4ae487a20d0e4f953e7ca1276d6a584b274d39b66adf"
+          "size": 26855,
+          "sha256": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129"
         },
         {
           "path": "packages/gemini-web/package.json",
           "size": 916,
-          "sha256": "f1b012c9816814ad3652eb16cf71380a2e8bc0cdb7b7b8ad3db3c975c14df738"
+          "sha256": "932efac6d2454feadf24eb433560a0ee1e27d409625b86d875db06c66a6bc49c"
         },
         {
           "path": "packages/gemini-web/prompt.mjs",
           "size": 9587,
           "sha256": "79bbd25c690f25a891f114c479d7f6dd98fa91b582f6eee34f0f71962fd73ce2"
+        }
+      ]
+    },
+    {
+      "package": "@magpie-community/opencode-gemini-decision-auth",
+      "name": "Gemini Decision",
+      "icon": "gemini-color",
+      "providers": [
+        "gemini-decision"
+      ],
+      "community": true,
+      "summary": {
+        "en": "Google Gemini Decision 1 as a System One decision model on a separate key or project: a dedicated free-tier quota (200 RPM / 10,000 RPD) and pooled keys for decisions without touching the google preset. Multimodal states (image, audio, video, PDF), OpenRouter-schema adaptation.",
+        "zh": "把 Google Gemini Decision 1 接到独立 key/项目上跑 System One 决策：决策独享免费层配额（200 RPM / 每天 1 万次）与多 key 池化，不影响 google 预设的聊天流量。支持多模态 state（图片/音频/视频/PDF），按 OpenRouter schema 适配。"
+      },
+      "version": "0.1.3",
+      "directory": "packages/gemini-decision",
+      "entry": "opencode.mjs",
+      "files": [
+        {
+          "path": "packages/gemini-decision/CHANGELOG.md",
+          "size": 5349,
+          "sha256": "1587987562c5969684e976b9e12717b2095e6db144013799f7f107674eba5ca2"
+        },
+        {
+          "path": "packages/gemini-decision/LICENSE",
+          "size": 1103,
+          "sha256": "3fabd17fb5581b04bd6b78bb1fc30ca459f83ec5bdcd7cc2511d2125c80b6935"
+        },
+        {
+          "path": "packages/gemini-decision/README.md",
+          "size": 7231,
+          "sha256": "3f5699056b5bbdfc46a2965c6e0e10b3e9b1b7b760ba46e975f1c08e55e4725a"
+        },
+        {
+          "path": "packages/gemini-decision/index.mjs",
+          "size": 45122,
+          "sha256": "b4aeeeb307cc9c8029dddc7a4eb3358fc0f94744632c4876db624f228b1de4e2"
+        },
+        {
+          "path": "packages/gemini-decision/opencode.mjs",
+          "size": 53,
+          "sha256": "0d686980533e431babe77b0506a001d02e94a87e8a49c33584c5f446d39f8c32"
+        },
+        {
+          "path": "packages/gemini-decision/opencode2.mjs",
+          "size": 26855,
+          "sha256": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129"
+        },
+        {
+          "path": "packages/gemini-decision/package.json",
+          "size": 1003,
+          "sha256": "e81c3acde3df8f626f0c6ab6909b4365c74b1ecf99eeaa07cf5933ab692695c8"
         }
       ]
     },
@@ -587,7 +689,7 @@
         "en": "Kimi desktop Work subscription through its local sign-in, with live Work models and shared membership usage. Separate from Kimi Code.",
         "zh": "使用本机普通 Kimi 桌面版的 Work 登录，自动读取 Work 模型和会员共享用量；独立于 Kimi Code。"
       },
-      "version": "0.1.17",
+      "version": "0.1.18",
       "directory": "packages/kimi-work",
       "entry": "opencode.mjs",
       "files": [
@@ -613,13 +715,13 @@
         },
         {
           "path": "packages/kimi-work/opencode2.mjs",
-          "size": 26102,
-          "sha256": "e5acf6911e5378e11eac4ae487a20d0e4f953e7ca1276d6a584b274d39b66adf"
+          "size": 26855,
+          "sha256": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129"
         },
         {
           "path": "packages/kimi-work/package.json",
           "size": 38253,
-          "sha256": "829e4f591bd0108e2080256eb1edb5bbd3ca1cf7062fedf49c421d6256ca789a"
+          "sha256": "5bae4d6172390cc8ef53d2a5b69a17b1455fc96e0c577903773871f32890af1a"
         }
       ]
     },
@@ -635,7 +737,7 @@
         "en": "OpenCode Zen's free models with the public credential, automatic discovery and native streaming protocols.",
         "zh": "使用 public 凭证接入 OpenCode Zen 免费模型，自动发现模型并支持原生流式协议。"
       },
-      "version": "0.1.28",
+      "version": "0.1.33",
       "directory": "packages/zen-free",
       "entry": "opencode.mjs",
       "files": [
@@ -646,8 +748,8 @@
         },
         {
           "path": "packages/zen-free/README.md",
-          "size": 7228,
-          "sha256": "ffce27406dca1cc28a7f4ee26ef8512e63677a9f7ddbd8202e089318850d3c70"
+          "size": 8365,
+          "sha256": "90a4453cc27e533d744434c3ec296799973f417a347a52a48954e6a3e8b7fc9a"
         },
         {
           "path": "packages/zen-free/index.mjs",
@@ -656,8 +758,8 @@
         },
         {
           "path": "packages/zen-free/models.mjs",
-          "size": 9071,
-          "sha256": "4b61f8867e2937625356fe596a72eb920fb153b22402eefcb44805a6a818c4f8"
+          "size": 9944,
+          "sha256": "6fc841c749b47585a08669d7df0640c72c0c01b66b7cedf01526c0b9f0fcd1a8"
         },
         {
           "path": "packages/zen-free/opencode.mjs",
@@ -666,18 +768,18 @@
         },
         {
           "path": "packages/zen-free/opencode2.mjs",
-          "size": 26102,
-          "sha256": "e5acf6911e5378e11eac4ae487a20d0e4f953e7ca1276d6a584b274d39b66adf"
+          "size": 26855,
+          "sha256": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129"
         },
         {
           "path": "packages/zen-free/package.json",
           "size": 774,
-          "sha256": "5649e3bd45e2404843e040bdc295741f9bfff931e9776302a2ab163a3f8d68ed"
+          "sha256": "6b9f868f31188d2fa6a4e0504b83f1df7d4b4f459cc0d688b80a149ed602d7cb"
         },
         {
           "path": "packages/zen-free/provider.mjs",
-          "size": 38100,
-          "sha256": "c7553de094663024c03c687ecaaca0a5f5b542af9cf4ed61a740e5f12b9a5669"
+          "size": 42270,
+          "sha256": "9a435b5f1deea5b14476c24f0f1a976b4fa9fd2b45105b69f6a96bdb555dfd6b"
         },
         {
           "path": "packages/zen-free/stream.mjs",
@@ -704,19 +806,19 @@
         "en": "Z.ai and BigModel GLM Coding Plan, team seats and ZCode's free Start Plan, with a daily claim of its gift plans.",
         "zh": "Z.ai 与智谱 GLM Coding Plan，支持团队席位和 ZCode 免费 Start Plan，可每日领取 ZCode 活动包。"
       },
-      "version": "0.1.74",
+      "version": "0.1.77",
       "directory": "packages/zcode",
       "entry": "opencode.mjs",
       "files": [
         {
           "path": "packages/zcode/README.md",
-          "size": 30991,
-          "sha256": "8607877154620cb08b8ccfcdd69771e9322536c46d486b42bc624157a3af7a71"
+          "size": 32596,
+          "sha256": "87b5eea512effa038f1920b830973f0921dd61248d003cfebed7d1a158f73555"
         },
         {
           "path": "packages/zcode/index.mjs",
-          "size": 209755,
-          "sha256": "cef5abf67aba544da3da839fdd521fa8eda4b1e5688aed90b5a9ffb4f58bf657"
+          "size": 218581,
+          "sha256": "138e0f4580e9af69fc225d9e73f83da65e0e67d085678948ecd4dd105f004518"
         },
         {
           "path": "packages/zcode/opencode.mjs",
@@ -725,13 +827,13 @@
         },
         {
           "path": "packages/zcode/opencode2.mjs",
-          "size": 26102,
-          "sha256": "e5acf6911e5378e11eac4ae487a20d0e4f953e7ca1276d6a584b274d39b66adf"
+          "size": 26855,
+          "sha256": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129"
         },
         {
           "path": "packages/zcode/package.json",
-          "size": 780,
-          "sha256": "f2d625b752f6acfb1688ac8c0e3a9ee9b4d1b2aa126ebeea53341943a5c354a4"
+          "size": 803,
+          "sha256": "b9dd6a60b2b5e275ea92945697389ec47d52dbfd6c627cd3cbc2fa42bc53e008"
         },
         {
           "path": "packages/zcode/prompt.mjs",
@@ -742,7 +844,7 @@
     },
     {
       "package": "@magpie-community/opencode-qoder-auth",
-      "name": "Qoder",
+      "name": "Qoder · 千问办公",
       "icon": "qoder",
       "providers": [
         "qoder",
@@ -757,7 +859,7 @@
         "en": "Your Qoder subscription: international (qoder.com), Qoder CN (qoder.cn, Alibaba Cloud or phone sign-in) or Qoder CN Teams (qoder.com.cn, the organization kept on the account), each its own provider. Also QwenWork (千问办公): the public cloud or the enterprise flagship with its own domain. Unofficial for QwenWork.",
         "zh": "用 Qoder 自己的设备登录使用 Qoder 订阅：国际版（qoder.com）、Qoder 中国版（Qoder CN，qoder.cn，阿里云账号 / 手机号登录）与 Qoder 中国版团队版（qoder.com.cn，账号带上所属组织）各是一个 provider；也接入千问办公：公有云与企业旗舰版（输入企业自己的域名）。千问办公部分非官方。"
       },
-      "version": "0.2.77",
+      "version": "0.2.91",
       "directory": "packages/qoder",
       "entry": "opencode.mjs",
       "files": [
@@ -768,13 +870,13 @@
         },
         {
           "path": "packages/qoder/README.md",
-          "size": 41865,
-          "sha256": "ec61aa0f3c18d65b1ad70420525af75a4f2b21e732660ea33fc16fad6a8e7ae4"
+          "size": 46500,
+          "sha256": "d5a135f2dd16986b7fb72f4b3363ad750f6f0ca42c7dd85287d6e190755b02a2"
         },
         {
           "path": "packages/qoder/index.mjs",
-          "size": 223061,
-          "sha256": "299bdf10db8626cd85fc6b6437569e1d9615f3a7b68c9d59327a6c74bf47c557"
+          "size": 245364,
+          "sha256": "4f9265043a8f4b29b4374b4a9316591865e5da2df4b590c75d019fcb5433f556"
         },
         {
           "path": "packages/qoder/opencode.mjs",
@@ -783,13 +885,13 @@
         },
         {
           "path": "packages/qoder/opencode2.mjs",
-          "size": 26102,
-          "sha256": "e5acf6911e5378e11eac4ae487a20d0e4f953e7ca1276d6a584b274d39b66adf"
+          "size": 26855,
+          "sha256": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129"
         },
         {
           "path": "packages/qoder/package.json",
           "size": 803,
-          "sha256": "d46bd4c39b3166a68625ccfb179be07dfe5038c1d45e0da2fa8cbce2fcd92938"
+          "sha256": "5dd1e89b352052186b47bce5570992cfad4c84b7f0c39ba90ee0f6793560c21a"
         }
       ]
     },
@@ -806,24 +908,24 @@
         "en": "Devin's models with your Devin account — a browser sign-in or the devin CLI's.",
         "zh": "用 Devin 账号使用 Devin 的模型：浏览器登录，或沿用 devin CLI 的登录。"
       },
-      "version": "0.1.46",
+      "version": "0.1.52",
       "directory": "packages/devin",
       "entry": "index.mjs",
       "files": [
         {
           "path": "packages/devin/README.md",
-          "size": 12081,
-          "sha256": "28a641936eeb56b088bd30edc40c714bc1cf5f0cc0a32eb4ca36efd5dbb875f6"
+          "size": 14234,
+          "sha256": "4a698f09d6fd78fe833e7abceffd8fcfa530f0ecdff2591cc023205748fc2d3e"
         },
         {
           "path": "packages/devin/index.mjs",
-          "size": 178798,
-          "sha256": "5c05849c066996a0e36160277e195a67a9abc17720c7dd38e99736b426c559bb"
+          "size": 189477,
+          "sha256": "9d529a3c060efcb3850c6295acaf364b772ca7e863050caf87e2e7076ba75b7f"
         },
         {
           "path": "packages/devin/package.json",
           "size": 608,
-          "sha256": "e14bbf034b4b3a4ce687a2e7d643ab71edbc59bd11815ccc9d7b0267b0cfddef"
+          "sha256": "1b08cb6e43f1bbe232a01c6d7dd5eb32b98687cc0fd8a7035dcd19bc188981fc"
         }
       ]
     },
@@ -840,7 +942,7 @@
         "en": "Claude, GPT, Gemini and Grok hosted by Zed, on your Zed plan.",
         "zh": "用 Zed 订阅使用 Zed 托管的 Claude、GPT、Gemini 和 Grok。"
       },
-      "version": "0.1.19",
+      "version": "0.1.20",
       "directory": "packages/zed",
       "entry": "opencode.mjs",
       "files": [
@@ -861,13 +963,13 @@
         },
         {
           "path": "packages/zed/opencode2.mjs",
-          "size": 26102,
-          "sha256": "e5acf6911e5378e11eac4ae487a20d0e4f953e7ca1276d6a584b274d39b66adf"
+          "size": 26855,
+          "sha256": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129"
         },
         {
           "path": "packages/zed/package.json",
           "size": 568,
-          "sha256": "fc6fa365a517818d94036d29d4c02e856cdcd626ace0426f079a79c872d6e019"
+          "sha256": "da6ab12b6528f3c546db783cd54a02b66688d55b9db1b17631d9d90041ff7897"
         }
       ]
     },
@@ -884,14 +986,14 @@
         "en": "Factory's Droid subscription: models from Anthropic, OpenAI, xAI and open labs.",
         "zh": "Factory Droid 订阅：Anthropic、OpenAI、xAI 及开源模型。"
       },
-      "version": "0.1.60",
+      "version": "0.1.65",
       "directory": "packages/factory",
       "entry": "opencode.mjs",
       "files": [
         {
           "path": "packages/factory/README.md",
-          "size": 24704,
-          "sha256": "66eb7da56ab65a88c9b321babcbc339dbcf2572c5b6295bd6dc58b4ac4ba7a04"
+          "size": 24999,
+          "sha256": "7dc6cf98d730ce1918bb76b5c1e0b81cddad0329ec740a7e229febf9401a8eed"
         },
         {
           "path": "packages/factory/anthropic-tools.mjs",
@@ -900,13 +1002,13 @@
         },
         {
           "path": "packages/factory/client-phrases.json",
-          "size": 1142,
-          "sha256": "ef460c918eccd23f72646c7b2781bf2c121979487f865877f4ec2c9f0100cf7c"
+          "size": 1280,
+          "sha256": "cbd988798a6895ca0ba699286ab472d1fc18d81a5fcfdd02dd9dfe6000072ad4"
         },
         {
           "path": "packages/factory/index.mjs",
-          "size": 142855,
-          "sha256": "a1289a72130ef998ba2ff092f4876cfcc7e911484c343fd41af797f7443afaf2"
+          "size": 147872,
+          "sha256": "fa6044739796b6e4c98de6a7ee5028bfc8284addd7662a0547435e22c6f20286"
         },
         {
           "path": "packages/factory/opencode.mjs",
@@ -915,18 +1017,18 @@
         },
         {
           "path": "packages/factory/opencode2.mjs",
-          "size": 26102,
-          "sha256": "e5acf6911e5378e11eac4ae487a20d0e4f953e7ca1276d6a584b274d39b66adf"
+          "size": 26855,
+          "sha256": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129"
         },
         {
           "path": "packages/factory/package.json",
           "size": 629,
-          "sha256": "a37de61ab3bc3f0cea42128fef92b6e9ce7c3815e69ae675b2d6a07a84a15f0f"
+          "sha256": "9cca95e3c567171b000e32b92a4bceb8b4bd1d67cbda5126940d1dd01f949c25"
         },
         {
           "path": "packages/factory/tool-names.mjs",
-          "size": 12985,
-          "sha256": "8947d077d7588e018295b30c58dbd4c308e4d1651fd34d7817f3ad29da23b804"
+          "size": 14422,
+          "sha256": "f5a4bb80df93aa142101397e48bce8058e3eee45cbc614f8ed8f0a0d87dc33fc"
         }
       ]
     },
@@ -943,19 +1045,19 @@
         "en": "SuperGrok and X Premium+, through the Grok Build CLI's sign-in.",
         "zh": "通过 Grok Build CLI 的登录使用 SuperGrok 和 X Premium+。"
       },
-      "version": "0.2.7",
+      "version": "0.2.15",
       "directory": "packages/grok",
       "entry": "opencode.mjs",
       "files": [
         {
           "path": "packages/grok/README.md",
-          "size": 10918,
-          "sha256": "4a6ed6654a7ad7ff389d06bdc8dd49d7a50dbb4644a80e8ddb0421fd3e69a1ed"
+          "size": 14701,
+          "sha256": "c991007e6468cde9f8ad9c87ed259ee0341da217053a2753d8ad82258f7d88b1"
         },
         {
           "path": "packages/grok/index.mjs",
-          "size": 63747,
-          "sha256": "5923023496089cba634bf31a2e689b99aa2d40b7b1f2fee184299f26f8eccae8"
+          "size": 91288,
+          "sha256": "84e7ba23002cbca1fb7881a1eb07b57ae60122ccca9dff05b25f6e8ab36d28ec"
         },
         {
           "path": "packages/grok/opencode.mjs",
@@ -964,13 +1066,13 @@
         },
         {
           "path": "packages/grok/opencode2.mjs",
-          "size": 26102,
-          "sha256": "e5acf6911e5378e11eac4ae487a20d0e4f953e7ca1276d6a584b274d39b66adf"
+          "size": 26855,
+          "sha256": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129"
         },
         {
           "path": "packages/grok/package.json",
-          "size": 601,
-          "sha256": "374e0ce5186a399960f1d51c8fb88bb9c3ad64022e83995877f443ef36d71433"
+          "size": 602,
+          "sha256": "c14b4cf43473e8cbab9aced0f2ad64fd817de3f75e9e5be739d207c281fff4a9"
         }
       ]
     },
@@ -987,24 +1089,24 @@
         "en": "Command Code plans — Pro, GOAT, Max, Ultra, Go and Teams.",
         "zh": "Command Code 各档套餐：Pro、GOAT、Max、Ultra、Go 和 Teams。"
       },
-      "version": "0.1.25",
+      "version": "0.1.29",
       "directory": "packages/commandcode",
       "entry": "opencode.mjs",
       "files": [
         {
           "path": "packages/commandcode/CHANGELOG.md",
-          "size": 2925,
-          "sha256": "6261c99c65551c87330e5de878a2cbc80f61acf56fff3a66f9602917620eb80d"
+          "size": 4873,
+          "sha256": "9578eb38089da6ccb63cd1e33bee2b4ad6b22858bf4733c364d4bb8714be650b"
         },
         {
           "path": "packages/commandcode/README.md",
-          "size": 7257,
-          "sha256": "0f2c1931d51874690a2d6e2d2e3e313f7cdcb5f3c5a476316cb0902f0f7f83e9"
+          "size": 9350,
+          "sha256": "51cd70bfb61204a07275244d0b6c72c35557b76fff0bd735589909340de421c4"
         },
         {
           "path": "packages/commandcode/index.mjs",
-          "size": 84276,
-          "sha256": "23c1bc787cd3429f89c83c4feb855e49b5d44d7be043078bc38e2c2718586b91"
+          "size": 94067,
+          "sha256": "d64a949ab561a81fa2cd0ab51a1d79fc421b2988c7c985cf1949ea9761ade69f"
         },
         {
           "path": "packages/commandcode/opencode.mjs",
@@ -1013,13 +1115,13 @@
         },
         {
           "path": "packages/commandcode/opencode2.mjs",
-          "size": 26102,
-          "sha256": "e5acf6911e5378e11eac4ae487a20d0e4f953e7ca1276d6a584b274d39b66adf"
+          "size": 26855,
+          "sha256": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129"
         },
         {
           "path": "packages/commandcode/package.json",
           "size": 595,
-          "sha256": "2f9e152866fa7c61f12e4185f5915b93621bdaa0830f9cf6d30ad3cc66c65bbe"
+          "sha256": "ed8d2bf76532417897a4655893b68b7a0a053dd00244ce0c10261da3c814a2df"
         }
       ]
     },
@@ -1036,7 +1138,7 @@
         "en": "Xiaomi MiMo models with your Xiaomi account.",
         "zh": "用小米账号使用小米 MiMo 模型。"
       },
-      "version": "0.1.10",
+      "version": "0.1.12",
       "directory": "packages/mimo",
       "entry": "opencode.mjs",
       "files": [
@@ -1047,8 +1149,8 @@
         },
         {
           "path": "packages/mimo/index.mjs",
-          "size": 35442,
-          "sha256": "7bd7ae7eccc413511969a5b490812d8a7c91faa0cc26224ee3d116ded54aac44"
+          "size": 37097,
+          "sha256": "39fd5f8d81e4b22568a83b5657a5805dd8c4bef15600e5f2dddca7e1ab865b47"
         },
         {
           "path": "packages/mimo/opencode.mjs",
@@ -1057,13 +1159,13 @@
         },
         {
           "path": "packages/mimo/opencode2.mjs",
-          "size": 26102,
-          "sha256": "e5acf6911e5378e11eac4ae487a20d0e4f953e7ca1276d6a584b274d39b66adf"
+          "size": 26855,
+          "sha256": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129"
         },
         {
           "path": "packages/mimo/package.json",
           "size": 6989,
-          "sha256": "09336ab39f94234f495dae5874604dc5bb8ecf5a1ae95c9e04d874a2c35a405e"
+          "sha256": "da2d14cbe26110ad45e5d1858409cb1168f9ca65775c039181a493d3ee903214"
         }
       ]
     },
@@ -1080,24 +1182,24 @@
         "en": "Cursor Pro, Pro+, Ultra and Teams — every model your plan has, with tool calls.",
         "zh": "Cursor Pro、Pro+、Ultra 与 Teams：套餐里的所有模型，支持工具调用。"
       },
-      "version": "0.2.50",
+      "version": "0.2.70",
       "directory": "packages/cursor",
       "entry": "opencode.mjs",
       "files": [
         {
           "path": "packages/cursor/README.md",
-          "size": 27777,
-          "sha256": "ba452cfce5379d9ce8e4ab214dc9e2f8ef7be32d1626c2e052163b3d0e874dc0"
+          "size": 35468,
+          "sha256": "5b881703e0cc8dd41c40937a91a9de939744d7e0cc2907c415991695b26592ea"
         },
         {
           "path": "packages/cursor/index.mjs",
-          "size": 182227,
-          "sha256": "d2e274ffc5aaa50b0962304840bcc2b54c63b69636f6b2ce914d6d70c8687a6a"
+          "size": 203135,
+          "sha256": "aa3fe3d8a81c76559ebb5bfcd9f87263f6ef02414b2510d8570be03c8b9f2548"
         },
         {
           "path": "packages/cursor/native-session.mjs",
-          "size": 78735,
-          "sha256": "f0e941efa57e3b35d7a40290989c56fe001347c39026dbbaf7454840a47ee636"
+          "size": 104057,
+          "sha256": "07903852102662adb1ea7ed6ace809b01a007b33e1a0a51498107da69dc5dcb8"
         },
         {
           "path": "packages/cursor/opencode.mjs",
@@ -1106,13 +1208,13 @@
         },
         {
           "path": "packages/cursor/opencode2.mjs",
-          "size": 26102,
-          "sha256": "e5acf6911e5378e11eac4ae487a20d0e4f953e7ca1276d6a584b274d39b66adf"
+          "size": 26855,
+          "sha256": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129"
         },
         {
           "path": "packages/cursor/package.json",
           "size": 618,
-          "sha256": "baf2563a833443abd71e4157f731460926be018bacc19cb7857e29b9a905f39f"
+          "sha256": "b65000f88bb0c208f09a15846ddb0d27a83120710075eb31c9d9b456bbea9b9f"
         }
       ]
     },
@@ -1129,19 +1231,19 @@
         "en": "Kiro Free, Pro, Pro+ and Power — Kiro's sign-in, kiro-cli's, an API key, or accounts imported by refresh token.",
         "zh": "Kiro Free、Pro、Pro+ 与 Power：Kiro 登录、沿用 kiro-cli 的登录、API key，或按 refresh token 导入账号。"
       },
-      "version": "0.1.43",
+      "version": "0.1.53",
       "directory": "packages/kiro",
       "entry": "opencode.mjs",
       "files": [
         {
           "path": "packages/kiro/README.md",
-          "size": 23309,
-          "sha256": "b35c609b809128e15fc21c9e6f9a1b95844f18a44420a9836000cc49173ac996"
+          "size": 26503,
+          "sha256": "86a78fb8cc1fb6a488ed474ec34447dab6a2610f6716cad4d7450a9fc93da54a"
         },
         {
           "path": "packages/kiro/index.mjs",
-          "size": 182017,
-          "sha256": "6acd3aec0962fdeebaa01860b75e4aafa8dcdfd885ad8df134c8a0f80a91b456"
+          "size": 202904,
+          "sha256": "dcdf2ef62df9e7b9ec4dc45951c9e678509690aff7f0a5b02b32edad179d17d2"
         },
         {
           "path": "packages/kiro/opencode.mjs",
@@ -1150,13 +1252,13 @@
         },
         {
           "path": "packages/kiro/opencode2.mjs",
-          "size": 26102,
-          "sha256": "e5acf6911e5378e11eac4ae487a20d0e4f953e7ca1276d6a584b274d39b66adf"
+          "size": 26855,
+          "sha256": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129"
         },
         {
           "path": "packages/kiro/package.json",
           "size": 548,
-          "sha256": "e905d74e850d23a0175451e7702cb64f0b4b575fea34c64f26d9d45285d5680d"
+          "sha256": "5a76d6495c6de61f23b43803fa89fed6d7fd38d764780ec838724595a91a73c3"
         }
       ]
     },
@@ -1173,7 +1275,7 @@
         "en": "MiniMax Code credits and M Plan with device sign-in, native web search, image/video generation and media tools through Magpie MCP.",
         "zh": "MiniMax Code 积分与 M Plan、设备登录，提供原生网络搜索、生图、生视频及多模态 MCP 工具。"
       },
-      "version": "0.2.10",
+      "version": "0.2.12",
       "directory": "packages/minimax",
       "entry": "opencode.mjs",
       "files": [
@@ -1189,8 +1291,8 @@
         },
         {
           "path": "packages/minimax/index.mjs",
-          "size": 70347,
-          "sha256": "0b7d7cf5d4af5401de824f272854179580e479fe28529b631bf231b3267ad6ab"
+          "size": 72861,
+          "sha256": "a9505c87e7e044333109370d8c4a6be0b46171d2c4f1b7b3dc6763b01a059faf"
         },
         {
           "path": "packages/minimax/magpie.mjs",
@@ -1214,13 +1316,13 @@
         },
         {
           "path": "packages/minimax/opencode2.mjs",
-          "size": 26102,
-          "sha256": "e5acf6911e5378e11eac4ae487a20d0e4f953e7ca1276d6a584b274d39b66adf"
+          "size": 26855,
+          "sha256": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129"
         },
         {
           "path": "packages/minimax/package.json",
           "size": 857,
-          "sha256": "756fa0c0a038aafff6e687ba62ce929ecaad265c719ab97ba9f1d4a8ac5c4809"
+          "sha256": "f22b128f1c2b18702e54df7ede3176dd086877862d12c7f5d4e430d03237f96a"
         },
         {
           "path": "packages/minimax/web-tools.mjs",
@@ -1239,10 +1341,10 @@
       ],
       "community": true,
       "summary": {
-        "en": "Unofficial MiniMax Design desktop provider (China and Global): reuses your local sign-in or a pasted accessToken for live chat, native image/video models, and credit balance.",
-        "zh": "非官方 MiniMax Design 桌面端供应商（中国区与国际版）：只读复用本机登录态或粘贴 accessToken，接入实时对话、原生图像/视频模型与积分余额。"
+        "en": "Unofficial MiniMax Design desktop provider (China and Global): reuses your local sign-in or a pasted accessToken for live chat, native image/video/speech/ASR models, and credit balance.",
+        "zh": "非官方 MiniMax Design 桌面端供应商（中国区与国际版）：只读复用本机登录态或粘贴 accessToken，接入实时对话、原生图像/视频/语音模型与积分余额。"
       },
-      "version": "0.2.0",
+      "version": "0.3.1",
       "directory": "packages/minimax-design-auth",
       "entry": "opencode.mjs",
       "files": [
@@ -1253,18 +1355,18 @@
         },
         {
           "path": "packages/minimax-design-auth/README.md",
-          "size": 7635,
-          "sha256": "ccde42430bed8df5afbb17f4a5af9cb51b1314d8798c11279a59311865ee91d7"
+          "size": 9497,
+          "sha256": "32bac45e0f41fee6aae18f628da827718c25dca986ff303f5c3fd4e5959521ed"
         },
         {
           "path": "packages/minimax-design-auth/index.mjs",
-          "size": 71358,
-          "sha256": "91db78cae44a19e2e15acfd9791886b63971322a209d18cbc4261c8c30778581"
+          "size": 71711,
+          "sha256": "392d7c10855308735d615f000744de299e89d93a63ff811734ab58c935db6b85"
         },
         {
           "path": "packages/minimax-design-auth/native.mjs",
-          "size": 68992,
-          "sha256": "83bbbd5a56c94c95a4e37d420af1c40c10d4f0f63191c1c7b51b0e785a55349c"
+          "size": 91568,
+          "sha256": "5b5c3243d505e08b11ea672aa9b9f0c041bb89064bcc6529f0469fbd69d303f7"
         },
         {
           "path": "packages/minimax-design-auth/opencode.mjs",
@@ -1273,13 +1375,13 @@
         },
         {
           "path": "packages/minimax-design-auth/opencode2.mjs",
-          "size": 26102,
-          "sha256": "e5acf6911e5378e11eac4ae487a20d0e4f953e7ca1276d6a584b274d39b66adf"
+          "size": 26855,
+          "sha256": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129"
         },
         {
           "path": "packages/minimax-design-auth/package.json",
           "size": 1064,
-          "sha256": "c6474155bd016007a53db5fc668df5fe8d3d39345f11e6230de9130fe87bf2de"
+          "sha256": "82baea89a41e8dcf71cb2ec1df96a1af3b153418b98c17b4321a3b2745c81d20"
         }
       ]
     },
@@ -1295,7 +1397,7 @@
         "en": "Warp (the terminal) AI request credits through the Warp app's sign-in: the auto routers and every model family the account lists.",
         "zh": "用 Warp 终端应用的登录使用 Warp AI 请求额度：auto 路由与账户可用的全部模型家族。"
       },
-      "version": "0.1.0",
+      "version": "0.1.2",
       "directory": "packages/warp",
       "entry": "opencode.mjs",
       "files": [
@@ -1306,8 +1408,8 @@
         },
         {
           "path": "packages/warp/index.mjs",
-          "size": 59582,
-          "sha256": "4e890f1cd2b9eb2fc4da6cbd28b34a9c796ccc3a3563526a946fbd8a707e1f6a"
+          "size": 62682,
+          "sha256": "510a873c1241eb872a0db27817af009899c8c0b07764629aed10c1ab0e60c9f8"
         },
         {
           "path": "packages/warp/opencode.mjs",
@@ -1316,13 +1418,13 @@
         },
         {
           "path": "packages/warp/opencode2.mjs",
-          "size": 26102,
-          "sha256": "e5acf6911e5378e11eac4ae487a20d0e4f953e7ca1276d6a584b274d39b66adf"
+          "size": 26855,
+          "sha256": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129"
         },
         {
           "path": "packages/warp/package.json",
           "size": 621,
-          "sha256": "d2bffb155d76b4c0cf4b71b0661c62bde64003f1f7d69dedfe258c399e144775"
+          "sha256": "a059a1e8350bfa64932ef68b14c581d720386f5fcee2148dba208e8d68e26184"
         }
       ]
     },
@@ -1340,19 +1442,19 @@
         "en": "WorkBuddy's China build (CodeBuddy plan) and its international build.",
         "zh": "WorkBuddy 国内版（CodeBuddy 套餐）与国际版。"
       },
-      "version": "0.2.44",
+      "version": "0.2.54",
       "directory": "packages/workbuddy",
       "entry": "opencode.mjs",
       "files": [
         {
           "path": "packages/workbuddy/README.md",
-          "size": 43463,
-          "sha256": "f5fc6ec450d41ff2bc5c92f70bec597306e6358886983ca648405d052c109a3b"
+          "size": 46701,
+          "sha256": "04f892569efb99b81f904c754685adcd372d1d72b2d656eb3c65b30a08c8147f"
         },
         {
           "path": "packages/workbuddy/index.mjs",
-          "size": 290713,
-          "sha256": "e72503437a8b2034093f4c2514c6930ba59cb8e675a460b0f08951071e83dc63"
+          "size": 311058,
+          "sha256": "58058689b3832c59e0a7fff48e784eea24e3d7696eef96d990b25badf3694491"
         },
         {
           "path": "packages/workbuddy/opencode.mjs",
@@ -1361,13 +1463,13 @@
         },
         {
           "path": "packages/workbuddy/opencode2.mjs",
-          "size": 26102,
-          "sha256": "e5acf6911e5378e11eac4ae487a20d0e4f953e7ca1276d6a584b274d39b66adf"
+          "size": 26855,
+          "sha256": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129"
         },
         {
           "path": "packages/workbuddy/package.json",
           "size": 695,
-          "sha256": "b4deb2faee2a411fb01f1eb8a9012dd621292ecf04e6ec5b884c09bc742ecb8c"
+          "sha256": "bb8fdccb3d6a4d660b260b89adff1117ae4683beded8b1432cd24959fb303a6f"
         }
       ]
     },
@@ -1383,7 +1485,7 @@
         "en": "Cline's models on your own Cline account — usage billing, ClinePass and Cline's free models — with Cline's device sign-in or an API key.",
         "zh": "用自己的 Cline 账号使用 Cline 的模型——用量计费、ClinePass 与免费模型——支持 Cline 设备登录或 API key。"
       },
-      "version": "0.1.15",
+      "version": "0.1.17",
       "directory": "packages/cline",
       "entry": "opencode.mjs",
       "files": [
@@ -1394,8 +1496,8 @@
         },
         {
           "path": "packages/cline/index.mjs",
-          "size": 55402,
-          "sha256": "81a7c074b91865747b25b5fd2e8a4fe8fa2a81186027e40d5393a8456940f5c3"
+          "size": 58455,
+          "sha256": "2a8eae27f5ce900d15041abb7e7e0abcb5a0824a808a57301c65db9d330aadd2"
         },
         {
           "path": "packages/cline/opencode.mjs",
@@ -1404,13 +1506,13 @@
         },
         {
           "path": "packages/cline/opencode2.mjs",
-          "size": 26102,
-          "sha256": "e5acf6911e5378e11eac4ae487a20d0e4f953e7ca1276d6a584b274d39b66adf"
+          "size": 26855,
+          "sha256": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129"
         },
         {
           "path": "packages/cline/package.json",
           "size": 611,
-          "sha256": "4c7b7d47f68718e04e932d5da21a3a27df9bfdf930f7d81a8f154fa44851a8e1"
+          "sha256": "fff2225a5b5355e982f797e014ff396d341aacf6a0b01cf072348599ddc2573d"
         }
       ]
     },
@@ -1427,19 +1529,19 @@
         "en": "Trae CN (trae.cn) and Trae international (trae.ai) models with your own account, free tier included — Trae's own browser sign-in. Experimental.",
         "zh": "用 Trae CN（trae.cn）与 Trae 国际版（trae.ai）账号使用各自的模型，含免费版，使用 Trae 自己的浏览器登录。实验性。"
       },
-      "version": "0.2.59",
+      "version": "0.2.65",
       "directory": "packages/trae",
       "entry": "opencode.mjs",
       "files": [
         {
           "path": "packages/trae/README.md",
-          "size": 49259,
-          "sha256": "245035a713712a65b09edf0934e296562308224ee8aad776dc255dc94660f07e"
+          "size": 51525,
+          "sha256": "b3c517cff4264c4c24a2eb3e3f23784af6d067088c44d0385c0d22ca3aac1670"
         },
         {
           "path": "packages/trae/index.mjs",
-          "size": 268104,
-          "sha256": "7ae990718ad8245cd944c994e8e7dcb3d946973996c8301e9707116108d8aaf8"
+          "size": 285723,
+          "sha256": "e3d6eda1625d48cf85f8e89e5f1e233241073bec6507ffc3e8d9a07fe8d9f840"
         },
         {
           "path": "packages/trae/opencode.mjs",
@@ -1448,13 +1550,13 @@
         },
         {
           "path": "packages/trae/opencode2.mjs",
-          "size": 26102,
-          "sha256": "e5acf6911e5378e11eac4ae487a20d0e4f953e7ca1276d6a584b274d39b66adf"
+          "size": 26855,
+          "sha256": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129"
         },
         {
           "path": "packages/trae/package.json",
           "size": 744,
-          "sha256": "6ad9881775822f52efd00383cd8575a02882937fd4f5e444731bf90460e8aba5"
+          "sha256": "bf0b9f9f04297673e790c8c0c7caedf1e45073382f2d396dbee2d53ca8e63a48"
         }
       ]
     },
@@ -1466,22 +1568,22 @@
       ],
       "community": true,
       "summary": {
-        "en": "Open Design Cloud's Design Plan (open-design.ai): the account's device sign-in, the models the plan entitles it to, and the plan's 5-hour and 7-day allowance and wallet balance.",
-        "zh": "Open Design Cloud 的 Design Plan（open-design.ai）：账号设备登录、套餐可用的模型，以及 5 小时与 7 天额度、钱包余额。"
+        "en": "Open Design Cloud's Design Plan: device sign-in, chat models, native Seedance / Wan / MAGI video generation, and the plan's 5-hour and 7-day allowance and wallet balance.",
+        "zh": "Open Design Cloud 的 Design Plan：账号设备登录、聊天模型、原生 Seedance / Wan / MAGI 视频生成，以及 5 小时与 7 天额度、钱包余额。"
       },
-      "version": "0.1.14",
+      "version": "0.1.20",
       "directory": "packages/opendesign",
       "entry": "opencode.mjs",
       "files": [
         {
           "path": "packages/opendesign/README.md",
-          "size": 9009,
-          "sha256": "a4d5028de67311b471260d6fae816429f064a7b21987b913e79247c694a15fc8"
+          "size": 30468,
+          "sha256": "4cc7d749cfcd146d87253e686070c5309c2684743f36f7508e402fd02717eda0"
         },
         {
           "path": "packages/opendesign/index.mjs",
-          "size": 30604,
-          "sha256": "a7c0431cfcd5a4c1591696c868a1ab991e1c109a56fdbd10c171898c306eb33f"
+          "size": 79452,
+          "sha256": "03633e82c0d5185acbb9ffe657cca5024ef285d8b5a8a3b06b8e08b6ec13c585"
         },
         {
           "path": "packages/opendesign/models.mjs",
@@ -1495,13 +1597,13 @@
         },
         {
           "path": "packages/opendesign/opencode2.mjs",
-          "size": 26102,
-          "sha256": "e5acf6911e5378e11eac4ae487a20d0e4f953e7ca1276d6a584b274d39b66adf"
+          "size": 26855,
+          "sha256": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129"
         },
         {
           "path": "packages/opendesign/package.json",
-          "size": 842,
-          "sha256": "ec620562b09e2a7c2034d36136ba860851e40361af375bfe44a44ddd70bcae3c"
+          "size": 969,
+          "sha256": "cd3582c41ff0ede6abb9fae5d6d248b389a33bf61b7b7553456e87bdaa920858"
         },
         {
           "path": "packages/opendesign/rates.mjs",
@@ -1512,6 +1614,11 @@
           "path": "packages/opendesign/refresh-models.mjs",
           "size": 5625,
           "sha256": "880c871c45e3580c6e12f289f446e149719a764289eff4b0ee8f33e112568254"
+        },
+        {
+          "path": "packages/opendesign/video.mjs",
+          "size": 26733,
+          "sha256": "984c006d820a033615019b8b20c395d2bfeab22a90c31c574e701a4ca81e2756"
         }
       ]
     },
@@ -1526,7 +1633,7 @@
         "en": "Meituan's 妙手 CatPaw (ai.catpaw.meituan.com): a browser web sign-in or the desktop client's saved credentials, chat through its round/event/turn conversation protocol, models and credit balance.",
         "zh": "美团妙手 CatPaw（ai.catpaw.meituan.com）：浏览器网页登录或妙手桌面端已保存的登录态，经其 round/event/turn 会话协议对话，含模型与积分余额。"
       },
-      "version": "0.2.5",
+      "version": "0.2.8",
       "directory": "packages/catpaw",
       "entry": "opencode.mjs",
       "files": [
@@ -1537,8 +1644,8 @@
         },
         {
           "path": "packages/catpaw/index.mjs",
-          "size": 70271,
-          "sha256": "d1f5bb7400c39b2207296827da1deae536b33805d700ca72d9450f80dea1f010"
+          "size": 84213,
+          "sha256": "431d887ca9c99820f4be182a61786d56b91ea0192f4e70fef69919434a76362a"
         },
         {
           "path": "packages/catpaw/opencode.mjs",
@@ -1547,19 +1654,20 @@
         },
         {
           "path": "packages/catpaw/opencode2.mjs",
-          "size": 26102,
-          "sha256": "e5acf6911e5378e11eac4ae487a20d0e4f953e7ca1276d6a584b274d39b66adf"
+          "size": 26855,
+          "sha256": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129"
         },
         {
           "path": "packages/catpaw/package.json",
           "size": 797,
-          "sha256": "944abcbb9ae9a0d7f6ca44726ca4de0566fc94542c484e70de5875cb93ab5c90"
+          "sha256": "12d7e98631a4b02011a31a9df6366d84520dac593def935f25e7f448387fe609"
         }
       ]
     },
     {
       "package": "@magpie-community/opencode-loomy-auth",
       "name": "Loomy",
+      "icon": "https://loomy.xunfei.cn/icon.png",
       "providers": [
         "loomy"
       ],
@@ -1568,19 +1676,19 @@
         "en": "iFlytek's Loomy (loomyad.xunfei.cn): SMS sign-in, OpenAI-compatible chat with reasoning-effort folding and image markers, the live model catalog, two point wallets and the daily first-login grant.",
         "zh": "讯飞 Loomy（loomyad.xunfei.cn）：短信验证码登录，OpenAI 兼容对话（思考档折叠与图片标记适配），实时模型目录、双积分钱包与每日首登赠送。"
       },
-      "version": "0.1.12",
+      "version": "0.1.14",
       "directory": "packages/loomy",
       "entry": "opencode.mjs",
       "files": [
         {
           "path": "packages/loomy/README.md",
-          "size": 4776,
-          "sha256": "f4e11a202ed15045ab3bb72e7e6a3f971387e1a6bc2dc68e3603a4f12de0716b"
+          "size": 5009,
+          "sha256": "303b17ab79a499b52dea0a78c2dba17ec2237587eea0a872762bf92236c2817c"
         },
         {
           "path": "packages/loomy/index.mjs",
-          "size": 41718,
-          "sha256": "35c0b72a4172643f466f3d71a2a04bbfb1bedab3c41e0e8a0808b9d493bfd145"
+          "size": 43905,
+          "sha256": "dcd20838efe849dc0905c0a0b5ac5fa0131912476ba4077d36a70dcaec30fe7b"
         },
         {
           "path": "packages/loomy/opencode.mjs",
@@ -1589,13 +1697,13 @@
         },
         {
           "path": "packages/loomy/opencode2.mjs",
-          "size": 26102,
-          "sha256": "e5acf6911e5378e11eac4ae487a20d0e4f953e7ca1276d6a584b274d39b66adf"
+          "size": 26855,
+          "sha256": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129"
         },
         {
           "path": "packages/loomy/package.json",
           "size": 736,
-          "sha256": "70999c9ceec32cbcbe7282fe0174e22662b535319595fe29e83d11a0808c6911"
+          "sha256": "fc993bc69191287f291f2974879910d838ae3594c2d8209272d91392c99f5880"
         }
       ]
     },
@@ -1611,7 +1719,7 @@
         "en": "Nous Portal models, with Nous Portal's device sign-in.",
         "zh": "通过 Nous Portal 自己的设备码登录使用 Nous Portal 模型。"
       },
-      "version": "0.1.3",
+      "version": "0.1.4",
       "directory": "packages/nous",
       "entry": "opencode.mjs",
       "files": [
@@ -1637,13 +1745,13 @@
         },
         {
           "path": "packages/nous/opencode2.mjs",
-          "size": 26102,
-          "sha256": "e5acf6911e5378e11eac4ae487a20d0e4f953e7ca1276d6a584b274d39b66adf"
+          "size": 26855,
+          "sha256": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129"
         },
         {
           "path": "packages/nous/package.json",
           "size": 591,
-          "sha256": "40d0f4b8e3951de12b5c4c140936bdcac6fa613edd06c5be277bb080171d2df9"
+          "sha256": "7181f165306aa9234a28efc0a4c0b8f2f2ce2c9440ab67985931fc40cfefd943"
         }
       ]
     },
@@ -1659,19 +1767,19 @@
         "en": "SenseTime Raccoon (xiaohuanxiong.com) models, account credits and daily check-in, with browser sign-in or Raccoon desktop's live sign-in.",
         "zh": "商汤小浣熊（xiaohuanxiong.com）模型、积分余额与每日签到，支持浏览器登录或直接复用小浣熊桌面端登录态。"
       },
-      "version": "0.1.15",
+      "version": "0.1.23",
       "directory": "packages/raccoon",
       "entry": "opencode.mjs",
       "files": [
         {
           "path": "packages/raccoon/README.md",
-          "size": 8407,
-          "sha256": "dc2a5b4c4dac298baa39143cfc4717c56e4371b54f5814b8adac4d53212290e3"
+          "size": 15031,
+          "sha256": "1056db1b3062b0e248c585131160540adf79d6f9eadada7f9bbf1d36ade426c6"
         },
         {
           "path": "packages/raccoon/index.mjs",
-          "size": 61564,
-          "sha256": "0b0b6946dc6e69efaee401dda9b27bbc182a8b3ddeb0878702371078b78bf983"
+          "size": 83867,
+          "sha256": "c2fde52684868981a63df35eb928eb5c04b68ebb45aa95ed2fdcc1ff5f386c59"
         },
         {
           "path": "packages/raccoon/opencode.mjs",
@@ -1680,13 +1788,13 @@
         },
         {
           "path": "packages/raccoon/opencode2.mjs",
-          "size": 26102,
-          "sha256": "e5acf6911e5378e11eac4ae487a20d0e4f953e7ca1276d6a584b274d39b66adf"
+          "size": 26855,
+          "sha256": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129"
         },
         {
           "path": "packages/raccoon/package.json",
           "size": 7135,
-          "sha256": "1a4e2acd1d71e558eacb71dcf4c9ff2aa07dd39875da80e767ea86fb1a6f4077"
+          "sha256": "9ca81ec7e630cb8e60ac84bae805b117da62bbd8869e5e466b230e004aa0434b"
         }
       ]
     },
@@ -1702,7 +1810,7 @@
         "en": "SenseNova (SenseTime 日日新) Token Plan: a browser sign-in (or the console account and password) reads the credit pools, their 5-hour and 7-day windows and the expiring grants, and serves the plan's own models — the browser sign-in reuses or creates a Token Plan API key for you.",
         "zh": "商汤日日新 Token Plan：浏览器登录（或控制台账号密码）读取积分池、5 小时 / 7 天窗口与将过期的返赠余额，并直接调用计划内模型——浏览器登录会自动复用或创建 Token Plan API Key。"
       },
-      "version": "0.2.5",
+      "version": "0.2.7",
       "directory": "packages/sensenova",
       "entry": "opencode.mjs",
       "files": [
@@ -1713,8 +1821,8 @@
         },
         {
           "path": "packages/sensenova/index.mjs",
-          "size": 26653,
-          "sha256": "a4c4975a8b62085095e6d0b80e4ce9d795ac6e46830d99e352a90e7f9f96390e"
+          "size": 30747,
+          "sha256": "229936177daaa01fb3541dc79112d5fde96d977e9308a9aeb0f2b21db6609eca"
         },
         {
           "path": "packages/sensenova/lib/browser.mjs",
@@ -1763,13 +1871,13 @@
         },
         {
           "path": "packages/sensenova/opencode2.mjs",
-          "size": 26102,
-          "sha256": "e5acf6911e5378e11eac4ae487a20d0e4f953e7ca1276d6a584b274d39b66adf"
+          "size": 26855,
+          "sha256": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129"
         },
         {
           "path": "packages/sensenova/package.json",
           "size": 916,
-          "sha256": "68e3bb6bfec8cd63c6dd4a41767c85437abd2e6796a83f895a751bb97d753ed6"
+          "sha256": "7e9c8a6a930a5f98c1a3eb2f0745774051d76db87e4868244b99d0aa94f8fc90"
         }
       ]
     },
@@ -1785,7 +1893,7 @@
         "en": "Unofficial: Intern InkStone(书生·端砚) Token Plan: a browser sign-in reads the ink-credit balance, the 5-hour and 7-day windows and the credit packs, and creates an ink-* API key (or reuses a pasted one) to serve the plan's models for chat.",
         "zh": "非官方：书生·端砚（Intern InkStone）墨点计划：浏览器登录读取墨点余额、5 小时 / 7 天窗口与墨点包，并创建 ink-* API Key（或复用现有 Key）直接调用计划内模型对话。"
       },
-      "version": "0.1.6",
+      "version": "0.1.10",
       "directory": "packages/inkstone",
       "entry": "opencode.mjs",
       "files": [
@@ -1796,8 +1904,8 @@
         },
         {
           "path": "packages/inkstone/README.md",
-          "size": 14548,
-          "sha256": "bc0a0f21787015282e91cfa8706ade9300b5d90f5097cfd1cfe599a12f96bc21"
+          "size": 16879,
+          "sha256": "ad8e9be37678703ccd8d020a8b7f9e2ba2fa9257d9a8f648c6c4e5bc561a5edf"
         },
         {
           "path": "packages/inkstone/icon.svg",
@@ -1806,18 +1914,23 @@
         },
         {
           "path": "packages/inkstone/index.mjs",
-          "size": 34091,
-          "sha256": "6bf9440ecfe3f4150ac27654543107ab70271c77df057b858bba435e22bb683a"
+          "size": 38512,
+          "sha256": "bf730038b7d266099ac18dc7cc3e0e28873eb8293b13e7da8bfcfb8994b18306"
         },
         {
           "path": "packages/inkstone/lib/browser.mjs",
-          "size": 29202,
-          "sha256": "e67790d09d1eb06a594aba55fdee19c53610b0de532a0fb9f080dfa15d539481"
+          "size": 30870,
+          "sha256": "53705e19e9a27f00849d228b57ca5ee7b208cc9161e54ec59ffeb0caf2a6ce46"
         },
         {
           "path": "packages/inkstone/lib/cookieProbe.mjs",
           "size": 4606,
           "sha256": "d1b3278c273d9487d841942082d8c8ece3627c1ac06c9f356ce445b9fc8669ec"
+        },
+        {
+          "path": "packages/inkstone/lib/decision.mjs",
+          "size": 2487,
+          "sha256": "6792ccfeae800f4e883c293d21aa13d5fbf4576c1b28d1b939003172b84a3e43"
         },
         {
           "path": "packages/inkstone/lib/keys.mjs",
@@ -1826,13 +1939,13 @@
         },
         {
           "path": "packages/inkstone/lib/models.mjs",
-          "size": 10677,
-          "sha256": "eb70f86cc570dc025f500993cc2bc2376cf8d32962f0764a7490a449e709c1a8"
+          "size": 11215,
+          "sha256": "f15285eac786ffe27a920745cff62f31a0d2aa250771430ae8dcb7936d2ea95b"
         },
         {
           "path": "packages/inkstone/lib/preflight.mjs",
-          "size": 11419,
-          "sha256": "cd4058e69b89b947b9890074f81b7f7e6ad2e2b7efcf1410d299159060a8c812"
+          "size": 12045,
+          "sha256": "d00bcfde74f91d3139d21a3dcb3bda09e3218478095d3e18bf92513fdf08d677"
         },
         {
           "path": "packages/inkstone/lib/protocol.mjs",
@@ -1851,13 +1964,13 @@
         },
         {
           "path": "packages/inkstone/opencode2.mjs",
-          "size": 26102,
-          "sha256": "e5acf6911e5378e11eac4ae487a20d0e4f953e7ca1276d6a584b274d39b66adf"
+          "size": 26855,
+          "sha256": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129"
         },
         {
           "path": "packages/inkstone/package.json",
-          "size": 15105,
-          "sha256": "84bfa200401e0ea82c938e3fcf0c5443d6501261771dabab81536bc03e7320e2"
+          "size": 15106,
+          "sha256": "099c07bbc35b97185d13bea89ecabc7b469e4c21447914af4c53fa7ed8706636"
         }
       ]
     },
@@ -1873,24 +1986,24 @@
         "en": "AutoClaw (Zhipu OpenClaw) cloud accounts: oversea web sign-in (Google/z.ai) or CN phone SMS, credit balance and daily check-in.",
         "zh": "AutoClaw（智谱澳龙/OpenClaw）云端账号：国际版网页登录（Google/z.ai）或国内手机验证码，积分余额与每日签到。"
       },
-      "version": "0.2.28",
+      "version": "0.2.37",
       "directory": "packages/autoclaw",
       "entry": "opencode.mjs",
       "files": [
         {
           "path": "packages/autoclaw/README.en.md",
-          "size": 23189,
-          "sha256": "4040bb56a5f4b210e5c1586cbefb602dfd05b59a5942ce25cdc1651f9ffd501c"
+          "size": 26404,
+          "sha256": "a90a28cd44be639b984f97fcd5613bfb98703c553ee03ad00de3a6a8c6047f37"
         },
         {
           "path": "packages/autoclaw/README.md",
-          "size": 21847,
-          "sha256": "c4097dd5e53263d49f04d0c2f073502bc9d1392a96c903f9935cf7b88db766f3"
+          "size": 24934,
+          "sha256": "cc7683eed5602bd5b17c0fb78f50078d03df2ff17c3d08e2e31753daa58153ec"
         },
         {
           "path": "packages/autoclaw/index.mjs",
-          "size": 144886,
-          "sha256": "c076ec26cd9b68a5574570198da8ac452fe76e005a2cda4a8558bb5c58621adf"
+          "size": 166849,
+          "sha256": "ecd597ca8002fae3b1fd985e6d6f0c0928eb5d2382c68327baa75b8af5768e82"
         },
         {
           "path": "packages/autoclaw/opencode.mjs",
@@ -1899,13 +2012,13 @@
         },
         {
           "path": "packages/autoclaw/opencode2.mjs",
-          "size": 26102,
-          "sha256": "e5acf6911e5378e11eac4ae487a20d0e4f953e7ca1276d6a584b274d39b66adf"
+          "size": 26855,
+          "sha256": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129"
         },
         {
           "path": "packages/autoclaw/package.json",
           "size": 1177,
-          "sha256": "3508b1d3d315cdc63e3b790c50b52145ecdf3ecca983ee49b9ef10a1d293af7b"
+          "sha256": "dc97f648a04ef7ac20fd95f31f350e39b84dc69d6c95304c828c6615d3c91ce7"
         }
       ]
     },
@@ -1921,7 +2034,7 @@
         "en": "Unofficial: Huawei Cloud CodeArts (码道) coding plans and OfficeAce (AgentArts), each signed in with Huawei Cloud OAuth on its own card — GLM, DeepSeek, openPangu and OfficeAce's MaaS models, live models and credit rates, credit usage by bucket and the daily check-in. Replaces officeace-auth; accounts signed in there keep working.",
         "zh": "非官方：华为云码道（CodeArts）编码套餐与 OfficeAce（AgentArts），两张卡各自用华为云 OAuth 登录；GLM、DeepSeek、openPangu 与 OfficeAce 的 MaaS 模型，实时模型与积分倍率、分桶积分用量和每日签到。取代 officeace-auth，原已登录的账号继续可用。"
       },
-      "version": "0.3.26",
+      "version": "0.3.33",
       "directory": "packages/codearts",
       "entry": "opencode.mjs",
       "files": [
@@ -1932,13 +2045,13 @@
         },
         {
           "path": "packages/codearts/README.md",
-          "size": 34523,
-          "sha256": "e6f30ac0111f7373f13aa1e1f1679408b85c9d8cd661b9ceabbb7018ef592c4f"
+          "size": 40549,
+          "sha256": "8e00702eb9f9acdf372b5c4fb39d6fc0dbec25c75caaef4f3c27b9965cacb965"
         },
         {
           "path": "packages/codearts/index.mjs",
-          "size": 245159,
-          "sha256": "477b669483def56629384725437e20e95a15e1b81aa0c2b9845352f41c177667"
+          "size": 270724,
+          "sha256": "2a942a5be76690d6e7f8bbb23cd0174368861d13d88746faad9b73d51fc0e4e6"
         },
         {
           "path": "packages/codearts/opencode.mjs",
@@ -1947,13 +2060,61 @@
         },
         {
           "path": "packages/codearts/opencode2.mjs",
-          "size": 26102,
-          "sha256": "e5acf6911e5378e11eac4ae487a20d0e4f953e7ca1276d6a584b274d39b66adf"
+          "size": 26855,
+          "sha256": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129"
         },
         {
           "path": "packages/codearts/package.json",
           "size": 2788,
-          "sha256": "353bfb9f3fee5209ab0a5a9cb733cfdfc0b7f8a7f8a8ba5e90587828d3d80114"
+          "sha256": "4bbf54ffedc3fa7ffa257746c60bbec604c72d6d7e6977fcd81bee937816c570"
+        }
+      ]
+    },
+    {
+      "package": "@magpie-community/opencode-deveco-auth",
+      "name": "DevEco Code",
+      "icon": "deveco-color",
+      "providers": [
+        "deveco"
+      ],
+      "community": true,
+      "summary": {
+        "en": "Unofficial: the built-in models of Huawei's DevEco Code, signed in with your HUAWEI ID as DevEco Code signs in, with the account's own model list, chat completions and credits. Mainland China accounts with real-name verification, after DevEco Code's agreements are accepted on the same computer. Not Huawei Cloud MaaS (see CodeArts).",
+        "zh": "非官方：华为 DevEco Code 的内置模型，用华为账号按 DevEco Code 的方式登录，列出账号自己的模型、对话补全与积分。仅限完成实名认证的中国大陆账号，且需先在同一台电脑上的 DevEco Code 里同意产品协议。不是华为云 MaaS（那是 CodeArts）。"
+      },
+      "version": "0.1.0",
+      "directory": "packages/deveco",
+      "entry": "opencode.mjs",
+      "files": [
+        {
+          "path": "packages/deveco/LICENSE",
+          "size": 1107,
+          "sha256": "bebc3d1ec74f197b010ed6f6b6743dbae73fe4865d71bd0670b0a4e203056679"
+        },
+        {
+          "path": "packages/deveco/README.md",
+          "size": 5306,
+          "sha256": "d8f185c1edb2899ecbce355eaccde34c5b5229a4b1f891a038235f9f5c3b83b1"
+        },
+        {
+          "path": "packages/deveco/index.mjs",
+          "size": 27733,
+          "sha256": "5854862cff8e5df73a465e9474dcb8e2f864aa136ea0acff6e959bb4ffc49b15"
+        },
+        {
+          "path": "packages/deveco/opencode.mjs",
+          "size": 303,
+          "sha256": "2638d1b98390f6656188f9c735715e9af395818b2375b7eca4f4b5522a0be07c"
+        },
+        {
+          "path": "packages/deveco/opencode2.mjs",
+          "size": 26855,
+          "sha256": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129"
+        },
+        {
+          "path": "packages/deveco/package.json",
+          "size": 1990,
+          "sha256": "d7a055cf332dd2db6be1d8345d72243ca3e6f43c38cf873559d57276401b9544"
         }
       ]
     },
@@ -1968,7 +2129,7 @@
         "en": "Vertex AI models and Google Cloud promotional credits, signed with your own gcloud or ADC login. Lists only the models your project can call.",
         "zh": "用本机 gcloud / ADC 登录使用 Vertex AI 模型，并读取 Google Cloud 促销赠金；只列出项目实际能调用的模型。"
       },
-      "version": "0.2.4",
+      "version": "0.2.7",
       "directory": "packages/gcp-ai",
       "entry": "opencode.mjs",
       "files": [
@@ -1979,8 +2140,8 @@
         },
         {
           "path": "packages/gcp-ai/README.md",
-          "size": 11477,
-          "sha256": "1ce076b7b29fee141204c0a24479ae89850a4938a2039077ff62aa91dbb25182"
+          "size": 11814,
+          "sha256": "19dab23c6b2c32e5ea97fd41369ca0d1f069df9c6cb2ae4e8a015d2174b3dc60"
         },
         {
           "path": "packages/gcp-ai/assets/icon.png",
@@ -1989,28 +2150,28 @@
         },
         {
           "path": "packages/gcp-ai/index.mjs",
-          "size": 20963,
-          "sha256": "1f5138d75f03f19611632cd4f1ab15d5ae8cf16521b25a305e43568990adc846"
+          "size": 21939,
+          "sha256": "990838937530508ed146cad0862b5fcc4797ccd0ceba6693744bdc1c4e9278d7"
         },
         {
           "path": "packages/gcp-ai/lib/browser.mjs",
-          "size": 32145,
-          "sha256": "12b09001a594bdd89762bbaabce708f002f046ba3f71e4f60f1845bc19c68ee5"
+          "size": 33017,
+          "sha256": "9cb5904a4f309b0b98d60971e76fa55896bb45ce40386806d9f6cf06e45d0349"
         },
         {
           "path": "packages/gcp-ai/lib/cdp.mjs",
-          "size": 11882,
-          "sha256": "9c32bd2abe73184ce6eec83240f292cc4899382cd9718fb7fd357e4b6642eef2"
+          "size": 11509,
+          "sha256": "a73195c4577ec7138806b75983e5a58c0712c6fc6fa19562bef2e7976d8ccf3f"
         },
         {
           "path": "packages/gcp-ai/lib/credentials.mjs",
-          "size": 52042,
-          "sha256": "29e5adc4a5d0393d4fadabaa050dac896d2f9f09f2ee344fcc26cca872ecf3fd"
+          "size": 53336,
+          "sha256": "d8779190877fb214211f42e8c9d15d097d7896a894b87ceb50e8311989b987b9"
         },
         {
           "path": "packages/gcp-ai/lib/credits.mjs",
-          "size": 29314,
-          "sha256": "ecef301fb6ed6e580b5795cb942ae64cd5865bf1dae4e4498dbd8784c5325d76"
+          "size": 29496,
+          "sha256": "33c4321b8eca45a07cb8d3b876517e2a2eb6d23bd3db30309421d2430f5d577c"
         },
         {
           "path": "packages/gcp-ai/lib/endpoint.mjs",
@@ -2049,13 +2210,61 @@
         },
         {
           "path": "packages/gcp-ai/opencode2.mjs",
-          "size": 26102,
-          "sha256": "e5acf6911e5378e11eac4ae487a20d0e4f953e7ca1276d6a584b274d39b66adf"
+          "size": 26855,
+          "sha256": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129"
         },
         {
           "path": "packages/gcp-ai/package.json",
           "size": 4907,
-          "sha256": "634a37b8400b0647192ec565216c2587ca9bf74242973b4be7fe5ae7d1acf217"
+          "sha256": "92e970c63184d95aaff6bbf7398cb9447ea0c7b89e08b3fa85b7ececd9a1c2f1"
+        }
+      ]
+    },
+    {
+      "package": "@magpie-community/opencode-stepcode-auth",
+      "name": "StepCode",
+      "icon": "stepfun-color",
+      "providers": [
+        "stepcode"
+      ],
+      "community": true,
+      "summary": {
+        "en": "Unofficial: StepCode's StepFun sign-in, reusing the StepCode desktop's own login on this machine or a browser sign-in on the Chinese or international site — no key to copy. Requests go on StepCode's own client lane, so the campaign credits claimed in StepCode and the models it alone offers (step-5 and the rest) work, beside live Step Plan models, the 5-hour and 7-day windows, monthly credits and the pay-as-you-go balance. A different provider from magpie's built-in StepFun / StepFun (China), which take a pasted key and see neither the campaign credits nor the campaign models; one account signed in both ways spends one pool.",
+        "zh": "非官方：StepCode 的 StepFun 登录，复用本机 StepCode 已登录的账号或走国内站 / 国际站的浏览器登录，不用先复制 key。请求走 StepCode 自己的客户端通道，所以在 StepCode 领取的活动额度与它单独提供的模型（step-5 等）都能用，并显示 Step Plan 的 5 小时与 7 天窗口、月度积分与按量付费余额。与 magpie 内置的 StepFun / StepFun (China) 是不同供应商：内置的两个用粘贴的 key，既看不到活动额度，也调不到活动模型；同一个账号两边同时登录，花的是同一份额度。"
+      },
+      "version": "0.2.3",
+      "directory": "packages/stepcode",
+      "entry": "opencode.mjs",
+      "files": [
+        {
+          "path": "packages/stepcode/LICENSE",
+          "size": 1084,
+          "sha256": "6f6f51add66bec0cdc5e474e7af7517cc71d7a43a4a9e911049e4e21bf3bc6c7"
+        },
+        {
+          "path": "packages/stepcode/README.md",
+          "size": 7172,
+          "sha256": "397517503f7aefd90034d6b7455f0cbe3f2a5c213f364840ce53c8c32b4c7bfd"
+        },
+        {
+          "path": "packages/stepcode/index.mjs",
+          "size": 40619,
+          "sha256": "d96a526984a74687eed26a0e4782c1f4b10e0065b2176be970206b7b2843d5bb"
+        },
+        {
+          "path": "packages/stepcode/opencode.mjs",
+          "size": 301,
+          "sha256": "d2bc7d50bb02a038db29243885142616f377fd1e31736429840c7b029eb834da"
+        },
+        {
+          "path": "packages/stepcode/opencode2.mjs",
+          "size": 26855,
+          "sha256": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129"
+        },
+        {
+          "path": "packages/stepcode/package.json",
+          "size": 1282,
+          "sha256": "9a63d304418ebce128bd62db93eedfa5e8e904c1277b02ee671c03679bc6e468"
         }
       ]
     },
@@ -2070,7 +2279,7 @@
         "en": "Cloudflare Workers AI with your API token (Workers AI:Edit): 28+ models discovered live from models.dev, the 8 paid-only models flagged, and a Neurons/day allowance row in magpie quota.",
         "zh": "用你的 Cloudflare API Token（Workers AI:Edit 权限）登录 Workers AI：28+ 模型经 models.dev 实时发现，付费专属模型自动标注，magpie quota 显示每日 Neurons 免费额度。"
       },
-      "version": "0.0.6",
+      "version": "0.0.7",
       "directory": "packages/cloudflare-workers-ai",
       "entry": "opencode.mjs",
       "files": [
@@ -2106,13 +2315,13 @@
         },
         {
           "path": "packages/cloudflare-workers-ai/opencode2.mjs",
-          "size": 26102,
-          "sha256": "e5acf6911e5378e11eac4ae487a20d0e4f953e7ca1276d6a584b274d39b66adf"
+          "size": 26855,
+          "sha256": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129"
         },
         {
           "path": "packages/cloudflare-workers-ai/package.json",
           "size": 1091,
-          "sha256": "d66d4dafd042321f54c819ca4cccf957cbf61b0e8080e572b2213412b82ab494"
+          "sha256": "d32916a53ebbd8aa334637f6750cd19b4d2d42cb1607b3b8c9a73e9d96a19732"
         },
         {
           "path": "packages/cloudflare-workers-ai/src/index.mjs",
@@ -2133,7 +2342,7 @@
         "en": "OpenAI's native Decisions API as System One for Magpie classifiers and decision groups: choice, score and boolean probabilities, with standard API-key sign-in and per-question refusal handling.",
         "zh": "将 OpenAI 原生 Decisions API 转为 System One，供 Magpie 分类器与决策模型组使用，保留选择、评分和布尔概率；使用标准 API key 登录，单题拒绝时保留其余答案。"
       },
-      "version": "0.1.0",
+      "version": "0.1.1",
       "directory": "packages/openai-decisions",
       "entry": "opencode.mjs",
       "files": [
@@ -2179,13 +2388,13 @@
         },
         {
           "path": "packages/openai-decisions/opencode2.mjs",
-          "size": 26102,
-          "sha256": "e5acf6911e5378e11eac4ae487a20d0e4f953e7ca1276d6a584b274d39b66adf"
+          "size": 26855,
+          "sha256": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129"
         },
         {
           "path": "packages/openai-decisions/package.json",
           "size": 1485,
-          "sha256": "f5b8d1cd8b4601543d5381148d28d41be23ebeb8b42fb3f6c448086e0001f16d"
+          "sha256": "da077623ad499d314a2d9bc8b795aae44a36cb26de6a18930a968eed5f2a68f6"
         }
       ]
     },
@@ -2262,7 +2471,7 @@
         "en": "River (river.ai) pay-as-you-go inference with your API key: per-account models from /v1/models, documented reasoning efforts and live prices from River's public pricing endpoint.",
         "zh": "用你的 API key 接入 River (river.ai) 按量计费推理：按账号从 /v1/models 列出模型，带官方推理档位与实时价格。"
       },
-      "version": "0.1.1",
+      "version": "0.1.2",
       "directory": "packages/river",
       "entry": "opencode.mjs",
       "files": [
@@ -2288,13 +2497,13 @@
         },
         {
           "path": "packages/river/opencode2.mjs",
-          "size": 26102,
-          "sha256": "e5acf6911e5378e11eac4ae487a20d0e4f953e7ca1276d6a584b274d39b66adf"
+          "size": 26855,
+          "sha256": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129"
         },
         {
           "path": "packages/river/package.json",
           "size": 779,
-          "sha256": "96519acf72bcc4d26b8c5366a42bcc60716c6e227e1ee1d75886472f0b282fbe"
+          "sha256": "45f2ad6cd3b7c268bc6077464a62181be4e36011b2583be84357b504a41db5c0"
         }
       ]
     },
@@ -2309,7 +2518,7 @@
         "en": "Existing SAP AI Core deployments with client-secret credential-file sign-in, per-resource-group GPT Responses and Claude Messages discovery, streaming and agent tools. No deployment provisioning or quota reporting; Magpie only.",
         "zh": "用本机 client-secret 凭据文件连接已有 SAP AI Core 部署：按资源组发现 GPT Responses 与 Claude Messages 模型，支持流式回复和 agent 工具。不创建部署，不报告额度；仅验证 Magpie。"
       },
-      "version": "0.3.2",
+      "version": "0.3.3",
       "directory": "packages/sap-aicore",
       "entry": "opencode.mjs",
       "files": [
@@ -2345,13 +2554,13 @@
         },
         {
           "path": "packages/sap-aicore/opencode2.mjs",
-          "size": 26102,
-          "sha256": "e5acf6911e5378e11eac4ae487a20d0e4f953e7ca1276d6a584b274d39b66adf"
+          "size": 26855,
+          "sha256": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129"
         },
         {
           "path": "packages/sap-aicore/package.json",
           "size": 1049,
-          "sha256": "289a6f02159a297b621190acebf3bb73f7ec187ef16329c8c2b0f3e0522d808e"
+          "sha256": "81cd18891cd97102fc34a96f51b630c5b528952afefdc7b11e0726d28fdffe99"
         },
         {
           "path": "packages/sap-aicore/src/discovery.js",
@@ -2391,6 +2600,54 @@
       ]
     },
     {
+      "package": "@magpie-community/opencode-subq-auth",
+      "name": "SubQ",
+      "icon": "https://docs.subq.ai/logos/subq_symbol.svg",
+      "providers": [
+        "subq"
+      ],
+      "community": true,
+      "summary": {
+        "en": "SubQ (subq.ai) with your API key: the Savant chat models the key can use, a 4M-token context, its low/high/max reasoning efforts, images, tools and streaming at SubQ's per-token rates. Snap, the decision model, serves no completions.",
+        "zh": "用你的 API key 接入 SubQ（subq.ai）：列出该 key 可用的 Savant 对话模型，4M 上下文、low/high/max 推理档位、图片、工具与流式，按 SubQ 的每 token 价格计费。Snap 是决策模型，没有对话接口。"
+      },
+      "version": "0.1.1",
+      "directory": "packages/subq",
+      "entry": "opencode.mjs",
+      "files": [
+        {
+          "path": "packages/subq/LICENSE",
+          "size": 1107,
+          "sha256": "bebc3d1ec74f197b010ed6f6b6743dbae73fe4865d71bd0670b0a4e203056679"
+        },
+        {
+          "path": "packages/subq/README.md",
+          "size": 7739,
+          "sha256": "149c3447165686b8718341da43790844ee06823be0ef05c7e2f4a2cadb80958d"
+        },
+        {
+          "path": "packages/subq/index.mjs",
+          "size": 15944,
+          "sha256": "1e0df073a193c59c70ff75984286b745db652cf97f5e8152fcc3a55516f36079"
+        },
+        {
+          "path": "packages/subq/opencode.mjs",
+          "size": 297,
+          "sha256": "9020f1f8000b9774ec762acc1e60d74c1319284d14a97be6bd7447a8f36359ca"
+        },
+        {
+          "path": "packages/subq/opencode2.mjs",
+          "size": 26855,
+          "sha256": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129"
+        },
+        {
+          "path": "packages/subq/package.json",
+          "size": 947,
+          "sha256": "949da069f2ad9758768ed67aebf93030b28ff57b6d4f971fbdabed17a9a104e3"
+        }
+      ]
+    },
+    {
       "package": "@magpie-community/opencode-orcaterm-auth",
       "name": "OrcaTerm",
       "providers": [
@@ -2401,7 +2658,7 @@
         "en": "Tencent Cloud OrcaTerm (遨驰终端) AI assistant models — DeepSeek, Hunyuan, GLM, Kimi — on the account's monthly question allowance. Unofficial; the README sets out the terms.",
         "zh": "用腾讯云遨驰终端（OrcaTerm）AI 助手的模型——DeepSeek、混元、GLM、Kimi——走账号每月问答额度。非官方，条款风险见 README。"
       },
-      "version": "0.1.8",
+      "version": "0.1.9",
       "directory": "packages/orcaterm",
       "entry": "opencode.mjs",
       "files": [
@@ -2427,13 +2684,13 @@
         },
         {
           "path": "packages/orcaterm/opencode2.mjs",
-          "size": 26102,
-          "sha256": "e5acf6911e5378e11eac4ae487a20d0e4f953e7ca1276d6a584b274d39b66adf"
+          "size": 26855,
+          "sha256": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129"
         },
         {
           "path": "packages/orcaterm/package.json",
           "size": 1411,
-          "sha256": "7dfeb784ea83aa7e730fe571f03045af87876e1bdbeead0f919eda5b058dd2c0"
+          "sha256": "1451e2a32e0c04331a42d94bb94881149d543f5cee86af31559951565a62f228"
         },
         {
           "path": "packages/orcaterm/wechat.mjs",
@@ -2453,7 +2710,7 @@
         "en": "Unofficial AStudio (iFLYTEK Astron Studio): sign in through a browser (each account gets its own pool slot), reuse the desktop sign-in, or paste a token, to serve its Responses model gateway with the live model catalog, daily login-points check-in (read from the credit ledger) and points balance with spark-point expiry. Differs from Providers Hub's hub-astudio, which signs in on a local page (SMS, password or WeChat QR) and calls chat/completions; on one account both share the same daily points pool.",
         "zh": "非官方 AStudio（科大讯飞 Astron Studio）：支持浏览器登录（每个账号占账号池一格）、复用桌面端登录态或粘贴凭据，接入其模型网关，含实时模型目录、每日登录积分签到（按积分流水判定）与积分余额/星火到期时间。与 Providers Hub 的 hub-astudio 不同：那边在本地登录页用短信、密码或微信扫码登录，走 chat/completions；同一账号两边共用一个每日积分池。"
       },
-      "version": "0.2.5",
+      "version": "0.2.6",
       "directory": "packages/astudio",
       "entry": "opencode.mjs",
       "files": [
@@ -2484,13 +2741,13 @@
         },
         {
           "path": "packages/astudio/opencode2.mjs",
-          "size": 26102,
-          "sha256": "e5acf6911e5378e11eac4ae487a20d0e4f953e7ca1276d6a584b274d39b66adf"
+          "size": 26855,
+          "sha256": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129"
         },
         {
           "path": "packages/astudio/package.json",
           "size": 2946,
-          "sha256": "898d493bf6dd3f777621241494e50fb382679caa79197df89c1068d4a352f479"
+          "sha256": "a8479db6294e2454561aeb0848e81c9cafe50399c94059110bd0b62fb4a22b25"
         },
         {
           "path": "packages/astudio/proc.mjs",
@@ -2511,7 +2768,7 @@
         "en": "Unofficial Agnes Code: both sites (international agnes-ai.com and China agnes-ai.cn) as two provider ids, each served by its own BFF. Sign in with a browser loopback flow on any platform, or reuse the desktop's saved session (Windows) — the session's own bffPublicBaseUrl decides which site the credential belongs to. Live model catalog, daily credit check-in and points balance per site.",
         "zh": "非官方 Agnes Code：国际站（agnes-ai.com）与国内站（agnes-ai.cn）各一个 provider id，各走自己的 BFF。登录支持浏览器 loopback 流程（三平台）或复用桌面端登录态（Windows）——会话自带的 bffPublicBaseUrl 决定这份凭据属于哪一端。两端各自有实时模型目录、每日积分签到与余额。"
       },
-      "version": "0.3.0",
+      "version": "0.3.1",
       "directory": "packages/agnes-code",
       "entry": "opencode.mjs",
       "files": [
@@ -2537,13 +2794,13 @@
         },
         {
           "path": "packages/agnes-code/opencode2.mjs",
-          "size": 26102,
-          "sha256": "e5acf6911e5378e11eac4ae487a20d0e4f953e7ca1276d6a584b274d39b66adf"
+          "size": 26855,
+          "sha256": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129"
         },
         {
           "path": "packages/agnes-code/package.json",
           "size": 2067,
-          "sha256": "0dcbb7638536e9dc185b2e709b3035990cbc96d0512524a6369a4a59ea530f64"
+          "sha256": "f3f32884c2dfb9e7395e7a139b3f0c03af38d62d86a7a1102114361f99b81606"
         }
       ]
     },
@@ -2559,7 +2816,7 @@
         "en": "Unofficial Tabbit (web.tabbit.com, and web.tabbit.ai for international accounts) provider: reuse the Tabbit Browser sign-in on this computer to serve its chat models, with the account's live catalog, cycle usage and the daily check-in. No browser automation: a turn is Tabbit's own room → run → event-stream calls. Client tool calls are not available (Tabbit's tools are its own).",
         "zh": "非官方 Tabbit（web.tabbit.com，国际版账号走 web.tabbit.ai）插件：复用本机 Tabbit 浏览器的登录态接入它的聊天模型，含账号实时模型目录、周期用量与每日签到。不走浏览器自动化：一轮对话就是 Tabbit 自己的 建房间 → 发起 → 事件流。不支持客户端工具调用（Tabbit 的工具是它自己的）。"
       },
-      "version": "0.1.5",
+      "version": "0.1.6",
       "directory": "packages/tabbit",
       "entry": "opencode.mjs",
       "files": [
@@ -2585,13 +2842,13 @@
         },
         {
           "path": "packages/tabbit/opencode2.mjs",
-          "size": 26102,
-          "sha256": "e5acf6911e5378e11eac4ae487a20d0e4f953e7ca1276d6a584b274d39b66adf"
+          "size": 26855,
+          "sha256": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129"
         },
         {
           "path": "packages/tabbit/package.json",
           "size": 1298,
-          "sha256": "54f20ad7b6276f548b10d50958046d3e405f66f98be98b467828812e0a192af5"
+          "sha256": "f9bb3af0cb7c0ade107a33b2333213e415ae3f4bf5a837d71f20e438f4a532aa"
         },
         {
           "path": "packages/tabbit/src/api.mjs",
@@ -2632,19 +2889,19 @@
         "en": "Unofficial MClaw provider: China Mobile Cloud's MClaw agent (ai.yun.139.com) with an OpenAI-compatible endpoint — the browser sign-in harvests the ticket by itself, auto-fetches the llm key and the token multipliers, serves the live model catalogue and the aitokens pool usage, and renews the ticket before it expires.",
         "zh": "非官方 MClaw 插件：中国移动云 MClaw 智能体（ai.yun.139.com），OpenAI 兼容接口——浏览器登录一次自动收票、自动取 llm key 与积分倍率，动态模型目录与 aitokens 池用量，凭证到期前自动续期。"
       },
-      "version": "0.5.4",
+      "version": "0.5.6",
       "directory": "packages/mclaw",
       "entry": "opencode.mjs",
       "files": [
         {
           "path": "packages/mclaw/CHANGELOG.md",
-          "size": 12782,
-          "sha256": "0b12f3d27edcfdf58a82bd00aed2bff057c669ad9a8788d247306a8b4beff881"
+          "size": 14179,
+          "sha256": "cf0687e99ee58c328be01ea9aff387231bf4b05646669b9a2cf1074ee4545645"
         },
         {
           "path": "packages/mclaw/README.md",
-          "size": 5769,
-          "sha256": "1ecec962cdc566f9d731d12d513fa0fea45d1073427d7678f151310fbdbebed7"
+          "size": 6206,
+          "sha256": "cc822a82098947fc59011ba63b401f29036ba7d662282d7bb342c16e119c51c1"
         },
         {
           "path": "packages/mclaw/browser.mjs",
@@ -2658,8 +2915,8 @@
         },
         {
           "path": "packages/mclaw/index.mjs",
-          "size": 41907,
-          "sha256": "e46a43ecee91626f9d76dcf9b1a34bee3c7a1a7151552fb10ab37f1ea9eaaa81"
+          "size": 47616,
+          "sha256": "ffc8edf0edab3d2034baa0140f1e936ead436feb0fe6ecf3e2b0e52f67b505e5"
         },
         {
           "path": "packages/mclaw/opencode.mjs",
@@ -2668,13 +2925,13 @@
         },
         {
           "path": "packages/mclaw/opencode2.mjs",
-          "size": 26102,
-          "sha256": "e5acf6911e5378e11eac4ae487a20d0e4f953e7ca1276d6a584b274d39b66adf"
+          "size": 26855,
+          "sha256": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129"
         },
         {
           "path": "packages/mclaw/package.json",
           "size": 4429,
-          "sha256": "f456986abd33aa9c0a3fb7a7d05da6825da33719998833db2c8989dfcc6e1c63"
+          "sha256": "11592b64be375a45252c70714b46c158babc44dcd7397b0d69aad77145328b86"
         },
         {
           "path": "packages/mclaw/proc.mjs",
@@ -2695,7 +2952,7 @@
         "en": "Unofficial: Antigravity's models (Gemini, and whatever else agy offers) in any agent, on your Google account. Install, then Sign in with Google in magpie; the Antigravity CLI (agy) is installed for you if this computer doesn't have it. Requests are made by agy itself, and each tool call the agent makes waits about 2 seconds for agy's own safety check.",
         "zh": "非官方：用你的 Google 账号，在任意 Agent 里使用 Antigravity 的模型（Gemini，以及 agy 开放的其它模型）。安装后在 magpie 里点「登录」用 Google 登录即可；本机没有 Antigravity CLI（agy）时会自动安装。请求由 agy 本身发出，Agent 每次调用工具要多等约 2 秒，那是 agy 自己的安全检查。"
       },
-      "version": "0.1.157",
+      "version": "0.1.220",
       "directory": "packages/agy-cli",
       "entry": "opencode.mjs",
       "files": [
@@ -2711,18 +2968,28 @@
         },
         {
           "path": "packages/agy-cli/README.en.md",
-          "size": 36609,
-          "sha256": "d2fef604422984a2e8d773418466f71796359eaa076f940bd78cfe2960205e74"
+          "size": 51550,
+          "sha256": "26f334e93cf13e39e7da886d8e42d758b3df3ddef715eadae2200e0e9a4ebe1b"
         },
         {
           "path": "packages/agy-cli/README.md",
-          "size": 36442,
-          "sha256": "789bb20796b08e774730ad797471ad5fab0181fad718f2f8eec4dc14d8833fe1"
+          "size": 50469,
+          "sha256": "4b14637bca886c3b9c8a8c0aa543970bc9ca88accec32678238fc1aa5701ad5b"
         },
         {
           "path": "packages/agy-cli/account.mjs",
           "size": 3212,
           "sha256": "dc87452cb3d62754a9f47d790e7678d9595ec1e3cbbca674df9045bf0c712e5d"
+        },
+        {
+          "path": "packages/agy-cli/agent-summary.mjs",
+          "size": 13820,
+          "sha256": "cda47437a6e759801553f759f8a5dbd7cf43d83beb2c89b7cb4f4ff2bbec9185"
+        },
+        {
+          "path": "packages/agy-cli/agy-version.mjs",
+          "size": 2193,
+          "sha256": "3cbbb5a1e7fe8e8dc15eeccca511b419f7002f0cefa753b6832970e2279adbec"
         },
         {
           "path": "packages/agy-cli/array-items.mjs",
@@ -2731,23 +2998,38 @@
         },
         {
           "path": "packages/agy-cli/cloak.mjs",
-          "size": 20023,
-          "sha256": "336915a667f93a0c137805349f71310a654fcaa65fb89b597344447294a679c8"
+          "size": 22222,
+          "sha256": "940bff8e3a60aa3c5dee81006e51b3be3fe6e727066e5250eced055d50103779"
+        },
+        {
+          "path": "packages/agy-cli/default-agent.mjs",
+          "size": 6742,
+          "sha256": "7dd6449b6f2530272627282ab72e0f69abde6d52e2b6c0c7e0e47f85cb09e9db"
         },
         {
           "path": "packages/agy-cli/documents.mjs",
-          "size": 3843,
-          "sha256": "4e6993dfe6700c0524b82582c594b2a74f0fcd65c99c3cd67ae00c681c25b98e"
+          "size": 3964,
+          "sha256": "70198db9cd3054b78f60fed6578335e35a599aff48fa1e3aef9047c12b62767e"
         },
         {
           "path": "packages/agy-cli/gateway-free.mjs",
-          "size": 5015,
-          "sha256": "99d7ab0d765e76828f6ff90ca85caab1d07ca64ca004ddabd5dc59c08b14e495"
+          "size": 8226,
+          "sha256": "f101cbd638df39bac0b8dfc696f9f03a05aef4a27db178d2e5ad36d0d9916004"
+        },
+        {
+          "path": "packages/agy-cli/history-gc.mjs",
+          "size": 11189,
+          "sha256": "99a1160fe1f2541c89b6141439246b23e3f2d641b40bb3b457738c065a0796f8"
+        },
+        {
+          "path": "packages/agy-cli/hosted-search.mjs",
+          "size": 33657,
+          "sha256": "583573f3c999d39b6d21c12f74068f5896838a4837fd1eab04377f324f25e619"
         },
         {
           "path": "packages/agy-cli/image.mjs",
-          "size": 26338,
-          "sha256": "f78518894b289ce1e02e9f0b15b6993d0942bf9d659a54f121e7345f8b328269"
+          "size": 26224,
+          "sha256": "846c9948edaf9acdbcd0122840a47b86ebbeab1191b010ee30a1871b093f8109"
         },
         {
           "path": "packages/agy-cli/import.mjs",
@@ -2756,18 +3038,18 @@
         },
         {
           "path": "packages/agy-cli/index.mjs",
-          "size": 481165,
-          "sha256": "153b91a1db4500ce8fb5381109f32dd6ec1d7e5b6f2ad75ae9d6e167215cca3a"
+          "size": 622228,
+          "sha256": "b11371abaf8a4ed326aad186c4792450e392c78f5f89a5520d2c161b14b09027"
         },
         {
           "path": "packages/agy-cli/install.mjs",
-          "size": 12722,
-          "sha256": "518cff7fe3d9a676776bddf12f0bcfc244b09f80667605a92f8e9cffe132afb9"
+          "size": 19203,
+          "sha256": "d53bd920161c7ae649c46e9882a72505323db1fb4182689143ffc23e884f2729"
         },
         {
           "path": "packages/agy-cli/login.mjs",
-          "size": 5317,
-          "sha256": "b2d7cf1bb4752b04b5500396fc623000b4acf96f26abab2259c3cf79009b59a7"
+          "size": 5477,
+          "sha256": "bfcfdbb6f0c12340c64112b139803ee3568290cd583c2487f1a0cecc065b5f52"
         },
         {
           "path": "packages/agy-cli/mcp-server.mjs",
@@ -2776,13 +3058,13 @@
         },
         {
           "path": "packages/agy-cli/model-ids.mjs",
-          "size": 4500,
-          "sha256": "5b6838b04ce6651e747156d55b44cb7b627eb124747e1259c8cf47e867ee28ec"
+          "size": 5606,
+          "sha256": "ad9d2294d5cfbc3c41c7be503ef0673af7068b6951dc2dcc01a8764f5c137670"
         },
         {
           "path": "packages/agy-cli/oneshot-acp.mjs",
-          "size": 20207,
-          "sha256": "c244aa83645891fd4eb3ab8546eb40f24dede564e3fe420e5bf90c6695fb371f"
+          "size": 20518,
+          "sha256": "0da5bed924c9443007f3286614f1822a7dba7ae3e431e752caa903380baf9fbc"
         },
         {
           "path": "packages/agy-cli/opencode.mjs",
@@ -2791,18 +3073,18 @@
         },
         {
           "path": "packages/agy-cli/opencode2.mjs",
-          "size": 26102,
-          "sha256": "e5acf6911e5378e11eac4ae487a20d0e4f953e7ca1276d6a584b274d39b66adf"
+          "size": 26855,
+          "sha256": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129"
         },
         {
           "path": "packages/agy-cli/package.json",
-          "size": 1402,
-          "sha256": "56ef589d6cc61a01888e13b9405d2559cd66652bf68a93356cb28d52a5f9f44a"
+          "size": 1569,
+          "sha256": "ad94b1c2de4d7ae57874011d3e3f660b046ccfd3d6c34a043e7cb9bfeca7a86f"
         },
         {
           "path": "packages/agy-cli/platform.mjs",
-          "size": 8444,
-          "sha256": "193c2cd3466ef7d72846f0a3921910b9e3469e50b77da9f6d3d4671b4358f11f"
+          "size": 7961,
+          "sha256": "45970ec25dd7a6405ddab02683fe96a58d1612e67773c63ccf7c838ce442bb93"
         },
         {
           "path": "packages/agy-cli/proc.mjs",
@@ -2816,8 +3098,13 @@
         },
         {
           "path": "packages/agy-cli/signin.mjs",
-          "size": 22920,
-          "sha256": "ff671ae7ee582670d8eb258293878786f280ef65912f6b9bffeb8dc25828d82e"
+          "size": 23763,
+          "sha256": "6f77667ef0186f7a0f1dcd708499ad2b687fa3da6c64f9cd22298aa09621d387"
+        },
+        {
+          "path": "packages/agy-cli/spilled.mjs",
+          "size": 18976,
+          "sha256": "c909ccd0050a26dfede67a8e41235807ea5d19ae1b81c161ea02f0a7db60eb70"
         },
         {
           "path": "packages/agy-cli/step-usage.mjs",
@@ -2830,14 +3117,260 @@
           "sha256": "6cb10c748820d2b9dc528e780c8e5234d97f86e78ce9dae75db768a5df8dc05c"
         },
         {
+          "path": "packages/agy-cli/tool-gate.mjs",
+          "size": 5549,
+          "sha256": "ccb9a1f784b4556d2b54d1ad182950661080c513c564f0827560de050e8ef6e1"
+        },
+        {
           "path": "packages/agy-cli/tool-schema.mjs",
           "size": 27483,
           "sha256": "75c1d2d6cbae4ce2008d68cbbf8cd5d42108efa70eebbd42c0d157818149ab60"
         },
         {
           "path": "packages/agy-cli/usage.mjs",
-          "size": 44489,
-          "sha256": "d9d09870e04b104961975142555ef60bc6860103abd2e3eec883f5263db77869"
+          "size": 59033,
+          "sha256": "bf4c2f8556db7a49814dd1d5a8245ba0e33e323a5f67877325b1451fabbaf327"
+        }
+      ]
+    },
+    {
+      "package": "@magpie-community/opencode-agy-tui-auth",
+      "name": "Antigravity (agy TUI)",
+      "icon": "antigravity-color",
+      "providers": [
+        "agy-tui"
+      ],
+      "community": true,
+      "summary": {
+        "en": "Unofficial: Antigravity's models through agy's own interactive mode, on your Google account. Each request is typed into the real agy TUI, and its thinking and answer stream in as agy's model writes them. Text, images and videos (Gemini), and the agent's own tools, called by the model and run by the agent.",
+        "zh": "非官方：用你的 Google 账号，通过 agy 自己的交互界面使用 Antigravity 的模型。每个请求都输入到真正的 agy TUI 里，思考和回答随 agy 的模型生成实时流式返回。支持文本、图片和视频（Gemini），模型也能调用 Agent 自己的工具，由 Agent 执行。"
+      },
+      "version": "0.1.33",
+      "directory": "packages/agy-tui",
+      "entry": "opencode.mjs",
+      "files": [
+        {
+          "path": "packages/agy-tui/LICENSE",
+          "size": 1175,
+          "sha256": "58db667945406fb6a97829711cc5f6a6680b1d5140ed0a7c09280b11517421ea"
+        },
+        {
+          "path": "packages/agy-tui/README.en.md",
+          "size": 13509,
+          "sha256": "a1d1c5bb6724502f1a234a2e0492f5aeac390f637100435806eb7b44cacf0115"
+        },
+        {
+          "path": "packages/agy-tui/README.md",
+          "size": 14570,
+          "sha256": "155ba13d381720fd7d5f0b1dcbd52d74b5d9bca1662982c753b5aa0991a9b0f6"
+        },
+        {
+          "path": "packages/agy-tui/account.mjs",
+          "size": 636,
+          "sha256": "ed10c07cac4626a72c808d9c584637323d179685717092149d4aabb54ab7c771"
+        },
+        {
+          "path": "packages/agy-tui/agy-version.mjs",
+          "size": 2276,
+          "sha256": "75ada53b8c600a9cdeb5ca1ddfa6bcde73d63a5990e17e5b28f24d6e8ba3223e"
+        },
+        {
+          "path": "packages/agy-tui/array-items.mjs",
+          "size": 8187,
+          "sha256": "13e72689b5f7c500dc0b133024855a7702d573b2e2a006a5c98a966865faaa01"
+        },
+        {
+          "path": "packages/agy-tui/default-agent.mjs",
+          "size": 6588,
+          "sha256": "3161673a9cd325eadccf7bbe2845b0e88f642ee45d474ebe94f7a3b0a0e04b01"
+        },
+        {
+          "path": "packages/agy-tui/efforts.mjs",
+          "size": 5981,
+          "sha256": "da1a923ad967654fe9f39b70b12fed7de40fb1448655edf6ce01fbc266c5d8db"
+        },
+        {
+          "path": "packages/agy-tui/index.mjs",
+          "size": 133550,
+          "sha256": "c7283157088e2249a87f8a2deaa2147843f6578a931f09d89c9a30b20932583e"
+        },
+        {
+          "path": "packages/agy-tui/live.mjs",
+          "size": 14385,
+          "sha256": "b8bfa1a7964197ef6da13fc6d3eab0a6b671cc2b6b0d05774ef6bc6ec80c1f87"
+        },
+        {
+          "path": "packages/agy-tui/login.mjs",
+          "size": 4855,
+          "sha256": "ef7262b2878e4f090ca8a1c894afac221060f08775d8e73b91fdfa6f1a4af3a9"
+        },
+        {
+          "path": "packages/agy-tui/model-ids.mjs",
+          "size": 5802,
+          "sha256": "6aa84b9ffdad1398f83a9964b0fe08cc7cbbbfd1e7b97dff7143a56199ee87c4"
+        },
+        {
+          "path": "packages/agy-tui/opencode.mjs",
+          "size": 226,
+          "sha256": "392424c35adea169a8602591bd76513108d0bb1996f42c2fc31e24fb932cd397"
+        },
+        {
+          "path": "packages/agy-tui/opencode2.mjs",
+          "size": 26855,
+          "sha256": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129"
+        },
+        {
+          "path": "packages/agy-tui/package.json",
+          "size": 1405,
+          "sha256": "5f67c6dbfd755d00066c83e359e48940e41623ed70ac85b8f524be081de6bb9d"
+        },
+        {
+          "path": "packages/agy-tui/re2-pattern.mjs",
+          "size": 23550,
+          "sha256": "86261ac37d32ebf1c0fe8874399d086fc00c4095fce592911e74b6fb7ac43998"
+        },
+        {
+          "path": "packages/agy-tui/seed.mjs",
+          "size": 14660,
+          "sha256": "bab9b12e85a1086f8f6e6c621ed14334f535e33eb5fe188b5b9fc6c99bfbf0f3"
+        },
+        {
+          "path": "packages/agy-tui/snapshot.mjs",
+          "size": 5695,
+          "sha256": "4bd83a0ee01c5a46cf874a397e1a3e30a8f4ae46d4c45764699fb27620be7dc6"
+        },
+        {
+          "path": "packages/agy-tui/tool-budget.mjs",
+          "size": 7148,
+          "sha256": "aa0ddc97a279a51c766b65c70850790fba55f5fadb06d7d22b0d6f219e5dad18"
+        },
+        {
+          "path": "packages/agy-tui/tool-gate.mjs",
+          "size": 1008,
+          "sha256": "c0a3928778bfb4b051aef4b4354fa5905701575d519a572f3570145480d741d0"
+        },
+        {
+          "path": "packages/agy-tui/tool-names.mjs",
+          "size": 3196,
+          "sha256": "23a1c73c967c8932760676f8248d0ba87e8dcfdc3a3130b18bca31e104b8402a"
+        },
+        {
+          "path": "packages/agy-tui/tool-schema.mjs",
+          "size": 27604,
+          "sha256": "7c3b4354a011f45bb36abcb87f044731c33eec48796b505a207844598b823296"
+        },
+        {
+          "path": "packages/agy-tui/tools.mjs",
+          "size": 10543,
+          "sha256": "680f83d2edd8bf20c4e5f03393ddba3d8b9d669c220fe6a3f18421ee9ca41769"
+        },
+        {
+          "path": "packages/agy-tui/usage-report.mjs",
+          "size": 17072,
+          "sha256": "a6bbe1c2dfa7a30db1ca106b926c7cc22daa4b16dd5f803035259af1468126a4"
+        },
+        {
+          "path": "packages/agy-tui/usage.mjs",
+          "size": 5576,
+          "sha256": "0e49b2516b161f933cbc93f812c08f00abffdf3358e2275b24ef7e81ef6e5ae0"
+        }
+      ]
+    },
+    {
+      "package": "@magpie-community/opencode-mistral-vibe-auth",
+      "name": "Mistral Vibe",
+      "icon": "mistral-color",
+      "providers": [
+        "mistral-vibe"
+      ],
+      "community": true,
+      "summary": {
+        "en": "A Le Chat plan's Vibe allowance in any agent. Install, then Sign in with Mistral in magpie; Mistral's vibe-acp is installed for you if this computer doesn't have it. Requests are made by Vibe itself over ACP, so they count against the Vibe allowance, not the API allowance.",
+        "zh": "在任意 Agent 里使用 Le Chat 套餐的 Vibe 额度。安装后在 magpie 里点「使用 Mistral 登录」即可；本机没有 Mistral 的 vibe-acp 时会自动安装。请求由 Vibe 本身通过 ACP 发出，所以算在 Vibe 额度里，不算 API 额度。"
+      },
+      "version": "0.1.7",
+      "directory": "packages/mistral-vibe",
+      "entry": "opencode.mjs",
+      "files": [
+        {
+          "path": "packages/mistral-vibe/LICENSE",
+          "size": 1094,
+          "sha256": "5f559f0720d72df6016c0dc84289081c9a5e702136b79b840c9248cbe28b2741"
+        },
+        {
+          "path": "packages/mistral-vibe/NOTICE.md",
+          "size": 1009,
+          "sha256": "94b786169a7e6a416892129b184c6a13c3d8785dcdc40081962fc9af538a8507"
+        },
+        {
+          "path": "packages/mistral-vibe/README.en.md",
+          "size": 2354,
+          "sha256": "63151d5ef0cdf8dfe2db3fa47af9bba97d1e7d2df9141e375dce4c7d8309ba96"
+        },
+        {
+          "path": "packages/mistral-vibe/README.md",
+          "size": 2305,
+          "sha256": "d014a3fc7d3f306516c5eb94a7e65df56a3a0ad360388dfed2371bcedf83a3a8"
+        },
+        {
+          "path": "packages/mistral-vibe/acp.mjs",
+          "size": 5534,
+          "sha256": "b74e9e48c1f6ab03389c79b03dd56c6ab247ca3338d2c247ec12126d4641f054"
+        },
+        {
+          "path": "packages/mistral-vibe/anthropic.mjs",
+          "size": 13605,
+          "sha256": "782b302dd304dcfae8c91b2336a4c55bbee5bebc452aff2887d13e4db1c1c5aa"
+        },
+        {
+          "path": "packages/mistral-vibe/index.mjs",
+          "size": 13648,
+          "sha256": "c36c107aac33354c7f8354741972f67da72ae7fd0196b2b0e8d0ce2dcb125f85"
+        },
+        {
+          "path": "packages/mistral-vibe/install.mjs",
+          "size": 4762,
+          "sha256": "99e630aaea4157d6818c807dc09949b3982169a0e5d11b359e1fd0338d6d4748"
+        },
+        {
+          "path": "packages/mistral-vibe/mcp-server.mjs",
+          "size": 5035,
+          "sha256": "f3c5ab5a6a0cabec932648fee8dae8c66ee0e98c564a943d1130da0a00768a04"
+        },
+        {
+          "path": "packages/mistral-vibe/opencode.mjs",
+          "size": 226,
+          "sha256": "392424c35adea169a8602591bd76513108d0bb1996f42c2fc31e24fb932cd397"
+        },
+        {
+          "path": "packages/mistral-vibe/opencode2.mjs",
+          "size": 26855,
+          "sha256": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129"
+        },
+        {
+          "path": "packages/mistral-vibe/package.json",
+          "size": 1129,
+          "sha256": "115c0744dc81c287a07cf7b7358543c506185b5a8322c11205ceaf671fe9ff6d"
+        },
+        {
+          "path": "packages/mistral-vibe/platform.mjs",
+          "size": 2604,
+          "sha256": "a3fa70be1e1111d58415bce49095f7be16c644fef2026dcccc2ce66cdfa7c1fc"
+        },
+        {
+          "path": "packages/mistral-vibe/relay.mjs",
+          "size": 33159,
+          "sha256": "82e4b3c6700fd42016c4a9cbe783ae892e33d1d741eb975ce34bbaa72c3f3d61"
+        },
+        {
+          "path": "packages/mistral-vibe/signin.mjs",
+          "size": 6397,
+          "sha256": "5477ce648533a7da889609f9abf23db8ab0d38d4f993d1ca60927c15f00492a5"
+        },
+        {
+          "path": "packages/mistral-vibe/usage.mjs",
+          "size": 3737,
+          "sha256": "91d1da0691ec36c9c9619b677c95825d2dc35cc87eb4bc2b91821d3f5831be42"
         }
       ]
     },
@@ -2853,7 +3386,7 @@
         "en": "BAILU AI (白鹿, bailucode.com) with an API key or a browser sign-in that fetches one: live models on the key, the 白鹿通行证 quota (credits, tokens, per-protocol packs) on the card, and the portal's daily check-in.",
         "zh": "接入白鹿 Open Platform（bailucode.com）：可粘贴 API key，也可用浏览器登录后自动取回账号里的 key；按 key 拉取实时模型，卡片显示通行证额度（积分、Token、定向额度），并接上门户的每日签到。"
       },
-      "version": "0.5.1",
+      "version": "0.6.3",
       "directory": "packages/bailucode",
       "entry": "opencode.mjs",
       "files": [
@@ -2864,13 +3397,13 @@
         },
         {
           "path": "packages/bailucode/README.md",
-          "size": 3728,
-          "sha256": "b6fd9751ea96199e6af7aea6f12249a639f2c7406037be81030b634a757e65dd"
+          "size": 5075,
+          "sha256": "c445cd1c63bb63d77013630495f7f0e8d21e1e5df102f58ce28832d8f8c3fd00"
         },
         {
           "path": "packages/bailucode/index.mjs",
-          "size": 36168,
-          "sha256": "0dd2ca2bac78d8bf1bfd8307e092cf4c5f7c72ef81ad3079a4496a30e5df8911"
+          "size": 41459,
+          "sha256": "52f4a3331e5482011957bc404df990e60feab2e70c0fd28f9da814470b5c4ba1"
         },
         {
           "path": "packages/bailucode/opencode.mjs",
@@ -2879,13 +3412,221 @@
         },
         {
           "path": "packages/bailucode/opencode2.mjs",
-          "size": 26102,
-          "sha256": "e5acf6911e5378e11eac4ae487a20d0e4f953e7ca1276d6a584b274d39b66adf"
+          "size": 26855,
+          "sha256": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129"
         },
         {
           "path": "packages/bailucode/package.json",
-          "size": 1569,
-          "sha256": "35611b8391e82769cea7c83385637693f6c0a95ae66a9c64f2f9a743f5e9b3a8"
+          "size": 1668,
+          "sha256": "77efe61c12595f0f7c1d8ff98dac0d0fad71bcdbfdce5f8b4db46e05e49f3ca3"
+        }
+      ]
+    },
+    {
+      "package": "@magpie-community/opencode-qwen-token-plan-cookie-auth",
+      "name": "Qwen Token Plan (Cookie)",
+      "icon": "https://platform.qianwenai.com/favicon.ico",
+      "providers": [
+        "qwen-token-plan-cookie"
+      ],
+      "community": true,
+      "summary": {
+        "en": "Usage comes from a console Cookie the user deliberately pastes, not the built-in QianWen CLI device authorization. The same provider also discovers and serves Token Plan models with an API Key. Magpie's core and existing Qwen sign-in stay untouched.",
+        "zh": "用量来自用户主动粘贴的官网 Cookie，不走内置的千问 CLI 设备授权；同一供应商也可用 API Key 动态获取并调用 Token Plan 模型。不改 Magpie 内核和现有 qwen 登录。"
+      },
+      "version": "0.4.0",
+      "directory": "packages/qwen-token-plan-cookie",
+      "entry": "opencode.mjs",
+      "files": [
+        {
+          "path": "packages/qwen-token-plan-cookie/LICENSE",
+          "size": 1107,
+          "sha256": "90e0ca5a21e98913cb0a7a327fc05cbcf91bbc70dd5be1395354c59cd876c6b1"
+        },
+        {
+          "path": "packages/qwen-token-plan-cookie/README.md",
+          "size": 7846,
+          "sha256": "548d27dee8f990f489aeb0bd0eb5c99a1769b3b9048f6df192fd8a151eaab56b"
+        },
+        {
+          "path": "packages/qwen-token-plan-cookie/index.mjs",
+          "size": 30306,
+          "sha256": "8fde6500bb7393a8b93db88441c2e88253099c04feb7d779d687193feef71662"
+        },
+        {
+          "path": "packages/qwen-token-plan-cookie/opencode.mjs",
+          "size": 207,
+          "sha256": "dc9b43eb1218b61d15674c39cfb4f1a5e2bc5b69575ad2036d32effee658dd50"
+        },
+        {
+          "path": "packages/qwen-token-plan-cookie/opencode2.mjs",
+          "size": 26855,
+          "sha256": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129"
+        },
+        {
+          "path": "packages/qwen-token-plan-cookie/package.json",
+          "size": 1442,
+          "sha256": "197bde4a5c875a2ddd072a62490fcbf960a51212ca872802acb9a1ea8f6419cd"
+        }
+      ]
+    },
+    {
+      "package": "@magpie-community/opencode-mobook-auth",
+      "name": "MoBook",
+      "providers": [
+        "mobook"
+      ],
+      "community": true,
+      "summary": {
+        "en": "MoBook (书灵墨宝) for publishers: sign in with SMS or the whole site Cookie, native OpenAI chat through the account API key, live models with ink-drop multipliers, daily check-in, an expiry-cycle ink-drop usage bar with the nearest expiry, activity-map streak and image generation.",
+        "zh": "书灵墨宝订阅：手机验证码或整段 Cookie 登录，用账号 API Key 走原生 OpenAI 对话，实时模型与墨滴倍率，每日签到与活跃地图、按未过期额度与最近到期的墨滴用量进度条与图片生成。"
+      },
+      "version": "0.9.1",
+      "directory": "packages/mobook",
+      "entry": "opencode.mjs",
+      "files": [
+        {
+          "path": "packages/mobook/LICENSE",
+          "size": 1105,
+          "sha256": "c2fc77895d3bca301c07f69f538f106f57a4ecfc4e4c73d4ade01331a6f52e57"
+        },
+        {
+          "path": "packages/mobook/README.md",
+          "size": 17416,
+          "sha256": "5ddaf197a4ea8bef514fe40abff4e2848e0e8eebb176469de97db545be824494"
+        },
+        {
+          "path": "packages/mobook/api.mjs",
+          "size": 55291,
+          "sha256": "5824c18ca34f1b67dee8ab2285ab6e1926b0945247cfc70b28b44e622c951b54"
+        },
+        {
+          "path": "packages/mobook/device.mjs",
+          "size": 1880,
+          "sha256": "2c8f24959acf120f2b6414474535bb73d869f25c3940de32b658f1b7fcb32e54"
+        },
+        {
+          "path": "packages/mobook/index.mjs",
+          "size": 59458,
+          "sha256": "2b6abf829d5006067ac0657e4bbf85c2eeb45a0f1822c8e86785f3c9b2e008dd"
+        },
+        {
+          "path": "packages/mobook/models.mjs",
+          "size": 6384,
+          "sha256": "b38d7a578fd2fe6c7e1290cb83e4750a6919c06592917db27048f83ba211e8a2"
+        },
+        {
+          "path": "packages/mobook/opencode.mjs",
+          "size": 291,
+          "sha256": "31323ea2f0595e84634cf93d647961de2d1424f31386613729707fd238967d4d"
+        },
+        {
+          "path": "packages/mobook/opencode2.mjs",
+          "size": 26855,
+          "sha256": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129"
+        },
+        {
+          "path": "packages/mobook/package.json",
+          "size": 34712,
+          "sha256": "76786a541dcaaedf92a4f99ba07a3ef9c04f4c2386d8919b92eb8649c2bf5b6b"
+        }
+      ]
+    },
+    {
+      "package": "@magpie-community/opencode-meoo-auth",
+      "name": "秒悟 Meoo",
+      "icon": "https://gw.alicdn.com/imgextra/i4/O1CN01MxUXzS1xYRjMwA2la_!!6000000006455-2-tps-184-184.png",
+      "providers": [
+        "meoo"
+      ],
+      "community": true,
+      "summary": {
+        "en": "Unofficial Meoo (秒悟, meoo.com) provider: sign in to your own Meoo account and use the models behind its OpenAI-compatible gateway, with only that account's own allowance. Points are shown per grant, the daily login check-in uses the web cookie from browser sign-in or a pasted Cookie header, and chat bodies are kept under the gateway's 1 MiB limit (requests below it are untouched). Browser sign-in is magpie-only.",
+        "zh": "非官方秒悟 Meoo（meoo.com）插件：用自己的 Meoo 账号登录，只使用该账号自身的额度，调用其 OpenAI 兼容网关上的模型。积分按批次分窗展示，每日登录积分使用浏览器登录或手动粘贴得到的网页 Cookie，请求体压在网关 1 MiB 上限内（未超限的请求原样发送）；浏览器登录仅在 magpie 提供。"
+      },
+      "version": "0.1.0",
+      "directory": "packages/meoo",
+      "entry": "opencode.mjs",
+      "files": [
+        {
+          "path": "packages/meoo/LICENSE",
+          "size": 1087,
+          "sha256": "5b2ec2b1fcf82f3f7110a24f3c4855407c01fc1dffb1dbdbd4616021e4729c0d"
+        },
+        {
+          "path": "packages/meoo/README.md",
+          "size": 4300,
+          "sha256": "8736ca0c4b853439ad1737695d3c37f9730367b083b6077e04fd239466e67650"
+        },
+        {
+          "path": "packages/meoo/THIRD_PARTY_NOTICES.md",
+          "size": 1068,
+          "sha256": "1466f4cf151c717f65999701eaf32e222fd971debe4a2b71154103baa1808fea"
+        },
+        {
+          "path": "packages/meoo/index.mjs",
+          "size": 123390,
+          "sha256": "825f993824fc5febb3e8f387c1fbe877ae26dd658386d2f076faab3ec52b026c"
+        },
+        {
+          "path": "packages/meoo/opencode.mjs",
+          "size": 398,
+          "sha256": "387ddd18919752caa9a1526c7b7d8f91e4cd4dfb1ef6754247a4f942a040f1af"
+        },
+        {
+          "path": "packages/meoo/opencode2.mjs",
+          "size": 26855,
+          "sha256": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129"
+        },
+        {
+          "path": "packages/meoo/package.json",
+          "size": 78317,
+          "sha256": "1c7b51054bf0bf931799695449eaf37758cae502aa4348817a9f1af430379dc0"
+        },
+        {
+          "path": "packages/meoo/src/body-shrink.mjs",
+          "size": 8985,
+          "sha256": "edc4deee3d26439f9e328895cadb8558dfd3052dda626724a9d7a9199d74ace1"
+        },
+        {
+          "path": "packages/meoo/src/browser-login.mjs",
+          "size": 12022,
+          "sha256": "35232287921256ea40df1e5d0fa932b1f4a634a60e07ee26987b91e7a7a4ac9b"
+        },
+        {
+          "path": "packages/meoo/src/checkin-cookie.mjs",
+          "size": 194,
+          "sha256": "df6179e7e43daf49ab8e69e3f6b9b3287668b9af1ced6dc5afafd22e376be86d"
+        },
+        {
+          "path": "packages/meoo/src/credential.mjs",
+          "size": 3207,
+          "sha256": "91347739f47fbcc9f8f7cf2f13893d243482a8ca787d3c060904d456f01c3a79"
+        },
+        {
+          "path": "packages/meoo/src/meoo.mjs",
+          "size": 21934,
+          "sha256": "cbbea509f6f907fa03bba7b2d1ce2d2b6e416f0eaa387154ffe0fcd217b26e65"
+        },
+        {
+          "path": "packages/meoo/src/quota.mjs",
+          "size": 13092,
+          "sha256": "eabb94c8ebc9d324ce51624a109c5594779b2a02798df2a7ae5a5db4ea38f8fa"
+        },
+        {
+          "path": "packages/meoo/src/refresh-lock.mjs",
+          "size": 4256,
+          "sha256": "3028f35c5c4eb8c00aaff6075df009499e898dbc38f1f0c60b87bbe5358b9125"
+        },
+        {
+          "path": "packages/meoo/src/status.mjs",
+          "size": 5925,
+          "sha256": "adf9bab843fbe429e9093c05100250ec4ee0a8f9c1f4f3fe81781a8c272f5d57"
+        },
+        {
+          "path": "packages/meoo/src/usage-cache.mjs",
+          "size": 9156,
+          "sha256": "a2a03976097cd0f7b963623950aea9346fe40183efcf295dda9188d871817237"
         }
       ]
     },
@@ -2903,19 +3644,19 @@
         "zh": "用 Google 账号（AI Pro、Ultra 或免费）使用 Antigravity 里的 Gemini、Claude 和 GPT-OSS。"
       },
       "legacy": true,
-      "version": "0.2.4",
+      "version": "0.2.6",
       "directory": "packages/antigravity",
       "entry": "opencode.mjs",
       "files": [
         {
           "path": "packages/antigravity/README.md",
-          "size": 10109,
-          "sha256": "6f1ecd16e9da23d53d3ad270fef93c52695e5f51cdb5c2eb7d327e80875ba8f1"
+          "size": 10286,
+          "sha256": "f394eabe3aa8a12bf85110f265665ba4e090a69201de76e3b4df358c72f2588c"
         },
         {
           "path": "packages/antigravity/index.mjs",
-          "size": 100643,
-          "sha256": "cf7e4a718f3935204cade5f60c80792bb3c4293f515dc0c89c10a291a42b98cb"
+          "size": 101060,
+          "sha256": "a8b4cd3404e661bf45961547068fa091c8bd02ee1f0f546b829a7a9f51fa7ff9"
         },
         {
           "path": "packages/antigravity/opencode.mjs",
@@ -2924,13 +3665,13 @@
         },
         {
           "path": "packages/antigravity/opencode2.mjs",
-          "size": 26102,
-          "sha256": "e5acf6911e5378e11eac4ae487a20d0e4f953e7ca1276d6a584b274d39b66adf"
+          "size": 26855,
+          "sha256": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129"
         },
         {
           "path": "packages/antigravity/package.json",
           "size": 643,
-          "sha256": "b5d6405aee6c877594966371c44974ff864fcd60068c9dfe5b5adc7bb034650b"
+          "sha256": "59c3acf50412ecb64d2b50d168bb2d1c2b11ccd958c3c1801618c764cdd48930"
         }
       ]
     }

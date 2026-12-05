@@ -112,6 +112,10 @@ func (t Translator) startMode(ctx context.Context, signingIn bool) (*aiProcess, 
 		profileRoot = t.DataDirectory
 	}
 	cmd.Env = append(cmd.Env, "WINONE_AI_CLAUDE_RUN_FILE="+filepath.Join(profileRoot, "claude-last-run.json"))
+	// The manager installs code once; provider auth and browser profiles remain
+	// in each worker's private XDG directory.
+	cmd.Env = append(cmd.Env, "WINONE_AI_PLUGINS_HOME="+filepath.Join(profileRoot, "plugin-manager", "config", "magpie", "plugins"))
+	cmd.Env = append(cmd.Env, "WINONE_AI_PLUGIN_PACKAGE="+t.AccountPlugin)
 	if t.TransportOnly {
 		cmd.Env = append(cmd.Env, "WINONE_AI_TRANSPORT_ONLY=1")
 	}

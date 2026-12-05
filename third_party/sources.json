@@ -186,7 +186,7 @@
   },
   "magpie": {
     "repository": "https://github.com/yetone/magpie",
-    "commit": "0d310af00f2934b4331609251340e7336a1f9d0c",
+    "commit": "e26eb52900a4c2d5a13f188e102abb88e5e3de54",
     "license": "MIT",
     "dependencyLocks": [
       "modules/ai-magpie/upstream.go.mod",
@@ -194,8 +194,9 @@
     ],
     "adapter": "modules/ai-magpie",
     "build": "build/build-ai.ps1",
-    "verification": "docs/ai-base-update-20261125.md",
-    "previousCommit": "f65fe92ef93557e9a2098d2606a4d9c0175a4213"
+    "verification": "docs/ai-plugins-20261205.md",
+    "previousCommit": "0d310af00f2934b4331609251340e7336a1f9d0c",
+    "version": "v0.1.5728"
   },
   "providerAvatars": {
     "repository": "https://github.com/yetone/magpie",

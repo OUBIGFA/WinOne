@@ -178,6 +178,7 @@ type draftAgent struct {
 	AdditionalTools bool                    `json:"additionalTools,omitempty"`
 	Agent           string                  `json:"agent"`
 	AgentBackend    string                  `json:"agentBackend,omitempty"`
+	AgentPlugin     string                  `json:"agentPlugin,omitempty"`
 }
 
 // accountReader shares the Host's account reads across tabs and visits of
@@ -299,7 +300,7 @@ func draftField(d *draftAgent, agent bool) string {
 	if agent {
 		return d.Agent
 	}
-	return d.AgentBackend
+	return d.AgentBackend + "\x00" + d.AgentPlugin
 }
 
 func (r *accountReader) Invalidate() {

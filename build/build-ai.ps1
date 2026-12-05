@@ -17,6 +17,8 @@ $output=if([IO.Path]::IsPathRooted($OutputDirectory)){[IO.Path]::GetFullPath($Ou
 # below requires it and its dependency locks to match the reviewed manifest;
 # building never advances the selected upstream version.
 $revision=(& git -C $source rev-parse HEAD).Trim()
+$magpieVersion=(Get-Content -LiteralPath (Join-Path $root 'third_party/sources.json') -Raw -Encoding UTF8 | ConvertFrom-Json).magpie.version.TrimStart('v')
+if($magpieVersion -notmatch '^\d+\.\d+\.\d+$'){throw 'The reviewed Magpie release version is required for plugin compatibility checks'}
 & git -C $root check-ignore -q --no-index -- (Join-Path $output 'build-output.probe')
 if($LASTEXITCODE -ne 0){throw 'AI output must be Git-ignored'}
 $encoding=New-Object Text.UTF8Encoding($false)
@@ -78,6 +80,8 @@ Copy-Item -LiteralPath (Join-Path $root 'modules/ai-magpie/signin_state.go') -De
 Copy-Item -LiteralPath (Join-Path $root 'modules/ai-magpie/failures.go') -Destination $entry
 Copy-Item -LiteralPath (Join-Path $root 'modules/ai-magpie/catalog.go'),(Join-Path $root 'modules/ai-magpie/catalog_test.go'),(Join-Path $root 'modules/ai-magpie/plugin-catalog.json') -Destination $entry
 Copy-Item -LiteralPath (Join-Path $root 'modules/ai-magpie/plugins.go') -Destination $entry
+Copy-Item -LiteralPath (Join-Path $root 'modules/ai-magpie/plugin_management_test.go') -Destination $entry
+Copy-Item -LiteralPath (Join-Path $root 'modules/ai-magpie/plugin_management.go') -Destination $entry
 Copy-Item -LiteralPath (Join-Path $root 'modules/ai-magpie/account_snapshot.go') -Destination $entry
 Copy-Item -LiteralPath (Join-Path $root 'modules/ai-magpie/plugin_signin.go') -Destination $entry
 Copy-Item -LiteralPath (Join-Path $root 'modules/ai-magpie/plugin_desktop_windows.go') -Destination $entry
@@ -219,7 +223,7 @@ try {
   } finally {foreach($name in $priorTestEnvironment.Keys){[Environment]::SetEnvironmentVariable($name,$priorTestEnvironment[$name])}}
  }
  $ErrorActionPreference='Continue'
- & $GoExe build -trimpath -ldflags '-s -w -H=windowsgui' -o (Join-Path $output 'WinOne.AI.exe') ./cmd/winone-ai
+ & $GoExe build -trimpath -ldflags "-s -w -H=windowsgui -X github.com/yetone/magpie/internal/plugin.MagpieVersion=$magpieVersion" -o (Join-Path $output 'WinOne.AI.exe') ./cmd/winone-ai
  $ErrorActionPreference='Stop'
  if($LASTEXITCODE -ne 0){throw 'Magpie adapter build failed'}
  Copy-Item -LiteralPath (Join-Path $source 'LICENSE') -Destination (Join-Path $output 'magpie-LICENSE.txt')

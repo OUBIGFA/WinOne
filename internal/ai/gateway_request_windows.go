@@ -38,6 +38,7 @@ func (t Translator) protocolRequest(ctx context.Context, p Preferences, key, pat
 		body = json.RawMessage("null")
 	}
 	t.AccountBackend = p.AgentBackend
+	t.AccountPlugin = p.AgentPlugin
 	process, err := t.start(ctx)
 	if err != nil {
 		return false, err

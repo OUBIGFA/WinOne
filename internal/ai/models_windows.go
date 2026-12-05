@@ -29,6 +29,7 @@ func (t Translator) Models(ctx context.Context, p Provider, key string) ([]Model
 	}
 	if p.AuthMode == "account" {
 		t.AccountBackend = p.AgentBackend
+		t.AccountPlugin = p.AgentPlugin
 		input["agent"] = p.Agent
 		input["agentBackend"] = p.AgentBackend
 	}

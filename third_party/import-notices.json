@@ -4,9 +4,9 @@
     {
       "name": "magpie-native-ai-pages",
       "repository": "https://github.com/yetone/magpie",
-      "commit": "0d310af00f2934b4331609251340e7336a1f9d0c",
+      "commit": "e26eb52900a4c2d5a13f188e102abb88e5e3de54",
       "license": "MIT",
-      "scope": "Native MyGo provider connections, account import/export and preferences, complete model settings and local gateway administration. WinOne groups infrequent policies in provider settings, prioritizes daily model selection and initial connection recovery, and shares dialog and row geometry. Vendor reports remain separate from user overrides. Use the original model catalog, gateway request handling, provider routing strategies and complete paste parsers; retain Host data, credential and process ownership without the removed management applications. The embedded gateway excludes the standalone DeepSeek chat routes and lazily initializes their archived resources so unused page code is removed by the Go linker. Update 2026-11-28: original caller-account pins, per-key balance credentials, remote addresses, pace-drain routing, request-text privacy, billing timezone, Claude egress and Codex reset eligibility. Private balance tokens use existing Windows protection and stable Host slot projection.",
+      "scope": "Native MyGo provider connections, account import/export and preferences, complete model settings and local gateway administration. WinOne groups infrequent policies in provider settings, prioritizes daily model selection and initial connection recovery, and shares dialog and row geometry. Vendor reports remain separate from user overrides. Use the original model catalog, gateway request handling, provider routing strategies and complete paste parsers; retain Host data, credential and process ownership without the removed management applications. The embedded gateway excludes the standalone DeepSeek chat routes and lazily initializes their archived resources so unused page code is removed by the Go linker. Update 2026-11-28: original caller-account pins, per-key balance credentials, remote addresses, pace-drain routing, request-text privacy, billing timezone, Claude egress and Codex reset eligibility. Private balance tokens use existing Windows protection and stable Host slot projection. Update 2026-12-05: native plugin discovery, explicit installation and provider binding, shared code with private per-provider auth, and plugin-owned API authorization prompts including anonymous text inputs; no upstream plugin pages or page services.",
       "sourceFiles": [
         "internal/gui/trace.go",
         "internal/gui/providers.go",
@@ -64,11 +64,17 @@
         "internal/settings/timezone.go",
         "internal/settings/settings.go",
         "internal/gateway/agent_accounts.go",
-        "internal/access/no_models_test.go"
+        "internal/access/no_models_test.go",
+        "internal/plugin/market.go",
+        "internal/plugin/github.go",
+        "internal/plugin/store.go",
+        "internal/plugin/host.js",
+        "internal/plugin/providers.go",
+        "internal/plugin/needs.go"
       ],
       "notices": [
         {
-          "file": "licenses/upstream-magpie-0d310af00f2934b4331609251340e7336a1f9d0c-0-LICENSE.txt",
+          "file": "licenses/upstream-magpie-e26eb52900a4c2d5a13f188e102abb88e5e3de54-0-LICENSE.txt",
           "sha256": "79d2c8444715d4bc453ec4f8a0aaf2051a4c1ee5ac08f5bd2e5848aef87c7572"
         }
       ],
@@ -103,7 +109,7 @@
         },
         {
           "path": "apps/desktop-mygo/pages/aiservices/navigation_upstream.go",
-          "sha256": "a401037a4671a02a551e697a3fb3d8c33dbb73fceb54f1261e14b8d8c51826d1"
+          "sha256": "720c6025c6d5b1e21325d91e3e10848aceb2f0e1c016c8f04c87bc5d48fef6e2"
         },
         {
           "path": "apps/desktop-mygo/i18n/ai-upstream.en-US.json",
@@ -123,7 +129,7 @@
         },
         {
           "path": "modules/ai-magpie/gateway_admin.go",
-          "sha256": "b722443462158283912d029cc81c55dbb3c06d5601a878ea86c2faf02bf1cb62"
+          "sha256": "cb63d8d69c31ec2621649bf2aff3acd617266c69d1666e696952d8c65e6bb193"
         },
         {
           "path": "build/prepare-ai-gateway.ps1",
@@ -143,7 +149,7 @@
         },
         {
           "path": "modules/ai-magpie/models.go",
-          "sha256": "b95f1f297a04afc40daa701aa3b9e571233559f72bb63a1cd43d0833ef4e3e26"
+          "sha256": "6e3f9958cb2d17a83b911bfc3a3338a05f2557df0469bc186293c920463d1993"
         },
         {
           "path": "build/prepare-ai-discovery.mjs",
@@ -151,7 +157,7 @@
         },
         {
           "path": "apps/desktop-mygo/pages/aiservices/accounts.go",
-          "sha256": "ebb5843755da64456669ac599ace228dc2c5f7bcc90a1506a2a9e2aacd810475"
+          "sha256": "b835790c3eae28c4293f5e8824e348f543cf38121ed3397d127168edecbae4fe"
         },
         {
           "path": "apps/desktop-mygo/pages/aiservices/account_migration.go",
@@ -167,7 +173,7 @@
         },
         {
           "path": "apps/desktop-mygo/pages/aiservices/header_presets.json",
-          "sha256": "99b2567167adf6dd7eadcf89e1a6722a5267869102e27ddc789c2eef08ea705e"
+          "sha256": "ae4223914b192aa76f6bf78f2eea0a28290d4a1dbdaf9ea5c387374ff468a6a8"
         },
         {
           "path": "apps/desktop-mygo/pages/aiservices/key_rests.go",
@@ -187,7 +193,7 @@
         },
         {
           "path": "apps/desktop-mygo/pages/aiservices/reader.go",
-          "sha256": "113f08d7914bc67a13cc990e72f2ae1960b4828a53a80119c38672e080198ec2"
+          "sha256": "b96c24bf51eb8c4be7d5897f3a0b143c9872ba7dea8c4448ed434362841202d0"
         },
         {
           "path": "apps/desktop-mygo/pages/aiservices/preferences.go",
@@ -215,7 +221,7 @@
         },
         {
           "path": "modules/ai-magpie/accounts.go",
-          "sha256": "833c1775ecb288e1154a5f9e135b56d08d7bcb153283d8fa6bf191cbd0f00761"
+          "sha256": "4c6366c6cf0d777c93174ac3ec9351de552c9b5da0459525a9b7bdaca806026e"
         },
         {
           "path": "modules/ai-magpie/account_migration.go",
@@ -223,7 +229,7 @@
         },
         {
           "path": "modules/ai-magpie/catalog.go",
-          "sha256": "a71c43bd542b7c91355d70e6e7f0d81b5e48364460a8bccdcaa1e845c0ee3748"
+          "sha256": "5a8d4f421c851a91eaa1069c0442e6ccc9bb72a39dee71d9f07c57377c930b41"
         },
         {
           "path": "modules/ai-magpie/key_rests.go",
@@ -247,7 +253,7 @@
         },
         {
           "path": "internal/ai/model_discovery_rules.go",
-          "sha256": "38ccbb41c9deda4f81cfa65bee3cca7982f7cb21dd9b6f4b256b501ec96c8f85"
+          "sha256": "74b6aeed267ba95b9f66799d42e4cb3b932099385ebd322d24fcf03a54afcb4d"
         },
         {
           "path": "internal/ai/account_migration_windows.go",
@@ -263,7 +269,7 @@
         },
         {
           "path": "build/prepare-ai-accounts.ps1",
-          "sha256": "b1c2f7dc84817e7ae490bc6650795ecc1ea4acfbd9378f2209d265812f4ca405"
+          "sha256": "f099198bfb85eec6768fb27aa871dd94d01dcc85a02501998787e8dfc3d3d564"
         },
         {
           "path": "apps/desktop-mygo/pages/aiservices/proxy_probe.go",
@@ -275,11 +281,11 @@
         },
         {
           "path": "apps/desktop-mygo/pages/aiservices/aiservices.go",
-          "sha256": "afe0d67a6419db05f68c2db6a5ff93a488ddd6df800d435492a57275819b5c81"
+          "sha256": "303762e60d9af410c5175912d8cd75ee838aba269e8205119dcb4b695a4d2d4a"
         },
         {
           "path": "apps/desktop-mygo/pages/aiservices/config.go",
-          "sha256": "fd39935c3282fd610b594799e052da43a530648f3afb4a1c04b8b229f90c796b"
+          "sha256": "74d19ecab9f83879ad82983129e7db904c7652f09b75126790b0df104b38b1d2"
         },
         {
           "path": "apps/desktop-mygo/pages/aiservices/provider_bulk.go",
@@ -332,6 +338,18 @@
         {
           "path": "apps/desktop-mygo/i18n/ai-update.en-US.json",
           "sha256": "89e3b5717b8dfdfce14396317637f5a656b3f1852bfaeaa53de36ff1199353b2"
+        },
+        {
+          "path": "modules/ai-magpie/plugin_management.go",
+          "sha256": "71dbbd1537c11f6bc53da00a241989593d724f5d1107321b0de38e5ac35de4df"
+        },
+        {
+          "path": "modules/ai-magpie/patches/account_registry.go.txt",
+          "sha256": "c357f7eb4c43e017462a2d70d60ece8a5ca854dbc1af2f9dc6070122bb198e3a"
+        },
+        {
+          "path": "apps/desktop-mygo/pages/aiservices/plugins.go",
+          "sha256": "a498476ecc8fbc12e4ae3a88ad59c66ffadce46d508212181090603a1e004f3f"
         }
       ]
     },

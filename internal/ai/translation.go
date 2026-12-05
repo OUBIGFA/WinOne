@@ -44,6 +44,7 @@ type Preferences struct {
 	AuthMode        string            `json:"authMode,omitempty"`
 	Agent           string            `json:"agent,omitempty"`
 	AgentBackend    string            `json:"agentBackend,omitempty"`
+	AgentPlugin     string            `json:"agentPlugin,omitempty"`
 	Preset          string            `json:"preset,omitempty"`
 	PresetRegion    string            `json:"presetRegion,omitempty"`
 	OCREngine       string            `json:"ocrEngine,omitempty"`
@@ -112,6 +113,7 @@ func translateGoogle(ctx context.Context, client *http.Client, endpoint, text, t
 
 type Translator struct {
 	Executable, DataDirectory, AccountBackend, UsagePath string
+	AccountPlugin                                        string
 	RootDataDirectory                                    string
 	TransportOnly                                        bool
 	RuntimeSettings                                      *MagpieSettings
@@ -227,6 +229,7 @@ func (t Translator) generate(ctx context.Context, p Preferences, key string, inp
 		// The process must follow the same backend as the payload, including
 		// callers which start with a plain Translator.
 		t.AccountBackend = p.AgentBackend
+		t.AccountPlugin = p.AgentPlugin
 	}
 	if progress != nil {
 		request["stream"] = true

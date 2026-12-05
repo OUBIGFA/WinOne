@@ -55,6 +55,7 @@ func (t Translator) TestModels(ctx context.Context, p Provider, key string, mode
 	input["requestLimits"] = p.RequestLimits
 	if p.AuthMode == "account" {
 		t.AccountBackend = p.AgentBackend
+		t.AccountPlugin = p.AgentPlugin
 		input["agent"] = p.Agent
 		input["agentBackend"] = p.AgentBackend
 	}

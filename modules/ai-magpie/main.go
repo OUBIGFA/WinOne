@@ -11,6 +11,7 @@ import (
 	"errors"
 	"github.com/yetone/magpie/internal/appdir"
 	"github.com/yetone/magpie/internal/gateway"
+	"github.com/yetone/magpie/internal/plugin"
 	"github.com/yetone/magpie/internal/provider"
 	"image/png"
 	"io"
@@ -21,6 +22,8 @@ import (
 )
 
 type request struct {
+	PluginQuery         string                   `json:"pluginQuery,omitempty"`
+	PluginSpec          string                   `json:"pluginSpec,omitempty"`
 	RequestLimits       RequestLimits            `json:"requestLimits,omitempty"`
 	Keys                []requestKey             `json:"keys,omitempty"`
 	Models              []string                 `json:"models,omitempty"`
@@ -243,6 +246,8 @@ func main() {
 	// The embedding host supplies an isolated XDG profile. Magpie's automatic
 	// portable detection must not redirect it into a neighbouring data folder.
 	appdir.UseExecutable("")
+	plugin.ServePages(false)
+	plugin.ListInBackground(false)
 	if provider.TookOpenedURL(os.Args[1:]) {
 		return
 	}
@@ -267,6 +272,13 @@ func main() {
 	}
 	ctx, cancel := workerRequestContext(context.Background(), in)
 	defer cancel()
+	if strings.HasPrefix(in.Operation, "plugins.") {
+		if err := pluginOperation(ctx, in, os.Stdout); err != nil {
+			_ = json.NewEncoder(os.Stdout).Encode(map[string]string{"error": err.Error()})
+			os.Exit(1)
+		}
+		return
+	}
 	if in.Operation == "models.import" {
 		parsed, err := parseProviderPaste(ctx, in.Text)
 		if err != nil {

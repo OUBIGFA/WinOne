@@ -1,0 +1,67 @@
+package main
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+// Installed code is shared, but discovery must come from the manager's own
+// registry and never from another provider's authentication profile.
+func TestInstalledPluginCatalogRequiresRegisteredProvider(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv("WINONE_AI_PLUGINS_HOME", filepath.Join(root, "plugins"))
+	if err := os.WriteFile(filepath.Join(root, "plugins.json"), []byte(`{"plugins":[{"spec":"opencode-fixture-auth@1.0.0"}]}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "plugin-providers.json"), []byte(`[{"id":"fixture","name":"Fixture","spec":"opencode-fixture-auth@1.0.0"},{"id":"unregistered","spec":"other-auth"}]`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	plugins, err := installedPlugins()
+	if err != nil || len(plugins) != 1 || len(plugins[0].Providers) != 1 || plugins[0].Providers[0] != "fixture" {
+		t.Fatalf("installed catalog: %+v, %v", plugins, err)
+	}
+	if _, found := pluginForAgent("unregistered"); found {
+		t.Fatal("unregistered provider became executable")
+	}
+	p, found := pluginForAgent("fixture")
+	if !found || !p.Installed || p.Spec != "opencode-fixture-auth@1.0.0" {
+		t.Fatalf("installed provider unavailable: %+v", p)
+	}
+	if err := os.WriteFile(filepath.Join(root, "plugins.json"), []byte(`{"plugins":[{"spec":"opencode-fixture-auth@1.0.0","off":true}]}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, found := pluginForAgent("fixture"); found {
+		t.Fatal("disabled plugin became executable")
+	}
+}
+
+func TestInstalledPluginCatalogReportsUnreadableRegistry(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv("WINONE_AI_PLUGINS_HOME", filepath.Join(root, "plugins"))
+	if err := os.WriteFile(filepath.Join(root, "plugins.json"), []byte(`{broken`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := installedPlugins(); err == nil {
+		t.Fatal("damaged registry became an empty successful list")
+	}
+}
+
+func TestInstalledPluginCannotReplaceExistingBundleWithoutSelection(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv("WINONE_AI_PLUGINS_HOME", filepath.Join(root, "plugins"))
+	t.Setenv("WINONE_AI_PLUGIN_PACKAGE", "")
+	if err := os.WriteFile(filepath.Join(root, "plugins.json"), []byte(`{"plugins":[{"spec":"another-cline-auth@1.0.0"}]}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "plugin-providers.json"), []byte(`[{"id":"cline","name":"Other Cline","spec":"another-cline-auth@1.0.0"}]`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if p, found := pluginForAgent("cline"); !found || p.Installed {
+		t.Fatal("existing Cline account changed plugin")
+	}
+	t.Setenv("WINONE_AI_PLUGIN_PACKAGE", "another-cline-auth")
+	if p, found := pluginForAgent("cline"); !found || !p.Installed {
+		t.Fatal("explicit installed plugin was ignored")
+	}
+}

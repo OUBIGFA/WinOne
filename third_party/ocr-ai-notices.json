@@ -1578,11 +1578,22 @@
     {
       "kind": "upstream",
       "name": "magpie",
-      "version": "0d310af00f2934b4331609251340e7336a1f9d0c",
+      "version": "e26eb52900a4c2d5a13f188e102abb88e5e3de54",
       "notices": [
         {
-          "file": "licenses/upstream-magpie-0d310af00f2934b4331609251340e7336a1f9d0c-0-LICENSE.txt",
+          "file": "licenses/upstream-magpie-e26eb52900a4c2d5a13f188e102abb88e5e3de54-0-LICENSE.txt",
           "sha256": "79d2c8444715d4bc453ec4f8a0aaf2051a4c1ee5ac08f5bd2e5848aef87c7572"
+        }
+      ]
+    },
+    {
+      "kind": "magpie-go",
+      "name": "google.golang.org/protobuf",
+      "version": "v1.36.12",
+      "notices": [
+        {
+          "file": "licenses/magpie-go-google.golang.org-protobuf-v1.36.12-0-LICENSE.txt",
+          "sha256": "4835612df0098ca95f8e7d9e3bffcb02358d435dbb38057c844c99d7f725eb20"
         }
       ]
     }

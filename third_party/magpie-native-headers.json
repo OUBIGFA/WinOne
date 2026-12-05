@@ -1,13 +1,13 @@
 {
   "repository": "https://github.com/yetone/magpie",
-  "revision": "0d310af00f2934b4331609251340e7336a1f9d0c",
+  "revision": "e26eb52900a4c2d5a13f188e102abb88e5e3de54",
   "license": "MIT",
-  "notice": "licenses/upstream-magpie-0d310af00f2934b4331609251340e7336a1f9d0c-0-LICENSE.txt",
+  "notice": "licenses/upstream-magpie-e26eb52900a4c2d5a13f188e102abb88e5e3de54-0-LICENSE.txt",
   "inputs": {
-    "internal/gui/assets/headerpresets.js": "f2fc36cca1bf0611a3641b2afbca348d96113693cbc95c99ac14dcee24830ef1"
+    "internal/gui/assets/headerpresets.js": "9721a33557c581888bc2ba4f91515a2d000bd6ad3791c077e347c6026f98406e"
   },
   "files": {
-    "apps/desktop-mygo/pages/aiservices/header_presets.json": "99b2567167adf6dd7eadcf89e1a6722a5267869102e27ddc789c2eef08ea705e"
+    "apps/desktop-mygo/pages/aiservices/header_presets.json": "ae4223914b192aa76f6bf78f2eea0a28290d4a1dbdaf9ea5c387374ff468a6a8"
   },
   "adaptation": "Original preset names and header bytes; original case-insensitive fill-only merge, rendered with existing native controls."
 }

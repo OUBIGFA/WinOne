@@ -18,6 +18,16 @@ func winOnePluginEnvironment(env []string) []string {
 }
 
 var winOneAccount struct { sync.RWMutex; entry *Entry; migration []Entry }
+var winOneManager bool
+
+// Only the explicit plugin-management worker reads and mutates the shared
+// installation registry. Account workers still select one adapter in memory.
+func WinOneManagePlugins() { winOneManager = true }
+
+func winOneCodeDirectory() string {
+ if home:=os.Getenv("WINONE_AI_PLUGINS_HOME");filepath.IsAbs(home){return home}
+ return ""
+}
 
 // A provider worker selects one verified adapter in memory. Neither an old
 // plugins.json nor a runtime environment variable can add another package.

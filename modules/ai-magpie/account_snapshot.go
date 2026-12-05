@@ -19,7 +19,7 @@ func pluginAccountSnapshot(ctx context.Context, agent string) (plugin.Provider, 
 		return plugin.Provider{}, err
 	}
 	descriptor, ok := pluginForAgent(agent)
-	if !ok {
+	if !ok || descriptor.Installed {
 		return preparePlugin(ctx, agent)
 	}
 	executable, err := os.Executable()

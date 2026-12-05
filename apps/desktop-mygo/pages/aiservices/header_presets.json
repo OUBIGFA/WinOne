@@ -76,11 +76,23 @@
       ],
       [
         "X-CLIENT-VERSION",
-        "3.5.54"
+        "0.0.51"
       ],
       [
         "User-Agent",
-        "Cline/3.5.54"
+        "Cline/0.0.51"
+      ],
+      [
+        "X-PLATFORM",
+        "Cline Desktop"
+      ],
+      [
+        "X-PLATFORM-VERSION",
+        "0.0.51"
+      ],
+      [
+        "X-CORE-VERSION",
+        "0.2.2"
       ]
     ]
   },

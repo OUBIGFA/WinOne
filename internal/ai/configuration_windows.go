@@ -249,6 +249,7 @@ func projectConfiguration(c Configuration) Preferences {
 		p.AuthMode = provider.AuthMode
 		p.Agent = provider.Agent
 		p.AgentBackend = provider.AgentBackend
+		p.AgentPlugin = provider.AgentPlugin
 		p.Preset, p.PresetRegion = provider.Preset, provider.PresetRegion
 		p.Protocol = provider.Protocol
 		p.BaseURL = provider.BaseURL
@@ -299,6 +300,7 @@ func (s *Store) ForTaskKeys(task string, override *Selection) (Preferences, KeyP
 	p.Model = selection.Model
 	p.Agent = provider.Agent
 	p.AgentBackend = provider.AgentBackend
+	p.AgentPlugin = provider.AgentPlugin
 	p.Preset, p.PresetRegion = provider.Preset, provider.PresetRegion
 	p.ProviderID = provider.ID
 	p.ProviderName = provider.Name

@@ -41,11 +41,19 @@ func checkPluginResource(ctx context.Context, filename, digest string, size int6
 // registers exactly one packaged plugin; neither catalog reads nor provider
 // calls may install arbitrary npm packages or select another application's home.
 func preparePluginAt(ctx context.Context, root, agent string) (plugin.Provider, error) {
+	if _, err := installedPlugins(); err != nil {
+		return plugin.Provider{}, err
+	}
 	descriptor, found := pluginForAgent(agent)
 	if !found {
 		return plugin.Provider{}, errors.New("unsupported account plugin")
 	}
 	directory := filepath.Join(root, "plugins", descriptor.Directory)
+	if descriptor.Installed {
+		// The upstream installer owns npm integrity and dependency resolution;
+		// auth remains in this provider's isolated settings directory.
+		directory = plugin.Target(descriptor.Spec)
+	}
 	for _, resource := range descriptor.Files {
 		if filepath.IsAbs(resource.Path) || strings.Contains(resource.Path, "..") {
 			return plugin.Provider{}, errors.New("invalid bundled plugin path")
@@ -61,8 +69,8 @@ func preparePluginAt(ctx context.Context, root, agent string) (plugin.Provider, 
 	if err := os.Setenv("MAGPIE_BUN", bun); err != nil {
 		return plugin.Provider{}, err
 	}
-	// The effective registry contains only this verified account adapter.
-	// Do not load old user-installed extensions from plugins.json.
+	// The effective registry contains only this selected adapter. Never load
+	// extensions from an old provider profile's plugins.json.
 	plugin.WinOneUseBundle(plugin.Entry{Spec: directory})
 	providers, err := plugin.Providers(ctx)
 	if err != nil {

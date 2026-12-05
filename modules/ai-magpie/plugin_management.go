@@ -1,0 +1,211 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"sync"
+
+	"github.com/yetone/magpie/internal/plugin"
+)
+
+// Only the manager's registry and public provider metadata are shared. The
+// provider worker uses its own settings.Dir for auth, browser data and caches.
+func installedPlugins() ([]accountPlugin, error) {
+	home := os.Getenv("WINONE_AI_PLUGINS_HOME")
+	if !filepath.IsAbs(home) {
+		return nil, nil
+	}
+	var registry plugin.List
+	data, err := os.ReadFile(filepath.Join(filepath.Dir(home), "plugins.json"))
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	if err = json.Unmarshal(data, &registry); err != nil {
+		return nil, fmt.Errorf("installed plugin registry: %w", err)
+	}
+	var providers []plugin.Provider
+	data, err = os.ReadFile(filepath.Join(filepath.Dir(home), "plugin-providers.json"))
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	if err = json.Unmarshal(data, &providers); err != nil {
+		return nil, fmt.Errorf("installed plugin discovery: %w", err)
+	}
+	var result []accountPlugin
+	for _, entry := range registry.Plugins {
+		if entry.Off {
+			continue
+		}
+		for _, provider := range providers {
+			if provider.Spec != entry.Spec {
+				continue
+			}
+			result = append(result, accountPlugin{Installed: true, Spec: entry.Spec, Package: plugin.Name(entry.Spec), Name: provider.Name, Providers: []string{provider.ID}})
+		}
+	}
+	return result, nil
+}
+
+type managedPlugin struct {
+	Spec        string            `json:"spec"`
+	Package     string            `json:"package"`
+	Name        string            `json:"name"`
+	Version     string            `json:"version,omitempty"`
+	Description string            `json:"description,omitempty"`
+	Summary     map[string]string `json:"summary,omitempty"`
+	Source      string            `json:"source,omitempty"`
+	Installed   bool              `json:"installed"`
+	Providers   []agentOption     `json:"providers,omitempty"`
+	Error       string            `json:"error,omitempty"`
+}
+
+func managedPlugins() ([]managedPlugin, error) {
+	list, err := plugin.LoadNow()
+	if err != nil {
+		return nil, err
+	}
+	providers, _ := plugin.Listed()
+	result := []managedPlugin{}
+	for _, entry := range list.Plugins {
+		name := plugin.InstalledName(entry.Spec)
+		if name == "" {
+			name = plugin.Name(entry.Spec)
+		}
+		item := managedPlugin{Spec: entry.Spec, Package: plugin.Name(entry.Spec), Name: name, Version: plugin.Installed(entry.Spec), Installed: true}
+		for _, p := range providers {
+			if p.Spec == entry.Spec && !entry.Off {
+				item.Providers = append(item.Providers, agentOption{ID: p.ID, Name: p.Name, Backend: "plugin", Plugin: item.Package})
+			}
+		}
+		result = append(result, item)
+	}
+	return result, nil
+}
+
+func pluginOperation(ctx context.Context, in request, out io.Writer) error {
+	plugin.WinOneManagePlugins()
+	encode := json.NewEncoder(out).Encode
+	switch in.Operation {
+	case "plugins.list":
+		items, err := managedPlugins()
+		if err != nil {
+			return err
+		}
+		return encode(map[string]any{"plugins": items})
+	case "plugins.search":
+		query := strings.ToLower(strings.TrimSpace(in.PluginQuery))
+		var npm []plugin.Hit
+		var tagged []plugin.Tagged
+		var npmErr, taggedErr error
+		var wg sync.WaitGroup
+		wg.Add(2)
+		go func() { defer wg.Done(); npm, npmErr = plugin.Search(ctx, in.PluginQuery) }()
+		go func() { defer wg.Done(); tagged, taggedErr = plugin.TaggedRepos(ctx) }()
+		market := plugin.MarketWait(ctx)
+		wg.Wait()
+		items := []managedPlugin{}
+		seen := map[string]bool{}
+		add := func(item managedPlugin) {
+			if !seen[item.Package] {
+				seen[item.Package] = true
+				items = append(items, item)
+			}
+		}
+		for _, p := range market {
+			if p.Kind != "" || !strings.Contains(strings.ToLower(p.Package+" "+p.Name+" "+p.Summary["zh"]+" "+p.Summary["en"]), query) {
+				continue
+			}
+			add(managedPlugin{Spec: p.Package, Package: p.Package, Name: p.Name, Summary: p.Summary, Source: "community"})
+		}
+		for _, p := range npm {
+			add(managedPlugin{Spec: p.Package, Package: p.Package, Name: p.Package, Version: p.Version, Description: p.Description, Source: "npm"})
+		}
+		for _, p := range tagged {
+			if p.Kind != "" || !strings.Contains(strings.ToLower(p.Package+" "+p.Name+" "+p.Description), query) {
+				continue
+			}
+			name := p.Name
+			if name == "" {
+				name = p.Package
+			}
+			add(managedPlugin{Spec: p.Spec, Package: p.Package, Name: name, Version: p.Version, Description: p.Description, Source: p.URL})
+		}
+		if len(items) == 0 && npmErr != nil && taggedErr != nil {
+			return fmt.Errorf("plugin search: %w", errors.Join(npmErr, taggedErr))
+		}
+		installed, err := managedPlugins()
+		if err != nil {
+			return err
+		}
+		for i := range items {
+			for _, p := range installed {
+				if items[i].Package == p.Package {
+					items[i].Installed = true
+					items[i].Providers = p.Providers
+				}
+			}
+		}
+		warnings := []string{}
+		if npmErr != nil {
+			warnings = append(warnings, "npm: "+npmErr.Error())
+		}
+		if taggedErr != nil {
+			warnings = append(warnings, "GitHub: "+taggedErr.Error())
+		}
+		return encode(map[string]any{"plugins": items, "warnings": warnings})
+	case "plugins.install":
+		bun, err := os.Executable()
+		if err != nil {
+			return err
+		}
+		bun = filepath.Join(filepath.Dir(bun), "runtime", "bun.exe")
+		if err = checkPluginResource(ctx, bun, bundledPluginResources.Bun.SHA256, -1); err != nil {
+			return err
+		}
+		if err = os.Setenv("MAGPIE_BUN", bun); err != nil {
+			return err
+		}
+		entry, err := plugin.Add(ctx, in.PluginSpec)
+		if err != nil {
+			return err
+		}
+		// Force discovery before reporting usable accounts. The upstream owns
+		// provider metadata and writes it for subsequent account/catalog reads.
+		providers, err := plugin.Providers(ctx)
+		if err != nil {
+			return err
+		}
+		loaded, err := plugin.Plugins(ctx)
+		if err != nil {
+			return err
+		}
+		for _, p := range loaded {
+			if p.Spec == entry.Spec && p.Error != "" {
+				return errors.New(p.Error)
+			}
+		}
+		if !slices.ContainsFunc(providers, func(p plugin.Provider) bool { return p.Spec == entry.Spec }) {
+			return errors.New("installed plugin does not expose an AI provider")
+		}
+		items, err := managedPlugins()
+		if err != nil {
+			return err
+		}
+		return encode(map[string]any{"plugins": items})
+	default:
+		return errors.New("unsupported plugin operation")
+	}
+}

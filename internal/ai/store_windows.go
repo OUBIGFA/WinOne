@@ -85,6 +85,9 @@ func Open(path string) (*Store, error) {
 	return s, nil
 }
 func validate(p Preferences) error {
+	if len(p.AgentPlugin) > 2048 || strings.ContainsAny(p.AgentPlugin, "\x00\r\n") {
+		return errors.New("插件标识无效")
+	}
 	if p.AgentBackend != "" && (p.AuthMode != "account" || p.AgentBackend != "builtin" && p.AgentBackend != "plugin") {
 		return errors.New("账号连接方式无效")
 	}

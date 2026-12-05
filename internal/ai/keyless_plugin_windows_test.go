@@ -24,17 +24,12 @@ func TestKeylessSingleIdentityPluginSignIn(t *testing.T) {
 	if err := os.WriteFile(fixture, []byte(source), 0600); err != nil {
 		t.Fatal(err)
 	}
-	registry := filepath.Join(root, "third-party", "plugins.json")
-	if err := os.MkdirAll(filepath.Dir(registry), 0700); err != nil {
-		t.Fatal(err)
-	}
-	data, _ := json.Marshal(map[string]any{"plugins": []any{map[string]string{"spec": fixture}}})
-	if err := os.WriteFile(registry, data, 0600); err != nil {
-		t.Fatal(err)
-	}
 	runtime := Translator{Executable: executable, DataDirectory: root, AccountBackend: "plugin"}
 	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Second)
 	defer cancel()
+	if _, err := runtime.Plugins(ctx, "plugins.install", "", fixture); err != nil {
+		t.Fatal(err)
+	}
 	for range 2 {
 		done := false
 		err := runtime.SignInMethod(ctx, "publicfixture", nil, make(chan string), func(raw json.RawMessage) {

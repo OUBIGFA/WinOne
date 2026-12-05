@@ -1,0 +1,15 @@
+{
+  "aiPlugins.title": "插件",
+  "aiPlugins.query": "搜索插件或输入包名、仓库地址",
+  "aiPlugins.search": "搜索",
+  "aiPlugins.installByName": "按名称安装",
+  "aiPlugins.install": "安装",
+  "aiPlugins.installed": "插件已安装",
+  "aiPlugins.installedTitle": "已安装",
+  "aiPlugins.addAccount": "添加账号",
+  "aiPlugins.empty": "尚未安装插件",
+  "aiPlugins.noResults": "没有找到匹配的插件",
+  "aiPlugins.noProviders": "未发现可用的账号供应商",
+  "aiPlugins.loading": "正在读取插件",
+  "aiPlugins.installing": "正在安装并读取账号类型"
+}

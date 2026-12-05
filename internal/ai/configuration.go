@@ -45,6 +45,7 @@ type Provider struct {
 	BaseURL         string                   `json:"baseUrl,omitempty"`
 	Agent           string                   `json:"agent,omitempty"`
 	AgentBackend    string                   `json:"agentBackend,omitempty"` // Empty preserves an existing built-in account.
+	AgentPlugin     string                   `json:"agentPlugin,omitempty"`  // Explicit package identity for installed account adapters.
 	Preset          string                   `json:"preset,omitempty"`
 	PresetRegion    string                   `json:"presetRegion,omitempty"`
 	Models          []string                 `json:"models"`
@@ -224,7 +225,7 @@ func legacyConfiguration(p Preferences) Configuration {
 		if p.Model != "" {
 			models = append(models, p.Model)
 		}
-		c.Providers = append(c.Providers, Provider{ID: "legacy", Name: "现有服务", AuthMode: mode, Protocol: p.Protocol, BaseURL: p.BaseURL, Agent: p.Agent, AgentBackend: p.AgentBackend, Models: models, HasKey: p.HasKey})
+		c.Providers = append(c.Providers, Provider{ID: "legacy", Name: "现有服务", AuthMode: mode, Protocol: p.Protocol, BaseURL: p.BaseURL, Agent: p.Agent, AgentBackend: p.AgentBackend, AgentPlugin: p.AgentPlugin, Models: models, HasKey: p.HasKey})
 		if p.Model != "" {
 			c.Tasks["default"] = Selection{Provider: "legacy", Model: p.Model}
 		}
@@ -283,7 +284,7 @@ func (c Configuration) ValidateSelection(selection Selection) error {
 // ValidateConnection checks readiness at the operation boundary. Saving text
 // while a connection is being edited must not require a usable endpoint.
 func (p Provider) ValidateConnection() error {
-	probe := Preferences{Engine: "llm", OCREngine: "local", Target: "auto", Protocol: p.Protocol, AuthMode: p.AuthMode, BaseURL: p.BaseURL, Agent: p.Agent, AgentBackend: p.AgentBackend, Model: "validation"}
+	probe := Preferences{Engine: "llm", OCREngine: "local", Target: "auto", Protocol: p.Protocol, AuthMode: p.AuthMode, BaseURL: p.BaseURL, Agent: p.Agent, AgentBackend: p.AgentBackend, AgentPlugin: p.AgentPlugin, Model: "validation"}
 	if p.AuthMode == "account" {
 		probe.Protocol = "chat"
 	}

@@ -69,5 +69,5 @@ func mergeCatalogSelections(base Configuration, draft *Configuration, current Co
 }
 
 func sameCatalogSource(a, b Provider) bool {
-	return a.AuthMode == b.AuthMode && a.BaseURL == b.BaseURL && a.Protocol == b.Protocol && a.Agent == b.Agent && a.AgentBackend == b.AgentBackend
+	return a.AuthMode == b.AuthMode && a.BaseURL == b.BaseURL && a.Protocol == b.Protocol && a.Agent == b.Agent && a.AgentBackend == b.AgentBackend && a.AgentPlugin == b.AgentPlugin
 }

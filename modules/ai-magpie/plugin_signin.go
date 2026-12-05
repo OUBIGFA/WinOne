@@ -87,7 +87,7 @@ func beginPluginSignIn(ctx context.Context, in request, commands <-chan signInCo
 		// Keyless methods obtain their own credential in authorize. Prompting
 		// for a personal key would prevent these methods from completing.
 		key := ""
-		if !choice.Keyless {
+		if !choice.NoKey() {
 			prompt := map[string]string{"type": "password", "key": "api-key", "message": choice.KeyTitle(connection.Name), "placeholder": choice.Placeholder}
 			if err = emit(map[string]any{"signin": map[string]any{"agent": in.Agent, "state": "input", "prompt": prompt}}); err != nil {
 				return fail(err)

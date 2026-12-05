@@ -235,7 +235,7 @@ func configuredProvider(in request) (provider.Provider, error) {
 					if caps == nil {
 						caps = map[string]provider.SpendCap{}
 					}
-					caps[fingerprint] = provider.SpendCap(v)
+					caps[fingerprint] = provider.SpendCap{USD: v.USD, Period: v.Period, Since: v.Since}
 				}
 				if v, ok := options.KeyOwnBalances[key.ID]; ok {
 					if balances == nil {

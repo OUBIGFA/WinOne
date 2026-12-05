@@ -3,6 +3,7 @@ package main
 import (
 	_ "embed"
 	"encoding/json"
+	"os"
 	"slices"
 )
 
@@ -13,6 +14,8 @@ import (
 var pluginCatalogJSON []byte
 
 type accountPlugin struct {
+	Installed bool              `json:"-"`
+	Spec      string            `json:"-"`
 	Legacy    bool              `json:"legacy,omitempty"`
 	Kind      string            `json:"kind,omitempty"`
 	Icon      string            `json:"icon,omitempty"`
@@ -90,14 +93,43 @@ func accountCatalog() []agentOption {
 			options = append(options, agentOption{ID: id, Name: name, Backend: "plugin", Plugin: plugin.Package})
 		}
 	}
+	// Read only the shared manager's public discovery. A catalog read never
+	// starts plugin code or reads another supplier's authentication file.
+	installed, _ := installedPlugins()
+	for _, p := range installed {
+		for _, id := range p.Providers {
+			if _, exists := positions[id]; exists {
+				continue
+			}
+			positions[id] = len(options)
+			options = append(options, agentOption{ID: id, Name: p.Name, Backend: "plugin", Plugin: p.Package})
+		}
+	}
 	return options
 }
 
 func pluginForAgent(agent string) (accountPlugin, bool) {
+	installed, _ := installedPlugins()
+	selected := os.Getenv("WINONE_AI_PLUGIN_PACKAGE")
+	for _, p := range installed {
+		if slices.Contains(p.Providers, agent) && selected != "" && p.Package == selected {
+			return p, true
+		}
+	}
 	for _, plugin := range accountPlugins() {
+		if selected != "" && plugin.Package != selected {
+			continue
+		}
 		for _, id := range plugin.Providers {
 			if id == agent {
 				return plugin, true
+			}
+		}
+	}
+	if selected == "" {
+		for _, p := range installed {
+			if slices.Contains(p.Providers, agent) {
+				return p, true
 			}
 		}
 	}

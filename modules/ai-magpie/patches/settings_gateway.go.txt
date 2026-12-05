@@ -53,7 +53,7 @@ func winOneMediaRestricted(r *http.Request)bool{held,_:=r.Context().Value(winOne
 // Check before vision's cache as well as before its next provider request.
 // countHeld resolves original model/group IDs with Magpie's own rules.
 func winOneMediaAllowed(r *http.Request,model string)error{
- if winOneMediaRestricted(r)&&countHeld(httptest.NewRecorder(),r,provider.Chat,model){return errors.New("model not allowed by WinOne gateway")}
+ if winOneMediaRestricted(r)&&countHeld(httptest.NewRecorder(),r,provider.Chat,model,model){return errors.New("model not allowed by WinOne gateway")}
  return nil
 }
 

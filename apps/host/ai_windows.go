@@ -95,6 +95,9 @@ func (s *aiService) handle(r host.Request) host.Response {
 	if strings.HasPrefix(r.Method, "accounts.") {
 		return s.handleAccounts(r)
 	}
+	if r.Method == "plugins.list" || r.Method == "plugins.search" || r.Method == "plugins.install" {
+		return s.handlePlugins(r)
+	}
 	if strings.HasPrefix(r.Method, "plans.") {
 		return s.handlePlans(r)
 	}

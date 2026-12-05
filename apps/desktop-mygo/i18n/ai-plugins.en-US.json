@@ -1,0 +1,15 @@
+{
+  "aiPlugins.title": "Plugins",
+  "aiPlugins.query": "Search plugins or enter a package name or repository",
+  "aiPlugins.search": "Search",
+  "aiPlugins.installByName": "Install by name",
+  "aiPlugins.install": "Install",
+  "aiPlugins.installed": "Plugin installed",
+  "aiPlugins.installedTitle": "Installed",
+  "aiPlugins.addAccount": "Add account",
+  "aiPlugins.empty": "No plugins installed",
+  "aiPlugins.noResults": "No matching plugins found",
+  "aiPlugins.noProviders": "No available account provider found",
+  "aiPlugins.loading": "Loading plugins",
+  "aiPlugins.installing": "Installing and reading account types"
+}

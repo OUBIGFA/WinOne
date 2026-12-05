@@ -25,6 +25,7 @@ func init() {
 const (
 	tabCustom = iota
 	tabAccounts
+	tabPlugins
 	tabGateway
 	tabHome
 )
@@ -82,6 +83,7 @@ type page struct {
 
 	editor  *editor
 	gateway *gatewayPanel
+	plugins pluginPanel
 }
 
 // curlNotice reports what a pasted cURL example filled in.
@@ -100,7 +102,7 @@ func newPage(env *core.Env) *page {
 // navigationLocked holds the tabs while work runs that leaving would lose
 // or interrupt: a save, a sign-in, a model discovery or a picture upload.
 func (p *page) navigationLocked() bool {
-	return p.saving || p.accountBusy || p.modelBusy || p.avatarBusy || p.connectionBusy || (p.editor != nil && p.editor.bulkKeysBusy)
+	return p.saving || p.accountBusy || p.modelBusy || p.avatarBusy || p.connectionBusy || p.plugins.busy || (p.editor != nil && p.editor.bulkKeysBusy)
 }
 
 // locked also holds the forms while the configuration is read.
@@ -391,6 +393,7 @@ func (p *page) add(a *agent) string {
 	if a != nil {
 		pr.AuthMode, pr.Name, pr.Agent, pr.Icon = "account", p.uniqueName(a.Name, ""), a.ID, a.Icon
 		pr.AgentBackend = a.Backend
+		pr.AgentPlugin = a.Plugin
 		if pr.AgentBackend == "" {
 			pr.AgentBackend = "builtin"
 		}
@@ -567,6 +570,7 @@ func (p *page) switchTab(next int) {
 // the Host's pages and drops answers on their way.
 func (p *page) Close() {
 	p.read++
+	p.plugins.generation++
 	if p.editor != nil {
 		p.editor.Close()
 	}
@@ -592,6 +596,8 @@ func (p *page) View(c *ui.Context) {
 				p.homeView(c)
 			case tabCustom, tabAccounts:
 				p.providersView(c)
+			case tabPlugins:
+				p.plugins.View(c, p)
 			case tabGateway:
 				var providers []widgets.AIProvider
 				if p.saved != nil {

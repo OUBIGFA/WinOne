@@ -114,6 +114,7 @@ type provider struct {
 	PresetRegion    string              `json:"presetRegion,omitempty"`
 	Agent           string              `json:"agent,omitempty"`
 	AgentBackend    string              `json:"agentBackend,omitempty"`
+	AgentPlugin     string              `json:"agentPlugin,omitempty"`
 	Models          []string            `json:"models"`
 	Delisted        *[]string           `json:"delisted,omitempty"`
 	AvailableModels *[]string           `json:"availableModels,omitempty"`

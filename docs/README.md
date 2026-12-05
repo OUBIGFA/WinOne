@@ -9,7 +9,7 @@
 | 功能范围与性能 | [架构与性能约定](working-rules/architecture-performance.md)、[性能测量](performance-baseline.md) |
 | 界面、导航与设置保存 | [界面约定](working-rules/ui.md)、[界面设计规范](界面设计规范.md)、[设置保存机制](settings-persistence-20261201.md) |
 | 截图、贴图、录制与划词 | [截图与划词约定](working-rules/capture-selection.md)、[Tools3000 原生截图接入](native-capture-20261125.md) |
-| AI 服务、网关、OCR 与结果对话 | [AI 服务与结果窗约定](working-rules/ai-results.md) |
+| AI 服务、网关、OCR 与结果对话 | [AI 服务与结果窗约定](working-rules/ai-results.md)、[AI 基座与插件接入](ai-plugins-20261205.md) |
 | 快捷助手和英语学习 | [快捷助手](快捷助手.md)、[默认提示词](助手默认提示词.md)、[英语学习](english-learning.md) |
 | 模块、配置与程序管理 | [模块与配置约定](working-rules/modules-configuration.md)、[WinTray 接入对照](WinTray功能接入对照.md)、[管理员运行副本兼容](wintray-sync-20261129.md) |
 | 安装、在线更新与退出 | [安装与进程约定](working-rules/installation-processes.md)、[在线更新](检查更新计划.md)、[安装与覆盖更新](安装与覆盖更新.md)、[打包命令](打包与安装.md) |

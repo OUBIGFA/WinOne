@@ -305,7 +305,7 @@ func (t Translator) auxiliaryBridgeCatalog(ctx context.Context, providers []Runt
 				return
 			}
 		}
-		inner := Preferences{ProviderPreferences: p.ProviderPreferences, ProviderID: p.ID, ProviderName: p.Name, Protocol: p.Protocol, BaseURL: p.BaseURL, Model: envelope.Model, Agent: p.Agent, AgentBackend: p.AgentBackend, AuthMode: p.AuthMode, Preset: p.Preset, PresetRegion: p.PresetRegion, LimitRestOff: p.LimitRestOff, AdditionalTools: p.AdditionalTools, Headers: p.Headers, ModelMetadata: p.ModelMetadataFor(envelope.Model), RequestLimits: p.RequestLimits, MagpieSettings: prefs.clone()}
+		inner := Preferences{ProviderPreferences: p.ProviderPreferences, ProviderID: p.ID, ProviderName: p.Name, Protocol: p.Protocol, BaseURL: p.BaseURL, Model: envelope.Model, Agent: p.Agent, AgentBackend: p.AgentBackend, AgentPlugin: p.AgentPlugin, AuthMode: p.AuthMode, Preset: p.Preset, PresetRegion: p.PresetRegion, LimitRestOff: p.LimitRestOff, AdditionalTools: p.AdditionalTools, Headers: p.Headers, ModelMetadata: p.ModelMetadataFor(envelope.Model), RequestLimits: p.RequestLimits, MagpieSettings: prefs.clone()}
 		// The outer gateway already chose a helper; a helper cannot recursively
 		// add more helpers, and its quota belongs to the original held request.
 		root := t

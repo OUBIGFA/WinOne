@@ -17,7 +17,7 @@ func TestRemovedSettingsDoNotAddNavigation(t *testing.T) {
 	t.Cleanup(p.Close)
 	tt := ui.NewTester(p.upstreamNavigation, 1000, 400)
 	settle(h, tt)
-	for _, label := range []string{"Sessions", "Library", "Routing", "Routing groups", "Usage", "Plugins", "Masking"} {
+	for _, label := range []string{"Sessions", "Library", "Routing", "Routing groups", "Usage", "Masking"} {
 		if tt.HasText(upstreamT(label)) {
 			t.Errorf("retired service returned: %s", label)
 		}

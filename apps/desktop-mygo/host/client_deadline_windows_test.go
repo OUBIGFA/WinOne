@@ -38,6 +38,8 @@ func TestSlowAICompletionsKeepTheirSingleResponse(t *testing.T) {
 		{"capture.ai.accounts.move-agy", 16 * time.Second, false},
 		{"capture.ai.accounts.warm-now", 16 * time.Second, false},
 		{"capture.ai.accounts.warm-all", 16 * time.Second, false},
+		{"capture.ai.plugins.install", 31 * time.Second, false},
+		{"capture.ai.plugins.search", 16 * time.Second, true},
 	} {
 		t.Run(test.method, func(t *testing.T) {
 			t.Parallel()

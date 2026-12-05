@@ -54,6 +54,9 @@ func accountOperation(ctx context.Context, in request, input io.Reader) error {
 		return readKeyBalances(ctx, in, os.Stdout)
 	}
 	if in.Operation == "accounts.catalog" {
+		if _, err := installedPlugins(); err != nil {
+			return err
+		}
 		presets := provider.Presets()
 		// This worker is short-lived. Wait for the upstream dynamic catalog
 		// instead of letting its background fetch die when the RPC exits.

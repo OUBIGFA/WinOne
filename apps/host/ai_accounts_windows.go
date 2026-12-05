@@ -206,6 +206,7 @@ func (s *aiService) handleAccounts(r host.Request) host.Response {
 			}
 			runtime = runtime.ForProvider(p.ID)
 			runtime.AccountBackend = p.AgentBackend
+			runtime.AccountPlugin = p.AgentPlugin
 			accountProviders = []ai.Provider{p}
 			gate = s.accountGateFor(p.ID)
 		} else if balanceProvider != nil {

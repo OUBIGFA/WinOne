@@ -66,7 +66,7 @@ func isolatedEnvironment(directory string) []string {
 		for _, prefix := range []string{"CODEX_", "CLAUDE_", "ANTHROPIC_", "OPENAI_", "GEMINI_", "CLOUDSDK_", "COPILOT_", "CURSOR_", "GROK_", "KIRO_", "DEVIN_", "WORKBUDDY_", "QODER_", "ZED_", "FACTORY_", "DROID_", "MIMO_", "ZCODE_", "AWS_", "AZURE_"} {
 			privateAgent = privateAgent || strings.HasPrefix(name, prefix)
 		}
-		if privateAgent || name == "WINONE_AI_CLAUDE_RUN_FILE" || name == "WINONE_AI_OS_USERPROFILE" || name == "WINONE_AI_BACKGROUND_DESKTOP" {
+		if privateAgent || name == "WINONE_AI_PLUGIN_PACKAGE" || name == "WINONE_AI_CLAUDE_RUN_FILE" || name == "WINONE_AI_OS_USERPROFILE" || name == "WINONE_AI_BACKGROUND_DESKTOP" {
 			continue
 		}
 		if strings.HasPrefix(name, "XDG_") || strings.HasPrefix(name, "MAGPIE_") || name == "USERPROFILE" || name == "APPDATA" || name == "LOCALAPPDATA" || name == "CLAUDE_CONFIG_DIR" || name == "CLAUDE_SECURESTORAGE_CONFIG_DIR" || name == "ANTHROPIC_API_KEY" || name == "OPENAI_API_KEY" {

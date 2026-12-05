@@ -129,7 +129,7 @@ func (a *accountPanel) request(pr *provider) accountRequest {
 	}
 	r := accountRequest{Agent: agentID, Provider: pr.ID}
 	if !a.p.connectionSaved(pr) {
-		r.Draft = &draftAgent{Agent: agentID, AgentBackend: pr.AgentBackend}
+		r.Draft = &draftAgent{Agent: agentID, AgentBackend: pr.AgentBackend, AgentPlugin: pr.AgentPlugin}
 	}
 	return r
 }
@@ -137,7 +137,7 @@ func (a *accountPanel) request(pr *provider) accountRequest {
 func requestKey(r accountRequest) string {
 	key := r.Agent + "\x00" + r.Provider
 	if r.Draft != nil {
-		key += "\x00" + r.Draft.Agent + "\x00" + r.Draft.AgentBackend
+		key += "\x00" + r.Draft.Agent + "\x00" + r.Draft.AgentBackend + "\x00" + r.Draft.AgentPlugin
 	}
 	return key
 }

@@ -180,7 +180,7 @@ func gatewayAdminHandler(gw *gateway.Server) http.Handler {
 		for _, route := range state.Routes {
 			records := make([]usage.Record, 0, len(route.Usage))
 			for _, u := range route.Usage {
-				records = append(records, u.PricingRecord())
+				records = append(records, u.PricingRecord(route.Time))
 			}
 			total := price(records)
 			rows = append(rows, routeJSON{Route: route, Cost: total.Cost, Priced: total.Calls > total.Unpriced, Unpriced: total.Unpriced})

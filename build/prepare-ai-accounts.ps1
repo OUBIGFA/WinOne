@@ -14,13 +14,26 @@ if(-not $source.Contains($from)){throw 'Upstream plugin command environment chan
 $source=$source.Replace($from,'netproxy.EnvForBun(winOnePluginEnvironment(e))')
 [IO.File]::WriteAllText((Join-Path $SourceDirectory $relative),$source+[Environment]::NewLine,$utf8)
 Copy-Item -LiteralPath (Join-Path $root 'modules/ai-magpie/plugin_environment_test.go') -Destination (Join-Path $SourceDirectory 'internal/plugin/winone_environment_test.go')
+# An OpenCode API method with its own prompts and authorize function obtains
+# its credential from those answers. This includes anonymous text prompts,
+# not only password prompts; a second generic key never reaches authorize.
+# Methods without authorize retain the ordinary user-supplied key flow.
+$relative='internal/plugin/host.js'
+$text=(& git -C $SourceDirectory show ($Revision+':'+$relative)) -join "`n"
+$from='m.prompts.some((p) => p?.type === "password") && typeof m.authorize === "function"'
+if(-not $text.Contains($from)){throw 'Upstream plugin-owned authorization prompt boundary changed'}
+$text=$text.Replace($from,'m.prompts.length > 0 && typeof m.authorize === "function"')
+[IO.File]::WriteAllText((Join-Path $SourceDirectory $relative),$text+"`n",$utf8)
 # All provider readers, including Cached, see exactly one verified adapter.
 $relative='internal/plugin/store.go'
 $text=(& git -C $SourceDirectory show ($Revision+':'+$relative)) -join "`n"
 if($LASTEXITCODE -ne 0){throw 'Cannot read upstream account registry'}
 $pattern='(?ms)^func list\(\) List \{.*?^\}'
 if(([regex]::Matches($text,$pattern)).Count -ne 1){throw 'Upstream account registry boundary changed'}
-$text=[regex]::Replace($text,$pattern,'func list() List { return winOneAccountList() }')
+$text=[regex]::Replace($text,$pattern,"func list() List { if !winOneManager { return winOneAccountList() }; l,_:=readList(); return l }")
+$from='func Dir() string { return filepath.Join(settings.Dir(), "plugins") }'
+if(-not $text.Contains($from)){throw 'Upstream plugin code directory changed'}
+$text=$text.Replace($from,'func Dir() string { if dir:=winOneCodeDirectory();dir!=""{return dir}; return filepath.Join(settings.Dir(), "plugins") }')
 [IO.File]::WriteAllText((Join-Path $SourceDirectory $relative),$text+"`n",$utf8)
 # A private transport worker is behind an already processed gateway request.
 # Preserve upstream serving and provider hooks, without running user-request
@@ -31,7 +44,7 @@ if($LASTEXITCODE -ne 0){throw 'Cannot read upstream gateway middleware'}
 $from='func (s *Server) serveAgent(w http.ResponseWriter, r *http.Request, from provider.Protocol, body []byte) {'
 if(-not $source.Contains($from)){throw 'Upstream gateway middleware boundary changed'}
 $source=$source.Replace($from,$from+' if WinOneTransportOnly { s.serve(w,r,from,body); return };')
-$from='to := gwmw.To{ID: p.ID, Name: p.Name, Account: accountAgent(p), Model: model}'
+$from='to := gwmw.To{ID: p.ID, Name: p.Name, Account: accountAgent(p), Model: model, Origin: p.UpstreamOrigin()}'
 if(-not $source.Contains($from)){throw 'Upstream provider middleware context changed'}
 $source=$source.Replace($from,$from+'; if kind:=WinOneMiddlewareAccounts[p.ID];kind!=""{to.Account=kind}')
 [IO.File]::WriteAllText((Join-Path $SourceDirectory $relative),$source+[Environment]::NewLine,$utf8)

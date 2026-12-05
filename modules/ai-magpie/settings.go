@@ -112,6 +112,9 @@ func workerRequestWait(in request) time.Duration {
 }
 
 func workerRequestContext(parent context.Context, in request) (context.Context, context.CancelFunc) {
+	if in.Operation == "plugins.install" {
+		return context.WithTimeout(parent, 5*time.Minute)
+	}
 	if wait := workerRequestWait(in); wait > 0 {
 		return context.WithTimeout(parent, wait)
 	}
