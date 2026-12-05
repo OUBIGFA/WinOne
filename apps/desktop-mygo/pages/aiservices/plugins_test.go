@@ -2,6 +2,7 @@ package aiservices
 
 import (
 	"encoding/json"
+	"fmt"
 	"github.com/egoist/mygo/ui"
 	"testing"
 	"winone/desktopmygo/i18n"
@@ -41,6 +42,7 @@ func TestPluginsSearchInstallAndAddAccount(t *testing.T) {
 	p := newPage(h.Env)
 	t.Cleanup(p.Close)
 	p.tab = tabPlugins
+	p.plugins.tab = pluginSearchTab
 	tt := ui.NewTester(p.View, 1000, 900)
 	settle(h, tt)
 	p.plugins.query = "opencode-fixture-auth"
@@ -58,6 +60,84 @@ func TestPluginsSearchInstallAndAddAccount(t *testing.T) {
 	pr := p.current()
 	if pr == nil || pr.Agent != "fixture" || pr.AgentBackend != "plugin" || pr.AgentPlugin != "opencode-fixture-auth" || p.tab != tabAccounts || !p.focusAccount {
 		t.Fatalf("plugin did not enter existing sign-in: %+v", pr)
+	}
+}
+
+func TestPluginDiscoveryLoadsWithoutQueryAndInstallsOriginalSpec(t *testing.T) {
+	f := newFakeAI(t)
+	discoveries, searches := 0, 0
+	h := testhost.New(t, func(method string, raw json.RawMessage) (any, error) {
+		switch method {
+		case "capture.ai.plugins.discover":
+			discoveries++
+			return map[string]any{"plugins": []any{
+				map[string]any{"spec": "github:fixture/translation", "package": "opencode-fixture-auth", "name": "Translation", "kind": ""},
+				map[string]any{"spec": "fixture-tools", "package": "fixture-tools", "name": "Agent tools", "kind": "tools"},
+			}}, nil
+		case "capture.ai.plugins.search":
+			searches++
+			return map[string]any{"plugins": []any{}}, nil
+		case "capture.ai.plugins.install":
+			var input struct {
+				Spec string `json:"spec"`
+			}
+			if err := json.Unmarshal(raw, &input); err != nil || input.Spec != "github:fixture/translation" {
+				t.Fatal("discovery lost the installation spec", err)
+			}
+			return map[string]any{"plugins": []any{map[string]any{"spec": input.Spec, "package": "opencode-fixture-auth", "name": "Translation", "installed": true, "providers": []any{map[string]any{"id": "fixture", "name": "Translation", "backend": "plugin", "plugin": "opencode-fixture-auth"}}}}}, nil
+		}
+		return f.handle(method, raw)
+	})
+	p := newPage(h.Env)
+	t.Cleanup(p.Close)
+	p.tab = tabPlugins
+	tt := ui.NewTester(p.View, 1000, 1100)
+	settle(h, tt)
+	if discoveries != 1 || searches != 0 || len(p.plugins.discovered) != 2 {
+		t.Fatalf("opening Discover must browse directly: discover=%d search=%d rows=%d", discoveries, searches, len(p.plugins.discovered))
+	}
+	if !tt.HasText(pluginT("discover")) || !tt.HasText("Translation") || !tt.HasText("Agent tools") {
+		t.Fatal("discovery rows or tabs missing")
+	}
+	if !tt.HasText(pluginT("unavailable")) {
+		t.Fatal("unavailable plugin has no status badge")
+	}
+	if err := tt.Click(pluginT("install")); err != nil {
+		t.Fatal(err)
+	}
+	settle(h, tt)
+	if !p.plugins.discovered[0].Installed || len(p.plugins.discovered[0].Providers) != 1 {
+		t.Fatal("install result did not update the discovery row")
+	}
+	if err := tt.Click(pluginT("addAccount")); err != nil {
+		t.Fatal(err)
+	}
+	settle(h, tt)
+	if p.tab != tabAccounts || p.current() == nil || p.current().Agent != "fixture" {
+		t.Fatal("discovery did not enter the account chain")
+	}
+}
+
+func TestPluginDiscoveryPaginationRetainsEveryKindAndLastItem(t *testing.T) {
+	s := pluginPanel{kind: "all", page: 1}
+	for i := 0; i < 47; i++ {
+		s.discovered = append(s.discovered, pluginItem{Name: fmt.Sprintf("Plugin %02d", i), Package: fmt.Sprintf("plugin-%02d", i)})
+	}
+	s.discovered[46].Kind = "page"
+	rows, total := s.discoveryPage()
+	if len(rows) != pluginPageSize || rows[0].Name != "Plugin 20" || total != 47 {
+		t.Fatalf("middle page: %d %d %+v", len(rows), total, rows)
+	}
+	s.page = 2
+	rows, total = s.discoveryPage()
+	if len(rows) != 7 || rows[6].Kind != "page" || total != 47 {
+		t.Fatal("last plugin was truncated")
+	}
+	s.kind = "page"
+	s.page = 0
+	rows, total = s.discoveryPage()
+	if len(rows) != 1 || total != 1 || rows[0].Package != "plugin-46" {
+		t.Fatal("non-account plugin disappeared from Discover")
 	}
 }
 

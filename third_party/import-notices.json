@@ -341,7 +341,7 @@
         },
         {
           "path": "modules/ai-magpie/plugin_management.go",
-          "sha256": "71dbbd1537c11f6bc53da00a241989593d724f5d1107321b0de38e5ac35de4df"
+          "sha256": "0b5822a360527f78358f51589aa4cd7de12d5d63e42a6cfb4208fdc80429b636"
         },
         {
           "path": "modules/ai-magpie/patches/account_registry.go.txt",
@@ -349,7 +349,7 @@
         },
         {
           "path": "apps/desktop-mygo/pages/aiservices/plugins.go",
-          "sha256": "a498476ecc8fbc12e4ae3a88ad59c66ffadce46d508212181090603a1e004f3f"
+          "sha256": "49f045537583ae0790abebb48424890a2403ee3724c89b5332469c04849bdaae"
         }
       ]
     },

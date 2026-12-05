@@ -136,7 +136,7 @@ func (c *Client) CallCompleting(method string, params any) (json.RawMessage, err
 	}
 	budget, firstWait := 30*time.Second, 15*time.Second
 	switch method {
-	case "capture.ai.plugins.install", "capture.ai.plugins.search", "capture.ai.plugins.list":
+	case "capture.ai.plugins.install", "capture.ai.plugins.search", "capture.ai.plugins.discover", "capture.ai.plugins.list":
 		// Installation includes dependency download and provider discovery;
 		// retain the Host's result instead of timing out at the normal read budget.
 		budget, firstWait = 5*time.Minute+5*time.Second, 5*time.Minute+5*time.Second

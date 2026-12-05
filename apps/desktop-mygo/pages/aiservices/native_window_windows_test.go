@@ -175,7 +175,7 @@ func TestRealNativeAIExperienceWindows(t *testing.T) {
 	for _, locale := range []string{i18n.Chinese, i18n.English} {
 		for _, night := range []bool{false, true} {
 			for _, width := range []int{1000, 560} {
-				for scene := 0; scene < 7; scene++ {
+				for scene := 0; scene < 9; scene++ {
 					before := 0
 					mygo.RunOnMain(func() {
 						i18n.SetLocale(locale)
@@ -191,10 +191,13 @@ func TestRealNativeAIExperienceWindows(t *testing.T) {
 						if scene == 5 {
 							p.switchTab(tabHome)
 						}
-						if scene == 6 {
+						if scene >= 6 {
 							p.plugins.loaded, p.plugins.searched = true, true
+							p.plugins.discoveryLoaded = true
+							p.plugins.tab = scene - 6
 							p.plugins.query = "opencode-fixture-auth"
 							p.plugins.results = []pluginItem{{Spec: "opencode-fixture-auth", Package: "opencode-fixture-auth", Name: "Translation fixture", Version: "1.0.0", Description: "Isolated plugin verification"}}
+							p.plugins.discovered = []pluginItem{{Spec: "opencode-fixture-auth", Package: "opencode-fixture-auth", Name: "Translation fixture", Version: "1.0.0", Description: "Isolated plugin verification"}, {Spec: "github:fixture/page", Package: "fixture-page", Name: "Page fixture", Kind: "page"}}
 							p.plugins.installed = []pluginItem{{Spec: "opencode-fixture-auth", Package: "opencode-fixture-auth", Name: "Translation fixture", Version: "1.0.0", Installed: true, Providers: []agent{{ID: "fixture", Name: "Translation fixture", Backend: "plugin"}}}}
 							p.switchTab(tabPlugins)
 						}

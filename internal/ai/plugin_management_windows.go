@@ -14,7 +14,7 @@ import (
 // Plugins uses the root runtime profile, never a supplier's private account
 // directory. Search/install are explicit user actions owned by the Host.
 func (t Translator) Plugins(ctx context.Context, operation, query, spec string) (json.RawMessage, error) {
-	if operation != "plugins.list" && operation != "plugins.search" && operation != "plugins.install" {
+	if operation != "plugins.list" && operation != "plugins.search" && operation != "plugins.discover" && operation != "plugins.install" {
 		return nil, errors.New("插件操作无效")
 	}
 	if len(query) > 512 || len(spec) > 2048 || strings.ContainsAny(spec, "\r\n\x00") {

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"github.com/yetone/magpie/internal/plugin"
 	"os"
 	"path/filepath"
 	"testing"
@@ -33,6 +34,30 @@ func TestInstalledPluginCatalogRequiresRegisteredProvider(t *testing.T) {
 	}
 	if _, found := pluginForAgent("fixture"); found {
 		t.Fatal("disabled plugin became executable")
+	}
+}
+
+func TestPluginDiscoveryKeepsAllKindsAndRepositoryInstallSpecs(t *testing.T) {
+	market := []plugin.Listing{{Package: "community-account", Name: "Account", Community: true}, {Package: "author-tools", Name: "Tools", Kind: "tools"}, {Package: "community-hook", Name: "Hook", Kind: "hooks", Community: true}}
+	tagged := []plugin.Tagged{{Package: "opencode-txhy-translate-auth", Spec: "github:cdredfox/magpie-hy-translate", Description: "Translation"}, {Package: "page-plugin", Spec: "github:author/page", Kind: "page"}, {Package: "agent-plugin", Spec: "github:author/agent", Kind: "agent"}, {Package: "author-tools", Spec: "github:author/tools", Kind: "tools"}}
+	rows := pluginCatalogEntries(market, nil, tagged, "")
+	if len(rows) != 6 {
+		t.Fatalf("discovery truncated kinds or duplicated a package: %+v", rows)
+	}
+	want := map[string]string{"community-account": "", "author-tools": "tools", "community-hook": "hooks", "opencode-txhy-translate-auth": "", "page-plugin": "page", "agent-plugin": "agent"}
+	for _, p := range rows {
+		kind, found := want[p.Package]
+		if !found || p.Kind != kind {
+			t.Fatalf("kind lost: %+v", p)
+		}
+		delete(want, p.Package)
+	}
+	if len(want) != 0 {
+		t.Fatal("plugins missing", want)
+	}
+	matched := pluginCatalogEntries(market, nil, tagged, "TXHY")
+	if len(matched) != 1 || matched[0].Spec != "github:cdredfox/magpie-hy-translate" {
+		t.Fatalf("repository-only package lost: %+v", matched)
 	}
 }
 

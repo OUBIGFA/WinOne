@@ -67,6 +67,7 @@ type managedPlugin struct {
 	Description string            `json:"description,omitempty"`
 	Summary     map[string]string `json:"summary,omitempty"`
 	Source      string            `json:"source,omitempty"`
+	Kind        string            `json:"kind,omitempty"`
 	Installed   bool              `json:"installed"`
 	Providers   []agentOption     `json:"providers,omitempty"`
 	Error       string            `json:"error,omitempty"`
@@ -95,6 +96,44 @@ func managedPlugins() ([]managedPlugin, error) {
 	return result, nil
 }
 
+// Match Magpie's unified Discover directory: every market entry and every
+// GitHub-tagged package, retaining its original install spec and plugin kind.
+func pluginCatalogEntries(market []plugin.Listing, npm []plugin.Hit, tagged []plugin.Tagged, query string) []managedPlugin {
+	query = strings.ToLower(strings.TrimSpace(query))
+	items := []managedPlugin{}
+	seen := map[string]bool{}
+	add := func(item managedPlugin) {
+		if !seen[item.Package] {
+			seen[item.Package] = true
+			items = append(items, item)
+		}
+	}
+	for _, p := range market {
+		if !strings.Contains(strings.ToLower(p.Package+" "+p.Name+" "+p.Summary["zh"]+" "+p.Summary["en"]), query) {
+			continue
+		}
+		source := "npm"
+		if p.Community {
+			source = "community"
+		}
+		add(managedPlugin{Spec: p.Package, Package: p.Package, Name: p.Name, Kind: p.Kind, Summary: p.Summary, Source: source})
+	}
+	for _, p := range npm {
+		add(managedPlugin{Spec: p.Package, Package: p.Package, Name: p.Package, Version: p.Version, Description: p.Description, Source: "npm"})
+	}
+	for _, p := range tagged {
+		if !strings.Contains(strings.ToLower(p.Package+" "+p.Name+" "+p.Repo+" "+p.Description), query) {
+			continue
+		}
+		name := p.Name
+		if name == "" {
+			name = p.Package
+		}
+		add(managedPlugin{Spec: p.Spec, Package: p.Package, Name: name, Kind: p.Kind, Version: p.Version, Description: p.Description, Summary: p.Summary, Source: p.URL})
+	}
+	return items
+}
+
 func pluginOperation(ctx context.Context, in request, out io.Writer) error {
 	plugin.WinOneManagePlugins()
 	encode := json.NewEncoder(out).Encode
@@ -105,44 +144,30 @@ func pluginOperation(ctx context.Context, in request, out io.Writer) error {
 			return err
 		}
 		return encode(map[string]any{"plugins": items})
-	case "plugins.search":
+	case "plugins.search", "plugins.discover":
 		query := strings.ToLower(strings.TrimSpace(in.PluginQuery))
+		if in.Operation == "plugins.discover" {
+			query = ""
+			// Discover is requested once on entry and by its Refresh action.
+			// Let upstream retain its last good lists if a source cannot answer.
+			plugin.RefreshMarket()
+			plugin.TaggedAskAgain()
+		}
 		var npm []plugin.Hit
 		var tagged []plugin.Tagged
 		var npmErr, taggedErr error
 		var wg sync.WaitGroup
 		wg.Add(2)
-		go func() { defer wg.Done(); npm, npmErr = plugin.Search(ctx, in.PluginQuery) }()
+		go func() {
+			defer wg.Done()
+			if in.Operation == "plugins.search" {
+				npm, npmErr = plugin.Search(ctx, in.PluginQuery)
+			}
+		}()
 		go func() { defer wg.Done(); tagged, taggedErr = plugin.TaggedRepos(ctx) }()
 		market := plugin.MarketWait(ctx)
 		wg.Wait()
-		items := []managedPlugin{}
-		seen := map[string]bool{}
-		add := func(item managedPlugin) {
-			if !seen[item.Package] {
-				seen[item.Package] = true
-				items = append(items, item)
-			}
-		}
-		for _, p := range market {
-			if p.Kind != "" || !strings.Contains(strings.ToLower(p.Package+" "+p.Name+" "+p.Summary["zh"]+" "+p.Summary["en"]), query) {
-				continue
-			}
-			add(managedPlugin{Spec: p.Package, Package: p.Package, Name: p.Name, Summary: p.Summary, Source: "community"})
-		}
-		for _, p := range npm {
-			add(managedPlugin{Spec: p.Package, Package: p.Package, Name: p.Package, Version: p.Version, Description: p.Description, Source: "npm"})
-		}
-		for _, p := range tagged {
-			if p.Kind != "" || !strings.Contains(strings.ToLower(p.Package+" "+p.Name+" "+p.Description), query) {
-				continue
-			}
-			name := p.Name
-			if name == "" {
-				name = p.Package
-			}
-			add(managedPlugin{Spec: p.Spec, Package: p.Package, Name: name, Version: p.Version, Description: p.Description, Source: p.URL})
-		}
+		items := pluginCatalogEntries(market, npm, tagged, query)
 		if len(items) == 0 && npmErr != nil && taggedErr != nil {
 			return fmt.Errorf("plugin search: %w", errors.Join(npmErr, taggedErr))
 		}
