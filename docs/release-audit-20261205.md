@@ -30,6 +30,8 @@
 
 本地完整源码入口的 WinTray 两项测试受私有桌面条件限制：`TestListenerAcceptsLowerIntegrityBridgeMessages` 的低权限子进程无法初始化 USER32，`TestCollectedIconPositionUsesShell32WireLayout` 依赖的 `GetCursorPos` 在非输入桌面失败。源码没有为此删断言、跳过测试或改变产品行为。最终提交的 GitHub 源码检查另行核对，不能把本地入口写成全绿。
 
+新增账号迁移真实进程回归使用 `WINONE_AI_MIGRATION_PROCESS_TEST=1` 显式选择，与已有 AI 进程专项分工一致。GitHub runner 的桌面自身为管理员权限，产品会按既有规则拒绝启动；runner 也拒绝受限令牌子进程。未为测试放宽产品权限保护，未保留额外权限处理。本机普通权限下使用 Go 1.26.2 和 1.27.3 均验证通过；CI 不将这一专项记为已运行。
+
 安装机制的 474 文件实际生命周期验收对应 `46068cc8`，记录在 `dist/reports/installer-lifecycle-20261205/`。本次重新验证当前安装源码与最终附件；未改变的旧验收仅证明其原场景，不冒充新版本真实安装。
 
 候选版本为 `0.1.2`，拟用标签 `v0.1.2`，标题 `WinOne 0.1.2`，唯一拟公开附件为 `WinOne-setup.exe`。[发布正文](releases/v0.1.2.md)等待用户审阅。本记录不表示已创建标签、远端草稿或正式发布。

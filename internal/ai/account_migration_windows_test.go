@@ -3,50 +3,17 @@
 package ai
 
 import (
-	"context"
 	"encoding/json"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"syscall"
 	"testing"
-	"time"
-	"unsafe"
-
-	"golang.org/x/sys/windows"
 )
 
 // Migration deliberately loads both bundled adapters. The source account's
 // explicit package pin must not exclude the destination adapter in the worker.
 func TestAccountMigrationDoesNotPinWorkerToOldPlugin(t *testing.T) {
-	// Hosted Windows runners can have an elevated desktop too. Run this
-	// protocol fixture with a restricted token instead of bypassing the
-	// production refusal to launch an elevated AI/browser runtime.
-	if windows.GetCurrentProcessToken().IsElevated() {
-		if os.Getenv("WINONE_MIGRATION_LIMITED_CHILD") == "1" {
-			t.Fatal("migration fixture is still elevated")
-		}
-		var source, limited windows.Token
-		if err := windows.OpenProcessToken(windows.CurrentProcess(), windows.TOKEN_DUPLICATE|windows.TOKEN_QUERY, &source); err != nil {
-			t.Fatal(err)
-		}
-		defer source.Close()
-		// LUA_TOKEN is documented by CreateRestrictedToken; it removes the
-		// administrator authority only from this newly owned test process.
-		ok, _, err := windows.NewLazySystemDLL("advapi32.dll").NewProc("CreateRestrictedToken").Call(uintptr(source), 4, 0, 0, 0, 0, 0, 0, uintptr(unsafe.Pointer(&limited)))
-		if ok == 0 {
-			t.Fatal(err)
-		}
-		defer limited.Close()
-		ctx, cancel := context.WithTimeout(t.Context(), 20*time.Second)
-		defer cancel()
-		command := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestAccountMigrationDoesNotPinWorkerToOldPlugin$", "-test.v")
-		command.Env = append(os.Environ(), "WINONE_MIGRATION_LIMITED_CHILD=1")
-		command.SysProcAttr = &syscall.SysProcAttr{Token: syscall.Token(limited), CreationFlags: windows.CREATE_NO_WINDOW}
-		if output, err := command.CombinedOutput(); err != nil {
-			t.Fatalf("ordinary-user migration fixture: %v\n%s", err, output)
-		}
-		return
+	if os.Getenv("WINONE_AI_MIGRATION_PROCESS_TEST") != "1" {
+		t.Skip("explicit ordinary-user AI worker protocol check")
 	}
 	t.Setenv("WINONE_MIGRATION_TEST_PEER", "1")
 	executable, err := os.Executable()
