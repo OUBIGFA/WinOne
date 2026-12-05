@@ -40,11 +40,14 @@ func TestSourceRequiresRecordForThisExactCopy(t *testing.T) {
 			}
 			if tc.want {
 				// Same size update: both the negative and positive hash cache must expire.
-				for _, data := range []string{"changed app bytes", "application bytes"} {
+				// Hosted Windows clocks can return the same time on consecutive
+				// writes. Give each mutation a distinct observable cache key.
+				base := time.Now().Truncate(time.Second)
+				for i, data := range []string{"changed app bytes", "application bytes"} {
 					if err := os.WriteFile(original, []byte(data), 0600); err != nil {
 						t.Fatal(err)
 					}
-					stamp := time.Now().Add(time.Second)
+					stamp := base.Add(time.Duration(i+1) * time.Second)
 					if err := os.Chtimes(original, stamp, stamp); err != nil {
 						t.Fatal(err)
 					}
