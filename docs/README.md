@@ -7,7 +7,7 @@
 | 使用与更新 | [使用说明](使用说明.md)、[0.1.2 待审发布说明](releases/v0.1.2.md)、[0.1.1 发布说明](releases/v0.1.1.md)、[首次正式发布](releases/v0.1.0.md) |
 | 工程、构建与验证 | [工程导航](engineering-map.md)、[仓库目录与构建入口](repository.md)、[开发状态与验证范围](development.md) |
 | 功能范围与性能 | [架构与性能约定](working-rules/architecture-performance.md)、[性能测量](performance-baseline.md) |
-| 界面、导航与设置保存 | [界面约定](working-rules/ui.md)、[界面设计规范](界面设计规范.md)、[设置保存机制](settings-persistence-20261201.md) |
+| 界面、导航与设置保存 | [界面约定](working-rules/ui.md)、[界面设计规范（DESIGN.md）](../DESIGN.md)、[设置保存机制](settings-persistence-20261201.md) |
 | 截图、贴图、录制与划词 | [截图与划词约定](working-rules/capture-selection.md)、[Tools3000 原生截图接入](native-capture-20261125.md) |
 | AI 服务、网关、OCR 与结果对话 | [AI 服务与结果窗约定](working-rules/ai-results.md)、[AI 基座与插件接入](ai-plugins-20261205.md) |
 | 快捷助手和英语学习 | [快捷助手](快捷助手.md)、[默认提示词](助手默认提示词.md)、[英语学习](english-learning.md) |

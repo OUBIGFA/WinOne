@@ -1,5 +1,11 @@
 # 开发状态
 
+## 设计文档按 DESIGN.md 规范升级（2026-12-06）
+
+- 按 `google-labs-code/design.md`（`alpha` 规范、`PHILOSOPHY.md` 与 `@google/design.md` v0.4.0 CLI）在仓库根目录新增唯一视觉基准 [DESIGN.md](../DESIGN.md)，采用 YAML Front Matter + 各节内嵌 `yaml` 令牌块 + 简体中文设计论述的双层结构，完整收录原视觉规范的全部色彩、字体、间距、圆角、控件尺寸、动效、文案策略、令牌流向、原生使用面清单与验收流程。
+- 将旧入口 [界面设计规范](界面设计规范.md) 精简为迁移指引，并同步更新 `AGENTS.md`、`CLAUDE.md`、`docs/README.md` 与 `docs/working-rules/ui.md` 引用。本次为纯文档升级，不修改程序源码，不重建安装器。
+- 验证通过：`npx -y -p "@google/design.md" designmd lint DESIGN.md` 输出 0 error、0 warning（48 个颜色、17 个字阶、7 个圆角、26 个间距、45 个组件令牌）；`designmd export --format dtcg` 与 `css-tailwind` 导出均退出码 0；`./build/verify-repository.ps1` 仓库跟踪与空白检查通过。
+
 ## 0.1.2 三轮发布审核与候选准备（2026-12-05）
 
 - 从上一正式版 `v0.1.1` 核对后续 9 个提交及全部 194 个变更文件。按功能调用、失败恢复、最终差异与交付证据做三轮审核；范围与修复见 [审核记录](release-audit-20261205.md)。
