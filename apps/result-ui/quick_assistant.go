@@ -32,7 +32,10 @@ func (c *Controller) quickAction(action resultwindow.SelectionAction) {
 		c.copy(text)
 		return
 	}
+	// Keep quickInput for follow-up action switching/retry, but never leave
+	// any text or whitespace in the composer after triggering a quick action.
 	c.quickInput = text
+	c.Panel.Prompt = ""
 	request := quickActionRequest{action: action, text: text}
 	c.quickRequest = &request
 	c.runQuickAction(request, false)
@@ -56,7 +59,8 @@ func (c *Controller) runQuickAction(request quickActionRequest, retry bool) {
 	if retry && request.accepted {
 		question = ""
 	}
-	// Keep the input for switching Translate -> Explain on the original content.
+	// Pass quickAction=true so accepted messages keep the quick-action marker
+	// without wiping any new draft the user starts typing afterward.
 	c.runChat(method, c.parameters(values), question, retry && request.accepted, true)
 }
 func (c *Controller) newChat() {

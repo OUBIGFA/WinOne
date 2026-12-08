@@ -420,7 +420,7 @@ func (c *Controller) chat(history []ai.Message, newQuestion string, replacing bo
 }
 
 // All chat and quick-action replies use one streaming, cancellation and retry path.
-func (c *Controller) runChat(method string, params map[string]any, newQuestion string, replacing, keepPrompt bool) {
+func (c *Controller) runChat(method string, params map[string]any, newQuestion string, replacing, quickAction bool) {
 	ctx, epoch := c.begin("chat")
 	go func() {
 		value, err := c.Client.Work(ctx, method, params, func() {
@@ -429,15 +429,15 @@ func (c *Controller) runChat(method string, params map[string]any, newQuestion s
 					return
 				}
 				if newQuestion != "" {
-					if keepPrompt && c.quickRequest != nil {
+					if quickAction && c.quickRequest != nil {
 						c.quickRequest.accepted = true
 					}
 					c.history = append(c.history, ai.Message{Role: "user", Content: newQuestion})
-					if !keepPrompt && c.Panel.Prompt == newQuestion {
+					if !quickAction && c.Panel.Prompt == newQuestion {
 						c.Panel.Prompt = ""
 					}
 					message := Message{Role: "user", Text: newQuestion}
-					if keepPrompt && c.quickRequest != nil {
+					if quickAction && c.quickRequest != nil {
 						message.ActionIcon, message.ActionLabel = c.quickRequest.action.Icon, c.actionLabel(c.quickRequest.action)
 					}
 					c.Panel.Messages = append(c.Panel.Messages, message)
