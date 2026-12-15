@@ -140,6 +140,8 @@ func applyProfile(request profileApplyRequest, store *configuration.HostStore, s
 			switch action {
 			case "capture.region":
 				global.CaptureShortcut = key
+			case "capture.repeat":
+				global.RepeatShortcut = key
 			case "capture.ocr":
 				value := key
 				global.OCRShortcut = &value

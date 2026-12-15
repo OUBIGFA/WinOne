@@ -546,7 +546,20 @@
     },
     {
       "kind": "magpie-go",
+      "name": "github.com/tc-hib/winres",
+      "version": "v0.3.1",
+      "notices": [{"sourceFile":"LICENSE","file":"licenses/magpie-go-github.com-tc-hib-winres-v0.3.1-0-LICENSE.txt","sha256":"0b312a18265be4d536b0fcc33f0f18e47d10bbd9559ff8b0786606173610e22c"}]
+    },
+    {
+      "kind": "magpie-go",
+      "name": "github.com/nfnt/resize",
+      "version": "v0.0.0-20180221191011-83c6a9932646",
+      "notices": [{"sourceFile":"LICENSE","file":"licenses/magpie-go-github.com-nfnt-resize-v0.0.0-20180221191011-83c6a9932646-0-LICENSE.txt","sha256":"7b850692b15c71706bc6906b51d6375c1404c2d26233078335b6aaa7def8b3f4"}]
+    },
+    {
+      "kind": "magpie-go",
       "name": "github.com/asaskevich/govalidator",
+      "replacement": "magpie/third_party/govalidator@35325438a252b143e7ff6084e7532afdacfa1fe7",
       "version": "v0.0.0-20230301143203-a9d515a09cc2",
       "notices": [
         {
@@ -1578,10 +1591,10 @@
     {
       "kind": "upstream",
       "name": "magpie",
-      "version": "e26eb52900a4c2d5a13f188e102abb88e5e3de54",
+      "version": "35325438a252b143e7ff6084e7532afdacfa1fe7",
       "notices": [
         {
-          "file": "licenses/upstream-magpie-e26eb52900a4c2d5a13f188e102abb88e5e3de54-0-LICENSE.txt",
+          "file": "licenses/upstream-magpie-35325438a252b143e7ff6084e7532afdacfa1fe7-0-LICENSE.txt",
           "sha256": "79d2c8444715d4bc453ec4f8a0aaf2051a4c1ee5ac08f5bd2e5848aef87c7572"
         }
       ]

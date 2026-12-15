@@ -57,8 +57,8 @@ inline void drawToolbarCustomization(tools3000::capture::CaptureState& state,
     target->DrawTextW(title, static_cast<UINT32>(wcslen(title)), format,
         D2D1::RectF(x + pad + 8 * scale, y + 4 * scale, x + width - pad, y + header), muted.Get());
 
-    static constexpr std::array<const char*, 13> icons{
-        "region", "select", "rectangle", "ellipse", "arrow", "pen", "cover", "text", "step", "mosaic", "blur", "ocr", "translate"};
+    static constexpr std::array<const char*, 17> icons{
+        "region", "select", "rectangle", "ellipse", "arrow", "pen", "cover", "text", "step", "mosaic", "blur", "ocr", "translate", "arrow", "pen", "ellipse", "text"};
     for (int index = 0; index <= count; ++index) {
         auto& item = state.dropdownMenu.items[index];
         item.isHovered = false;

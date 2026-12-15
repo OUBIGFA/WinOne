@@ -26,6 +26,24 @@ func TestWinOneOAuthAgyMoveKeepsOldAccountsWithoutInstalling(t *testing.T) {
 	installPlugin = func(context.Context, string, string) error {
 		return errors.New("external package installation was attempted")
 	}
+	plugin.WinOneUseMigrationBundles(nil)
+	t.Cleanup(func() { plugin.WinOneUseMigrationBundles(nil) })
+	if _, err := WinOneMoveToAgy(t.Context(), agyCLIMin); err == nil || !strings.Contains(err.Error(), "already installed") {
+		t.Fatalf("migration accepted a profile plugin outside the bundle: %v", err)
+	}
+	var entries []plugin.Entry
+	for _, name := range []string{"@magpie-community/opencode-antigravity-auth", agyCLIPackage} {
+		directory := t.TempDir()
+		manifest, err := json.Marshal(map[string]string{"name": name})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(directory, "package.json"), manifest, 0600); err != nil {
+			t.Fatal(err)
+		}
+		entries = append(entries, plugin.Entry{Spec: directory})
+	}
+	plugin.WinOneUseMigrationBundles(entries)
 	results, err := WinOneMoveToAgy(t.Context(), agyCLIMin)
 	if err != nil || len(results) != 1 || results[0].Status != "added" || plugin.Auths("antigravity")["antigravity"] == nil {
 		t.Fatalf("private upstream migration failed or removed old auth: %+v %v", results, err)

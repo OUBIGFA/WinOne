@@ -12,6 +12,7 @@
 #include "core/utils/OutOfProcessFileDialog.h"
 #include "core/utils/WinUtils.h"
 #include <dwrite.h>
+#include <mmsystem.h>
 #include <opencv2/imgcodecs.hpp>
 #include <algorithm>
 #include <cmath>
@@ -127,6 +128,13 @@ int CaptureApp::run(HINSTANCE instance) {
         if (recording_ && recording_->active()) return;
         if(collecting_&&preserving_)return;
         if(collecting_)clearCollection();
+        live_.reset();
+        historyPosition_ = -1;
+        cursorPatch_.release();
+        cleanPatch_.release();
+        codes_.clear();
+        scannedJob_.clear();
+        scannedArea_ = {};
         if (!active_.empty()) hideOcrFeedback();
         textBusy_ = false;
         upstream::CaptureOverlay::instance().winoneState().winoneProgress = -1;
@@ -146,8 +154,21 @@ int CaptureApp::run(HINSTANCE instance) {
     });
     overlay.setOcrCallback([this](const auto&, const cv::Mat& image) { textAction(image, false); });
     overlay.winoneState().winoneCollect=[this]{MainThreadDispatcher::instance().postDeferred([this]{try{beginCollection();}catch(const std::exception& e){notice(e.what());}});};
-    overlay.winoneState().winoneCollectionInput=[this](HWND hwnd,UINT message,WPARAM wp,LPARAM lp){return collectionInput(hwnd,message,wp,lp);};
-    overlay.winoneState().winoneCollectionDraw=[this](auto* target,auto* format,auto* text,auto* background){drawCollection(target,format,text,background);};
+    overlay.winoneState().winoneScan = [this] { scanSelection(true); };
+    overlay.winoneState().winoneAction = [this](std::string action) {
+        MainThreadDispatcher::instance().postDeferred([this, action, id = active_] {
+            if (id.empty() || active_ != id || textBusy_ || numberEdit_ || collecting_) return;
+            try { canvasAction(action); } catch (const std::exception &error) { notice(error.what()); }
+        });
+    };
+    overlay.winoneState().winoneCollectionInput=[this](HWND hwnd,UINT message,WPARAM wp,LPARAM lp){
+        try { return collectionInput(hwnd,message,wp,lp) || groupInput(hwnd,message,wp,lp); }
+        catch (const std::exception& error) { notice(error.what()); return true; }
+    };
+    overlay.winoneState().winoneCollectionDraw=[this](auto* target,auto* format,auto* text,auto* background){
+        drawCollection(target,format,text,background);
+        drawGroup(target,text);
+    };
     overlay.setTranslateCallback([this](const auto&, const cv::Mat& image) { textAction(image, true); });
     overlay.setWinOneRecording([this](const auto& region, const auto& options) { return beginRecording(region, options); });
     overlay.winoneState().winonePrepareRecording = [this](bool gif) {
@@ -166,12 +187,12 @@ int CaptureApp::run(HINSTANCE instance) {
         MainThreadDispatcher::instance().postDeferred([this,item] {
             try {
                 if (!host_) throw std::runtime_error("请通过 WinOne 保存工具栏设置");
-                const std::array<const char*,13> tools{"crop","select","rectangle","ellipse","arrow","pen","cover","text","step","mosaic","blur","ocr","translate"};
+                const std::array<const char*,17> tools{"crop","select","rectangle","ellipse","arrow","pen","cover","text","step","mosaic","blur","ocr","translate","line","highlight","spotlight","watermark"};
                 auto selected = settings_.value("toolbarTools", json(nullptr));
                 if (item == 99) selected = nullptr;
                 else {
                     if (item < 0 || item >= static_cast<int>(tools.size())) return;
-                    if (selected.is_null()) selected = tools;
+                    if (selected.is_null()) selected = std::vector<const char *>(tools.begin(), tools.begin() + 13);
                     const auto found=std::find(selected.begin(),selected.end(),tools[item]);
                     if(found==selected.end()) selected.push_back(tools[item]); else selected.erase(found);
                 }
@@ -266,7 +287,7 @@ LRESULT CaptureApp::message(UINT message, WPARAM w, LPARAM l) {
         uiAlive_.store(GetTickCount64());
         updateRecording();
         if (!active_.empty() && upstream::CaptureOverlay::instance().isOverlayVisible()) {
-            try { snapshotDraft(); } catch (const std::exception& error) { notice(error.what()); }
+            try { snapshotDraft(); scanSelection(); } catch (const std::exception& error) { notice(error.what()); }
         }
         if (owner_ && WaitForSingleObject(owner_.get(), 0) == WAIT_OBJECT_0) stop(true);
         if (!standby_ && active_.empty() && !configurationBusy_ && !textBusy_ && upstream::PinWindow::count() == 0 && GetTickCount64() - activity_ > 60000) stop(false);
@@ -392,6 +413,12 @@ json CaptureApp::command(std::string method, json parameters) {
         MainThreadDispatcher::instance().postDeferred([this] { recordingAction(1); });
         return {{"queued",true}};
     }
+    if (method == "probe.recordingLayer") {
+        const auto action = parameters.value("action", 0);
+        if (action >= 4 && action <= 14) recordingAction(action);
+        return {{"input", reinterpret_cast<uintptr_t>(recordingLayer_.inputForTest())},
+                {"flags", recordingFlags()}, {"marks", recordingLayer_.marksForTest()}};
+    }
     if (method == "probe.render") {
         const auto name=parameters.value("name",std::string("rendered.png"));
         if(name.find_first_of("/\\:")!=std::string::npos || !name.ends_with(".png"))throw std::runtime_error("Invalid private render name");
@@ -435,9 +462,9 @@ json CaptureApp::command(std::string method, json parameters) {
         json controls=json::array();for(int i=0;i<3;++i){const auto point=indicator.winoneControlCenter(i);controls.push_back({point.x,point.y});}
         const json recordingUI{{"hwnd",reinterpret_cast<uintptr_t>(indicator.winoneWindow())},{"pinned",indicator.winonePinned()},{"buttons",controls}};
         json fragments=json::array();for(const auto& item:collection_.items())fragments.push_back({{"screen",item.screen},{"rect",{item.rect.x,item.rect.y,item.rect.width,item.rect.height}}});
-        auto& scroll = upstream::ScrollCaptureOverlay::instance();
-        json scrollButtons=json::array();for(int i=0;i<5;++i){const auto r=scroll.buttonRectForTest(i);scrollButtons.push_back({(r.left+r.right)/2,(r.top+r.bottom)/2});}
-        const json scrollUI{{"hwnd",reinterpret_cast<uintptr_t>(scroll.controlWindowHandleForTest())},{"buttons",scrollButtons}};
+        auto& scrollOverlay = upstream::ScrollCaptureOverlay::instance();
+        json scrollButtons=json::array();for(int i=0;i<5;++i){const auto r=scrollOverlay.buttonRectForTest(i);scrollButtons.push_back({(r.left+r.right)/2,(r.top+r.bottom)/2});}
+        const json scrollUI{{"hwnd",reinterpret_cast<uintptr_t>(scrollOverlay.controlWindowHandleForTest())},{"buttons",scrollButtons}};
         json editor = nullptr;
         if (numberEdit_) {
             SendMessageW(numberEdit_, WM_SETCURSOR, reinterpret_cast<WPARAM>(numberEdit_), MAKELPARAM(HTCLIENT, WM_MOUSEMOVE));
@@ -487,6 +514,7 @@ json CaptureApp::command(std::string method, json parameters) {
     if (method == "settings.reload") {
         const bool translated = settings_.value("pinTranslation", false);
         loadSettings(); applySettings(language_);
+        trimHistory();
         if (!active_.empty()) {
             // Appearance, toolbar and the explicit translation switch are live;
             // output and capture behavior belong to the current session snapshot.
@@ -530,7 +558,7 @@ json CaptureApp::command(std::string method, json parameters) {
         if(collecting_&&collectionSuspended_){collectionAction(CollectionWindow::Continue,-1);return job(active_);}
         if (!active_.empty()) { const auto window = upstream::CaptureOverlay::instance().winoneWindow(); if (window && IsWindowVisible(window)) SetForegroundWindow(window); return job(active_); }
         const auto mode = parameters.at("mode").get<std::string>();
-        if (mode != "region" && mode != "region-native" && mode != "window" && mode != "fullscreen" && mode != "scroll" && mode != "ocr" && mode != "translate")
+        if (mode != "region" && mode != "region-native" && mode != "repeat" && mode != "window" && mode != "fullscreen" && mode != "scroll" && mode != "ocr" && mode != "translate")
             throw std::invalid_argument("Unsupported capture mode");
         auto created = start([this, mode](auto id) { beginCapture(id, mode); });
         // Reserve before dispatching the expensive screen acquisition. Another
@@ -567,7 +595,7 @@ json CaptureApp::command(std::string method, json parameters) {
     }
     if (method == "scroll.stop") { upstream::ScrollCapture::instance().requestFinish(); return {{"stopping", true}}; }
     if (method == "scroll.retake") {
-        if (active_.empty() || !upstream::CaptureOverlay::instance().isLongImageEditing()) throw std::runtime_error("当前没有可重拍的长截图");
+        if (active_.empty() || mode_ != "scroll-edit" || !upstream::CaptureOverlay::instance().isLongImageEditing()) throw std::runtime_error("当前没有可重拍的长截图");
         retakeScrolling(); return job(active_);
     }
     if (method == "shutdown") {
@@ -590,6 +618,12 @@ void CaptureApp::beginCapture(const std::string& id, const std::string& mode) {
     options.autoBypassFullscreen = false;
     options.showShortcutHints = false;
     options.autoDetectWindow = true;
+    historyPosition_ = -1;
+    live_.reset();
+    groupIds_.clear();
+    groupBefore_.reset();
+    selectingGroup_ = false;
+    rememberCursor();
     if (mode == "fullscreen") {
         options.hasInitialRegion = true;
         options.initialRegion = {GetSystemMetrics(SM_XVIRTUALSCREEN), GetSystemMetrics(SM_YVIRTUALSCREEN),
@@ -605,10 +639,12 @@ void CaptureApp::beginCapture(const std::string& id, const std::string& mode) {
         retireDraft(true);
     }
     auto& state = upstream::CaptureOverlay::instance().winoneState();
+    state.winoneMerged = false;
     state.winoneLiveCapture = true;
     if(settings_.value("multiRegionSelection",false)&&(mode=="region"||mode=="region-native"||mode=="ocr")) beginCollection();
     state.currentArrowStyle = upstream::ArrowStyle::Standard;
     state.currentTextOutline = false; state.currentTextOutlineColor = {0, 0, 0, 0};
+    if (mode == "repeat") { mode_ = "window"; canvasAction("repeat"); return; }
     if (!settings_.value("openEditor", true) && mode == "fullscreen")
         upstream::CaptureOverlay::instance().confirmCurrentSelection({upstream::CaptureCompletionAction::QuickSave});
 }
@@ -620,6 +656,38 @@ bool CaptureApp::deliver(const upstream::CaptureRegion& region, const cv::Mat& i
         if (mode_ == "ocr" || mode_ == "translate") { textAction(image, mode_ == "translate"); return false; }
         const auto result = publish(image, region, completion);
         if (result.is_null()) return false;
+        try { rememberCapture(region, image); }
+        catch (const std::exception &error) { notice(error.what()); }
+        live_.reset();
+        const bool saved = !result.value("path", "").empty();
+        const bool copied = result.value("copied", false);
+        if (!captureSettings().value("openEditor", true) && (saved || copied || result.value("pinned", false))) {
+            if (settings_.value("shutterSound", false)) {
+                static const auto shutter = [] {
+                    std::array<unsigned char, 44 + 2400> wave{};
+                    std::memcpy(wave.data(), "RIFF\0\0\0\0WAVEfmt \x10\0\0\0\x01\0\x01\0\x80\x3e\0\0\x80\x3e\0\0\x01\0\x08\0data", 40);
+                    const DWORD size = static_cast<DWORD>(wave.size()) - 8, samples = size - 36;
+                    std::memcpy(wave.data() + 4, &size, 4);
+                    std::memcpy(wave.data() + 40, &samples, 4);
+                    unsigned seed = 1215;
+                    for (unsigned index = 0; index < samples; ++index) {
+                        seed = seed * 1664525u + 1013904223u;
+                        const double elapsed = index % 1200;
+                        wave[index + 44] = static_cast<unsigned char>(128 + (static_cast<int>(seed >> 24) - 128) * std::exp(-elapsed / 180.0) * (index < 1200 ? .65 : .4));
+                    }
+                    return wave;
+                }();
+                PlaySoundW(reinterpret_cast<LPCWSTR>(shutter.data()), nullptr, SND_MEMORY | SND_ASYNC | SND_NODEFAULT);
+            }
+            if (settings_.value("silentFeedback", false)) {
+                ocrFeedbackPosition_ = {region.x + region.width / 2, region.y + region.height + 8};
+                const bool english = language_ == "en-US";
+                showOcrFeedback(saved && copied ? (english ? L"Saved and copied" : L"截图已保存并复制") :
+                    saved ? (english ? L"Screenshot saved" : L"截图已保存") : copied ? (english ? L"Screenshot copied" : L"截图已复制") :
+                    (english ? L"Screenshot pinned" : L"已贴图"));
+                SetTimer(window_, 2, 1200, nullptr);
+            }
+        }
         // Output is already committed; retire behind any existing draft writer
         // instead of encoding a full-screen recovery image only to discard it.
         retireDraft(true);
@@ -835,7 +903,7 @@ void CaptureApp::snapshotDraft(bool flush) {
         try { draftWrite_.get(); }
         catch (...) { draftFingerprint_.clear(); throw; }
     }
-    if (state.frozenScreen.empty() || active_.empty() || retaking_) return;
+    if (state.frozenScreen.empty() || active_.empty() || retaking_ || mode_ == "history") return;
     const auto elements = state.markup.exportElements();
     const cv::Rect selection(std::min(state.dragStart.x, state.dragEnd.x), std::min(state.dragStart.y, state.dragEnd.y),
                             std::abs(state.dragEnd.x - state.dragStart.x), std::abs(state.dragEnd.y - state.dragStart.y));
@@ -903,8 +971,8 @@ void CaptureApp::resumeDraft(const std::string& jobId, const std::string& expect
     auto& overlay = upstream::CaptureOverlay::instance();
     preserving_ = false;
     const upstream::CaptureRegion placement{restored->origin.x, restored->origin.y, restored->original.cols, restored->original.rows};
-    if (mode_ == "scroll-edit" || mode_ == "scroll") {
-        mode_ = "scroll-edit";
+    if (mode_ == "scroll-edit" || mode_ == "scroll" || mode_ == "merge-edit") {
+        if (mode_ == "scroll") mode_ = "scroll-edit";
         overlay.startEditLongImage(restored->original, 0, [](const cv::Mat&, upstream::ScrollFinishAction, int) {});
     } else {
         overlay.startEditPinnedMarkup(restored->original, {}, placement,
@@ -913,6 +981,8 @@ void CaptureApp::resumeDraft(const std::string& jobId, const std::string& expect
     if (!overlay.isOverlayVisible()) throw std::runtime_error("无法恢复截图窗口");
     auto& state = overlay.winoneState();
     state.winoneLiveCapture = false;
+    state.winoneMerged = mode_ == "merge-edit";
+    state.toolbarLayoutValid = false;
     state.dragStart = {restored->selection.x, restored->selection.y};
     state.dragEnd = {restored->selection.x + restored->selection.width, restored->selection.y + restored->selection.height};
     if (restored->selection.width > 0 && restored->selection.height > 0) {

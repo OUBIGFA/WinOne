@@ -14,6 +14,10 @@ inline std::string key(MarkupTool tool, bool cover) {
         case MarkupTool::Rectangle: name = "rectangle"; break;
         case MarkupTool::Ellipse: name = "ellipse"; break;
         case MarkupTool::Arrow: name = "arrow"; break;
+        case MarkupTool::Line: name = "line"; break;
+        case MarkupTool::Highlight: name = "highlight"; break;
+        case MarkupTool::Spotlight: name = "spotlight"; break;
+        case MarkupTool::Watermark: name = "watermark"; break;
         case MarkupTool::Pen: name = "pen"; break;
         case MarkupTool::Text: name = "text"; break;
         case MarkupTool::Number: name = "number"; break;

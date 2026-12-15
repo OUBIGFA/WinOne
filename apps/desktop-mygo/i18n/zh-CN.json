@@ -1355,6 +1355,7 @@
   "shell.unavailable": "组件未就绪",
   "shell.unavailableHint": "组件通过验证后，将在此提供设置与操作",
   "shortcuts.capture": "开始截图",
+  "shortcuts.repeat": "重新截取上次区域",
   "shortcuts.clear": "清除",
   "shortcuts.disabled": "未启用",
   "shortcuts.enabled": "当前生效：{{key}}",
@@ -1802,6 +1803,6 @@
   "ai.importSetupHint": "先复制服务商文档里的 cURL 示例或连接说明，再点击导入，自动填写协议、地址和密钥",
   "ai.importSetupAction": "导入",
   "capture.collection": "连续采集",
-  "capture.multiRegionSelection": "截图时默认连续采集文字",
-  "capture.multiRegionSelectionHint": "连续框选多个片段，可切换界面后继续；完成后统一识别并编辑或复制"
+  "capture.multiRegionSelection": "截图时默认连续采集",
+  "capture.multiRegionSelectionHint": "跨窗口采集片段，合并为图片或识别文字"
 }

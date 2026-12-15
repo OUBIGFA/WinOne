@@ -1,19 +1,19 @@
 {
   "schemaVersion": 1,
   "repository": "https://github.com/yetone/magpie",
-  "revision": "e26eb52900a4c2d5a13f188e102abb88e5e3de54",
+  "revision": "35325438a252b143e7ff6084e7532afdacfa1fe7",
   "license": "MIT",
-  "notice": "licenses/upstream-magpie-e26eb52900a4c2d5a13f188e102abb88e5e3de54-0-LICENSE.txt",
+  "notice": "licenses/upstream-magpie-35325438a252b143e7ff6084e7532afdacfa1fe7-0-LICENSE.txt",
   "sourceFiles": {
     "internal/gui/proxycheck.go": "a3d5a1144224095ae1b7838017327de663a03fd52858a84e30ba5c1163e3b59e",
-    "internal/gui/proxies.go": "d49189e54115be65c89b800b4b40aa55e0d7c3e970326323b1d6ac5524d60af5"
+    "internal/gui/proxies.go": "4b0c4b0e9ecca1cff1b7809c8ff1f5e8f2d3cef4cb84bb6c5e0c5b23c42be1eb"
   },
   "files": {
     "build/prepare-ai-proxy-probe.mjs": "7f415a3b6a5b0c2c0ffa2f950ef1ad396f644f2b111d1fb0c77ab930e9a4f37d",
     "modules/ai-magpie/proxy_probe.go": "0e6f3d679c1f0799e096a7ced1fb1c6bd12acf01f43976ae31ebcbb1dba3c84c"
   },
   "generatedFile": "cmd/winone-ai/upstream_proxy_probe.go",
-  "generatedSHA256": "2db3f97b6c996184d37dcb7293e001d0fa44a80e435168003370982289ae8708",
+  "generatedSHA256": "45a786e96b1a19d0d61d838e6318ec9cbece16d9fdc2357bd52682531d12ea5e",
   "adaptations": [
     "Rename only the package; copy the original pure trace, connection check, latency calculation and error redaction",
     "Omit the GUI HTTP controllers (proxy check and Claude egress recheck) and their imports, and saved-proxy management; the existing WinOne inline proxy supplies the current choice",

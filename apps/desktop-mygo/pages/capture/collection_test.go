@@ -4,7 +4,7 @@ import "testing"
 
 func TestCollectionPreferenceSavesAndReloads(t *testing.T) {
 	fake, h, p, tt := setup(t, true)
-	click(t, tt, "截图时默认连续采集文字")
+	click(t, tt, "截图时默认连续采集")
 	h.Env.Persistence.Save.Run()
 	h.Settle(tt)
 	if len(fake.saved) != 1 || fake.saved[0]["multiRegionSelection"] != true {

@@ -143,7 +143,8 @@ $text=$text.Replace('var installing context.Context',"if install { return SignIn
 $begin=@'
 func (s *signInFlow) pluginBegin(id string, method int, inputs map[string]string) error {
 	ctx, cancel := context.WithTimeout(s.via(context.Background()), time.Minute)
-	a, err := plugin.Authorize(ctx, id, method, inputs, plugin.NewAccount)
+	// signed in to again from its row: kept there when it is that account
+	a, err := plugin.AuthorizeAgain(ctx, id, method, inputs, PluginAccountKey(id, s.user))
 	cancel()
 '@
 $contextBegin=@'
@@ -153,7 +154,7 @@ func (s *signInFlow) pluginBegin(id string, method int, inputs map[string]string
  return s.pluginBeginContext(ctx, id, method, inputs)
 }
 func (s *signInFlow) pluginBeginContext(ctx context.Context, id string, method int, inputs map[string]string) error {
- a, err := plugin.Authorize(s.via(ctx), id, method, inputs, plugin.NewAccount)
+ a, err := plugin.AuthorizeAgain(s.via(ctx), id, method, inputs, PluginAccountKey(id, s.user))
 '@
 $begin=$begin.Replace("`r`n","`n");$contextBegin=$contextBegin.Replace("`r`n","`n")
 if(-not $text.Contains($begin)){throw 'Upstream plugin authorization context changed'}

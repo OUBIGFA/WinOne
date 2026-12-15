@@ -21,7 +21,7 @@ func residencyState(pipe string, store host.SettingsStore, tray, capture, pin mo
 		return residency.State{Reasons: []string{"无法确认程序任务状态"}}
 	}
 	s := store.Snapshot()
-	if s.CaptureShortcut != "" && capture.Enabled() {
+	if (s.CaptureShortcut != "" || s.RepeatShortcut != "") && capture.Enabled() {
 		state.Reasons = append(state.Reasons, "截图快捷键已启用")
 	}
 	if s.PinShortcut != "" && pin.Enabled() {

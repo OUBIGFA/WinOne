@@ -1357,6 +1357,7 @@
   "shell.unavailable": "Component unavailable",
   "shell.unavailableHint": "Tools appear here when their components are ready",
   "shortcuts.capture": "Start capture",
+  "shortcuts.repeat": "Capture the previous area again",
   "shortcuts.clear": "Clear",
   "shortcuts.disabled": "Not enabled",
   "shortcuts.enabled": "Active: {{key}}",
@@ -1807,7 +1808,7 @@
   "ai.removeAccount": "Remove account",
   "ai.importSetupHint": "Copy a cURL example or the connection details from the provider’s docs, then import to fill in the API, address and key",
   "ai.importSetupAction": "Import",
-  "capture.collection": "Text collection",
-  "capture.multiRegionSelection": "Collect text fragments by default",
-  "capture.multiRegionSelectionHint": "Select several fragments and continue across windows; Finish to edit or copy the combined text"
+  "capture.collection": "Capture collection",
+  "capture.multiRegionSelection": "Collect fragments by default",
+  "capture.multiRegionSelectionHint": "Collect across windows, then merge images or recognize text"
 }

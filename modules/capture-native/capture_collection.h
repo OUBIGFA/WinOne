@@ -4,6 +4,7 @@
 // Images own their pixels across screen changes. Unlike upstream, removing the
 // last item keeps the history so Undo can still restore it.
 #include <algorithm>
+#include <limits>
 #include <opencv2/core.hpp>
 #include <stdexcept>
 #include <vector>
@@ -24,6 +25,30 @@ class CaptureCollection {
     }
     size_t revision() const {
         return revision_;
+    }
+    cv::Mat merge(bool vertical) const {
+        if (items_.empty()) return {};
+        int64_t length = 0, breadth = 0;
+        const int format = items_.front().image.type();
+        for (const auto &fragment : items_) {
+            const auto &image = fragment.image;
+            if (image.type() != format) throw std::invalid_argument("Incompatible image formats");
+            length += vertical ? image.rows : image.cols;
+            breadth = std::max<int64_t>(breadth, vertical ? image.cols : image.rows);
+        }
+        if (length > std::numeric_limits<int>::max() || length * breadth > 128LL * 1024 * 1024)
+            throw std::length_error("Merged image too large");
+        cv::Mat output(static_cast<int>(vertical ? length : breadth), static_cast<int>(vertical ? breadth : length),
+                       format, cv::Scalar::all(255));
+        int offset = 0;
+        for (const auto &fragment : items_) {
+            const auto &image = fragment.image;
+            const int left = vertical ? (output.cols - image.cols) / 2 : offset;
+            const int top = vertical ? offset : (output.rows - image.rows) / 2;
+            image.copyTo(output(cv::Rect(left, top, image.cols, image.rows)));
+            offset += vertical ? image.rows : image.cols;
+        }
+        return output;
     }
     void add(const cv::Mat &image, cv::Rect rect, unsigned screen) {
         if (image.empty()) throw std::invalid_argument("Empty capture fragment");

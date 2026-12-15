@@ -74,6 +74,7 @@ func previewProfileFile(path string, bindings map[string]string, store *configur
 		return profileFilePreview{}, err
 	}
 	result.CurrentShortcuts = map[string]string{"capture.region": global.CaptureShortcut, "capture.ocr": global.OCRBinding(), "capture.translate": global.TranslateBinding(), "always-on-top.toggle": global.PinShortcut, "selection.show": global.SelectionBinding(), "quick-assistant.show": global.QuickAssistantBinding(), "application.open": global.OpenBinding()}
+	result.CurrentShortcuts["capture.repeat"] = global.RepeatShortcut
 	ids := []string{}
 	for id := range archive.Paths {
 		ids = append(ids, id)

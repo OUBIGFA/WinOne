@@ -58,7 +58,7 @@ func shortcutFields(module string) []shortcutField {
 	case "application":
 		return []shortcutField{{"openShortcut", "shortcuts.open", "open-winone"}}
 	case "capture":
-		return []shortcutField{{"captureShortcut", "shortcuts.capture", "capture"}, {"ocrShortcut", "shortcuts.ocr", "ocr"}, {"translateShortcut", "shortcuts.translate", "translate"}}
+		return []shortcutField{{"captureShortcut", "shortcuts.capture", "capture"}, {"repeatShortcut", "shortcuts.repeat", "repeat"}, {"ocrShortcut", "shortcuts.ocr", "ocr"}, {"translateShortcut", "shortcuts.translate", "translate"}}
 	case "quick-assistant":
 		return []shortcutField{{"quickAssistantShortcut", "shortcuts.quickAssistant", "quick-assistant"}}
 	case "selection":
@@ -81,6 +81,8 @@ func shortcut(s *settings.Settings, key string) string {
 		return value(s.OpenShortcut, "Alt+A")
 	case "captureShortcut":
 		return s.CaptureShortcut
+	case "repeatShortcut":
+		return s.RepeatShortcut
 	case "ocrShortcut":
 		return value(s.OCRShortcut, "Shift+C")
 	case "translateShortcut":
@@ -100,6 +102,8 @@ func setShortcut(s *settings.Settings, key, text string) {
 		s.OpenShortcut = &value
 	case "captureShortcut":
 		s.CaptureShortcut = value
+	case "repeatShortcut":
+		s.RepeatShortcut = value
 	case "ocrShortcut":
 		s.OCRShortcut = &value
 	case "translateShortcut":

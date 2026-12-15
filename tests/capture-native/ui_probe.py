@@ -136,6 +136,7 @@ settings = {'schemaVersion':1, 'revision':0, 'outputDirectory':str(output/'saved
 if args.suite in ('recording','recording-parent'):
     settings.update(gifAskWhereToSave=False,gifOutputDirectory=str(output/'gifs'))
 if args.suite=='hud':settings.update(videoAskWhereToSave=False,videoOutputDirectory=str(output/'videos'))
+if args.suite=='repeat':settings.update(historyDepth=5)
 if args.suite=='save-failure':
     (output/'saved').write_text('Owned path conflict fixture','utf-8')
 (output/'managed-settings.json').write_text(json.dumps(settings, ensure_ascii=False),'utf-8')
@@ -209,7 +210,7 @@ def send(window, message, wp=0, lp=0):
         raise ctypes.WinError(ctypes.get_last_error())
     return result.value
 
-def key(window, value, control=False, shift=False, modal=False):
+def key(window, value, control=False, shift=False, modal=False, alt=False):
     target=user.GetWindowThreadProcessId(window,None)
     current=kernel.GetCurrentThreadId()
     if not user.AttachThreadInput(current,target,True):raise ctypes.WinError(ctypes.get_last_error())
@@ -219,6 +220,7 @@ def key(window, value, control=False, shift=False, modal=False):
         state=(ctypes.c_ubyte*256)(*old)
         state[0x11]=state[0xA2]=0x80 if control else 0
         state[0x10]=state[0xA0]=0x80 if shift else 0
+        state[0x12]=state[0xA4]=0x80 if alt else 0
         if not user.SetKeyboardState(state):raise ctypes.WinError(ctypes.get_last_error())
         if modal:
             if not user.PostMessageW(window,0x100,value,0):raise ctypes.WinError(ctypes.get_last_error())
@@ -444,7 +446,7 @@ try:
             rpc('probe.layout',{'width':args.width or 1280,'height':900,'scale':args.scale})
         if args.suite=='collection':
             rpc('probe.snapshot',{'flush':True})
-            click_button(canvas,'连续采集文字' if args.language=='zh-CN' else 'Collect text fragments')
+            click_button(canvas,'连续采集' if args.language=='zh-CN' else 'Collect fragments')
             def collection():return rpc('probe.state')['collection']
             wait_until(lambda:len(collection()['fragments'])==1)
             bar=collection()['hwnd']
@@ -496,6 +498,24 @@ try:
             events.append({'collectionOrderUndoCrossScreenFailureRetryCopy':True})
             host_fixture.settings['multiRegionSelection']=True
             (output/'managed-settings.json').write_text(json.dumps(host_fixture.settings),'utf-8');rpc('settings.reload')
+            for command, dimensions in [(11, [460, 400]), (12, [700, 280])]:
+                job=rpc('capture.unified',{'mode':'region','language':args.language});canvas=wait_until(overlay)
+                wait_until(lambda:collection()['active'])
+                bar=collection()['hwnd']
+                send(canvas,0x201,1,(180<<16)|160);send(canvas,0x200,1,(460<<16)|620);send(canvas,0x202,0,(460<<16)|620)
+                send(canvas,0x201,1,(500<<16)|100);send(canvas,0x200,1,(620<<16)|340);send(canvas,0x202,0,(620<<16)|340)
+                wait_until(lambda:len(collection()['fragments'])==2)
+                action(command)
+                wait_until(lambda:rpc('probe.state')['longImage'])
+                if canvas!=overlay():raise AssertionError('Merge replaced the active canvas')
+                if collection()['active']:raise AssertionError('Merged image retained collection')
+                canvas=wait_until(overlay)
+                rpc('probe.render',{'name':f'merged-{command}.png'})
+                key(canvas,0x0d)
+                wait_until(lambda:rpc('jobs.get',{'id':job['id']})['state']=='completed')
+                merged=rpc('jobs.get',{'id':job['id']})['result']
+                if [merged['width'],merged['height']]!=dimensions or not merged['copied']:raise AssertionError(merged)
+                events.append({'merged':dimensions})
             job=rpc('capture.unified',{'mode':'region','language':args.language});canvas=wait_until(overlay)
             wait_until(lambda:collection()['active'])
             if collection()['fragments']:raise AssertionError('New default collection restored old fragments')
@@ -718,6 +738,20 @@ try:
             for format,action in scenarios:
                 ui=begin_recording(format,action=='auto')
                 wait_until(lambda:rpc('probe.state')['recording']['encodedFrames']>=3)
+                if action in ('stop','unpin'):
+                    def layer(command=0):return rpc('probe.recordingLayer',{'action':command})
+                    if layer()['input']:raise AssertionError('Effects started without an explicit action')
+                    for command in (5,6):
+                        surface=layer(command)['input']
+                        if not user.IsWindowVisible(surface):raise AssertionError('Missing recording input surface')
+                        send(surface,0x201,1,(30<<16)|30)
+                        send(surface,0x200,1,(125<<16)|180)
+                        send(surface,0x202,0,(125<<16)|180)
+                    if layer()['marks']!=2 or layer(8)['marks']!=1 or layer(9)['marks']!=0:raise AssertionError('Recording undo or clear failed')
+                    if user.IsWindowVisible(layer(4)['input']):raise AssertionError('Click-through retained drawing input')
+                    for command in range(10,15):
+                        if not layer(command)['flags'] & (1<<command):raise AssertionError('Recording effect did not activate')
+                    events.append({'drawingUndoClickThroughEffects':format})
                 shot='recording-active-'+format+'-'+action+'.png'
                 rpc('probe.render',{'name':shot});wait_until(lambda:(output/shot).is_file())
                 bounds=w.RECT();user.GetWindowRect(ui['hwnd'],ctypes.byref(bounds))
@@ -758,6 +792,7 @@ try:
                 completed=wait_until(lambda:(j if (j:=rpc('jobs.get',{'id':job['id'],'waitMs':100}))['state']!='running' else None),timeout=30)
                 if completed['state']!='completed':raise AssertionError(f'Recording failed: {completed}')
                 recording=completed['result']['recording']
+                if rpc('probe.recordingLayer')['input']:raise AssertionError('Recording layer survived finalization')
                 if action=='cancel':
                     if recording['phase']!='cancelled' or recording.get('path'):raise AssertionError('Cancelled recording was published')
                 else:
@@ -806,6 +841,38 @@ try:
                 job=rpc('capture.unified',{'mode':'region','language':'zh-CN'});canvas=wait_until(overlay)
                 send(canvas,0x201,1,(180<<16)|160);send(canvas,0x200,1,(460<<16)|620);send(canvas,0x202,0,(460<<16)|620)
             events.append({'concurrentReactivationAndRepeatedCancellation':8})
+            for tool,offset in [('R',0),('O',160)]:
+                key(canvas,ord(tool))
+                send(canvas,0x201,1,(235<<16)|(215+offset))
+                send(canvas,0x200,1,(335<<16)|(315+offset))
+                send(canvas,0x202,0,(335<<16)|(315+offset))
+            if len(rpc('probe.state')['elements'])!=2:raise AssertionError('Expected two source annotations')
+            key(canvas,ord('V'))
+            for command in 'ACV':key(canvas,ord(command),control=True)
+            if len(rpc('probe.state')['elements'])!=4:raise AssertionError('Annotation paste did not add two elements')
+            key(canvas,ord('9'),control=True)
+            key(canvas,0x2E)
+            if len(rpc('probe.state')['elements'])!=2:raise AssertionError('Delete did not remove just the new marks')
+            key(canvas,ord('Z'),control=True)
+            if len(rpc('probe.state')['elements'])!=4:raise AssertionError('Group undo did not restore two elements')
+            key(canvas,0x0D)
+            wait_until(lambda:rpc('jobs.get',{'id':job['id']})['state']=='completed')
+            job=rpc('capture.unified',{'mode':'repeat','language':'zh-CN'});canvas=wait_until(overlay)
+            wait_until(lambda:rpc('probe.state')['selection']==[160,180,620,460])
+            if rpc('probe.state')['elements']:raise AssertionError('Repeat reused old annotations')
+            key(canvas,ord('P'),alt=True)
+            wait_until(lambda:len(rpc('probe.state')['elements'])==4)
+            if overlay()!=canvas:raise AssertionError('History replaced the canvas')
+            key(canvas,ord('N'),alt=True)
+            wait_until(lambda:rpc('probe.state')['selection']==[160,180,620,460])
+            if rpc('probe.state')['elements']:raise AssertionError('Live image retained historical marks')
+            key(canvas,ord('P'),alt=True)
+            wait_until(lambda:len(rpc('probe.state')['elements'])==4)
+            settings['historyDepth']=0
+            (output/'managed-settings.json').write_text(json.dumps(settings),'utf-8')
+            rpc('settings.reload')
+            if rpc('probe.state')['elements'] or rpc('probe.state')['selection']!=[160,180,620,460]:raise AssertionError('Disabling history retained an old image')
+            events.append({'annotationGroupCopyUndoHistoryAndRepeat':True})
         if args.suite=='save-dialog':
             click_button(canvas,'另存为')
             dialog=wait_until(file_dialog)
@@ -937,7 +1004,7 @@ try:
             point=w.POINT(x,y);user.ClientToScreen(canvas,ctypes.byref(point))
             for _ in range(8):send(canvas,0x20A,((-120 & 0xffff)<<16),(point.y<<16)|(point.x&0xffff))
             scrolled=rpc('probe.state')['menu']
-            if next(i for i in scrolled if i['id']==12)['y']<0:raise AssertionError('Last tool is unreachable by scrolling')
+            if next(i for i in scrolled if i['id']==16)['y']<0:raise AssertionError('Last tool is unreachable by scrolling')
             if next(i for i in scrolled if i['id']==99)['rect']!=footer:raise AssertionError('Reset footer moved while scrolling')
             rpc('probe.render',{'name':'toolbar-menu-scrolled.png'});wait_until(lambda:(output/'toolbar-menu-scrolled.png').is_file())
             key(canvas,0x23) # End selects the footer without confirming capture.

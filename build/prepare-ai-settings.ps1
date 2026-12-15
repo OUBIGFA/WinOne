@@ -27,9 +27,8 @@ Set-Hook 'internal/settings/settings.go' @{
 }
 # Upstream now walks cgroups with path.Clean/path.Dir and terminates at "/".
 # The former WinOne filepath.Dir patch would reintroduce an endless Windows walk.
-$room=(& git -C $SourceDirectory show ($Revision+':internal/gateway/claude_room.go')) -join "`n"
+$room=(& git -C $SourceDirectory show ($Revision+':internal/proc/memlimit.go')) -join "`n"
 if($LASTEXITCODE -ne 0 -or -not $room.Contains('dir = path.Dir(dir)')){throw 'Review upstream cgroup traversal'}
-[IO.File]::WriteAllText((Join-Path $SourceDirectory 'internal/gateway/claude_room.go'),$room+"`n",$utf8)
 Set-Hook 'internal/pluginrt/config.go' @{
  'func Load() (File, bool, error) {'='func Load() (File, bool, error) { if f,ok:=WinOneLoad();ok{return f,true,nil};'
 }

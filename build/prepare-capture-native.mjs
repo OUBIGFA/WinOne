@@ -32,16 +32,19 @@ async function adapt(relative, edits) {
     }
     prepared.set(relative, Buffer.from(text, 'utf8'));
 }
+await adapt('src/capture/CursorOverlay.cpp', [
+    ['    if (pixelBytes == 4) pixel[3] = 255;', '    if (pixelBytes == 4) pixel[3] = static_cast<std::uint8_t>(alpha + (pixel[3] * inverse + 127) / 255);'],
+]);
 
 await adapt('src/ocr/OcrEngine.cpp', [
-    ['#include "ocr/OcrEngine.h"', '#include "ocr/OcrEngine.h"\n#include "community_hooks.h"'],
+    ['#include "ocr/OcrEngine.h"', '#include "ocr/OcrEngine.h"\n#include "community_hooks.h"\n#include "barcode.h"'],
     ['bool OcrEngine::isAvailable() const {', 'bool OcrEngine::isAvailable() const {\n    return winone::community::ocrAvailable();\n#if 0'],
     ['bool OcrEngine::initialize() {', '#endif\n}\n\nbool OcrEngine::initialize() {\n    return winone::community::ocrAvailable();\n#if 0'],
     ['    return isAvailable();\n}', '    return isAvailable();\n#endif\n}'],
     ['std::vector<OcrResult> OcrEngine::extractText(const cv::Mat& image, const std::string& scriptModeOverride) {',
      'std::vector<OcrResult> OcrEngine::extractText(const cv::Mat& image, const std::string& scriptModeOverride) {\n    (void)scriptModeOverride;\n    return winone::community::ocr(image);\n#if 0'],
     ['OcrPageExtraction OcrEngine::extractPage(const cv::Mat& image, const std::string& scriptModeOverride) {',
-     '#endif\n}\n\nOcrPageExtraction OcrEngine::extractPage(const cv::Mat& image, const std::string& scriptModeOverride) {\n    (void)scriptModeOverride;\n    OcrPageExtraction nativePage;\n    nativePage.lines = winone::community::ocr(image);\n    nativePage.activeEngine = "rapidocrlite";\n    return nativePage;\n#if 0'],
+     '#endif\n}\n\nOcrPageExtraction OcrEngine::extractPage(const cv::Mat& image, const std::string& scriptModeOverride) {\n    (void)scriptModeOverride;\n    OcrPageExtraction nativePage;\n    auto codes = std::async(std::launch::async, [&image] { return winone::capture::readBarcodes(image, true); });\n    nativePage.lines = winone::community::ocr(image);\n    try { nativePage.qrCodes = codes.get(); } catch (const std::exception&) {}\n    nativePage.activeEngine = "rapidocrlite";\n    return nativePage;\n#if 0'],
     ['std::string OcrEngine::recognizeToText(', '#endif\n}\n\nstd::string OcrEngine::recognizeToText('],
 ]);
 
@@ -78,6 +81,117 @@ await adapt('src/core/translate/TranslationService.cpp', [
     prepared.set(relative,Buffer.from(text));
 }
 
+{
+    const snow = path.join(root, 'dist/resources/sources/snowair-ef40880/Native/Src');
+    const readSnow = async (file, digest) => {
+        const data = await fs.readFile(path.join(snow, file));
+        if (createHash('sha256').update(data).digest('hex') !== digest) throw Error('SnowAir capture source differs: ' + file);
+        return data.toString('utf8').replaceAll('\r\n','\n');
+    };
+    const header = await readSnow('Win/ScreenCapture.h','bd70cf3c030c470fee4b7fb938613028056208e81031cc21cdea8455ba87f265');
+    const grab = await readSnow('Win/ScreenCapture.cpp','63fc6e833e01f45420ab5206d1758473b02faf9fef439c4d83e4951117d0bced');
+    const util = await readSnow('Util.cpp','0736f64cf02759305154e627c35ba6b70214c1828bba553f0ce70fb1497e74b1');
+    const gdi = util.slice(util.indexOf('std::vector<BYTE> Util::captureScreen('),util.indexOf('std::vector<BYTE> Util::scaleBGRA('))
+        .replace('Util::captureScreen','captureScreen').replace(/RunLog::warn\(wfmt\([\s\S]*?\)\);/, 'OutputDebugStringW(L"WinOne: GDI capture failed");');
+    const adapted = `#include "snow_display.h"
+#include "core/logger/Logger.h"
+#include "core/utils/WinUtils.h"
+namespace RunLog {
+static void info(const std::wstring& message) { LOG_INFO("{}", tools3000::core::WinUtils::wstringToUtf8(message)); }
+static void warn(const std::wstring& message) { LOG_WARN("{}", tools3000::core::WinUtils::wstringToUtf8(message)); }
+}
+namespace Util { ${gdi} }
+` + grab.slice(grab.indexOf('#include <d3d11.h>')).replace(/\/\/ -+ 诊断[\s\S]*?void trace\(const std::wstring& text\)[\s\S]*?\n\}\n/,
+        'void trace(const std::wstring& text) { RunLog::warn(text); }\n').replace('if (viaDxgi + viaGdi == 0)', 'if (failed || viaDxgi + viaGdi == 0)');
+    if (adapted.includes('SNOWAIR_HDR_LOG') || adapted.includes('wfmt(')) throw Error('SnowAir platform adapter changed');
+    prepared.set('winone/snow_display.h',Buffer.from(header));
+    prepared.set('src/capture/WinOneDisplay.cpp',Buffer.from(adapted));
+}
+await adapt('src/capture/ScrollCapture.h', [
+    ['    cv::Mat m_lastFrame;', `    cv::Mat m_lastFrame;
+    int winoneRowsBelow = 0;
+    bool winonePrepend(const cv::Mat& frame, const ScrollFrameTransition& reverse);`],
+]);
+await adapt('src/capture/ScrollCapture.cpp', [
+    ['        appendFrame(frame, nullptr);\n        std::string fatalErr;', `        if (!m_lastFrame.empty()) {
+            const auto transition = analyzeFrameTransition(m_lastFrame, frame);
+            if (transition.isBackwardScroll) {
+                if (!winonePrepend(frame, analyzeFrameTransition(frame, m_lastFrame))) m_lastTooFastTickMs.store(GetTickCount64());
+                return;
+            }
+        }
+        appendFrame(frame, nullptr);
+        std::string fatalErr;`],
+    ['void ScrollCapture::clearStorage() {\n    std::lock_guard<std::recursive_mutex> lock(m_captureMutex);', `void ScrollCapture::clearStorage() {
+    std::lock_guard<std::recursive_mutex> lock(m_captureMutex);
+    winoneRowsBelow = 0;`],
+    ['                    } else if (tr.isBackwardScroll) {\n                        // 用户手动向上回滚或触底弹性回弹：静默忽略，绝不误报「滚动过快」也不污染末帧基准', `                    } else if (tr.isBackwardScroll) {
+                        const auto reverse = analyzeFrameTransition(frame, lastRef);
+                        if (!winonePrepend(frame, reverse)) {
+                            m_lastTooFastTickMs.store(GetTickCount64(), std::memory_order_release);
+                            continue;
+                        }`],
+    ['void ScrollCapture::appendFrame(const cv::Mat& frame, const ScrollFrameTransition* precomputed) {', `bool ScrollCapture::winonePrepend(const cv::Mat& frame, const ScrollFrameTransition& reverse) {
+    if (!reverse.matched || reverse.isUnchanged || reverse.isBackwardScroll || reverse.scrollDelta < 4) return false;
+    std::unique_lock<std::recursive_mutex> lock(m_captureMutex);
+    if (frame.size() != m_lastFrame.size() || frame.type() != m_lastFrame.type()) return false;
+    const int currentTop = m_totalRows.load() - frame.rows - winoneRowsBelow;
+    const int growth = std::max(0, reverse.scrollDelta - currentTop);
+    if (!growth) {
+        winoneRowsBelow += reverse.scrollDelta;
+        m_lastFrame = frame.clone();
+        return true;
+    }
+    const int header = reverse.stickyTopRows;
+    if (header < 0 || header + growth + reverse.stickyBottomRows > frame.rows || m_frameCount.load() >= m_options.maxFrames) return false;
+    const std::size_t stride = static_cast<std::size_t>(frame.cols) * frame.elemSize();
+    const std::size_t bytes = stride * growth;
+    if (m_options.maxOutputBytes && bytes + m_segmentBytes > m_options.maxOutputBytes) return false;
+    auto first = frame.rowRange(0, header + growth).clone();
+    if (!m_spilledSegments.empty() || (m_options.maxInMemoryStagingBytes && m_residentSegmentBytes + bytes > m_options.maxInMemoryStagingBytes)) {
+        if (!spillResidentSegments() || m_spilledSegments.empty() || m_spilledSegments.front().rows <= header) return false;
+        if (!appendSpilledSegment(first)) return false;
+        m_spilledSegments.front().offset += header * stride;
+        m_spilledSegments.front().rows -= header;
+        std::rotate(m_spilledSegments.begin(), m_spilledSegments.end() - 1, m_spilledSegments.end());
+    } else {
+        if (m_segments.empty() || m_segments.front().rows <= header) return false;
+        m_segments.front() = m_segments.front().rowRange(header, m_segments.front().rows).clone();
+        m_segments.insert(m_segments.begin(), first);
+        m_residentSegmentBytes += bytes;
+    }
+    winoneRowsBelow += reverse.scrollDelta;
+    m_segmentBytes += bytes;
+    m_totalRows.fetch_add(growth);
+    m_lastFrame = frame.clone();
+    const auto count = m_frameCount.fetch_add(1) + 1;
+    auto progress = m_progressCb;
+    lock.unlock();
+    if (progress) progress(frame, count);
+    return true;
+}
+
+void ScrollCapture::appendFrame(const cv::Mat& frame, const ScrollFrameTransition* precomputed) {`],
+    ['        const ScrollFrameTransition& tr = precomputed ? *precomputed : (localTr = analyzeFrameTransition(m_lastFrame, frame));', `        auto tr = precomputed ? *precomputed : (localTr = analyzeFrameTransition(m_lastFrame, frame));
+        if (winoneRowsBelow && tr.matched && !tr.isUnchanged && !tr.isBackwardScroll && tr.scrollDelta > 0) {
+            if (tr.scrollDelta <= winoneRowsBelow) {
+                winoneRowsBelow -= tr.scrollDelta;
+                m_lastFrame = frame.clone();
+                return;
+            }
+            tr.scrollDelta -= winoneRowsBelow;
+            tr.lowerStartRow += winoneRowsBelow;
+        }`],
+    ['    m_totalRows.fetch_add(remaining, std::memory_order_acq_rel);', '    winoneRowsBelow = 0;\n    m_totalRows.fetch_add(remaining, std::memory_order_acq_rel);'],
+]);
+await adapt('src/capture/MarkupEngine.h', [
+    ['    void pushUndoSnapshot();', `    void pushUndoSnapshot();
+    void winoneApplyGroup(const MarkupSnapshot& snapshot) {
+        pushUndoSnapshot();
+        restoreSnapshot(snapshot);
+        m_filterRoiCache.clear();
+    }`],
+]);
 await adapt('src/capture/CaptureOverlay.h', [
     ['    bool isOverlayVisible() const {', `    // Host callbacks are called on the existing upstream UI thread.
     using WinOneDelivery = std::function<bool(const CaptureRegion&, const cv::Mat&, const CaptureCompletion&)>;
@@ -86,6 +200,8 @@ await adapt('src/capture/CaptureOverlay.h', [
     HWND winoneWindow() const { return m_hwnd; }
     CaptureState& winoneState() { return m_state; }
     void winoneInvalidate() { m_renderer.markMarkupDirty(); m_renderer.invalidate(); }
+    bool winoneRefreshPixels() { return m_renderer.updateScreenBitmap(m_state.frozenScreen); }
+    bool winoneRefreshPixelsFrom(const cv::Mat& image) { return m_renderer.updateScreenBitmap(image); }
     bool winoneResizeRenderSurface(UINT width, UINT height, float scale) {
         const auto target = m_renderer.getRenderTarget();
         return target && SUCCEEDED(target->Resize(D2D1::SizeU(width, height))) && m_renderer.updateDpiScale(scale);
@@ -107,6 +223,11 @@ await adapt('src/capture/CaptureState.h', [
     bool winoneRegionTool = false;
     bool winoneMoveTool = false;
     bool winoneLiveCapture = false;
+    bool winoneMerged = false;
+    std::function<void()> winoneScan;
+    std::function<void(std::string)> winoneAction;
+    std::string winoneStamp;
+    float winoneStampOpacity = .22f, winoneStampAngle = -30.f;
     bool winoneCollecting = false;
     std::function<void()> winoneCollect;
     std::function<bool(HWND,UINT,WPARAM,LPARAM)> winoneCollectionInput;
@@ -131,6 +252,14 @@ await adapt('src/capture/CaptureState.h', [
 ]);
 
 await adapt('src/capture/CaptureOverlay.cpp', [
+    ['#include "capture/CursorOverlay.h"', '#include "capture/CursorOverlay.h"\n#include "snow_display.h"'],
+    ['    HDC hdcScreen = GetDC(nullptr);', `    ::ScreenCapture::dropCachedFrames();
+    auto displayPixels = ::ScreenCapture::capture(x, y, w, h);
+    if (displayPixels.size() == static_cast<size_t>(w) * h * 4) {
+        m_state.frozenScreen = cv::Mat(h, w, CV_8UC4, displayPixels.data()).clone();
+        return true;
+    }
+    HDC hdcScreen = GetDC(nullptr);`],
     ['void CaptureOverlay::confirmSelection(CaptureCompletion completion) {', `void CaptureOverlay::confirmSelection(CaptureCompletion completion) {
     if (m_state.winoneBeforeOutput && !m_state.winoneBeforeOutput()) return;`],
     ['void CaptureOverlay::shutdown() {', 'void CaptureOverlay::shutdown() {\n    m_input.shutdownDetection();'],
@@ -335,6 +464,13 @@ await adapt('src/capture/CaptureRenderer.cpp', [
 
 await adapt('src/capture/CaptureInputCommands.cpp', [
     ['    switch (button.command) {', `    switch (button.command) {
+        case ToolbarCommand::WinOneScan:
+            if (m_state->winoneScan) m_state->winoneScan(); return;
+        case ToolbarCommand::WinOnePrevious: if (m_state->winoneAction) m_state->winoneAction("previous"); return;
+        case ToolbarCommand::WinOneNext: if (m_state->winoneAction) m_state->winoneAction("next"); return;
+        case ToolbarCommand::WinOneHistory: if (m_state->winoneAction) m_state->winoneAction("history"); return;
+        case ToolbarCommand::WinOneRepeat: if (m_state->winoneAction) m_state->winoneAction("repeat"); return;
+        case ToolbarCommand::WinOneCursor: if (m_state->winoneAction) m_state->winoneAction("cursor"); return;
         case ToolbarCommand::WinOneCollect:
             if (m_state->winoneCollect) m_state->winoneCollect(); return;
         case ToolbarCommand::WinOneMove:
@@ -485,6 +621,8 @@ await adapt('src/capture/CaptureInputMouse.cpp', [
             }`],
 ]);
 await adapt('src/capture/CaptureInput.cpp', [
+    ['            auto* elem = m_state->markup.addWatermark(start, end, wmText, 0.22f, -30.0f);', `            if (!m_state->winoneStamp.empty()) wmText = m_state->winoneStamp;
+            auto* elem = m_state->markup.addWatermark(start, end, wmText, m_state->winoneStampOpacity, m_state->winoneStampAngle);`],
     ['#include "capture/CaptureInputInternal.h"', '#include "capture/CaptureInputInternal.h"\n#include "markup_preferences.h"'],
     ['void CaptureInput::setCurrentTool(MarkupTool tool) {', `void CaptureInput::setCurrentTool(MarkupTool tool) {
     winone::capture::markup_preferences::load(*m_state, tool);
@@ -512,6 +650,9 @@ await adapt('src/capture/CaptureInput.cpp', [
 ]);
 await adapt('src/capture/CaptureInputCommands.cpp', [
     ['#include "capture/CaptureInputInternal.h"', '#include "capture/CaptureInputInternal.h"\n#include "markup_preferences.h"'],
+    ['        case ToolbarCommand::SelectTool:\n            if (!button.isSecondary) {', `        case ToolbarCommand::SelectTool:
+            if (button.tool == MarkupTool::Watermark && m_state->winoneAction) m_state->winoneAction("watermark");
+            if (!button.isSecondary) {`],
 ]);
 {
     const relative = 'src/capture/CaptureInputMouse.cpp';
@@ -541,9 +682,9 @@ await adapt('src/capture/CaptureInputCommands.cpp', [
     };
     auto captureActions = [&] {
         if (state.isLongImageMode()) {
-            add(ToolbarCommand::WinOneRetake, MarkupTool::Rectangle, zh ? L"重新滚动截图" : L"Retake scrolling capture");
+            if (!state.winoneMerged) add(ToolbarCommand::WinOneRetake, MarkupTool::Rectangle, zh ? L"重新滚动截图" : L"Retake scrolling capture");
         } else if (state.winoneLiveCapture) {
-            add(ToolbarCommand::WinOneCollect, MarkupTool::Rectangle, zh ? L"连续采集文字" : L"Collect text fragments");
+            add(ToolbarCommand::WinOneCollect, MarkupTool::Rectangle, zh ? L"连续采集" : L"Collect fragments");
             add(ToolbarCommand::ScrollCapture, MarkupTool::Rectangle, zh ? L"滚动截图" : L"Scrolling capture");
             add(ToolbarCommand::StartRecord, MarkupTool::Rectangle, zh ? L"录制视频" : L"Record video");
             add(ToolbarCommand::WinOneRecordGif, MarkupTool::Rectangle, L"GIF");
@@ -557,6 +698,10 @@ await adapt('src/capture/CaptureInputCommands.cpp', [
         else if (name == "ellipse") add(ToolbarCommand::SelectTool, MarkupTool::Ellipse, zh ? L"椭圆" : L"Ellipse");
         else if (name == "arrow") add(ToolbarCommand::SelectTool, MarkupTool::Arrow, zh ? L"箭头" : L"Arrow");
         else if (name == "pen") add(ToolbarCommand::SelectTool, MarkupTool::Pen, zh ? L"画笔" : L"Pen");
+        else if (name == "line") add(ToolbarCommand::SelectTool, MarkupTool::Line, zh ? L"连线与端点" : L"Line and ends");
+        else if (name == "highlight") add(ToolbarCommand::SelectTool, MarkupTool::Highlight, zh ? L"荧光笔" : L"Highlighter");
+        else if (name == "spotlight") add(ToolbarCommand::SelectTool, MarkupTool::Spotlight, zh ? L"聚光" : L"Spotlight");
+        else if (name == "watermark") add(ToolbarCommand::SelectTool, MarkupTool::Watermark, zh ? L"水印" : L"Watermark");
         else if (name == "cover") add(ToolbarCommand::WinOneCover, MarkupTool::Rectangle, zh ? L"遮盖" : L"Cover");
         else if (name == "text") add(ToolbarCommand::SelectTool, MarkupTool::Text, zh ? L"文字" : L"Text");
         else if (name == "step") add(ToolbarCommand::SelectTool, MarkupTool::Number, zh ? L"序号说明" : L"Numbered step");
@@ -1017,6 +1162,9 @@ await adapt('src/capture/CaptureInputKeyboard.cpp', [
             }
             const ToolbarButton* hoveredColorBtn = hitTestToolbar(wheelPt);`],
 ]);
+await adapt('src/capture/CaptureRendererHud.cpp', [
+    ['L"二维码: ", L"QR: "', 'L"扫码: ", L"Code: "'],
+]);
 await adapt('src/capture/PinWindowTranslate.cpp', [
     ['#include "capture/PinWindowInternal.h"', '#include "capture/PinWindowInternal.h"\n#include "core/config/ConfigManager.h"'],
     ['void PinWindow::toggleTranslationOverlay() {', `void PinWindow::toggleTranslationOverlay() {
@@ -1057,9 +1205,86 @@ ${anchor}`);
 }
 await adapt('src/capture/PinWindow.h', [
     ['    static void refreshAllVisualsAndGroupBar();', `    static void refreshAllVisualsAndGroupBar();
+    std::vector<cv::Mat> winoneFrames;
+    std::vector<int> winoneDurations;
+    size_t winoneFrame = 0;
+    bool winonePlaying = false;
+    void winonePlay(bool playing) {
+        winonePlaying = playing && !winoneFrames.empty();
+        if (!winonePlaying) KillTimer(m_hwnd, 91);
+        else SetTimer(m_hwnd, 91, std::clamp(winoneDurations.at(winoneFrame), 16, 60000), nullptr);
+    }
+    void winoneNextFrame() {
+        if (!winonePlaying || !IsWindowVisible(m_hwnd)) return;
+        if (!m_markupElements.empty() || m_editingTextReplaceIdx >= 0 || isTranslationInFlight() || hasTranslationResult() || m_grayscale || m_inverted) {
+            winonePlay(false);
+            return;
+        }
+        winoneFrame = (winoneFrame + 1) % winoneFrames.size();
+        {
+            std::lock_guard<std::mutex> guard(m_imageVaultMutex);
+            m_sourceVault.clear(); m_cleanBaseVault.clear();
+            m_sourceImage = winoneFrames.at(winoneFrame).clone();
+            m_cleanBaseImage = m_sourceImage;
+        }
+        createRenderResources(m_sourceImage);
+        render();
+        winonePlay(true);
+    }
+    bool winoneSolo = false;
+    bool winoneHiddenBySolo = false;
+    void winoneToggleSolo() {
+        const bool enter = !winoneSolo;
+        for (const auto& other : s_instances) {
+            if (!other) continue;
+            other->winoneSolo = false;
+            if (other->winoneHiddenBySolo && other->m_hwnd && !s_allHidden)
+                ShowWindow(other->m_hwnd, SW_SHOWNOACTIVATE);
+            other->winoneHiddenBySolo = false;
+        }
+        winoneSolo = enter;
+        if (!enter) return;
+        for (const auto& other : s_instances) {
+            if (!other || other.get() == this || !IsWindowVisible(other->m_hwnd)) continue;
+            other->winoneHiddenBySolo = true;
+            ShowWindow(other->m_hwnd, SW_HIDE);
+        }
+    }
     static void winoneResetTranslations() {
         for (const auto& pin : s_instances) if (pin) { pin->clearTranslationState(); pin->createRenderResources(pin->activeDisplayImage()); pin->render(); }
     }`],
+]);
+await adapt('src/capture/PinContextMenuModel.h', [
+    ['    ToggleFold,', '    WinOneSolo, WinOneAnimation, WinOnePlay,\n    ToggleFold,'],
+    ['    bool isFolded = false;', '    bool winoneSolo = false, winoneAnimated = false, winonePlaying = false;\n    bool isFolded = false;'],
+]);
+await adapt('src/capture/PinContextMenuModel.cpp', [
+    ['        data.items.push_back(std::move(foldItem));', `        data.items.push_back(std::move(foldItem));
+        PinMenuItem focus;
+        focus.isChecked = snap.winoneSolo;
+        focus.label = tools3000::core::trWCstrFor(zh, L"只显示此贴图", L"Show only this pin");
+        focus.command = {PinMenuAction::WinOneSolo, 0};
+        data.items.push_back(std::move(focus));
+        PinMenuItem animation;
+        animation.label = tools3000::core::trWCstrFor(zh, L"打开动图贴图", L"Open animated pin");
+        animation.command = {PinMenuAction::WinOneAnimation, 0};
+        data.items.push_back(std::move(animation));
+        if (snap.winoneAnimated) {
+            PinMenuItem play;
+            play.label = snap.winonePlaying ? tools3000::core::trWCstrFor(zh, L"暂停动图", L"Pause animation") : tools3000::core::trWCstrFor(zh, L"播放动图", L"Play animation");
+            play.command = {PinMenuAction::WinOnePlay, 0};
+            data.items.push_back(std::move(play));
+        }`],
+]);
+await adapt('src/capture/PinWindowInput.cpp', [
+    ['    snap.isFolded = self->isFolded();', '    snap.winoneSolo = self->winoneSolo; snap.winoneAnimated = !self->winoneFrames.empty(); snap.winonePlaying = self->winonePlaying;\n    snap.isFolded = self->isFolded();'],
+    ['        case PinMenuAction::ToggleFold:', `        case PinMenuAction::WinOneSolo: self->winoneToggleSolo(); break;
+        case PinMenuAction::WinOneAnimation: winone::community::endpoint<void(*)(HWND,const char*)>("WinOneNativeAnimatedPin")(self->hwnd(),nullptr); break;
+        case PinMenuAction::WinOnePlay: self->winonePlay(!self->winonePlaying); break;
+        case PinMenuAction::ToggleFold:`],
+    ['        case WM_TIMER: {', `        case WM_TIMER: {
+            if (self && wParam == 91) { try { self->winoneNextFrame(); } catch (...) { self->winonePlay(false); } return 0; }`],
+    ['                if (self->m_hwnd == hwnd) {', '                if (self->winoneSolo) self->winoneToggleSolo();\n                if (self->m_hwnd == hwnd) {'],
 ]);
 {
     const relative='src/capture/PinWindow.cpp';
@@ -1133,7 +1358,27 @@ await adapt('src/capture/RecordingIndicator.cpp', [
         const bool zh = isChineseLanguagePreferred();
         HMENU menu = CreatePopupMenu();
         AppendMenuW(menu, MF_STRING | (self->m_winonePinned ? MF_CHECKED : 0), 1, zh ? L"置顶控制栏" : L"Keep controls on top");
+        if (self->m_completed && self->m_completedFilePath.ends_with(".gif"))
+            AppendMenuW(menu, MF_STRING, 15, zh ? L"贴出录制的 GIF" : L"Pin recorded GIF");
         if (!self->m_completed) {
+            const auto flags = winone::community::endpoint<unsigned(*)()>("WinOneNativeRecordingFlags")();
+            auto option = [&](int command, const wchar_t* label) {
+                AppendMenuW(menu, MF_STRING | ((flags & (1u << command)) ? MF_CHECKED : 0), command, label);
+            };
+            AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
+            option(4, zh ? L"鼠标穿透" : L"Click through");
+            option(5, zh ? L"箭头" : L"Arrow");
+            option(6, zh ? L"矩形" : L"Rectangle");
+            option(7, zh ? L"文字" : L"Text");
+            option(8, zh ? L"撤销标注" : L"Undo annotation");
+            option(9, zh ? L"清空标注" : L"Clear annotations");
+            AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
+            option(10, zh ? L"鼠标高亮" : L"Highlight pointer");
+            option(11, zh ? L"点击涟漪" : L"Click ripple");
+            option(12, zh ? L"鼠标轨迹" : L"Pointer trail");
+            option(13, zh ? L"局部放大" : L"Magnifier");
+            option(14, zh ? L"显示导航键和连击次数" : L"Show navigation keys and repeats");
+            AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
             AppendMenuW(menu, MF_STRING, 2, zh ? L"停止并保存" : L"Stop and save");
             AppendMenuW(menu, MF_STRING, 3, zh ? L"取消录制" : L"Discard recording");
         }
@@ -1143,6 +1388,8 @@ await adapt('src/capture/RecordingIndicator.cpp', [
         if (selected == 1) {
             self->toggleWinOnePinned();
         } else if (selected == 2 || selected == 3) winone::community::endpoint<void(*)(int)>("WinOneNativeRecordingAction")(selected == 3 ? 1 : 2);
+        else if (selected == 15) winone::community::endpoint<void(*)(HWND,const char*)>("WinOneNativeAnimatedPin")(hwnd,self->m_completedFilePath.c_str());
+        else if (selected >= 4) winone::community::endpoint<void(*)(int)>("WinOneNativeRecordingAction")(selected);
         return 0;
     }`);
     prepared.set(relative, Buffer.from(text));
@@ -1205,12 +1452,15 @@ inline std::string chord(WPARAM key,bool ctrl,bool shift,bool alt) {
 inline std::pair<bool,ToolbarButton> canvasKey(const CaptureState& state,WPARAM key,bool ctrl,bool shift,bool alt) {
     ToolbarButton result;
     result.command=ToolbarCommand::WinOneNoop;
-    if(state.mode!=OverlayMode::Screenshot || (state.state.load()!=OverlayState::Selected && state.state.load()!=OverlayState::Marking) ||
+    if(state.mode!=OverlayMode::Screenshot ||
        (state.activeElement&&state.activeElement->isEditing) || state.dropdownMenu.type!=DropdownType::None) return {false,result};
     const auto pressed=chord(key,ctrl,shift,alt);
     const auto values=tools3000::core::ConfigManager::instance().get<nlohmann::json>("/capture/winoneShortcuts",nlohmann::json::object());
     bool managed=false;
     for(const auto& binding:bindings) {
+        if(state.state.load()!=OverlayState::Selected && state.state.load()!=OverlayState::Marking &&
+           binding.command!=ToolbarCommand::WinOneHistory && binding.command!=ToolbarCommand::WinOnePrevious &&
+           binding.command!=ToolbarCommand::WinOneRepeat && binding.command!=ToolbarCommand::WinOneCursor) continue;
         if(pressed==binding.key)managed=true;
         const std::string configured=values.is_object()?values.value(binding.id,std::string(binding.key)):binding.key;
         if(!configured.empty() && pressed==configured){result.command=binding.command;result.tool=binding.tool;return {true,result};}
@@ -1220,7 +1470,7 @@ inline std::pair<bool,ToolbarButton> canvasKey(const CaptureState& state,WPARAM 
 }
 `));
 }
-await adapt('src/capture/CaptureState.h', [['    WinOneRecordCodec,','    WinOneNoop, WinOneRecordCodec,']]);
+await adapt('src/capture/CaptureState.h', [['    WinOneRecordCodec,','    WinOneNoop, WinOneScan, WinOnePrevious, WinOneNext, WinOneHistory, WinOneRepeat, WinOneCursor, WinOneRecordCodec,']]);
 await adapt('src/capture/CaptureInputKeyboard.cpp', [
     ['#include "capture/CaptureInputInternal.h"', '#include "capture/CaptureInputInternal.h"\n#include "canvas_shortcuts.h"'],
     ['            const auto decision = CaptureShortcutPolicy::resolveKeyDown(keyCtx, wParam, ctrl, shift, alt);', `            const auto custom = winone::capture::canvasKey(*m_state,wParam,ctrl,shift,alt);
@@ -1281,12 +1531,12 @@ await adapt('src/capture/CaptureInputCommands.cpp', [
     let open=text.slice(begin,commit);
     open=open.replace(anchor,`        case DropdownType::WinOneToolbar: {
             state.winoneToolbarFirstRow = 0;
-            const std::array<const char*,13> ids{"crop","select","rectangle","ellipse","arrow","pen","cover","text","step","mosaic","blur","ocr","translate"};
-            const std::array<const wchar_t*,13> zh{L"调整选区",L"移动标注",L"矩形",L"椭圆",L"箭头",L"画笔",L"遮盖",L"文字",L"序号说明",L"马赛克",L"模糊",L"识别文字",L"翻译"};
-            const std::array<const wchar_t*,13> en{L"Adjust selection",L"Move annotation",L"Rectangle",L"Ellipse",L"Arrow",L"Pen",L"Cover",L"Text",L"Numbered step",L"Mosaic",L"Blur",L"Recognize text",L"Translate"};
+            const std::array<const char*,17> ids{"crop","select","rectangle","ellipse","arrow","pen","cover","text","step","mosaic","blur","ocr","translate","line","highlight","spotlight","watermark"};
+            const std::array<const wchar_t*,17> zh{L"调整选区",L"移动标注",L"矩形",L"椭圆",L"箭头",L"画笔",L"遮盖",L"文字",L"序号说明",L"马赛克",L"模糊",L"识别文字",L"翻译",L"连线与端点",L"荧光笔",L"聚光",L"水印"};
+            const std::array<const wchar_t*,17> en{L"Adjust selection",L"Move annotation",L"Rectangle",L"Ellipse",L"Arrow",L"Pen",L"Cover",L"Text",L"Numbered step",L"Mosaic",L"Blur",L"Recognize text",L"Translate",L"Line and ends",L"Highlighter",L"Spotlight",L"Watermark"};
             const auto selected=tools3000::core::ConfigManager::instance().get<nlohmann::json>("/capture/winoneToolbar",nullptr);
             for(size_t i=0;i<ids.size();++i) state.dropdownMenu.items.push_back({static_cast<int>(i),isZh?zh[i]:en[i],L"",
-                selected.is_null() || std::find(selected.begin(),selected.end(),ids[i])!=selected.end()});
+                selected.is_null() ? i < 13 : std::find(selected.begin(),selected.end(),ids[i])!=selected.end()});
             state.dropdownMenu.items.push_back({99,isZh?L"恢复默认":L"Reset to defaults"});
             break;
         }

@@ -43,6 +43,7 @@ func collectProfile(store *configuration.HostStore, states *modulestate.Store, n
 		Preferences: profiles.Preferences{Name: name, Theme: global.Theme, Language: tray.Language, RunAtLogon: tray.RunAtLogon, StartMinimized: tray.StartMinimizedToTray, Enabled: map[string]bool{}, Shortcuts: map[string]string{"capture.region": global.CaptureShortcut, "capture.ocr": global.OCRBinding(), "capture.translate": global.TranslateBinding(), "always-on-top.toggle": global.PinShortcut, "selection.show": global.SelectionBinding(), "quick-assistant.show": global.QuickAssistantBinding()}},
 		Modules:     map[string]profiles.ModuleSettings{}, Paths: map[string]profiles.PathReference{},
 	}
+	archive.Preferences.Shortcuts["capture.repeat"] = global.RepeatShortcut
 	if global.Language != "" {
 		archive.Preferences.Language = global.Language
 	}

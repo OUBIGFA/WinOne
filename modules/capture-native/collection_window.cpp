@@ -50,7 +50,7 @@ void CollectionWindow::show(HWND owner, bool english, bool dark) {
         SetWindowDisplayAffinity(window_, WDA_EXCLUDEFROMCAPTURE);
         status_ = CreateWindowW(L"STATIC", L"", WS_CHILD | WS_VISIBLE, 0, 0, 0, 0, window_, nullptr, klass.hInstance,
                                 nullptr);
-        for (int id = Continue; id <= Delete; ++id) {
+        for (int id = Continue; id <= Horizontal; ++id) {
             auto button =
                 CreateWindowW(L"BUTTON", L"", WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_OWNERDRAW, 0, 0, 0, 0, window_,
                               reinterpret_cast<HMENU>(static_cast<INT_PTR>(id)), klass.hInstance, nullptr);
@@ -80,9 +80,9 @@ void CollectionWindow::show(HWND owner, bool english, bool dark) {
                      monitor.rcWork.top + 12, width_, 100, SWP_NOACTIVATE);
     }
     const wchar_t *zh[] = {L"继续截图",   L"切换界面", L"查看片段", L"撤销", L"识别并编辑",
-                           L"识别并复制", L"取消",     L"上移",     L"下移", L"删除"};
+                           L"识别并复制", L"取消",     L"上移",     L"下移", L"删除", L"纵向合并", L"横向合并"};
     const wchar_t *en[] = {L"Continue",      L"Switch window", L"Fragments", L"Undo",      L"Read and edit",
-                           L"Read and copy", L"Cancel",        L"Move up",   L"Move down", L"Delete"};
+                           L"Read and copy", L"Cancel",        L"Move up",   L"Move down", L"Delete", L"Stack vertically", L"Side by side"};
     for (size_t i = 0; i < buttons_.size(); ++i)
         SetWindowTextW(buttons_[i], english_ ? en[i] : zh[i]);
     layout();
@@ -98,7 +98,7 @@ void CollectionWindow::layout() {
     const int margin = px(16), gap = px(8), buttonWidth = px(english_ ? 112 : 96), height = px(36);
     MoveWindow(status_, margin, px(16), width_ - 2 * margin, px(24), TRUE);
     int x = margin, y = px(48);
-    for (int id = Continue; id <= Cancel; ++id) {
+    for (int id : {Continue, Switch, Drawer, Undo, Recognize, Copy, Vertical, Horizontal, Cancel}) {
         bool visible = id != Continue || suspended_;
         if (id == Switch) visible = !suspended_;
         ShowWindow(buttons_[id - 1], visible ? SW_SHOW : SW_HIDE);
@@ -210,6 +210,8 @@ void CollectionWindow::refresh(const CaptureCollection &collection, bool suspend
     EnableWindow(buttons_[Undo - 1], !busy && collection.canUndo());
     EnableWindow(buttons_[Recognize - 1], !busy && count_ > 0);
     EnableWindow(buttons_[Copy - 1], !busy && count_ > 0);
+    EnableWindow(buttons_[Vertical - 1], !busy && count_ >= 2);
+    EnableWindow(buttons_[Horizontal - 1], !busy && count_ >= 2);
     selected();
     layout();
 }

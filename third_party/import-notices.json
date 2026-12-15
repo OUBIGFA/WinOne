@@ -2,9 +2,37 @@
   "schemaVersion": 1,
   "imports": [
     {
+      "name": "snowair-display",
+      "repository": "https://github.com/CM-idea/SnowAir",
+      "commit": "ef40880c3c9eeebec5b6105da48d2b3a243e474d",
+      "license": "Apache-2.0",
+      "scope": "WinOne adapts desktop duplication, rotation, per-display HDR mapping and GDI fallback. Logging, dependencies and session refresh use WinOne. No Ling or desktop application.",
+      "sourceFiles": [
+        "Native/Src/Win/ScreenCapture.cpp",
+        "Native/Src/Win/ScreenCapture.h",
+        "Native/Src/Util.cpp"
+      ],
+      "notices": [
+        {
+          "file": "licenses/capture-native-snowair-0.1.33-LICENSE.txt",
+          "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08"
+        },
+        {
+          "file": "licenses/capture-native-snowair-0.1.33-NOTICE.txt",
+          "sha256": "76647b8137b74372fbfa7a99bd63f501685cab31a4b2f4f9fdd581312409788e"
+        }
+      ],
+      "files": [
+        {
+          "path": "build/prepare-capture-native.mjs",
+          "sha256": "063fbb14fa80c78623affcbb8c2a8c5e609f8b4d194ef9eb9a1294d56daa443e"
+        }
+      ]
+    },
+    {
       "name": "magpie-native-ai-pages",
       "repository": "https://github.com/yetone/magpie",
-      "commit": "e26eb52900a4c2d5a13f188e102abb88e5e3de54",
+      "commit": "35325438a252b143e7ff6084e7532afdacfa1fe7",
       "license": "MIT",
       "scope": "Native MyGo provider connections, account import/export and preferences, complete model settings and local gateway administration. WinOne groups infrequent policies in provider settings, prioritizes daily model selection and initial connection recovery, and shares dialog and row geometry. Vendor reports remain separate from user overrides. Use the original model catalog, gateway request handling, provider routing strategies and complete paste parsers; retain Host data, credential and process ownership without the removed management applications. The embedded gateway excludes the standalone DeepSeek chat routes and lazily initializes their archived resources so unused page code is removed by the Go linker. Update 2026-11-28: original caller-account pins, per-key balance credentials, remote addresses, pace-drain routing, request-text privacy, billing timezone, Claude egress and Codex reset eligibility. Private balance tokens use existing Windows protection and stable Host slot projection. Update 2026-12-05: native plugin discovery, explicit installation and provider binding, shared code with private per-provider auth, and plugin-owned API authorization prompts including anonymous text inputs; no upstream plugin pages or page services.",
       "sourceFiles": [
@@ -74,7 +102,7 @@
       ],
       "notices": [
         {
-          "file": "licenses/upstream-magpie-e26eb52900a4c2d5a13f188e102abb88e5e3de54-0-LICENSE.txt",
+          "file": "licenses/upstream-magpie-35325438a252b143e7ff6084e7532afdacfa1fe7-0-LICENSE.txt",
           "sha256": "79d2c8444715d4bc453ec4f8a0aaf2051a4c1ee5ac08f5bd2e5848aef87c7572"
         }
       ],
@@ -133,7 +161,7 @@
         },
         {
           "path": "build/prepare-ai-gateway.ps1",
-          "sha256": "ae58d46c69ab6d6dc7320935583f4ca7e542353b487cfe62d06c7d17f57fa3af"
+          "sha256": "5631755da6fdf55bbe85eb805a0ec30f8c642956520d36c1efddbe3973171866"
         },
         {
           "path": "apps/desktop-mygo/pages/aiservices/connection_options.go",
@@ -153,7 +181,7 @@
         },
         {
           "path": "build/prepare-ai-discovery.mjs",
-          "sha256": "e63f68c915b0b1cdfc6f04f86057c0666947dc85ae287e125b1b853ff63ef874"
+          "sha256": "74b1c0ae9bbf0c6a98d701b964dda540d6fe4e94904c177d7e7e77999224522a"
         },
         {
           "path": "apps/desktop-mygo/pages/aiservices/accounts.go",
@@ -253,7 +281,7 @@
         },
         {
           "path": "internal/ai/model_discovery_rules.go",
-          "sha256": "74b6aeed267ba95b9f66799d42e4cb3b932099385ebd322d24fcf03a54afcb4d"
+          "sha256": "a3660c986d6b693fc616c719975fc4fa9fdff96a91b044dbc977f85d5832f520"
         },
         {
           "path": "internal/ai/account_migration_windows.go",
@@ -1944,7 +1972,7 @@
       "files": [
         {
           "path": "build/prepare-capture-native.mjs",
-          "sha256": "26bb8ac1f7625b03eb81dc3631d115a4d6b116e2c35b785ce4a5c8354864eac0"
+          "sha256": "063fbb14fa80c78623affcbb8c2a8c5e609f8b4d194ef9eb9a1294d56daa443e"
         },
         {
           "path": "build/capture-native-visual.mjs",
@@ -1956,7 +1984,7 @@
         },
         {
           "path": "modules/capture-native/CMakeLists.txt",
-          "sha256": "6c83978ab8bc4c21eebb5caeb77bd7f33aa4407260e305d6af7bc42261992f4d"
+          "sha256": "fd83cd3afb1540be9327089617db66db9cfc1d1e0f6a13c356ad7dcdbdf346e8"
         },
         {
           "path": "modules/capture-native/number_label.h",
@@ -2045,19 +2073,19 @@
           "path": "third_party/snapfind/src__ScreenshotWindow.xaml.cs"
         },
         {
-          "sha256": "1dc50691e7ea6c8a5fb9b06696fe1c81604348c57817849ce711f61ea68afb48",
+          "sha256": "7c662af2c75c6df04c93c40d5559c41dd6e2b1fa18b9456b9b5c07aafc7a9ca0",
           "path": "modules/capture-native/capture_collection.h"
         },
         {
-          "sha256": "def9464918f86aba264d2a1a68420ab862f91e6436a1eed1dae03093e58119fd",
+          "sha256": "a894698c9bf6463f8716bc05c2dd2432198d2d9204c9eb27239b8b979dc19927",
           "path": "modules/capture-native/capture_collection.cpp"
         },
         {
-          "sha256": "783a7db06a3e68e761052a87186b9c8df4bb182c6d7d300d7cd0a6d24b95f035",
+          "sha256": "2cecd466dd4426ed611d6ac539fed82e0ddba77765707985b3468136517685a8",
           "path": "modules/capture-native/collection_window.h"
         },
         {
-          "sha256": "a1eea5eadbd0549d0cd1572c812dacf6920954dc287631809bba77671959f190",
+          "sha256": "22360a9a178aa03c95f64ad7c1a03034c26f77c804a64b55de9bf18d22b04f04",
           "path": "modules/capture-native/collection_window.cpp"
         },
         {

@@ -24,6 +24,7 @@ type Settings struct {
 	DefaultPage            string              `json:"defaultPage,omitempty"`
 	OpenShortcut           *string             `json:"openShortcut,omitempty"`
 	CaptureShortcut        string              `json:"captureShortcut"`
+	RepeatShortcut         string              `json:"repeatShortcut"`
 	OCRShortcut            *string             `json:"ocrShortcut,omitempty"`
 	TranslateShortcut      *string             `json:"translateShortcut,omitempty"`
 	QuickAssistantShortcut *string             `json:"quickAssistantShortcut,omitempty"`
@@ -225,7 +226,7 @@ func validate(s Settings) error {
 	if capture.Key != 0 && capture == pin {
 		return errors.New("截图和置顶不能使用相同的快捷键")
 	}
-	return hotkeys.ValidateBindings([]hotkeys.Binding{{ID: "capture", Shortcut: s.CaptureShortcut}, {ID: "ocr", Shortcut: s.OCRBinding()}, {ID: "translate", Shortcut: s.TranslateBinding()}, {ID: "pin", Shortcut: s.PinShortcut}, {ID: "selection", Shortcut: s.SelectionBinding()}, {ID: "quick-assistant", Shortcut: s.QuickAssistantBinding()}, {ID: "open-winone", Shortcut: s.OpenBinding()}})
+	return hotkeys.ValidateBindings([]hotkeys.Binding{{ID: "capture", Shortcut: s.CaptureShortcut}, {ID: "repeat", Shortcut: s.RepeatShortcut}, {ID: "ocr", Shortcut: s.OCRBinding()}, {ID: "translate", Shortcut: s.TranslateBinding()}, {ID: "pin", Shortcut: s.PinShortcut}, {ID: "selection", Shortcut: s.SelectionBinding()}, {ID: "quick-assistant", Shortcut: s.QuickAssistantBinding()}, {ID: "open-winone", Shortcut: s.OpenBinding()}})
 }
 
 // Validate checks global preferences without opening or writing a legacy store.

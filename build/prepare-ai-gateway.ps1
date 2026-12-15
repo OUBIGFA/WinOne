@@ -53,7 +53,7 @@ $chatRoutes=[regex]::Matches($gateway,'(?m)^\s*mux\.HandleFunc\([^\r\n]*ChatPage
 if($chatRoutes.Count -ne 8){throw 'Upstream standalone chat route boundary changed'}
 $gateway=[regex]::Replace($gateway,'(?m)^\s*mux\.HandleFunc\([^\r\n]*ChatPagePath[^\r\n]*\r?\n','')
 [IO.File]::WriteAllText($gatewayPath,$gateway,$encoding)
-$lanPath=Join-Path $SourceDirectory 'internal/gateway/lan.go'
+$lanPath=Join-Path $SourceDirectory 'internal/gateway/localkey.go'
 $lan=[IO.File]::ReadAllText($lanPath)
 if(-not $lan.Contains(' || chatPageOpen(r)')){throw 'Upstream standalone chat guard boundary changed'}
 [IO.File]::WriteAllText($lanPath,$lan.Replace(' || chatPageOpen(r)',''),$encoding)

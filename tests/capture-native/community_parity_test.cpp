@@ -4,6 +4,10 @@
 #include "capture/CaptureToolbarLayout.h"
 #include "capture/CaptureInteractionPolicy.h"
 #include "capture/PinInputController.h"
+#include "capture/ScrollCapture.h"
+#include "scroll_fixture.h"
+#include "animated_pin.h"
+#include "barcode.h"
 #include "hint_style.h"
 #include "number_label.h"
 #include "markup_preferences.h"
@@ -19,6 +23,47 @@ int wmain(int argc, wchar_t** argv) {
         if (!destination.is_absolute() || destination.wstring().find(L"_temp") == std::wstring::npos || std::filesystem::exists(destination))
             throw std::invalid_argument("Choose a new task-owned image path");
         if (!initializeMarkupTextRenderer()) throw std::runtime_error("Community text renderer did not initialize");
+        for (const auto &[sample, expected] : {std::pair{"qrcode-1/1.png", "When we at WRT"}, std::pair{"code128-1/1.png", "168901"}}) {
+            std::ifstream input(std::filesystem::path(WINONE_CODE_SAMPLES) / sample, std::ios::binary);
+            const std::vector<uchar> bytes(std::istreambuf_iterator<char>{input}, {});
+            if (bytes.empty()) throw std::runtime_error(std::string("Missing barcode fixture: ") + sample);
+            const auto symbols = winone::capture::readBarcodes(cv::imdecode(bytes, cv::IMREAD_COLOR), true);
+            if (symbols.empty() || !symbols.front().text.starts_with(expected) || symbols.front().boundingBox.empty())
+                throw std::runtime_error(std::string("Barcode mismatch: ") + sample);
+        }
+        for (const auto *extension : {".gif", ".webp", ".png"}) {
+            cv::Animation animation;
+            animation.frames.emplace_back(64, 64, CV_8UC4, cv::Scalar(0, 0, 255, 255));
+            animation.frames.emplace_back(64, 64, CV_8UC4, cv::Scalar(0, 255, 0, 255));
+            animation.durations = {100, 200};
+            std::vector<uchar> bytes;
+            if (!cv::imencodeanimation(extension, animation, bytes)) throw std::runtime_error(std::string("Animation encoding failed: ") + extension);
+            const auto decoded = winone::capture::decodePinAnimation(bytes);
+            if (decoded.frames.size() != 2 || decoded.durations != animation.durations || decoded.frames[1].at<cv::Vec4b>(0,0)[1] < 180)
+                throw std::runtime_error(std::string("Animated pin mismatch: ") + extension);
+        }
+        for (const auto staging : {1u, 32u * 1024 * 1024}) {
+            const std::vector<int> positions{160, 80, 0, 80, 160, 240, 160, 240, 320};
+            setCaptureBackendFactoryForTesting([positions] { return std::make_unique<ScrollPageFixture>(positions); });
+            ScrollCaptureOptions options;
+            options.mode = ScrollMode::Manual;
+            options.captureRect = {0, 0, 480, 320};
+            options.stagingDirectory = destination.parent_path();
+            options.maxInMemoryStagingBytes = staging;
+            auto &scroll = ScrollCapture::instance();
+            cv::Mat output;
+            scroll.setCompletionCallback([&](const ScrollCaptureResult &result) { output = result.stitchedImage.clone(); });
+            scroll.start(options);
+            for (size_t index = 0; index < positions.size(); ++index) scroll.captureCurrentFrame();
+            scroll.stop();
+            scroll.setCompletionCallback({});
+            setCaptureBackendFactoryForTesting({});
+            cv::Mat page(1280, 480, CV_8UC3);
+            cv::RNG random(0x57494e4f);
+            random.fill(page, cv::RNG::UNIFORM, 20, 235);
+            if (output.size() != cv::Size(480, 640) || cv::norm(output, page.rowRange(0, 640), cv::NORM_INF) > 1)
+                throw std::runtime_error("Bidirectional capture differs from source page: " + std::to_string(output.rows));
+        }
         // Both native toolbar layouts must consume the shared hint spacing,
         // including when the surface is scaled for a different display.
         for (const float scale : {1.f, 1.5f, 2.f}) {

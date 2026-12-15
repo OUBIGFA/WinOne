@@ -36,6 +36,9 @@ extern "C" __declspec(dllexport) bool WinOneNativeCaptureFixture(void* output) n
 }
 #endif
 extern "C" __declspec(dllexport) bool WinOneNativeOcrAvailable() { return current && current->ocrAvailable(); }
+extern "C" __declspec(dllexport) void WinOneNativeAnimatedPin(HWND owner, const char *source) noexcept {
+    try { if (current) current->animatedPin(owner, source); } catch (const std::exception &error) { OutputDebugStringA(error.what()); }
+}
 extern "C" __declspec(dllexport) bool WinOneNativeSavePin(HWND owner, const void* image) noexcept {
     try { return current && image && current->savePin(owner,*static_cast<const cv::Mat*>(image)); }
     catch(const std::exception& error) { OutputDebugStringA(error.what()); return false; }
@@ -43,6 +46,7 @@ extern "C" __declspec(dllexport) bool WinOneNativeSavePin(HWND owner, const void
 extern "C" __declspec(dllexport) bool WinOneNativeRecordingStatus(void* stats, int* state) noexcept {
     try { return current && current->recordingStatus(stats, state); } catch (...) { return false; }
 }
+extern "C" __declspec(dllexport) unsigned WinOneNativeRecordingFlags() noexcept { return current ? current->recordingFlags() : 0; }
 extern "C" __declspec(dllexport) void WinOneNativeRecordingAction(int action) noexcept {
     try { if (current) current->recordingAction(action); }
     catch (const std::exception& error) { OutputDebugStringA(error.what()); }

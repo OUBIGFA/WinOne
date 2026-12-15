@@ -51,6 +51,10 @@ type settings struct {
 	PinAfterCapture      bool              `json:"pinAfterCapture"`
 	PinTranslation       bool              `json:"pinTranslation"`
 	MultiRegionSelection bool              `json:"multiRegionSelection"`
+	HistoryDepth         int               `json:"historyDepth"`
+	HistoryIndex         bool              `json:"historyIndex"`
+	SilentFeedback       bool              `json:"silentFeedback"`
+	ShutterSound         bool              `json:"shutterSound"`
 	ScrollDelay          int               `json:"scrollDelay"`
 	ScrollFromTop        bool              `json:"scrollFromTop"`
 	FileNameTemplate     string            `json:"fileNameTemplate"`
@@ -374,6 +378,32 @@ func (p *page) general(c *ui.Context) {
 		checkRow(c, &d.CopyToClipboard, i18n.T("capture.clipboard"))
 		checkRow(c, &d.PinAfterCapture, i18n.T("capture.pin"))
 	})
+	p.captureDestinations(c)
+	kit.Group(c, icons.ListChecks, captureText("快速保存反馈", "Quick-save feedback"), "", func() {
+		kit.Toggle(c, &d.SilentFeedback, captureText("快速保存后显示提示", "Show a quick-save notification"), "")
+		kit.Toggle(c, &d.ShutterSound, captureText("快速保存后播放提示音", "Play a quick-save sound"), "")
+	})
+	kit.Group(c, icons.Image, captureText("截图回溯", "Capture history"), "", func() {
+		depths := []int{0, 5, 10, 30}
+		choice := 0
+		for index, depth := range depths {
+			if depth == d.HistoryDepth {
+				choice = index
+			}
+		}
+		if kit.Choices(c, &choice, []kit.Option{
+			{Label: captureText("关闭", "Off")}, {Label: captureText("5 张", "5 images")},
+			{Label: captureText("10 张", "10 images")}, {Label: captureText("30 张", "30 images")},
+		}) {
+			d.HistoryDepth = depths[choice]
+		}
+		kit.Toggle(c, &d.HistoryIndex, captureText("本地识别历史截图文字", "Index history text locally"),
+			captureText("回溯在内存中保留遮盖前的选区原图，退出程序后清除", "History keeps unredacted selections in memory until exit"))
+	})
+}
+
+func (p *page) captureDestinations(c *ui.Context) {
+	d := &p.draft.Value
 	kit.Group(c, icons.Image, i18n.T("capture.pinnedImages"), "", func() {
 		kit.Toggle(c, &d.PinTranslation, i18n.T("capture.pinTranslation"), i18n.T("capture.pinTranslationHint"))
 	})

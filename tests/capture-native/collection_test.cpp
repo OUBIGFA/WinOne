@@ -12,6 +12,13 @@ int main() {
         if (c.items().size() != 2 || c.items()[0].image.at<cv::Vec4b>(0, 0)[0] != 1)
             throw std::runtime_error("fragment pixels were not retained");
         c.move(1, 0);
+        const auto vertical = c.merge(true);
+        const auto horizontal = c.merge(false);
+        if (vertical.size() != cv::Size(40, 30) || vertical.at<cv::Vec4b>(9, 0)[0] != 4 ||
+            vertical.at<cv::Vec4b>(10, 5)[0] != 1 || vertical.at<cv::Vec4b>(10, 4)[0] != 255 ||
+            horizontal.size() != cv::Size(70, 20) || horizontal.at<cv::Vec4b>(5, 39)[0] != 4 ||
+            horizontal.at<cv::Vec4b>(0, 40)[0] != 1 || horizontal.at<cv::Vec4b>(4, 0)[0] != 255 ||
+            c.items().size() != 2) throw std::runtime_error("merge order, centering or original pixels changed");
         c.erase(1);
         if (c.items().size() != 1 || c.items()[0].screen != 2) throw std::runtime_error("delete/reorder differs");
         c.undo();

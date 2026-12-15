@@ -6,6 +6,7 @@
 #include <dwrite.h>
 #include <opencv2/imgproc.hpp>
 #include <windowsx.h>
+#include <shellapi.h>
 #include <wrl/client.h>
 
 namespace winone::capture {
@@ -145,6 +146,37 @@ void CaptureApp::collectionAction(CollectionWindow::Action action, int index) {
     case CollectionWindow::Copy:
         finishCollection(true);
         break;
+    case CollectionWindow::Horizontal:
+    case CollectionWindow::Vertical: {
+        collectSelection();
+        if (collection_.items().size() < 2) return;
+        cv::Mat image;
+        try {
+            image = collection_.merge(action == CollectionWindow::Vertical);
+        } catch (const std::length_error &) {
+            refreshCollection(language_ == "en-US" ? L"Merged image exceeds 128 Mi pixels, remove some fragments"
+                                                  : L"合并后超过 134217728 像素，请减少片段");
+            return;
+        }
+        Draft merged;
+        merged.original = image;
+        merged.mode = "merge-edit";
+        merged.selection = cv::Rect({}, image.size());
+        try {
+            openCapture(std::move(merged), false);
+        } catch (...) {
+            refreshCollection(language_ == "en-US" ? L"Cannot open merged image, fragments retained" : L"无法打开合并图，片段已保留");
+            return;
+        }
+        clearCollection();
+        overlay.winoneInvalidate();
+        try {
+            snapshotDraft(false);
+        } catch (const std::exception &error) {
+            notice(error.what());
+        }
+        break;
+    }
     case CollectionWindow::Cancel:
         operationCancelled_->store(true);
         clearCollection();
@@ -221,7 +253,119 @@ void CaptureApp::clearCollection() {
     collectionWindow_.reset();
 }
 
+static cv::Rect scanArea(const upstream::CaptureState &state) {
+    if (state.dragging || state.isAdjustingSelection || state.isLongImageMode() || !state.winoneLiveCapture ||
+        state.mode != upstream::OverlayMode::Screenshot || state.markup.elementCount() || state.winoneShowTranslated ||
+        state.winoneCollecting || state.winoneScrollReady || state.state.load() != upstream::OverlayState::Selected) return {};
+    return cv::Rect(cv::Point(state.dragStart.x, state.dragStart.y), cv::Point(state.dragEnd.x, state.dragEnd.y)) &
+           cv::Rect(0, 0, state.frozenScreen.cols, state.frozenScreen.rows);
+}
+
+void CaptureApp::scanSelection(bool manual) {
+    auto &overlay = upstream::CaptureOverlay::instance();
+    auto &state = overlay.winoneState();
+    const auto area = scanArea(state);
+    if (area != scannedArea_ || active_ != scannedJob_ || manual) {
+        const bool visible = !state.detectedQrText.empty();
+        codes_.clear();
+        state.detectedQrText.clear();
+        scannedArea_ = {};
+        scannedJob_ = active_;
+        if (visible) overlay.winoneInvalidate();
+    } else return;
+    if (area.empty() || active_.empty() || textBusy_ || mode_ == "ocr" || mode_ == "translate") {
+        if (manual) notice(language_ == "en-US" ? "Select an unmarked area" : "请选择未标注的区域");
+        return;
+    }
+    if (scanPending_) { scanAgain_ |= manual; return; }
+    auto pixels = state.frozenScreen(area).clone();
+    scannedArea_ = area;
+    scannedJob_ = active_;
+    scanPending_ = true;
+    background([this, id = active_, area, pixels, manual] {
+        std::vector<tools3000::ocr::OcrQrResult> found;
+        std::string failure;
+        try {
+            for (auto &code : readBarcodes(pixels, manual)) {
+                if (std::none_of(found.begin(), found.end(), [&](const auto &prev) { return prev.text == code.text && prev.boundingBox == code.boundingBox; }))
+                    found.push_back(std::move(code));
+            }
+        } catch (const std::exception &error) { failure = error.what(); }
+        MainThreadDispatcher::instance().post([this, id, area, manual, failure, found = std::move(found)]() mutable {
+            scanPending_ = false;
+            auto &view = upstream::CaptureOverlay::instance();
+            auto &canvas = view.winoneState();
+            if (std::exchange(scanAgain_, false) && id == active_) { scanSelection(true); return; }
+            if (active_ != id || area != scannedArea_ || area != scanArea(canvas)) return;
+            if (!failure.empty()) { notice(failure); return; }
+            codes_ = std::move(found);
+            if (codes_.empty()) {
+                if (manual) notice(language_ == "en-US" ? "No codes found" : "未识别到二维码或条码");
+                return;
+            }
+            canvas.detectedQrText = codes_.size() == 1 ? codes_.front().text :
+                std::to_string(codes_.size()) + (language_ == "en-US" ? " codes" : " 个码");
+            view.winoneInvalidate();
+            if (manual) chooseCode(view.winoneWindow());
+        });
+    });
+}
+
+static cv::Rect codeButton(const cv::Rect &area, const tools3000::ocr::OcrQrResult &code, float scale) {
+    const auto bounds = code.boundingBox + area.tl();
+    const int side = cvRound(24 * scale);
+    return cv::Rect(bounds.x, std::max(area.y, bounds.y - side), side, side) & area;
+}
+
+bool CaptureApp::chooseCode(HWND canvas, int only) {
+    if (codes_.empty()) return false;
+    auto menu = CreatePopupMenu();
+    if (!menu) return false;
+    const auto options = codes_;
+    unsigned index = 0;
+    for (const auto &code : options) {
+        if (only >= 0 && static_cast<int>(index) != only) { ++index; continue; }
+        auto title = wide(code.text);
+        for (auto &letter : title) if (letter < 32 || letter == L'&') letter = L' ';
+        if (title.size() > 64) title = title.substr(0, 63) + L"…";
+        const auto label = std::to_wstring(index + 1) + (language_ == "en-US" ? L"   Copy " : L"   复制 ") + wide(code.format) + L"  " + title;
+        AppendMenuW(menu, MF_STRING, 2 * index + 1, label.c_str());
+        if ((code.text.starts_with("https://") || code.text.starts_with("http://")) &&
+            code.text.find_first_of("\r\n\t ") == std::string::npos)
+            AppendMenuW(menu, MF_STRING, 2 * index + 2, language_ == "en-US" ? L"Open link in browser" : L"在浏览器中打开链接");
+        ++index;
+    }
+    POINT point{};
+    GetCursorPos(&point);
+    const auto action = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_NONOTIFY, point.x, point.y, 0, canvas, nullptr);
+    DestroyMenu(menu);
+    if (action <= 0 || static_cast<size_t>(action) > 2 * options.size()) return true;
+    const auto value = wide(options[(action - 1) / 2].text);
+    if (action % 2) {
+        if (tools3000::core::WinUtils::copyToClipboard(value, canvas)) notice(language_ == "en-US" ? "Copied" : "已复制");
+        else notice(language_ == "en-US" ? "Copy failed" : "复制失败");
+    } else if (reinterpret_cast<INT_PTR>(ShellExecuteW(canvas, L"open", value.c_str(), nullptr, nullptr, SW_SHOWNORMAL)) <= 32)
+        notice(language_ == "en-US" ? "Cannot open link" : "无法打开链接");
+    return true;
+}
+
 bool CaptureApp::collectionInput(HWND hwnd, UINT message, WPARAM wp, LPARAM lp) {
+    if (!codes_.empty() && message == WM_LBUTTONDOWN) {
+        auto &state = upstream::CaptureOverlay::instance().winoneState();
+        const auto &chip = state.qrChipRect;
+        const cv::Point cursor(GET_X_LPARAM(lp), GET_Y_LPARAM(lp));
+        if (state.dropdownMenu.type != upstream::DropdownType::None || state.isMarkupToolActive || state.winoneMoveTool ||
+            state.sliderPopup.type != upstream::SliderPopupType::None || state.openSubmenu != upstream::SubmenuType::None) return false;
+        for (const auto &bar : {state.primaryToolbarRect, state.secondaryToolbarRect})
+            if (cursor.x >= bar.left && cursor.x < bar.right && cursor.y >= bar.top && cursor.y < bar.bottom) return false;
+        if (scannedJob_ != active_ || scannedArea_ != scanArea(state)) {
+            state.detectedQrText.clear();
+            codes_.clear();
+        } else if (GET_X_LPARAM(lp) >= chip.left && GET_X_LPARAM(lp) < chip.right &&
+                   GET_Y_LPARAM(lp) >= chip.top && GET_Y_LPARAM(lp) < chip.bottom) return chooseCode(hwnd);
+        else for (size_t index = 0; index < codes_.size(); ++index)
+            if (codeButton(scannedArea_, codes_[index], state.dpiScale).contains(cursor)) return chooseCode(hwnd, static_cast<int>(index));
+    }
     if (!collecting_ || collectionSuspended_) return false;
     auto queue = [this](auto action) {
         MainThreadDispatcher::instance().postDeferred([this, action] {
@@ -297,7 +441,9 @@ bool CaptureApp::collectionInput(HWND hwnd, UINT message, WPARAM wp, LPARAM lp) 
 
 void CaptureApp::drawCollection(ID2D1RenderTarget *target, IDWriteTextFormat *format, ID2D1Brush *text,
                                 ID2D1Brush *background) {
-    if (!collecting_ || collectionSuspended_ || !target || !format || !text || !background) return;
+    const auto &state = upstream::CaptureOverlay::instance().winoneState();
+    const bool showCodes = !codes_.empty() && !state.isMarkupToolActive && !state.winoneMoveTool && scannedJob_ == active_ && scannedArea_ == scanArea(state);
+    if ((!collecting_ && !showCodes) || collectionSuspended_ || !target || !format || !text || !background) return;
     // Reuse the canvas's fonts and theme brushes instead of allocating DWrite
     // factories and GDI resources on each animation/selection frame.
     const auto alignment = format->GetTextAlignment();
@@ -305,6 +451,14 @@ void CaptureApp::drawCollection(ID2D1RenderTarget *target, IDWriteTextFormat *fo
     const auto scale = upstream::CaptureOverlay::instance().winoneState().dpiScale;
     format->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
     format->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
+    if (showCodes) for (size_t index = 0; index < codes_.size(); ++index) {
+        const auto box = codeButton(scannedArea_, codes_[index], scale);
+        const auto badge = D2D1::RoundedRect(D2D1::RectF(static_cast<float>(box.x), static_cast<float>(box.y),
+            static_cast<float>(box.br().x), static_cast<float>(box.br().y)), 5 * scale, 5 * scale);
+        target->FillRoundedRectangle(badge, background);
+        const auto number = std::to_wstring(index + 1);
+        target->DrawTextW(number.c_str(), static_cast<UINT32>(number.size()), format, badge.rect, text);
+    }
     for (size_t i = 0; i < collection_.items().size(); ++i) {
         const auto &fragment = collection_.items()[i];
         if (fragment.screen != collectionScreen_) continue;

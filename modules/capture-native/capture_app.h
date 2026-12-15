@@ -3,8 +3,10 @@
 #include "ocr_client.h"
 #include "draft_store.h"
 #include "recording_controller.h"
+#include "recording_overlay.h"
 #include "capture_collection.h"
 #include "collection_window.h"
+#include "barcode.h"
 #include "capture/CaptureOverlay.h"
 #include "core/translate/TranslationTypes.h"
 #include <condition_variable>
@@ -27,7 +29,9 @@ public:
     bool ocrAvailable() const;
     bool recordingStatus(void* stats, int* state) const;
     void recordingAction(int action);
+    unsigned recordingFlags() const { return recordingLayer_.flags(); }
     bool savePin(HWND owner, const cv::Mat& image);
+    void animatedPin(HWND owner, const char *source);
 private:
     static LRESULT CALLBACK windowProcedure(HWND, UINT, WPARAM, LPARAM);
     LRESULT message(UINT, WPARAM, LPARAM);
@@ -77,6 +81,32 @@ private:
     void refreshCollection(const std::wstring& status=L"");
     void finishCollection(bool copy);
     void clearCollection();
+    void scanSelection(bool manual = false);
+    bool chooseCode(HWND canvas, int only = -1);
+    void rememberCapture(const tools3000::capture::CaptureRegion &region, const cv::Mat &output);
+    void canvasAction(std::string action);
+    void openCapture(Draft entry, bool live);
+    void trimHistory();
+    std::deque<Draft> history_;
+    std::map<std::string, std::wstring> historyText_;
+    std::optional<Draft> live_;
+    std::optional<cv::Rect> repeatArea_;
+    int historyPosition_ = -1;
+    cv::Mat cursorPatch_, cleanPatch_;
+    cv::Rect cursorArea_;
+    bool cursorShown_ = false;
+    void rememberCursor();
+    bool groupInput(HWND, UINT, WPARAM, LPARAM);
+    void drawGroup(ID2D1RenderTarget*, ID2D1Brush*);
+    std::vector<uint32_t> groupIds_;
+    std::vector<tools3000::capture::MarkupElement> copiedMarks_;
+    std::optional<tools3000::capture::MarkupEngine::MarkupSnapshot> groupBefore_;
+    cv::Point groupStart_, groupEnd_;
+    bool selectingGroup_ = false;
+    cv::Rect scannedArea_;
+    std::string scannedJob_;
+    bool scanPending_ = false, scanAgain_ = false;
+    std::vector<tools3000::ocr::OcrQrResult> codes_;
     bool collectionInput(HWND,UINT,WPARAM,LPARAM);
     void drawCollection(ID2D1RenderTarget*,IDWriteTextFormat*,ID2D1Brush*,ID2D1Brush*);
     CaptureCollection collection_;
@@ -102,6 +132,7 @@ private:
     std::unique_ptr<OcrClient> ocr_;
     std::unique_ptr<DraftStore> drafts_;
     std::unique_ptr<RecordingController> recording_;
+    RecordingOverlay recordingLayer_;
     bool recordingFinishing_ = false, exitAfterRecording_ = false;
     std::optional<Draft> draft_;
     std::future<void> draftWrite_;

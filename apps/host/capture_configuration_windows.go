@@ -29,6 +29,10 @@ type capturePreferences struct {
 	PinAfterCapture      bool              `json:"pinAfterCapture"`
 	PinTranslation       bool              `json:"pinTranslation"`
 	MultiRegionSelection bool              `json:"multiRegionSelection"`
+	HistoryDepth         int               `json:"historyDepth"`
+	HistoryIndex         bool              `json:"historyIndex"`
+	SilentFeedback       bool              `json:"silentFeedback"`
+	ShutterSound         bool              `json:"shutterSound"`
 	Theme                string            `json:"theme"`
 	ScrollDelay          int               `json:"scrollDelay"`
 	ScrollFromTop        bool              `json:"scrollFromTop"`
@@ -43,6 +47,9 @@ type capturePreferences struct {
 }
 
 func (value capturePreferences) validate() error {
+	if value.HistoryDepth < 0 || value.HistoryDepth > 30 {
+		return errors.New("截图回溯数量须为 0–30")
+	}
 	if err := captureprefs.ValidateCanvasShortcuts(value.CanvasShortcuts); err != nil {
 		return err
 	}

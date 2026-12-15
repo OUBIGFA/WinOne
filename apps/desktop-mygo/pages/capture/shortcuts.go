@@ -38,10 +38,16 @@ var canvasShortcutGroups = []canvasShortcutGroup{
 		actionIDs: []string{"undo", "redo", "copy", "save", "saveAs", "pin"},
 	},
 	{
+		id:        "extras",
+		zh:        "线条与效果",
+		en:        "Lines & effects",
+		actionIDs: []string{"polyline", "highlight", "spotlight", "watermark"},
+	},
+	{
 		id:        "capture",
 		zh:        "识别与录制",
 		en:        "Recognition & recording",
-		actionIDs: []string{"ocr", "collect", "translate", "scroll", "video", "gif"},
+		actionIDs: []string{"ocr", "collect", "scan", "translate", "scroll", "video", "gif", "previous", "next", "history", "repeat", "cursor"},
 	},
 }
 

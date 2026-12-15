@@ -9,10 +9,12 @@ inline json normalizeCaptureSettings(json value) {
     if (!value.is_object()) throw std::runtime_error("截图配置必须为对象");
     const std::set<std::string> fields{"schemaVersion","revision","outputDirectory","copyToClipboard","askWhereToSave","openEditor",
         "pinAfterCapture","pinTranslation","theme","scrollDelay","scrollFromTop","toolbarTools","toolbarVersion","fileNameTemplate",
-        "videoAskWhereToSave","gifAskWhereToSave","videoOutputDirectory","gifOutputDirectory","canvasShortcuts","multiRegionSelection"};
+        "videoAskWhereToSave","gifAskWhereToSave","videoOutputDirectory","gifOutputDirectory","canvasShortcuts","multiRegionSelection",
+        "historyDepth","historyIndex","silentFeedback","shutterSound"};
     for (const auto& [key, unused] : value.items()) if (!fields.contains(key)) throw std::runtime_error("截图配置包含未知字段：" + key);
     json defaults{{"schemaVersion",1},{"revision",0},{"copyToClipboard",true},{"askWhereToSave",false},{"openEditor",true},
         {"pinAfterCapture",false},{"pinTranslation",false},{"multiRegionSelection",false},{"theme","system"},{"scrollDelay",300},{"scrollFromTop",false},
+        {"historyDepth",0},{"historyIndex",false},{"silentFeedback",false},{"shutterSound",false},
         {"toolbarTools",nullptr},{"toolbarVersion",0},{"fileNameTemplate",nullptr},
         {"videoAskWhereToSave",true},{"gifAskWhereToSave",true},{"videoOutputDirectory",""},{"gifOutputDirectory",""}};
     for (const auto& [key, fallback] : defaults.items()) if (!value.contains(key)) value[key] = fallback;
@@ -21,7 +23,9 @@ inline json normalizeCaptureSettings(json value) {
         !value.contains("outputDirectory") || !value["outputDirectory"].is_string() ||
         !std::filesystem::path(wide(value["outputDirectory"].get<std::string>())).is_absolute())
         throw std::runtime_error("截图配置版本或保存目录无效");
-    for (const auto* key : {"copyToClipboard","askWhereToSave","openEditor","pinAfterCapture","pinTranslation","multiRegionSelection","scrollFromTop","videoAskWhereToSave","gifAskWhereToSave"})
+    if (!value["historyDepth"].is_number_integer() || value["historyDepth"] < 0 || value["historyDepth"] > 30)
+        throw std::runtime_error("截图回溯数量须为 0–30");
+    for (const auto* key : {"copyToClipboard","askWhereToSave","openEditor","pinAfterCapture","pinTranslation","multiRegionSelection","scrollFromTop","videoAskWhereToSave","gifAskWhereToSave","historyIndex","silentFeedback","shutterSound"})
         if (!value[key].is_boolean()) throw std::runtime_error("截图开关配置无效");
     for (const auto* key : {"videoOutputDirectory","gifOutputDirectory"}) {
         if (!value[key].is_string()) throw std::runtime_error("录制保存目录无效");
@@ -36,7 +40,7 @@ inline json normalizeCaptureSettings(json value) {
     auto& tools = value["toolbarTools"];
     if (!tools.is_null()) {
         if (!tools.is_array()) throw std::runtime_error("截图工具栏配置无效");
-        std::set<std::string> allowed{"crop","select","rectangle","ellipse","arrow","pen","cover","text","step","mosaic","blur","ocr","translate"};
+        std::set<std::string> allowed{"crop","select","rectangle","ellipse","arrow","pen","cover","text","step","mosaic","blur","ocr","translate","line","highlight","spotlight","watermark"};
         for (const auto& tool : tools) if (!tool.is_string() || !allowed.erase(tool.get<std::string>())) throw std::runtime_error("截图工具栏包含未知或重复工具");
         if (version == 0) for (const auto* tool : {"ocr","translate"}) if (allowed.erase(tool)) tools.push_back(tool);
         if (version != 3 && allowed.erase("step")) tools.push_back("step");

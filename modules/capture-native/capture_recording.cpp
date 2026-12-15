@@ -4,10 +4,43 @@
 #include "core/utils/OutOfProcessFileDialog.h"
 #include "core/logger/Logger.h"
 #include "recording_options.h"
+#include "animated_pin.h"
+#include "capture/PinWindow.h"
 
 namespace winone::capture {
 namespace up = tools3000::capture;
 using tools3000::core::MainThreadDispatcher;
+
+void CaptureApp::animatedPin(HWND owner, const char *source) {
+    std::filesystem::path path;
+    if (source) path = wide(source);
+    else {
+        tools3000::core::FileDialogRequest request;
+        request.mode = tools3000::core::FileDialogMode::OpenFile;
+        request.ownerHwnd = owner;
+        request.title = language_ == "en-US" ? L"Open animated pin" : L"打开动图贴图";
+        request.filters = {{L"GIF / WebP / APNG", L"*.gif;*.webp;*.apng;*.png"}};
+        const auto chosen = tools3000::core::OutOfProcessFileDialog::show(request);
+        if (!chosen.accepted) return;
+        path = chosen.selectedPath;
+    }
+    POINT point{};
+    GetCursorPos(&point);
+    background([this, path, point] {
+        try {
+            auto animation = loadPinAnimation(path);
+            MainThreadDispatcher::instance().post([this, point, animation = std::move(animation)]() mutable {
+                auto pin = up::PinWindow::create(animation.frames.front(), point.x, point.y, 0, {}, {}, {}, false);
+                if (!pin) { notice("无法创建贴图"); return; }
+                pin->winoneFrames = std::move(animation.frames);
+                pin->winoneDurations = std::move(animation.durations);
+                pin->winonePlay(true);
+            });
+        } catch (const std::exception &) {
+            MainThreadDispatcher::instance().post([this] { notice(language_ == "en-US" ? "Animation is too large or unsupported" : "动图过大或格式不受支持"); });
+        }
+    });
+}
 
 bool CaptureApp::recordingStatus(void* output, int* state) const {
     if (output) *static_cast<up::RecordStats*>(output) = recording_ ? recording_->communityStats() : up::RecordStats{};
@@ -17,6 +50,10 @@ bool CaptureApp::recordingStatus(void* output, int* state) const {
 void CaptureApp::recordingAction(int action) {
     if (action == 1) finishRecording(true);
     else if (action == 2) finishRecording(false);
+    else if (recording_ && recording_->active() && !recordingFinishing_) {
+        try { recordingLayer_.action(action); }
+        catch (const std::exception &error) { notice(error.what()); }
+    }
 }
 
 bool CaptureApp::prepareRecording(bool gif, bool forceDialog) {
@@ -83,6 +120,7 @@ bool CaptureApp::beginRecording(const up::CaptureRegion& region, const up::Recor
             try {
                 const bool paused = recording_->status().value("phase", "idle") == "paused";
                 recording_->command(paused ? "resume_recording" : "pause_recording");
+                recordingLayer_.pause(!paused);
                 up::RecordingIndicator::instance().setPaused(!paused);
             } catch (const std::exception& error) { notice(error.what()); }
         });
@@ -102,6 +140,7 @@ bool CaptureApp::beginRecording(const up::CaptureRegion& region, const up::Recor
             {"gifMaxSeconds", selected.seconds}, {"gifMaxFrames", 1800}, {"cursor", selected.cursor}, {"excludeWindows", windows}};
         try { recording_->command("start_recording", configuration); }
         catch (...) { indicator.hide(); indicator.clearRecordingRegion(); throw; }
+        recordingLayer_.prepare(bounds, language_ == "en-US");
         preserving_ = draft_ && !draft_->elements.empty();
         if (!preserving_) retireDraft();
         recordingFinishing_ = false;
@@ -114,6 +153,7 @@ void CaptureApp::finishRecording(bool cancel) {
     if (cancel && MessageBoxW(nullptr, language_ == "en-US" ? L"Discard this recording" : L"放弃本次录制", L"WinOne",
                               MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) != IDYES) return;
     recordingFinishing_ = true;
+    recordingLayer_.close();
     up::RecordingIndicator::instance().showSaving();
     background([this, cancel] {
         try {
@@ -144,6 +184,7 @@ void CaptureApp::updateRecording() {
     try {
         const auto result = recording_->command("status");
         if (!recording_->active()) {
+            recordingLayer_.close();
             auto& indicator = up::RecordingIndicator::instance();
             const auto id = active_; active_.clear();
             if (result.contains("error") && result["error"].is_string()) { indicator.hide(); fail(id, result["error"].get<std::string>()); }

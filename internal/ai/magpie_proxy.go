@@ -1,4 +1,4 @@
-// Generated from yetone/magpie e26eb52900a4c2d5a13f188e102abb88e5e3de54; MIT.
+// Generated from yetone/magpie 35325438a252b143e7ff6084e7532afdacfa1fe7; MIT.
 // Host uses inline proxies; named references are checked against an empty upstream list.
 // See third_party/magpie-proxy-source.json.
 package ai
@@ -21,6 +21,17 @@ type magpieNamedProxy struct {
 	Pass    string `json:"pass,omitempty"`
 	Key     string `json:"key,omitempty"`
 	HostKey string `json:"hostKey,omitempty"`
+	// Members makes it a failover group (Antony Starr on Discord): the
+	// ids of the saved proxies a request through it may take, in the
+	// user's order, none of them a group. Mode is how one is chosen:
+	// "" (ProxyInOrder) the first in the list that works, "latency"
+	// (ProxyLowestLatency) the one that connects fastest; either moves on
+	// to the next when one can't be reached (netproxy's group). A group
+	// carries its first member's address and login in URL, User, Pass,
+	// Key and HostKey too (checkProxies keeps them so), so a magpie from
+	// before groups reads it as that one proxy.
+	Members []string `json:"members,omitempty"`
+	Mode    string   `json:"mode,omitempty"`
 }
 
 const magpieProxyRefPrefix = "@"

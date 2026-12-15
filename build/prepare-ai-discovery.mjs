@@ -43,6 +43,9 @@ ${patterns.slice(ruleStart, ruleEnd + 2)}
 ${extract(patterns, 'compileRule')}
 ${extract(patterns, 'PatternMatches')}
 ${extract(disabled, 'matchDisabled')}
+${extract(disabled, 'asciiFoldByte')}
+${extract(disabled, 'isASCIIPlain')}
+${extract(disabled, 'globMatchASCIIFold')}
 ${extract(disabled, 'globMatch')}
 ${extract(disabled, 'namesOf')}
 ${extract(keys, 'SplitKeys')}

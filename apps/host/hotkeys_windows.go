@@ -58,6 +58,7 @@ func (r *shortcutRuntime) applyConfiguration(s settings.Settings) error {
 		state := r.moduleState.Snapshot()
 		if record := state.Modules["capture"]; !record.Enabled || record.PendingStop {
 			s.CaptureShortcut = ""
+			s.RepeatShortcut = ""
 			empty := ""
 			s.OCRShortcut = &empty
 			s.TranslateShortcut = &empty
@@ -74,7 +75,7 @@ func (r *shortcutRuntime) applyConfiguration(s settings.Settings) error {
 			s.SelectionShortcut = &empty
 		}
 	}
-	bindings := []hotkeys.Binding{{ID: "capture", Shortcut: s.CaptureShortcut}, {ID: "pin", Shortcut: s.PinShortcut}, {ID: "ocr", Shortcut: s.OCRBinding()}, {ID: "translate", Shortcut: s.TranslateBinding()}, {ID: "selection", Shortcut: s.SelectionBinding()}, {ID: "quick-assistant", Shortcut: s.QuickAssistantBinding()}, {ID: "open-winone", Shortcut: s.OpenBinding()}}
+	bindings := []hotkeys.Binding{{ID: "capture", Shortcut: s.CaptureShortcut}, {ID: "pin", Shortcut: s.PinShortcut}, {ID: "ocr", Shortcut: s.OCRBinding()}, {ID: "translate", Shortcut: s.TranslateBinding()}, {ID: "selection", Shortcut: s.SelectionBinding()}, {ID: "quick-assistant", Shortcut: s.QuickAssistantBinding()}, {ID: "open-winone", Shortcut: s.OpenBinding()}, {ID: "repeat", Shortcut: s.RepeatShortcut}}
 	if err := hotkeys.ValidateBindings(bindings); err != nil {
 		return err
 	}
@@ -182,7 +183,7 @@ func (r *shortcutRuntime) run(ctx context.Context, service *host.Service) {
 			locale = r.language()
 		}
 		mode := "window"
-		if id == "ocr" || id == "translate" {
+		if id == "ocr" || id == "translate" || id == "repeat" {
 			mode = id
 		}
 		captureParams, _ := json.Marshal(map[string]string{"mode": mode, "language": locale})

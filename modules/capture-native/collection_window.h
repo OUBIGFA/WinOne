@@ -10,7 +10,7 @@ class CaptureCollection;
 // keyboard/focus/list selection; the capture canvas keeps owning screen input.
 class CollectionWindow {
   public:
-    enum Action { Continue = 1, Switch, Drawer, Undo, Recognize, Copy, Cancel, Up, Down, Delete };
+    enum Action { Continue = 1, Switch, Drawer, Undo, Recognize, Copy, Cancel, Up, Down, Delete, Vertical, Horizontal };
     explicit CollectionWindow(std::function<void(Action, int)> action) : action_(std::move(action)) {}
     ~CollectionWindow();
     void show(HWND owner, bool english, bool dark);

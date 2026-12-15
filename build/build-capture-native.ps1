@@ -22,6 +22,12 @@ if(Test-Path -LiteralPath (Join-Path $output 'coreclr.dll')){throw 'Choose a fre
 if(-not $SourceDirectory){$SourceDirectory=Join-Path $root 'dist/resources/sources/Tools3000-v1.4.11'}
 if(-not $DependenciesDirectory){$DependenciesDirectory=Join-Path $root 'dist/resources/cache/capture-native/installed'}
 $source=Absolute $SourceDirectory;$dependencies=Absolute $DependenciesDirectory
+$barcodeSource=Absolute 'dist/resources/sources/zxing-cpp-v3.2.2'
+if ((& git -C $barcodeSource rev-parse HEAD) -ne '16f1d281f280700abb73ea14b16f6af197a98a09' -or
+    (& git -C $barcodeSource status --porcelain -- core LICENSE) -or
+    (Get-FileHash -LiteralPath (Join-Path $barcodeSource 'LICENSE')).Hash -ne 'C6596EB7BE8581C18BE736C846FB9173B69ECCF6EF94C5135893EC56BD92BA08') {
+    throw 'Prepare the pinned clean ZXing-C++ v3.2.2 source as described in docs/repository.md'
+}
 $vswhere=Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
 $vs=& $vswhere -latest -prerelease -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
 if(-not $vs){throw 'Native capture needs the installed Windows C++ compiler'}
@@ -37,7 +43,7 @@ $objects=if($NativeBuildDirectory){Absolute $NativeBuildDirectory}else{Join-Path
 & (Join-Path $PSScriptRoot 'assert-temporary-path.ps1') -Path $objects
 $probeOption=if($BuildProbe -or $RunTests){'ON'}else{'OFF'}
 & $cmake -S (Join-Path $root 'modules/capture-native') -B $objects -G $generator -A x64 `
-    "-DCMAKE_GENERATOR_INSTANCE=$vs" "-DCMAKE_TOOLCHAIN_FILE=$VcpkgToolchain" '-DVCPKG_MANIFEST_MODE=OFF' `
+    "-DCMAKE_GENERATOR_INSTANCE=$vs" "-DCMAKE_TOOLCHAIN_FILE=$VcpkgToolchain" '-DVCPKG_MANIFEST_MODE=OFF' "-DWINONE_BARCODE_SOURCE=$barcodeSource" `
     '-DVCPKG_TARGET_TRIPLET=x64-windows-winone' "-DVCPKG_INSTALLED_DIR=$($dependencies.Replace('\','/'))" "-DWINONE_TOOLS3000_SOURCE=$($adapted.Replace('\','/'))" "-DWINONE_BUILD_CAPTURE_PROBE=$probeOption"
 if($LASTEXITCODE){throw 'Native capture configuration failed'}
 $targets=@('WinOne.Capture')

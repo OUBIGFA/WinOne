@@ -6,7 +6,7 @@ AI 服务包括常用、自定义供应商、账号供应商、插件、本地�
 
 ## 来源与构建
 
-Magpie 固定为 `e26eb52900a4c2d5a13f188e102abb88e5e3de54`，MIT。账号适配器固定为 `11351cd2538e53bcbb327730e252c01a7f958963`，保留 59 个经过资源清单验证的账号适配器，旧 Antigravity 资源仅服务已有连接。Bun 固定为 Windows x64 baseline 1.4.2。完整来源、文件摘要及许可证见 `third_party/ocr-ai-notices.json`、`third_party/ai-plugins.json` 和 `third_party/import-notices.json`。
+Magpie 固定为 `v0.1.6553`（`35325438a252b143e7ff6084e7532afdacfa1fe7`），MIT。账号适配器固定为 `d2d161b2e85b081dce0f8401b0b4255bea6b20cd`，保留 62 个经过资源清单验证的账号适配器，旧 Antigravity 资源仅服务已有连接。Bun 固定为 Windows x64 baseline 1.4.2。完整来源、文件摘要及许可证见 `third_party/ocr-ai-notices.json`、`third_party/ai-plugins.json` 和 `third_party/import-notices.json`。
 
 通过 `build/build-ai.ps1` 构建，传入 Magpie 源码、账号适配器源码、Bun 和 Go 路径。脚本从固定提交建立独立源码副本，核对来源和许可，编译 `WinOne.AI.exe`；不链接上游完整桌面界面。最低 Go 版本为 1.26.8，本仓库复用已登记的 Go 1.27.3。`upstream.go.mod` 和 `upstream.go.sum` 保留固定上游的依赖快照。
 
