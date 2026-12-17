@@ -21,6 +21,42 @@ type observedIcons struct {
 	worker *modules.Lazy
 }
 
+type collectedMenuIcon struct {
+	ID     string `json:"id"`
+	Name   string `json:"name"`
+	Image  []byte `json:"image"`
+	Hosted bool   `json:"hosted"`
+}
+
+func pollCollectedIcons(worker moduleEndpoint, since uint64) (icons []collectedMenuIcon, nextRevision uint64, unchanged bool, ok bool) {
+	params, _ := json.Marshal(struct {
+		Since        uint64 `json:"since,omitempty"`
+		WithRevision bool   `json:"withRevision"`
+	}{Since: since, WithRevision: true})
+	r := worker.Handle(host.Request{Version: 1, ID: "tray-icons", Method: "icons", Params: params})
+	if r.Error != nil || len(r.Result) == 0 {
+		return nil, since, false, false
+	}
+	if r.Result[0] == '[' {
+		if json.Unmarshal(r.Result, &icons) != nil {
+			return nil, since, false, false
+		}
+		return icons, 0, false, true
+	}
+	var envelope struct {
+		Revision  uint64              `json:"revision"`
+		Unchanged bool                `json:"unchanged"`
+		Icons     []collectedMenuIcon `json:"icons"`
+	}
+	if json.Unmarshal(r.Result, &envelope) != nil {
+		return nil, since, false, false
+	}
+	if envelope.Unchanged {
+		return nil, envelope.Revision, true, true
+	}
+	return envelope.Icons, envelope.Revision, false, true
+}
+
 func (m observedIcons) Handle(request host.Request) host.Response {
 	if request.Method != "icons" {
 		return m.Gate.Handle(request)
@@ -33,20 +69,30 @@ func (m observedIcons) Handle(request host.Request) host.Response {
 
 // syncCollectedMenu mirrors stable native icon IDs, with explicit access to each original menu.
 func syncCollectedMenu(ctx context.Context, worker moduleEndpoint, separator *systray.MenuSeparator, language func() string, reportFailure func(error)) {
-	type icon struct {
-		ID     string `json:"id"`
-		Name   string `json:"name"`
-		Image  []byte `json:"image"`
-		Hosted bool   `json:"hosted"`
-	}
 	type item struct {
 		root    *systray.MenuItem
 		cancel  context.CancelFunc
 		visual  *collectedIconState
 		actions map[string]*systray.MenuItem
+		hosted  bool
 		locale  string
 	}
 	items := map[string]item{}
+	var lastRevision uint64
+	refreshItemLocales := func(locale string) {
+		for id, existing := range items {
+			if existing.locale == locale {
+				continue
+			}
+			for _, action := range collectedActions(existing.hosted, locale) {
+				if entry := existing.actions[action.ID]; entry != nil {
+					entry.SetTitle(action.Title)
+				}
+			}
+			existing.locale = locale
+			items[id] = existing
+		}
+	}
 	refreshSeparator := func() {
 		if err := separator.SetVisible(len(items) != 0); err != nil {
 			fmt.Fprintln(os.Stderr, "tray separator:", err)
@@ -66,6 +112,7 @@ func syncCollectedMenu(ctx context.Context, worker moduleEndpoint, separator *sy
 			return
 		case <-ticker.C:
 			if state := worker.Status().State; state != "ready" {
+				lastRevision = 0
 				for id, value := range items {
 					value.cancel()
 					value.root.Remove()
@@ -74,16 +121,17 @@ func syncCollectedMenu(ctx context.Context, worker moduleEndpoint, separator *sy
 				refreshSeparator()
 				continue
 			}
-			r := worker.Handle(host.Request{Version: 1, ID: "tray-icons", Method: "icons"})
-			if r.Error != nil {
+			icons, rev, unchanged, ok := pollCollectedIcons(worker, lastRevision)
+			if !ok {
 				continue
 			}
-			var icons []icon
-			if json.Unmarshal(r.Result, &icons) != nil {
+			lastRevision = rev
+			locale := language()
+			if unchanged {
+				refreshItemLocales(locale)
 				continue
 			}
 			seen := map[string]bool{}
-			locale := language()
 			for _, value := range icons {
 				seen[value.ID] = true
 				existing, ok := items[value.ID]
@@ -133,7 +181,7 @@ func syncCollectedMenu(ctx context.Context, worker moduleEndpoint, separator *sy
 						}
 					}(value.ID, value.Name, value.Hosted, action, entry)
 				}
-				items[value.ID] = item{root: root, cancel: cancel, visual: visual, actions: actions, locale: locale}
+				items[value.ID] = item{root: root, cancel: cancel, visual: visual, actions: actions, hosted: value.Hosted, locale: locale}
 			}
 			for id, value := range items {
 				if !seen[id] {

@@ -92,3 +92,33 @@ func TestCollectedGesturePreservesSingleHostedAndRightActions(t *testing.T) {
 		}
 	}
 }
+
+func TestPollCollectedIconsIncrementalRevisionAndArrayCompatibility(t *testing.T) {
+	worker := &collectedActionFixture{
+		response: host.Response{Result: json.RawMessage(`{"revision":7,"icons":[{"id":"a","name":"FreeDrive","hosted":false}]}`)},
+	}
+	icons, rev, unchanged, ok := pollCollectedIcons(worker, 0)
+	if !ok || unchanged || rev != 7 || len(icons) != 1 || icons[0].Name != "FreeDrive" {
+		t.Fatalf("initial poll = icons:%+v rev:%d unchanged:%t ok:%t", icons, rev, unchanged, ok)
+	}
+
+	worker.response = host.Response{Result: json.RawMessage(`{"revision":7,"unchanged":true}`)}
+	icons, rev, unchanged, ok = pollCollectedIcons(worker, 7)
+	if !ok || !unchanged || rev != 7 || len(icons) != 0 {
+		t.Fatalf("unchanged poll = icons:%+v rev:%d unchanged:%t ok:%t", icons, rev, unchanged, ok)
+	}
+	var sent struct {
+		Since        uint64 `json:"since"`
+		WithRevision bool   `json:"withRevision"`
+	}
+	if err := json.Unmarshal(worker.request.Params, &sent); err != nil || sent.Since != 7 || !sent.WithRevision {
+		t.Fatalf("unexpected poll params: %s (%v)", string(worker.request.Params), err)
+	}
+
+	// Plain array responses remain supported for compatibility fixtures.
+	worker.response = host.Response{Result: json.RawMessage(`[{"id":"b","name":"Legacy","hosted":true}]`)}
+	icons, rev, unchanged, ok = pollCollectedIcons(worker, 7)
+	if !ok || unchanged || rev != 0 || len(icons) != 1 || !icons[0].Hosted {
+		t.Fatalf("array fallback = icons:%+v rev:%d unchanged:%t ok:%t", icons, rev, unchanged, ok)
+	}
+}

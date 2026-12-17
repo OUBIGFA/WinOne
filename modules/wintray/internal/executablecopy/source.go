@@ -11,6 +11,8 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+
+	"golang.org/x/sys/windows"
 )
 
 type entry struct {
@@ -24,6 +26,25 @@ var cache = struct {
 	entries map[string]entry
 }{entries: make(map[string]entry)}
 
+func regularFileExists(path string) bool {
+	ptr, err := windows.UTF16PtrFromString(path)
+	if err != nil {
+		return false
+	}
+	attrs, err := windows.GetFileAttributes(ptr)
+	return err == nil && attrs != windows.INVALID_FILE_ATTRIBUTES && attrs&windows.FILE_ATTRIBUTE_DIRECTORY == 0
+}
+
+// HasRecordInDir reports whether dir currently contains an adjacent runtime-copy
+// record (grant.json or launch.json). Batch process scans use it once per unique
+// directory before inspecting individual images.
+func HasRecordInDir(dir string) bool {
+	if dir == "" {
+		return false
+	}
+	return regularFileExists(filepath.Join(dir, "grant.json")) || regularFileExists(filepath.Join(dir, "launch.json"))
+}
+
 // Source returns the original executable only while the adjacent grant.json
 // (or launch.json for a non-elevated copy) names this image and its bytes equal
 // the original. These records are used by launchers such as Argus. An update,
@@ -32,12 +53,15 @@ func Source(image string) string {
 	if !strings.EqualFold(filepath.Ext(image), ".exe") {
 		return ""
 	}
-	recordPath := filepath.Join(filepath.Dir(image), "grant.json")
-	recordInfo, err := os.Stat(recordPath)
-	if os.IsNotExist(err) {
-		recordPath = filepath.Join(filepath.Dir(image), "launch.json")
-		recordInfo, err = os.Stat(recordPath)
+	dir := filepath.Dir(image)
+	recordPath := filepath.Join(dir, "grant.json")
+	if !regularFileExists(recordPath) {
+		recordPath = filepath.Join(dir, "launch.json")
+		if !regularFileExists(recordPath) {
+			return ""
+		}
 	}
+	recordInfo, err := os.Stat(recordPath)
 	if err != nil || !recordInfo.Mode().IsRegular() || recordInfo.Size() > 65536 {
 		return ""
 	}

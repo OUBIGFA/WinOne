@@ -45,7 +45,7 @@ func (l *listener) observeNativeBatch(data []byte) uintptr {
 // recovery entry that could resurrect an icon its owner has hidden/deleted.
 func (l *listener) observeNative(data []byte) uintptr {
 	l.mu.Lock()
-	defer l.mu.Unlock()
+	changed := false
 	for len(data) >= 44 {
 		d := trayData{Message: le(data, 0), HWnd: le(data, 4), UID: le(data, 8), Flags: le(data, 12), State: le(data, 16), StateMask: le(data, 20), Version: le(data, 24)}
 		copy(d.GUID[:], data[28:44])
@@ -60,16 +60,27 @@ func (l *listener) observeNative(data []byte) uintptr {
 		switch d.Message {
 		case nimDelete:
 			delete(l.icons, id)
+			l.recoveryDirty = true
+			changed = true
 		case nimAdd, nimModify:
+			prevHidden := t.hidden
 			if d.Message == nimAdd {
 				t.hidden = false
 			}
 			if d.Flags&nifState != 0 && d.StateMask&nisHidden != 0 {
 				t.hidden = d.State&nisHidden != 0
 			}
+			if t.hidden != prevHidden {
+				l.recoveryDirty = true
+				changed = true
+			}
 		case nimSetVersion:
 			t.version = d.Version
 		}
+	}
+	l.mu.Unlock()
+	if changed {
+		l.notifyChange()
 	}
 	return 1
 }

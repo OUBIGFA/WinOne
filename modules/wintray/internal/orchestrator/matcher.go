@@ -172,14 +172,10 @@ func isConsoleHostWindow(window ManagedWindowInfo) bool {
 
 func isUnmanageableWindow(window ManagedWindowInfo) bool {
 	className := strings.ToLower(strings.TrimSpace(window.ClassName))
-
-	if className == "pseudoconsolewindow" {
+	switch className {
+	case "pseudoconsolewindow", "tao thread event target", "ime", "msctfime ui", "uac_inputindicatoroverlaywnd":
 		return true
+	default:
+		return false
 	}
-
-	if className == "tao thread event target" {
-		return true
-	}
-
-	return false
 }

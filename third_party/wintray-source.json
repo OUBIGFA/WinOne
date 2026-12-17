@@ -15,7 +15,7 @@
       "path": "internal/orchestrator/orchestrator.go",
       "sourceSHA256": "1f3874152965439c4987372cb7f465c19b61f3166ae484c25ea24996418e3e50",
       "targetPath": "modules/wintray/internal/orchestrator/orchestrator.go",
-      "targetSHA256": "1f77de9a5c86a54e3d23ac51c2a18bc2f69ee4e69e9a66bc5a37bfe69bca153b",
+      "targetSHA256": "630c66b3c002eba8b532d0d0fa86d29c2fe308dd2f3ab6dc30fc564b25b5a598",
       "revision": "89c246a0b0c2808d7d594ab91758468517d61fdd",
       "adaptation": "Upstream increment with WinOne module namespace; preserve hosted configuration, native lifetime, task serialization and explicit system-test isolation."
     },
@@ -23,7 +23,7 @@
       "path": "internal/orchestrator/types.go",
       "sourceSHA256": "fb1243123af14792fc63a8e50670d762879ae82023ccd5a89e18de0bbef8622e",
       "targetPath": "modules/wintray/internal/orchestrator/types.go",
-      "targetSHA256": "30095b2ab3621173a168734fe2beef4c6fdda8ef978bc07b448032d7ce5ffc68",
+      "targetSHA256": "e7ad50dc32e3fbf409318ed1c61e876ad4fa6a6bf2cb97ec86885330a10a8f59",
       "revision": "89c246a0b0c2808d7d594ab91758468517d61fdd",
       "adaptation": "Upstream increment with WinOne module namespace; preserve hosted configuration, native lifetime, task serialization and explicit system-test isolation."
     },
@@ -44,7 +44,7 @@
       "path": "internal/orchestrator/program_window_windows.go",
       "sourceSHA256": "8388a0fecfaf40d183cfc030c8bf98e62c77abc22fb7bb35244b204d617795e3",
       "targetPath": "modules/wintray/internal/orchestrator/program_window_windows.go",
-      "targetSHA256": "4d542f0d39a9c9cceefce4c17071beced7c2a580f31556d69e50f5be94c10a4d",
+      "targetSHA256": "9ec30ee7ce8c4f08732238e366e1e5d665c271cbed927330f89f133313f8fb23",
       "revision": "89c246a0b0c2808d7d594ab91758468517d61fdd",
       "adaptation": "Upstream increment with WinOne module namespace; preserve hosted configuration, native lifetime, task serialization and explicit system-test isolation."
     },
@@ -62,7 +62,7 @@
       "path": "internal/orchestrator/window_enum_windows.go",
       "sourceSHA256": "05f63ccc6eb2a344483ace84e83034082b3871438b819563514017f197102b7d",
       "targetPath": "modules/wintray/internal/orchestrator/window_enum_windows.go",
-      "targetSHA256": "5128e92f301815e217a4c5afb46d6a796d7a44f2f2ce20686d79af3b6e451a07",
+      "targetSHA256": "0d3467a5e486ee92ef061f95e11e07203b9971b6450d3e94dfb529412482dadf",
       "revision": "89c246a0b0c2808d7d594ab91758468517d61fdd",
       "adaptation": "Upstream increment with WinOne module namespace; preserve hosted configuration, native lifetime, task serialization and explicit system-test isolation."
     },
@@ -70,7 +70,7 @@
       "path": "internal/orchestrator/process_scan_windows.go",
       "sourceSHA256": "34e2e4c17add9bff42a6eb3ca74fd4abd0c40d1d793ac56e59ae0869c2762c06",
       "targetPath": "modules/wintray/internal/orchestrator/process_scan_windows.go",
-      "targetSHA256": "2f0ed66593ca1a664734d12eb9e884ab5d83b1c21637b87ae98badd004925510",
+      "targetSHA256": "2043ce993d07e722acb569d810add85e1286f51d2f14ce459427a3ee8a97dabf",
       "revision": "8747013f4f9eacfffb3a14a7e5c07e975aeb03bd",
       "adaptation": "Targeted runtime-copy fix with WinOne module imports; preserve junction identity, administrator bridge messages and hosted bridge namespace. Native fixtures require a private desktop."
     },
@@ -166,7 +166,7 @@
       "path": "internal/traybox/listener_windows.go",
       "sourceSHA256": "59693a87838ad74a5bbf7eee129093d053d9ab5262f134b518e9bca237622eb0",
       "targetPath": "modules/wintray/internal/traybox/listener_windows.go",
-      "targetSHA256": "716058e997aacef1d23fa38760d5ccebeadf4946fe98b6c777afe761c90c985e",
+      "targetSHA256": "eaec12cb7356dbaa2e1e0d9ef1fba7fa88b548fa693edbed724cfc2673927c62",
       "revision": "8747013f4f9eacfffb3a14a7e5c07e975aeb03bd",
       "adaptation": "Targeted runtime-copy fix with WinOne module imports; preserve junction identity, administrator bridge messages and hosted bridge namespace. Native fixtures require a private desktop."
     },
@@ -185,7 +185,7 @@
       "sourceSHA256": "8dc13280857efe8aacf2fd28064946518cffc95d5dd10c488a9b7cc96e12e9e8",
       "revision": "8747013f4f9eacfffb3a14a7e5c07e975aeb03bd",
       "targetPath": "modules/wintray/internal/traybox/bridge_manager_windows.go",
-      "targetSHA256": "8dc13280857efe8aacf2fd28064946518cffc95d5dd10c488a9b7cc96e12e9e8",
+      "targetSHA256": "4a81df1d27abca527bbe6fca9db8209c6fed563821ab1fe478e24b64128c8f0c",
       "adaptation": "Targeted runtime-copy fix with WinOne module imports; preserve junction identity, administrator bridge messages and hosted bridge namespace. Native fixtures require a private desktop."
     },
     {
@@ -246,7 +246,7 @@
       "path": "internal/orchestrator/startup_visibility_windows.go",
       "sourceSHA256": "c406c9f4f6dad3b42feaeb665754e6273af4bb20fa0280bea4518a49ad2709f1",
       "targetPath": "modules/wintray/internal/orchestrator/startup_visibility_windows.go",
-      "targetSHA256": "c0aa22bbc82e535264dfa23350c2dccd53aa62b82627226057908265258a3196",
+      "targetSHA256": "c4542bfe243686801f265f97c99b964c97132c08da99016976dbd2233b1afc03",
       "revision": "89c246a0b0c2808d7d594ab91758468517d61fdd",
       "adaptation": "Upstream increment with WinOne module namespace; preserve hosted configuration, native lifetime, task serialization and explicit system-test isolation."
     },
@@ -337,7 +337,7 @@
       "path": "internal/orchestrator/runner_windows_test.go",
       "sourceSHA256": "aedcc719a910ea0990edfb54e25761c8378905f8020edd7879e45da282b45e34",
       "targetPath": "modules/wintray/internal/orchestrator/runner_windows_test.go",
-      "targetSHA256": "978e0b4dc49f133d511ebb48f0780816c8c9d5046af59fe480e8e58477f7eade",
+      "targetSHA256": "96cb0b339467963d161c694ce2868c925d7670422bc2f241d4555f6f92313431",
       "revision": "89c246a0b0c2808d7d594ab91758468517d61fdd",
       "adaptation": "Upstream increment with WinOne module imports; preserve existing hosted launch, console, test isolation and task coordination."
     },
@@ -369,7 +369,7 @@
       "path": "internal/traybox/process_windows.go",
       "sourceSHA256": "6c0ce354c1dbd1088636ea1b4a916985a7bc030f72f837b48e8e38bc41533e27",
       "targetPath": "modules/wintray/internal/traybox/process_windows.go",
-      "targetSHA256": "870388862df8a2911c63932cfa6bde163abc827844d0728b3dda1a7707f0dcfb",
+      "targetSHA256": "452ce029d9a19f365bb89bc4216c8e562440481f32aa02fd0c8df5bbf374b72c",
       "revision": "8747013f4f9eacfffb3a14a7e5c07e975aeb03bd",
       "adaptation": "Targeted runtime-copy fix with WinOne module imports; preserve junction identity, administrator bridge messages and hosted bridge namespace. Native fixtures require a private desktop."
     },
@@ -481,7 +481,7 @@
       "path": "internal/orchestrator/matcher.go",
       "sourceSHA256": "bebbb71a3fd8dadcb4817467dc80cc4f03fb76a2e8887c5f1db0349fde8f3af9",
       "targetPath": "modules/wintray/internal/orchestrator/matcher.go",
-      "targetSHA256": "190265c34c269ccbee15bf4e3fd56905210ad30e7a681731f65ec0d95e468c3d",
+      "targetSHA256": "ce35443f0f8ea5ede6565460cb2fdea23916d91a31f01083bb7d645d934d88b6",
       "revision": "89c246a0b0c2808d7d594ab91758468517d61fdd",
       "adaptation": "Upstream increment with WinOne module namespace; preserve hosted configuration, native lifetime, task serialization and explicit system-test isolation."
     },
@@ -625,7 +625,7 @@
       "path": "internal/startup/startup_migration_windows.go",
       "sourceSHA256": "0150d507aa951cb3bafc04793cb1466599f98369d314a3f1ebaa6392ac948fe3",
       "targetPath": "modules/wintray/internal/startup/startup_migration_windows.go",
-      "targetSHA256": "7868111565d37f949a922b84e7382af417ddae5a18f41ddec3bf025d2d0806c4",
+      "targetSHA256": "712dd45f4b5be54047924b1b07903747a48040f65985562ec728ba4cbb0a6244",
       "revision": "89c246a0b0c2808d7d594ab91758468517d61fdd",
       "adaptation": "Upstream increment with WinOne module namespace; preserve hosted configuration, native lifetime, task serialization and explicit system-test isolation."
     },
@@ -641,7 +641,7 @@
       "path": "internal/tray/hosted_windows.go",
       "sourceSHA256": "053f21eccf582a035c382c650f418b8d24d6ab30d6aa91fde543017a415b6d93",
       "targetPath": "modules/wintray/internal/tray/hosted_windows.go",
-      "targetSHA256": "6fa55d97d16d387059278af57ec22cbdd725a42920e7b993b8a715d49f219342",
+      "targetSHA256": "5b4572fb5f4d4ef1f63d42a564112623c807e6d0d8b33f00249f31a58ac6a903",
       "revision": "89c246a0b0c2808d7d594ab91758468517d61fdd",
       "adaptation": "Upstream increment with WinOne module namespace; preserve hosted configuration, native lifetime, task serialization and explicit system-test isolation."
     },
@@ -665,7 +665,7 @@
       "path": "internal/executablecopy/source.go",
       "sourceSHA256": "3135b40600718e3b437db5b909a492fcce197b173c42242ecb0f928615e513b4",
       "targetPath": "modules/wintray/internal/executablecopy/source.go",
-      "targetSHA256": "3135b40600718e3b437db5b909a492fcce197b173c42242ecb0f928615e513b4",
+      "targetSHA256": "0a645be840f309c6e9777b41a8c5375434ad6f78ab9e715352f45c87a081be33",
       "revision": "8747013f4f9eacfffb3a14a7e5c07e975aeb03bd",
       "adaptation": "Targeted runtime-copy fix with WinOne module imports; preserve junction identity, administrator bridge messages and hosted bridge namespace. Native fixtures require a private desktop."
     },
@@ -673,7 +673,7 @@
       "path": "internal/executablecopy/source_test.go",
       "sourceSHA256": "a784a03f1748cd36fac3ca524458c71fb135bc1413407b21bac0007d7e12b387",
       "targetPath": "modules/wintray/internal/executablecopy/source_test.go",
-      "targetSHA256": "a784a03f1748cd36fac3ca524458c71fb135bc1413407b21bac0007d7e12b387",
+      "targetSHA256": "035180b68bd3db0ca0e2d24099457c3390abedc3a9d4a736be53c8052b2de906",
       "revision": "8747013f4f9eacfffb3a14a7e5c07e975aeb03bd",
       "adaptation": "Targeted runtime-copy fix with WinOne module imports; preserve junction identity, administrator bridge messages and hosted bridge namespace. Native fixtures require a private desktop."
     },

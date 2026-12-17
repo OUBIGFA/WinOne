@@ -68,6 +68,7 @@ type Runtime struct {
 	lastError                 string
 	startupError              string
 	startupFailures           map[string]orchestrator.Result
+	startupFailureSeq         uint64
 	initializationState       string
 	initializationError       string
 	idleSince                 time.Time
@@ -79,9 +80,10 @@ type Runtime struct {
 	autorun                   bool
 	limitsChecked             bool
 	// iconPNG caches encoded collected icons; used only on the UI thread.
-	iconPNG        map[*image.NRGBA][]byte
-	limitsRevision string
-	runningLimits  int
+	iconPNG         map[*image.NRGBA][]byte
+	limitsRevision  string
+	runningLimits   int
+	nextLimitCheck  time.Time
 }
 
 // Run keeps Walk only for its native message loop and per-program tray callbacks.
@@ -144,6 +146,7 @@ func Run(parent context.Context, pipe, dataDir string, autorun, recoverOnly bool
 	}
 	tasks.Log = logger.Info
 	r := &Runtime{ctx: ctx, cancel: cancel, window: window, box: traybox.NewBox(exe, logger), hosted: tray.NewHost(settings.Language, logger, orchestrator.FindConsoleWindow), orchestrator: orchestrator.NewService(orchestrator.NewWin32WindowEnumerator(), orchestrator.NewWin32WindowManager(), logger), tasks: tasks, logger: logger, jobs: map[string]job{}}
+	r.orchestrator.SetCollectedTrayIconCheck(r.box.HasCollectedIcon)
 	r.hosted.SetTrayBox(r.box)
 	r.hosted.SetExternalMenu(managed)
 	r.productLogon, err = startup.NewProductLogonTask()
@@ -208,23 +211,30 @@ func Run(parent context.Context, pipe, dataDir string, autorun, recoverOnly bool
 	go func() { <-ctx.Done(); r.work.Wait(); window.Synchronize(func() { walk.App().Exit(0) }) }()
 	window.Starting().Attach(func() {
 		if !recoverOnly {
-			r.startJob(func() (result any, resultErr error) {
+			r.startStartupJob(func() (result any, resultErr error) {
+				var activationErr error
 				defer func() {
 					r.jobsMu.Lock()
 					defer r.jobsMu.Unlock()
 					r.initializationState = "ready"
-					if resultErr != nil {
+					if activationErr != nil {
 						r.initializationState = "failed"
-						r.initializationError = resultErr.Error()
+						r.initializationError = activationErr.Error()
+						r.lastError = activationErr.Error()
 					}
 				}()
 				if pending := r.manager.Snapshot().RecoveryError; pending != "" {
-					return nil, errors.New(pending)
+					activationErr = errors.New(pending)
+					return nil, activationErr
 				}
 				active, err := r.manager.Activate(false)
 				if err != nil {
+					activationErr = err
 					return nil, err
 				}
+				r.jobsMu.Lock()
+				r.initializationState = "ready"
+				r.jobsMu.Unlock()
 				if autorun && active.Settings.RunAtLogon {
 					return r.startConfiguredApps(active.Settings)
 				}
@@ -259,6 +269,9 @@ func (r *Runtime) checkRunLimits(now time.Time) {
 	defer r.effectsMu.Unlock()
 	r.jobsMu.Lock()
 	inactive := r.recoverOnly || r.deactivating || r.deactivated || r.closing
+	checked := r.limitsChecked
+	lastRevision := r.limitsRevision
+	nextDue := r.nextLimitCheck
 	r.jobsMu.Unlock()
 	if inactive {
 		return
@@ -267,18 +280,64 @@ func (r *Runtime) checkRunLimits(now time.Time) {
 	if snapshot.RecoveryError != "" {
 		return
 	}
+	if checked && lastRevision == snapshot.Revision {
+		if nextDue.IsZero() || now.Before(nextDue) {
+			return
+		}
+	}
 	check := r.orchestrator.EndOverduePrograms(snapshot.Settings.ManagedApps, now)
+	var next time.Time
+	if hasScheduledRunLimit(snapshot.Settings.ManagedApps) {
+		next = now.Add(5 * time.Second)
+		if !check.Next.IsZero() && check.Next.Before(next) {
+			earliest := now.Add(time.Second)
+			if check.Next.Before(earliest) {
+				next = earliest
+			} else {
+				next = check.Next
+			}
+		}
+	}
 	r.jobsMu.Lock()
 	r.runningLimits = check.Running
 	r.limitsChecked = true
 	r.limitsRevision = snapshot.Revision
+	r.nextLimitCheck = next
 	r.jobsMu.Unlock()
+}
+
+func hasScheduledRunLimit(entries []config.ManagedAppEntry) bool {
+	for _, entry := range entries {
+		if entry.ExePath != "" && config.ScheduledRunLimit(entry) > 0 {
+			return true
+		}
+	}
+	return false
+}
+
+func (r *Runtime) wakeRunLimitCheck() {
+	r.jobsMu.Lock()
+	r.nextLimitCheck = time.Time{}
+	r.limitsChecked = false
+	r.jobsMu.Unlock()
+}
+
+func (r *Runtime) iconsRevision() uint64 {
+	var rev uint64 = 1
+	if r.box != nil {
+		rev += r.box.Revision()
+	}
+	if r.hosted != nil {
+		rev += r.hosted.Revision()
+	}
+	return rev
 }
 
 func (r *Runtime) startConfiguredApps(settings config.Settings) (any, error) {
 	r.startupMu.Lock()
 	defer r.startupMu.Unlock()
 	r.jobsMu.Lock()
+	r.startupFailureSeq++
 	r.startupFailures = make(map[string]orchestrator.Result)
 	r.startupError = ""
 	r.jobsMu.Unlock()
@@ -395,15 +454,27 @@ func (r *Runtime) adopt(a config.ManagedAppEntry, result orchestrator.Result) {
 }
 
 func (r *Runtime) startJob(run func() (any, error)) job {
+	return r.startJobWithMode(run, true)
+}
+
+func (r *Runtime) startStartupJob(run func() (any, error)) job {
+	return r.startJobWithMode(run, false)
+}
+
+func (r *Runtime) startJobWithMode(run func() (any, error), updateLastError bool) job {
 	r.jobsMu.Lock()
 	defer r.jobsMu.Unlock()
 	if r.closing || r.deactivating || r.deactivated || r.recoverOnly || r.ctx.Err() != nil {
 		return job{State: "failed", Error: "模块正在退出"}
 	}
-	return r.enqueueJobLocked(run)
+	return r.enqueueJobWithModeLocked(run, updateLastError)
 }
 
 func (r *Runtime) enqueueJobLocked(run func() (any, error)) job {
+	return r.enqueueJobWithModeLocked(run, true)
+}
+
+func (r *Runtime) enqueueJobWithModeLocked(run func() (any, error), updateLastError bool) job {
 	r.idleSince = time.Time{}
 	r.sequence++
 	sequence := r.sequence
@@ -424,7 +495,7 @@ func (r *Runtime) enqueueJobLocked(run func() (any, error)) job {
 		}
 		// Jobs retain their own outcome, but a slower old job must not replace
 		// the current operation's successful retry in the page-wide status.
-		if sequence == r.sequence {
+		if updateLastError && sequence == r.sequence {
 			r.lastError = finished.Error
 		}
 		r.jobs[id] = finished
@@ -529,7 +600,7 @@ func (r *Runtime) Handle(request host.Request) host.Response {
 		if snapshot.RecoveryError != "" {
 			return fail(errors.New(snapshot.RecoveryError))
 		}
-		result = r.startJob(func() (any, error) {
+		result = r.startStartupJob(func() (any, error) {
 			return r.startConfiguredApps(snapshot.Settings)
 		})
 	case "settings.save":
@@ -542,12 +613,19 @@ func (r *Runtime) Handle(request host.Request) host.Response {
 			return fail(err)
 		}
 		result = r.startJob(func() (any, error) {
-			return r.manager.SaveImported(args.Revision, args.Settings, args.History)
+			snapshot, err := r.manager.SaveImported(args.Revision, args.Settings, args.History)
+			if err == nil {
+				r.reconcileStartupFailures(snapshot.Settings)
+				r.wakeRunLimitCheck()
+			}
+			return snapshot, err
 		})
 	case "settings.reload":
 		result = r.startJob(func() (any, error) {
 			snapshot, err := r.manager.ReloadManaged(true)
 			if err == nil {
+				r.reconcileStartupFailures(snapshot.Settings)
+				r.wakeRunLimitCheck()
 				r.markReconciled()
 			}
 			return snapshot, err
@@ -569,6 +647,8 @@ func (r *Runtime) Handle(request host.Request) host.Response {
 		result = r.startJob(func() (any, error) {
 			snapshot, err := r.manager.Recover(true)
 			if err == nil {
+				r.reconcileStartupFailures(snapshot.Settings)
+				r.wakeRunLimitCheck()
 				r.markReconciled()
 			}
 			return snapshot, err
@@ -603,6 +683,7 @@ func (r *Runtime) Handle(request host.Request) host.Response {
 				return out, fmt.Errorf("%s：%s", entry.Name, i18n.TranslateResultMessage(settings.Language, out.Message))
 			}
 			r.clearStartupFailure(settings.Language, entry.ID)
+			r.wakeRunLimitCheck()
 			return out, nil
 		})
 	case "program.state", "program.window", "program.stop":
@@ -626,6 +707,22 @@ func (r *Runtime) Handle(request host.Request) host.Response {
 		}
 		result = j
 	case "icons":
+		var iconArgs struct {
+			Since        uint64 `json:"since"`
+			WithRevision bool   `json:"withRevision"`
+		}
+		if len(request.Params) > 0 {
+			_ = json.Unmarshal(request.Params, &iconArgs)
+		}
+		wantEnvelope := iconArgs.WithRevision || iconArgs.Since != 0
+		currentRev := r.iconsRevision()
+		if wantEnvelope && iconArgs.Since != 0 && iconArgs.Since == currentRev {
+			result = struct {
+				Revision  uint64 `json:"revision"`
+				Unchanged bool   `json:"unchanged"`
+			}{Revision: currentRev, Unchanged: true}
+			break
+		}
 		type iconView struct {
 			ID      string `json:"id"`
 			Name    string `json:"name"`
@@ -635,6 +732,7 @@ func (r *Runtime) Handle(request host.Request) host.Response {
 		}
 		icons := []iconView{}
 		if err := r.onUI(func() error {
+			currentRev = r.iconsRevision()
 			// The Host polls every second. The box replaces an icon's image only
 			// when the program sets a new one, so encode each image once and keep
 			// only the encodings of images still shown.
@@ -654,7 +752,14 @@ func (r *Runtime) Handle(request host.Request) host.Response {
 		}); err != nil {
 			return fail(err)
 		}
-		result = icons
+		if wantEnvelope {
+			result = struct {
+				Revision uint64     `json:"revision"`
+				Icons    []iconView `json:"icons"`
+			}{Revision: currentRev, Icons: icons}
+		} else {
+			result = icons
+		}
 	case "icon.activate":
 		var args struct {
 			ID     string `json:"id"`

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"sync"
+	"sync/atomic"
 	"time"
 	"unsafe"
 
@@ -48,6 +49,7 @@ type Host struct {
 
 	mu    sync.Mutex
 	items map[uint32]*hostedItem
+	rev   atomic.Uint64
 }
 
 type hostedItem struct {
@@ -71,13 +73,19 @@ type hostedItem struct {
 // NewHost creates an empty host. lookupWindow resolves the window of a hosted
 // process when the stored handle is missing or no longer valid.
 func NewHost(language string, logger Logger, lookupWindow func(pid uint32) uintptr) *Host {
-	return &Host{
+	h := &Host{
 		language:     language,
 		logger:       logger,
 		lookupWindow: lookupWindow,
 		items:        map[uint32]*hostedItem{},
 	}
+	h.rev.Store(1)
+	return h
 }
+
+// Revision returns a monotonically increasing counter bumped whenever the
+// hosted menu entries change. Safe from any goroutine.
+func (h *Host) Revision() uint64 { return h.rev.Load() }
 
 // SetTrayBox connects hosted icon identities to the shared collection box.
 // Set it on the UI thread before adding any programs.
@@ -159,6 +167,7 @@ func (h *Host) TryAdd(w HostedWindow) error {
 	h.mu.Lock()
 	h.items[w.ProcessID] = item
 	h.mu.Unlock()
+	h.rev.Add(1)
 	h.logger.Info(fmt.Sprintf("tray host: added %s pid=%d hwnd=0x%X", w.Name, w.ProcessID, w.Handle))
 	go item.watchProcess(process, item.form.Handle())
 	return nil
@@ -574,6 +583,7 @@ func (h *Host) remove(item *hostedItem, notifyEmpty bool) {
 	empty := len(h.items) == 0
 	onEmpty := h.onEmpty
 	h.mu.Unlock()
+	h.rev.Add(1)
 	if notifyEmpty && empty && onEmpty != nil {
 		onEmpty()
 	}

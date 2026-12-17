@@ -1,5 +1,12 @@
 # 开发状态
 
+## 程序管理静默托盘启动修复与常驻轮询优化（2026-12-17）
+
+- 修复直接拉起静默托盘程序（如开启后台启动的 FreeDrive）在窗口等待期结束后被误判为“等待超时，未检测到程序窗口”的问题。排除系统自动创建的 `IME`、`MSCTFIME UI` 与 UAC 指示浮窗，统一直接启动与已运行两条路径的静默驻留判定（覆盖隐藏主窗口、已收纳托盘图标及原生托盘宿主窗口），保留慢启动未建窗与部分窗口未关闭时的超时告警。
+- 解耦登录自启队列警告与设置页后台操作错误：单个托管程序的登录启动警告只写入 `StartupError`，不再把模块初始化状态标为失败或重复写入 `BackgroundError`。保存或重载设置后对账清理已移除、已停用登录启动、已取消自动收起窗口或已在后台无可见窗运行的过期窗口等待警告，保留路径缺失等未解决错误。
+- 降低多图标收纳与常驻运行开销：进程扫描改用 `NtQuerySystemInformation(SystemProcessInformation)` 并按存活 `(PID, CreateTime)` 复用镜像路径，目录副本记录采用 `GetFileAttributes` 短路与新进程即时刷新；定时运行限制按 `Next` 到期时间自适应调度（闲时 5 秒，无限制条目时跳过扫描）；托盘恢复同步加入脏位短路，Explorer 可见性探测改为每 5 秒单图标轮转抽检并缓存任务栏句柄；Host 托盘菜单 `icons` 轮询改为按修订号增量同步，未变更时跳过 UI 线程调度与 PNG 编码；窗口状态查询在枚举阶段按 PID 前置过滤，避免向无关窗口发送跨进程标题消息。
+- 验证结果：同口径基准实测 `runningProcessStartsByPath` 由 42.54 ms 降至 5.47 ms，`expandSelectionPaths` 由 32.60 ms 降至 6.10 ms，未运行 `ProgramState` 由 58.48 ms 降至 5.46 ms，未变更 `syncRecovery` 降至 8.45 ns（0 分配）。`wintray-wechat.test.mjs`、`verify-import-notices.mjs`、`modules/wintray` 各子包与 Worker 进程集成、`apps/desktop-mygo/pages/wintray`、`internal/startupprobe` 及过滤会话热键占用后的 `apps/host` 回归通过（非输入私有桌面下 `traybox` 的低完整性 DACL 与光标坐标两项已在独立进程上下文单独复测通过）。完整编译打包与安装器产物校验通过，未修改用户本机真实配置与安装。
+
 ## 截图工作流与 AI 基座（2026-12-15）
 
 - 截图接入历史与本地文字检索、同区重截、扫码、双向滚动、组合标注、横竖拼图、多显示器采集、录屏演示效果和动态贴图。新增开关不改变旧用户默认截图流程。
