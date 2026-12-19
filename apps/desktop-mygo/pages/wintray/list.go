@@ -29,10 +29,10 @@ const (
 // Enter or Space, and moved by dragging or by choosing its position.
 func (p *page) programList(c *ui.Context) {
 	apps := p.apps()
-	ui.Column(c).Fill().Padding(12, 12, 12, 0).Gap(4).Children(func() {
+	ui.Column(c).Fill().Padding(12).Gap(4).Children(func() {
 		// Column headings, which assistive technology skips: each row
 		// names its own controls.
-		ui.Row(c).FillWidth().Shrink(0).Padding(0, 8, 8, 8).Gap(8).Role(ui.RoleNone).Children(func() {
+		ui.Row(c).FillWidth().Shrink(0).Padding(0, 12, 8, 12).Gap(8).Role(ui.RoleNone).Children(func() {
 			ui.Box(c).Width(32).Shrink(0)
 			kit.Caption(c, i18n.T("settingsDesign.programColumn")).Grow(1).MinWidth(0).SingleLine()
 			ui.Row(c).Gap(controlGap).Shrink(0).Children(func() {
@@ -63,7 +63,7 @@ func (p *page) programRow(c *ui.Context, index int, app program) {
 	name := p.displayName(app)
 	selected := app.ID == p.selected
 	blocked := p.blocked()
-	row := ui.Row(c.Key(app.ID)).FillWidth().Padding(8).Gap(8).AlignItems(ui.Center).Radius(t.Radius).
+	row := ui.Row(c.Key(app.ID)).FillWidth().Padding(8, 12).Gap(8).AlignItems(ui.Center).Radius(t.Radius).
 		Focusable().Role(ui.RoleListItem).Label(name).Selected(selected)
 	// Selected marks the row for assistive technology; the list shows it
 	// with the window's own selection fill rather than the accent.
@@ -88,7 +88,7 @@ func (p *page) programRow(c *ui.Context, index int, app program) {
 		ui.Row(c).Gap(controlGap).Shrink(0).AlignItems(ui.Center).Children(func() {
 			ui.Row(c).Width(collectWidth).Justify(ui.Center).Children(func() {
 				on := app.CollectTrayIcon
-				sw := ui.Switch(c, &on).Label(i18n.T("wintray.collect")).Description(i18n.T("wintray.collect")).
+				sw := kit.Switch(c, &on).Label(i18n.T("wintray.collect")).Description(i18n.T("wintray.collect")).
 					Disabled(blocked || !executable(app.ExePath))
 				if sw.Changed() {
 					p.update(app.ID, func(a *program) { a.CollectTrayIcon = on })

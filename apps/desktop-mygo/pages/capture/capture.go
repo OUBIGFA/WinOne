@@ -375,8 +375,8 @@ func (p *page) general(c *ui.Context) {
 		}
 	})
 	kit.Group(c, icons.ListChecks, i18n.T("capture.outputOptions"), "", func() {
-		checkRow(c, &d.CopyToClipboard, i18n.T("capture.clipboard"))
-		checkRow(c, &d.PinAfterCapture, i18n.T("capture.pin"))
+		kit.Toggle(c, &d.CopyToClipboard, i18n.T("capture.clipboard"), "")
+		kit.Toggle(c, &d.PinAfterCapture, i18n.T("capture.pin"), "")
 	})
 	p.captureDestinations(c)
 	kit.Group(c, icons.ListChecks, captureText("快速保存反馈", "Quick-save feedback"), "", func() {
@@ -430,13 +430,6 @@ func (p *page) captureDestinations(c *ui.Context) {
 				p.draft.Value.OutputDirectory = paths[0]
 			}
 		})
-	})
-}
-
-// checkRow is a setting row holding a check box with its label.
-func checkRow(c *ui.Context, value *bool, label string) {
-	ui.Row(c).FillWidth().MinHeight(kit.RowMinHeight).Padding(kit.RowPadY, kit.RowPadX).AlignItems(ui.Center).Children(func() {
-		ui.Checkbox(c, value, label)
 	})
 }
 

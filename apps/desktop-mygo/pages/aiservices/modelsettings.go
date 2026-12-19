@@ -236,13 +236,27 @@ func (m *modelsPanel) settings(c *ui.Context, pr *provider, disabled bool) {
 // presetButtons are one-click values beside a field; the matching one
 // shows pressed.
 func presetButtons[T comparable](c *ui.Context, label string, current T, options []T, text func(T) string, choose func(T)) {
+	t, pal := c.Theme(), kit.Colors(c)
 	ui.Row(c).FillWidth().Gap(8).Wrap().Role(ui.RoleGroup).Label(label).Children(func() {
 		for _, option := range options {
 			option := option
-			b := kit.GhostButton(c.Key(text(option)), text(option), nil, false).Checked(current == option)
-			if current == option {
-				b.Background(c.Theme().SurfacePressed)
+			title := text(option)
+			selected := current == option
+			b := ui.ButtonBase(c.Key(title)).Padding(4, 12).Radius(kit.PillRadius).Border(1, pal.Hairline).
+				Label(title).Checked(selected).Cursor(ui.CursorPointer)
+			color := t.TextMuted
+			switch {
+			case selected:
+				b.Background(pal.Selected).Border(1, t.Border)
+				color = t.Text
+			case b.Pressed():
+				b.Background(t.SurfacePressed).Border(1, t.Border)
+				color = t.Text
+			case b.Hovered():
+				b.Background(t.SurfaceHover).Border(1, t.Border)
+				color = t.Text
 			}
+			b.Children(func() { ui.Text(c, title).FontSize(kit.CaptionSize(c)).TextColor(color).SingleLine() })
 			if b.Clicked() {
 				choose(option)
 			}

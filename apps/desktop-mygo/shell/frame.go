@@ -85,7 +85,7 @@ func (s *Shell) windowButton(c *ui.Context, icon *ui.SVG, label string, closing 
 	b := hint.Attach(c, ui.ButtonBase(c).Width(46).Justify(ui.Center).AlignItems(ui.Center).Label(label), label).FocusRing(false)
 	switch {
 	case closing && b.Pressed():
-		b.Background(t.Danger.Mix(t.Text, 0.15)).TextColor(ui.Hex("#ffffff"))
+		b.Background(ui.Hex("#a62317")).TextColor(ui.Hex("#ffffff"))
 	case closing && b.Hovered():
 		b.Background(ui.Hex("#c42b1c")).TextColor(ui.Hex("#ffffff"))
 	case b.Pressed():
@@ -290,7 +290,7 @@ func (s *Shell) content(c *ui.Context) {
 					kit.Title(c, i18n.T(current.title)).Role(ui.RoleHeading).Level(1)
 				})
 				if s.snapshot.RuntimeWarning != "" || s.opts.StartupWarning != "" {
-					ui.Column(c).FillWidth().MaxWidth(kit.WidePageWidth).Margin(0, ui.Auto, 16, ui.Auto).Children(func() {
+					ui.Column(c).FillWidth().MaxWidth(pageWidth).Margin(0, ui.Auto, 16, ui.Auto).Children(func() {
 						warning := s.snapshot.RuntimeWarning
 						if s.opts.StartupWarning != "" && !s.snapshot.Administrator && s.snapshot.Settings.Startup != nil && s.snapshot.Settings.Startup.PreferAdministrator {
 							if warning != "" {
@@ -305,7 +305,7 @@ func (s *Shell) content(c *ui.Context) {
 				}
 				// A prefill that could not be read, as React's window showed it.
 				if s.intentErr != "" {
-					ui.Column(c).FillWidth().MaxWidth(kit.WidePageWidth).Margin(0, ui.Auto, 16, ui.Auto).Children(func() {
+					ui.Column(c).FillWidth().MaxWidth(pageWidth).Margin(0, ui.Auto, 16, ui.Auto).Children(func() {
 						kit.Notice(c, kit.Failure, "", s.intentErr, nil)
 					})
 				}

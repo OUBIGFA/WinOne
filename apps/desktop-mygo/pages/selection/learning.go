@@ -34,40 +34,39 @@ func (p *page) learningPage(c *ui.Context) {
 	}
 	o := a.Learning
 	if p.learningSection == 0 {
-		kit.Group(c, icons.BookOpen, i18n.T("learning.explanation"), "", func() {
-			ui.Column(c).FillWidth().Padding(kit.RowPadY, kit.RowPadX).Gap(16).Children(func() {
-				ui.Field(c, i18n.T("learning.level"), func() {
-					kit.Select(c, &o.Level, []kit.SelectOption{{Value: "beginner", Label: i18n.T("learning.beginner")}, {Value: "intermediate", Label: i18n.T("learning.intermediate")}, {Value: "advanced", Label: i18n.T("learning.advanced")}})
-				}).FillWidth()
-				ui.Field(c, i18n.T("learning.accent"), func() {
-					kit.Select(c, &o.Accent, []kit.SelectOption{{Value: "us", Label: i18n.T("learning.us")}, {Value: "uk", Label: i18n.T("learning.uk")}})
-				}).FillWidth()
-				ui.Checkbox(c, &o.HumanVoice, i18n.T("learning.humanVoice"))
-				ui.Checkbox(c, &o.OnlineDictionary, i18n.T("learning.online"))
-				kit.Help(c, i18n.T("learning.privacy"))
+		kit.Panel(c, func() {
+			kit.Row(c, i18n.T("learning.level"), "", func() {
+				_, trigger := kit.Select(c, &o.Level, []kit.SelectOption{{Value: "beginner", Label: i18n.T("learning.beginner")}, {Value: "intermediate", Label: i18n.T("learning.intermediate")}, {Value: "advanced", Label: i18n.T("learning.advanced")}})
+				trigger.Label(i18n.T("learning.level"))
 			})
+			kit.Row(c, i18n.T("learning.accent"), "", func() {
+				_, trigger := kit.Select(c, &o.Accent, []kit.SelectOption{{Value: "us", Label: i18n.T("learning.us")}, {Value: "uk", Label: i18n.T("learning.uk")}})
+				trigger.Label(i18n.T("learning.accent"))
+			})
+			kit.Toggle(c, &o.HumanVoice, i18n.T("learning.humanVoice"), "")
+			kit.Toggle(c, &o.OnlineDictionary, i18n.T("learning.online"), kit.Visible(i18n.T("learning.privacy")))
 		})
 	}
 	if p.learningSection == 1 {
-		kit.Group(c, icons.FileText, i18n.T("learning.templates"), i18n.T("learning.templatesHint"), func() {
-			ui.Column(c).FillWidth().Padding(kit.RowPadY, kit.RowPadX).Gap(16).Children(func() {
+		kit.Group(c, icons.FileText, "", kit.Visible(i18n.T("learning.templatesHint")), func() {
+			kit.Stack(c, "", "", func() {
 				kit.SubTabs(c, &p.learningTemplate, []string{i18n.T("learning.word"), i18n.T("learning.phrase"), i18n.T("learning.sentence"), i18n.T("learning.passage")}, nil)
 				for _, kind := range []learning.Kind{[]learning.Kind{learning.Word, learning.Phrase, learning.Sentence, learning.Passage}[p.learningTemplate]} {
-					ui.Field(c.Key(string(kind)), i18n.T("learning."+string(kind)), func() {
-						value := o.Templates[kind]
-						if value == "" {
-							value = learning.DefaultTemplate(kind)
+					value := o.Templates[kind]
+					if value == "" {
+						value = learning.DefaultTemplate(kind)
+					}
+					if ui.TextArea(c.Key(string(kind)), &value).FillWidth().Label(i18n.T("learning."+string(kind))).Lines(3, 12).Changed() {
+						if o.Templates == nil {
+							o.Templates = map[learning.Kind]string{}
 						}
-						if ui.TextArea(c, &value).Lines(3, 12).Changed() {
-							if o.Templates == nil {
-								o.Templates = map[learning.Kind]string{}
-							}
-							o.Templates[kind] = value
-						}
+						o.Templates[kind] = value
+					}
+					ui.Row(c).Children(func() {
 						if kit.Button(c, i18n.T("learning.resetTemplate"), icons.RotateCcw, false).Clicked() {
 							delete(o.Templates, kind)
 						}
-					}).FillWidth()
+					})
 				}
 			})
 		})

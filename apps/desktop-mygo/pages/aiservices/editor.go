@@ -154,12 +154,12 @@ func (p *page) providersView(c *ui.Context) {
 			return
 		}
 		kit.Panel(c, func() {
-			icon, title := icons.LayersPlus, "emptyCustom"
+			title := "emptyCustom"
 			hint := "ai.noServices"
 			if accounts {
-				icon, title, hint = icons.UserRound, "emptyAccounts", "ai.noAccounts"
+				title, hint = "emptyAccounts", "ai.noAccounts"
 			}
-			kit.Empty(c, icon, homeT(title), i18n.T(hint), func() {
+			kit.Empty(c, nil, homeT(title), i18n.T(hint), func() {
 				if accounts {
 					if kit.PrimaryButton(c, i18n.T("ai.addAccountProvider"), icons.Plus, false).
 						Disabled(locked || full || len(p.catalog.agents) == 0).Clicked() {
@@ -194,7 +194,7 @@ func (p *page) providersView(c *ui.Context) {
 					enabled := !pr.Off
 					ui.Row(c).MinHeight(kit.ControlHeight).Gap(8).AlignItems(ui.Center).Shrink(0).Children(func() {
 						kit.Help(c, i18n.T("aiExperience.enabled")).SingleLine()
-						ui.Switch(c, &enabled).Label(completeT("providerEnabled")).Description(completeT("providerEnabledHint")).Disabled(locked)
+						kit.Switch(c, &enabled).Label(completeT("providerEnabled")).Description(completeT("providerEnabledHint")).Disabled(locked)
 					})
 					pr.Off = !enabled
 					ui.Box(c).Width(1).Height(20).Background(pal.Hairline).Shrink(0)
@@ -578,7 +578,7 @@ func (e *editor) keyRow(c *ui.Context, pr *provider, slot keySlot, index, count 
 				e.toggleKey(id, slotID, row, edited)
 			}
 			enabled := slot.Enabled
-			if ui.Switch(c, &enabled).Label(i18n.T("ai.enableKey", "index", index+1)).Description(i18n.T("ai.enableKey", "index", index+1)).
+			if kit.Switch(c, &enabled).Label(i18n.T("ai.enableKey", "index", index+1)).Description(i18n.T("ai.enableKey", "index", index+1)).
 				Disabled(locked).Changed() {
 				p.change(id, func(t *provider) {
 					next := append([]keySlot{}, t.slots()...)

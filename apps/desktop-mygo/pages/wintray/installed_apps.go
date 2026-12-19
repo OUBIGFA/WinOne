@@ -146,8 +146,16 @@ func (p *page) installedApps(c *ui.Context) {
 					ui.List(c, &picker.list, len(filtered), func(index int) {
 						app := filtered[index]
 						key := app.Key()
-						ui.Row(c).Key(key).FillWidth().Padding(8, 8).Gap(12).AlignItems(ui.Center).Children(func() {
-							selected := picker.selected[key]
+						t, palette := c.Theme(), kit.Colors(c)
+						selected := picker.selected[key]
+						row := ui.Row(c).Key(key).FillWidth().Padding(8, 12).Gap(12).Radius(kit.ItemRadius).AlignItems(ui.Center)
+						switch {
+						case selected:
+							row.Background(palette.Selected)
+						case row.Hovered():
+							row.Background(t.SurfaceHover)
+						}
+						row.Children(func() {
 							choice := ui.Checkbox(c, &selected, "").Label(app.Name).Grow(1).Shrink(1).MinWidth(0).Description(strings.TrimSpace(app.Path + " " + app.Args))
 							choice.Children(func() {
 								if icon := picker.icons[key]; icon != nil {

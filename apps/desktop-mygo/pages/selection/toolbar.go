@@ -253,7 +253,7 @@ func (p *page) actionRow(c *ui.Context, index, count int) {
 				}
 			})
 			ui.Row(c).Width(showWidth).Shrink(0).Justify(ui.Center).Children(func() {
-				ui.Switch(c, &a.Enabled).Label(i18n.T("selection.showAction", "name", name))
+				kit.Switch(c, &a.Enabled).Label(i18n.T("selection.showAction", "name", name))
 			})
 		})
 		if open != (p.expanded == id) {

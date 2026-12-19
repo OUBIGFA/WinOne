@@ -182,7 +182,7 @@ func (p *page) toolRow(c *ui.Context, entry widgets.ModuleEntry, icon *ui.SVG, t
 	// Pinning is listed as Convenience, the page that holds it.
 	grouped := id == "always-on-top"
 	ui.Row(c.Key(id)).FillWidth().Padding(kit.RowPadY, kit.RowPadX).GapX(16).GapY(12).AlignItems(ui.Start).Wrap().Role(ui.RoleListItem).Children(func() {
-		ui.Icon(c, icon).FontSize(20).TextColor(t.TextMuted).Shrink(0).Margin(1, 0, 0, 0)
+		ui.Icon(c, icon).FontSize(20).TextColor(t.TextMuted).Shrink(0)
 		ui.Column(c).Basis(260).Grow(1).Shrink(1).MinWidth(0).Gap(4).Children(func() {
 			kit.Strong(c, title).Role(ui.RoleHeading).Level(3)
 			// A grouped feature names what its switch turns on in the same
@@ -204,7 +204,7 @@ func (p *page) toolRow(c *ui.Context, entry widgets.ModuleEntry, icon *ui.SVG, t
 			}
 			kit.Help(c, text).SingleLine()
 			on := entry.Enabled && !entry.PendingStop
-			sw := ui.Switch(c, &on).Label(i18n.T("module.enableTool", "name", title)).
+			sw := kit.Switch(c, &on).Label(i18n.T("module.enableTool", "name", title)).
 				Disabled(p.Busy != "" || entry.PendingStop || entry.Blocked || s.ConfigurationError != "")
 			if sw.Changed() {
 				p.SetEnabled(c, entry, on)
@@ -288,7 +288,7 @@ func (p *page) runtimes(c *ui.Context) {
 		}
 		kit.Panel(c, func() {
 			for _, runtime := range s.Packages.Runtimes {
-				ui.Row(c.Key(runtime.ManifestSHA256)).FillWidth().Padding(12, kit.RowPadX).GapX(24).GapY(8).Wrap().AlignItems(ui.Center).Children(func() {
+				ui.Row(c.Key(runtime.ManifestSHA256)).FillWidth().Padding(kit.RowPadY, kit.RowPadX).GapX(24).GapY(8).Wrap().AlignItems(ui.Center).Children(func() {
 					ui.Column(c).Basis(256).Grow(1).Shrink(1).MinWidth(0).Gap(4).Children(func() {
 						ui.Row(c).Gap(12).Wrap().AlignItems(ui.Baseline).Children(func() {
 							kit.Strong(c, runtime.Name.String())

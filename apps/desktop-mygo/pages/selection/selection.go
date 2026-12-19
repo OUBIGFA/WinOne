@@ -417,10 +417,9 @@ func (p *page) general(c *ui.Context) {
 			}
 		})
 	})
-	kit.Group(c, icons.Ban, i18n.T("selection.excluded"), "", func() {
+	kit.Group(c, icons.Ban, i18n.T("selection.excluded"), i18n.T("selection.excludedHint"), func() {
 		zone := kit.Stack(c, "", "", func() {
-			ui.TextArea(c, &p.excluded).Label(i18n.T("selection.excluded")).Lines(5, 14).Bind(&p.excludedField)
-			kit.HelpHint(c, i18n.T("selection.excludedHint"))
+			ui.TextArea(c, &p.excluded).Placeholder("notepad.exe").Label(i18n.T("selection.excluded")).Lines(5, 14).Bind(&p.excludedField)
 		})
 		widgets.DropArea(c, p.env, zone, widgets.DropFiles, true, p.busy(), func(paths []string, err error) {
 			if err != nil {

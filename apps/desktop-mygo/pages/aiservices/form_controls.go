@@ -42,7 +42,11 @@ func options(pairs ...string) []kit.SelectOption {
 // numberRow is a setting that is a number, empty or zero meaning off or
 // default as the setting says.
 func numberRow(c *ui.Context, label string, current *float64, low, high float64, whole bool, placeholder string, disabled bool, set func(*float64)) {
-	kit.Row(c, label, "", func() {
+	numberRowHelp(c, label, "", current, low, high, whole, placeholder, disabled, set)
+}
+
+func numberRowHelp(c *ui.Context, label, help string, current *float64, low, high float64, whole bool, placeholder string, disabled bool, set func(*float64)) {
+	kit.Row(c, label, help, func() {
 		ui.Column(c).Disabled(disabled).Children(func() {
 			if v, changed := numberText(c, current, low, high, whole, placeholder, label); changed {
 				set(v)

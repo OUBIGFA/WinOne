@@ -212,7 +212,7 @@ func (s *scenes) View(c *ui.Context, disabled bool) {
 							if item.Enabled {
 								state = "stroke.sceneEnabled"
 							}
-							ui.Switch(c, &d.Scopes[index].Enabled).Label(i18n.T("stroke.scopeEnabled", "name", item.Name)).
+							kit.Switch(c, &d.Scopes[index].Enabled).Label(i18n.T("stroke.scopeEnabled", "name", item.Name)).
 								Description(i18n.T(state)).Disabled(disabled)
 						})
 					}
@@ -286,7 +286,7 @@ func (s *scenes) content(c *ui.Context, scope stroke.Scope, disabled bool, hairl
 						}
 						ui.Row(c).Gap(4).AlignItems(ui.Center).Shrink(0).Children(func() {
 							on := action.Enabled
-							if ui.Switch(c, &on).Label(i18n.T("stroke.enableAction", "name", action.Name)).Disabled(disabled).Changed() {
+							if kit.Switch(c, &on).Label(i18n.T("stroke.enableAction", "name", action.Name)).Disabled(disabled).Changed() {
 								s.updateAction(pack.ID, action.ID, func(a *stroke.Action) { a.Enabled = on })
 							}
 							label := i18n.T("stroke.editNamedAction", "name", action.Name)
@@ -314,7 +314,9 @@ func findGesture(p stroke.Preferences, id string) (stroke.Gesture, bool) {
 }
 
 // splitLines keeps blank lines while typing; saving drops them.
-func splitLines(text string) []string { return strings.Split(strings.ReplaceAll(text, "\r\n", "\n"), "\n") }
+func splitLines(text string) []string {
+	return strings.Split(strings.ReplaceAll(text, "\r\n", "\n"), "\n")
+}
 
 // settingsDialog edits the chosen scene: its name, what it matches and
 // the packages it uses.

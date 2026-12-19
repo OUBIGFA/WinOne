@@ -642,7 +642,7 @@ func (b *linkBatch) createBar(c *ui.Context, locked bool, single string, sources
 	ui.Row(c).FillWidth().Padding(16).GapX(20).GapY(16).Wrap().AlignItems(ui.End).Radius(kit.PanelRadius).
 		Border(1, pal.Hairline).Background(theme.Surface).Children(func() {
 		ui.Row(c).Gap(12).AlignItems(ui.Center).Children(func() {
-			kit.Status(c, i18n.T("links.selectedCount", "count", len(sources)))
+			kit.Caption(c, i18n.T("links.selectedCount", "count", len(sources)))
 			if kit.GhostButton(c, i18n.T("links.clearSources"), nil, false).Disabled(locked || b.text == "").Clicked() {
 				b.text = ""
 				b.resetPlan()

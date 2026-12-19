@@ -399,8 +399,8 @@ func TestDropFilesAppendsNames(t *testing.T) {
 	}
 	drop := func(paths ...string) {
 		t.Helper()
-		at, ok := tt.Find(i18n.T("notices.details"))
-		if !ok || !tt.DropFiles(at.X+at.W/2, at.Y, paths...) {
+		field, ok := tt.AccessByRole(ui.RoleTextField, i18n.T("selection.excluded"))
+		if !ok || !tt.DropFiles(field.Bounds.X+field.Bounds.W/2, field.Bounds.Y+field.Bounds.H/2, paths...) {
 			t.Fatal("the exclusion list takes dropped files")
 		}
 		h.Settle(tt)

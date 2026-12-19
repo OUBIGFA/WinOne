@@ -44,7 +44,7 @@ func Select(c *ui.Context, selected *string, options []SelectOption) (changed bo
 	})
 	sel.Popup(func(panel ui.Element) {
 		panel.Margin(4, 0, 0, 0).Padding(4).Radius(ControlRadius).Background(p.Panel).Border(1, t.Border).
-			Shadow(0, 8, 24, 0, ui.RGBA(0, 0, 0, 2*shadowAlpha(t))).MinWidth(180)
+			Shadow(0, 8, 24, 0, ui.RGBA(0, 0, 0, 2*shadowAlpha(t))).MinWidth(80)
 		for _, option := range options {
 			item := sel.Item(option.Value).Padding(8, 12).Gap(8).Radius(ItemRadius).AlignItems(ui.Center)
 			chosen := option.Value == *selected
@@ -78,7 +78,7 @@ func Segmented(c *ui.Context, selected *string, options []SelectOption, label st
 	}
 	before := index
 	seg := ui.SegmentedBase(c, &index, len(options))
-	seg.Track.Padding(4).Gap(4).Radius(ControlRadius).Background(t.Surface).Border(1, p.Hairline).Label(label).Wrap().
+	seg.Track.AlignSelf(ui.Start).Padding(4).Gap(4).Radius(ControlRadius).Background(t.Surface).Border(1, p.Hairline).Label(label).Wrap().
 		Children(func() {
 			for i, option := range options {
 				item := seg.Segment(i).Padding(4, 12).MinHeight(28).Gap(8).Radius(ItemRadius).AlignItems(ui.Center).Label(option.Label)

@@ -110,10 +110,7 @@ func Toggle(s *State, selectedGroup string) {
 
 // SelectedFill is the chosen row's fill, the settings window's selection.
 func SelectedFill(t *ui.Theme) ui.Color {
-	if t.Dark {
-		return ui.Hex("#323232")
-	}
-	return ui.Hex("#e6e6e6")
+	return design.Colors(t.Dark).Selected
 }
 
 // HelpSize and CaptionSize are the menu's smaller text sizes.

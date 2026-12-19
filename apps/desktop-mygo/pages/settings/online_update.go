@@ -97,11 +97,11 @@ func (u *updater) viewOnline(c *ui.Context) {
 			if s.LatestVersion != "" && s.CanDownload {
 				kit.Row(c, i18n.T("updates.available", "version", s.LatestVersion), "", func() {
 					if s.State == "ready" {
-						if kit.Button(c, i18n.T("updates.install"), icons.Download, u.action).Disabled(busy).Clicked() {
+						if kit.PrimaryButton(c, i18n.T("updates.install"), icons.Download, u.action).Disabled(busy).Clicked() {
 							u.env.RequestChange(func() { u.onlineAction("install") })
 						}
 					} else if s.State != "downloading" && s.State != "installing" {
-						if kit.Button(c, i18n.T("updates.download"), icons.Download, u.action).Disabled(busy).Clicked() {
+						if kit.PrimaryButton(c, i18n.T("updates.download"), icons.Download, u.action).Disabled(busy).Clicked() {
 							u.onlineAction("download")
 						}
 					}

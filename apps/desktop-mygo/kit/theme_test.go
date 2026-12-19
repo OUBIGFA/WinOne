@@ -39,5 +39,9 @@ func TestWorkspaceContrastAndHierarchy(t *testing.T) {
 				}
 			}
 		}
+		onTrack, onKnob := luminance(theme.Accent), luminance(theme.AccentText)
+		if ratio := (math.Max(onTrack, onKnob) + .05) / (math.Min(onTrack, onKnob) + .05); ratio < 4.5 {
+			t.Errorf("dark=%v switch-on knob contrast %.2f is below 4.5", dark, ratio)
+		}
 	}
 }

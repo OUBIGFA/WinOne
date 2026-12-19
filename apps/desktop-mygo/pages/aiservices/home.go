@@ -23,7 +23,9 @@ func (p *page) homeView(c *ui.Context) {
 		kit.Group(c, nil, i18n.T("aiUpdate.runtime"), "", func() {
 			s := p.draft.Value.settings()
 			kit.Toggle(c, &s.HideRequestText, i18n.T("aiUpdate.hideText"), i18n.T("aiUpdate.hideTextHint")).Disabled(p.locked())
-			kit.Stack(c, "", i18n.T("aiUpdate.timeZoneHint"), func() { nativeText(c, i18n.T("aiUpdate.timeZone"), &s.TimeZone, p.locked()) })
+			kit.Stack(c, i18n.T("aiUpdate.timeZone"), i18n.T("aiUpdate.timeZoneHint"), func() {
+				kit.TextInput(c, &s.TimeZone).FillWidth().Placeholder("Asia/Shanghai").Label(i18n.T("aiUpdate.timeZone")).Disabled(p.locked())
+			})
 		})
 	})
 }
@@ -99,7 +101,7 @@ func (p *page) quickStart(c *ui.Context) {
 // done, its task and the action that does it.
 func setupStep(c *ui.Context, n int, done bool, title, help string, actions func()) {
 	t, palette := c.Theme(), kit.Colors(c)
-	ui.Row(c.Key(n)).FillWidth().MinHeight(kit.RowMinHeight).Padding(12, kit.RowPadX).GapX(24).GapY(8).
+	ui.Row(c.Key(n)).FillWidth().MinHeight(kit.RowMinHeight).Padding(kit.RowPadY, kit.RowPadX).GapX(24).GapY(8).
 		AlignItems(ui.Center).AlignContent(ui.Center).Wrap().Children(func() {
 		ui.Row(c).Basis(260).Grow(1).Shrink(1).Gap(12).AlignItems(ui.Start).Children(func() {
 			mark := ui.Row(c).Width(24).Height(24).Radius(kit.PillRadius).Shrink(0).Justify(ui.Center).AlignItems(ui.Center)

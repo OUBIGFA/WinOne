@@ -29,7 +29,11 @@ func (p *page) about(c *ui.Context) {
 	}
 	kit.Group(c, icons.Activity, i18n.T("shell.background"), "", func() {
 		kit.Row(c, i18n.T("shell.connection"), i18n.T("shell.backgroundHint"), func() {
-			kit.Status(c, i18n.T(connected)).SingleLine()
+			if connected == "shell.connected" {
+				kit.SuccessBadge(c, i18n.T(connected))
+			} else {
+				kit.Badge(c, i18n.T(connected), kit.Caution)
+			}
 		})
 	})
 	p.logs.view(c)

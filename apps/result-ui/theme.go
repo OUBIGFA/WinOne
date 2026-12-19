@@ -27,6 +27,8 @@ type tones struct {
 	// region is the common background of the initial OCR/translation
 	// result, which separates the task result from the conversation.
 	region ui.Color
+	// composer lifts the message input box cleanly off the window canvas.
+	composer ui.Color
 	// bubble is the face of the user's own messages.
 	bubble ui.Color
 	// hover and pressed tint ghost buttons over any of the faces above.
@@ -38,11 +40,11 @@ type tones struct {
 func toneFor(t *ui.Theme, highContrast bool) tones {
 	switch {
 	case highContrast:
-		return tones{region: t.Surface, bubble: t.Surface, hover: t.SurfaceHover, pressed: t.SurfacePressed, free: t.Text, freeBackground: t.SurfaceHover}
+		return tones{region: t.Surface, composer: t.Surface, bubble: t.Surface, hover: t.SurfaceHover, pressed: t.SurfacePressed, free: t.Text, freeBackground: t.SurfaceHover}
 	case t.Dark:
-		return tones{region: design.Colors(true).Panel, bubble: t.Surface, hover: t.Text.Alpha(0.09), pressed: t.Text.Alpha(0.14), free: ui.Hex("#86efac"), freeBackground: ui.Hex("#143322")}
+		return tones{region: design.Colors(true).Panel, composer: design.Colors(true).Panel, bubble: t.Surface, hover: t.Text.Alpha(0.09), pressed: t.Text.Alpha(0.14), free: ui.Hex("#86efac"), freeBackground: ui.Hex("#143322")}
 	}
-	return tones{region: t.Surface, bubble: t.SurfaceHover, hover: t.Text.Alpha(0.08), pressed: t.Text.Alpha(0.13), free: ui.Hex("#166534"), freeBackground: ui.Hex("#dcfce7")}
+	return tones{region: t.Surface, composer: design.Colors(false).Panel, bubble: t.SurfaceHover, hover: t.Text.Alpha(0.08), pressed: t.Text.Alpha(0.13), free: ui.Hex("#166534"), freeBackground: ui.Hex("#dcfce7")}
 }
 
 // Type roles in DIPs at 100% text size; em scales them with the system

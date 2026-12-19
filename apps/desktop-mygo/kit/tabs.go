@@ -61,10 +61,10 @@ func Tabs(c *ui.Context, selected *int, tabs []Tab, request func(apply func())) 
 // SubTabs is the second level: text only, an underline, no hairline of its
 // own, so it reads as part of the panel it switches.
 func SubTabs(c *ui.Context, selected *int, labels []string, request func(apply func())) bool {
-	t := c.Theme()
+	t, p := c.Theme(), Colors(c)
 	next := *selected
 	parts := ui.TabsBase(c, &next, len(labels))
-	parts.List.Gap(4).Wrap().Children(func() {
+	parts.List.FillWidth().Gap(4).Wrap().BorderWidth(0, 0, 1, 0).BorderColor(p.Hairline).Children(func() {
 		for i, label := range labels {
 			chosen := i == *selected
 			item := parts.Tab(i).Padding(8, 12).Shrink(1).MinWidth(0).Label(label)

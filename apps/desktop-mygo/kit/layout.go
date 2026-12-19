@@ -224,7 +224,6 @@ func Indented(c *ui.Context, fn func()) ui.Element {
 // Its help shows as the switch's hint. It returns the switch, whose
 // Changed reports a toggle and which Disabled dims with its label.
 func Toggle(c *ui.Context, value *bool, label, help string) ui.Element {
-	t := c.Theme()
 	text, visible := splitHelp(help)
 	sw := ui.SwitchBase(c, value).FillWidth().Shrink(1).MinHeight(RowMinHeight).Padding(RowPadY, RowPadX).GapX(24).GapY(8).
 		AlignItems(ui.Center).AlignContent(ui.Center).Wrap().Label(label).Cursor(ui.CursorPointer)
@@ -242,21 +241,44 @@ func Toggle(c *ui.Context, value *bool, label, help string) ui.Element {
 	hovered := sw.Hovered()
 	sw.Children(func() {
 		rowName(c, label, help, hovered || sw.Focused(), false).Basis(220).Grow(1)
-		// The track and knob of MyGo's Switch, drawn inside the row.
-		off := t.Border.Mix(t.Text, 0.15)
-		if hovered {
-			off = t.Border.Mix(t.Text, 0.25)
-		}
-		ui.Box(c).Size(t.Space(9), t.Space(5)).Radius(t.Space(2.5)).Shrink(0).Background(off.Mix(t.Accent, pos)).
-			Draw(func(p *ui.Painter, r ui.Rect) {
-				in := t.Space(0.5)
-				d := r.H - 2*in
-				knob := ui.Rect{X: r.X + in + pos*(r.W-r.H), Y: r.Y + in, W: d, H: d}
-				p.Shadow(knob, d/2, 0, 1, 2, 0, ui.RGBA(0, 0, 0, 0.2))
-				p.Fill(knob, ui.RGB(255, 255, 255), d/2)
-			})
+		switchTrack(c, pos, hovered)
 	})
 	return sw
+}
+
+// Switch is a standalone on/off switch matching Toggle's track and knob in
+// both light and dark themes, without decorative shadow.
+func Switch(c *ui.Context, value *bool) ui.Element {
+	sw := ui.SwitchBase(c, value).Shrink(0).Cursor(ui.CursorPointer)
+	on := float32(0)
+	if *value {
+		on = 1
+	}
+	pos := sw.Animate("knob", on, 140*time.Millisecond)
+	hovered := sw.Hovered()
+	return sw.Children(func() {
+		switchTrack(c, pos, hovered)
+	})
+}
+
+func switchTrack(c *ui.Context, pos float32, hovered bool) {
+	t := c.Theme()
+	off := t.Border.Mix(t.Text, 0.15)
+	if hovered {
+		off = t.Border.Mix(t.Text, 0.25)
+	}
+	offKnob := ui.RGB(255, 255, 255)
+	if t.Dark {
+		offKnob = t.Text
+	}
+	knobColor := offKnob.Mix(t.AccentText, pos)
+	ui.Box(c).Size(t.Space(9), t.Space(5)).Radius(t.Space(2.5)).Shrink(0).Background(off.Mix(t.Accent, pos)).
+		Draw(func(p *ui.Painter, r ui.Rect) {
+			in := t.Space(0.5)
+			d := r.H - 2*in
+			knob := ui.Rect{X: r.X + in + pos*(r.W-r.H), Y: r.Y + in, W: d, H: d}
+			p.Fill(knob, knobColor, d/2)
+		})
 }
 
 // CheckMark draws a check box as MyGo's Checkbox does, for a

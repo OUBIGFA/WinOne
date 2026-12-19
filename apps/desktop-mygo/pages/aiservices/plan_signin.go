@@ -154,9 +154,11 @@ func (e *editor) planView(c *ui.Context, pr *provider, locked bool) {
 				}
 				if state.Bookmarklet != "" {
 					kit.Help(c, planT("pasteHint"))
-					if kit.Button(c, planT("copyBookmarklet"), icons.Copy, false).Disabled(locked).Clicked() {
-						c.Services().WriteClipboard(state.Bookmarklet)
-					}
+					ui.Row(c).Children(func() {
+						if kit.Button(c, planT("copyBookmarklet"), icons.Copy, false).Disabled(locked).Clicked() {
+							c.Services().WriteClipboard(state.Bookmarklet)
+						}
+					})
 				}
 				ui.Row(c).FillWidth().Gap(8).Wrap().Children(func() {
 					if kit.Button(c, label, icons.LogIn, false).Disabled(locked || m.busy || m.quotaBusy).Clicked() {
@@ -180,9 +182,11 @@ func (e *editor) planView(c *ui.Context, pr *provider, locked bool) {
 					m.auth.jobView(c)
 				}
 			}
-			if kit.Button(c, planT("refresh"), icons.RefreshCw, m.quotaBusy).Disabled(locked || m.busy || m.quotaBusy || !saved).Clicked() {
-				e.readAllowance(pr)
-			}
+			ui.Row(c).Children(func() {
+				if kit.Button(c, planT("refresh"), icons.RefreshCw, m.quotaBusy).Disabled(locked || m.busy || m.quotaBusy || !saved).Clicked() {
+					e.readAllowance(pr)
+				}
+			})
 			kit.InlineError(c, m.err)
 			if m.quotaRead && len(m.quotas) == 0 {
 				kit.Help(c, planT("empty"))

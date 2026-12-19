@@ -46,16 +46,15 @@ func (f *fileName) view(c *ui.Context) {
 		f.asked, f.example, f.err = "", "", ""
 	}
 	label := i18n.T("capture.fileNameTemplate")
-	kit.Group(c, icons.FileText, label, "", func() {
+	kit.Group(c, icons.FileText, label, i18n.T("capture.fileNameHint"), func() {
 		kit.Stack(c, "", "", func() {
 			in := kit.TextInput(c, &d.FileNameTemplate).Placeholder("WinOne-{timestamp}-OK").Label(label).Bind(&f.input)
 			if in.Changed() || in.Focused() {
 				f.requested = true
 			}
 			in.Error(f.err)
-			kit.HelpHint(c, i18n.T("capture.fileNameHint"))
 			if f.example != "" {
-				kit.Status(c, i18n.T("capture.fileNameExample")+": "+f.example).Selectable()
+				kit.Help(c, i18n.T("capture.fileNameExample")+": "+f.example).Selectable()
 			}
 			if f.err != "" {
 				kit.InlineError(c, f.err)
