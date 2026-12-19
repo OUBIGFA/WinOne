@@ -113,7 +113,7 @@
         },
         {
           "path": "apps/desktop-mygo/pages/aiservices/preferences_billing.go",
-          "sha256": "6985db321ed6e6cca90731158779f0069662b682418b2a7926637f7ddc89f039"
+          "sha256": "9fe685acf9e0b5e3a4266b1cfc6bb4e54fe210abc8b5ac1916b692070e9e82dd"
         },
         {
           "path": "apps/desktop-mygo/pages/aiservices/gateway_access.go",
@@ -213,7 +213,7 @@
         },
         {
           "path": "apps/desktop-mygo/pages/aiservices/plan_signin.go",
-          "sha256": "ead58bcb3cb3c02ed4f132035c095c61a34050eef155045ecf2d7fb27ce18952"
+          "sha256": "9408c8cfb78f440e78d7c912b3874b99c365e8c2d058468ec8998bce5880dd0d"
         },
         {
           "path": "apps/desktop-mygo/pages/aiservices/models.go",
@@ -229,7 +229,7 @@
         },
         {
           "path": "apps/desktop-mygo/pages/aiservices/editor.go",
-          "sha256": "b4c28dca8cb341362cff59a2a05becb3a85536c4dcede62bff0e3465955ef19d"
+          "sha256": "bfa79ac5d72364fd4ab03ca7e4d509ed1e6d21e49f3ee9ddd5ceeceb182f2760"
         },
         {
           "path": "apps/desktop-mygo/i18n/ai-sync.en-US.json",
