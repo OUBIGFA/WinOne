@@ -2,18 +2,55 @@
 // a second result UI or provider configuration.
 package selection
 
+type WindowRect struct {
+	Left, Top, Right, Bottom int32
+}
+
+func (r WindowRect) valid() bool {
+	return r.Right > r.Left && r.Bottom > r.Top
+}
+
+// MovedBeyond mirrors selection-hook / mioclip's 2px window-move tolerance so
+// dragging a window titlebar or resizing a frame is not misclassified as text
+// selection, while small DPI/chrome jitter does not break drag selection.
+func (r WindowRect) MovedBeyond(other WindowRect, tolerance int32) bool {
+	if !r.valid() || !other.valid() {
+		return false
+	}
+	diff := func(a, b int32) int64 {
+		d := int64(a) - int64(b)
+		if d < 0 {
+			return -d
+		}
+		return d
+	}
+	limit := int64(tolerance)
+	return diff(r.Left, other.Left) > limit || diff(r.Top, other.Top) > limit || diff(r.Right, other.Right) > limit || diff(r.Bottom, other.Bottom) > limit
+}
+
+const maxDragDurationMilliseconds = 8000
+
 type Gesture struct {
-	DragX, DragY            int32
-	DoubleClickMilliseconds uint32
-	down, previousClick     bool
-	x, y, clickX, clickY    int32
-	window, clickWindow     uintptr
-	clickTime               uint32
+	DragX, DragY             int32
+	DoubleClickMilliseconds  uint32
+	down, previousClick      bool
+	x, y, clickX, clickY     int32
+	downTime                 uint32
+	window, clickWindow      uintptr
+	downRect                 WindowRect
+	clickTime                uint32
+	prevUpX, prevUpY         int32
+	prevUpValid              bool
+	lastOriginX, lastOriginY int32
 }
 
 func (g *Gesture) Pointer(down bool, x, y int32, stamp uint32, window uintptr, shift bool) bool {
+	return g.PointerWithRect(down, x, y, stamp, window, WindowRect{}, shift)
+}
+
+func (g *Gesture) PointerWithRect(down bool, x, y int32, stamp uint32, window uintptr, rect WindowRect, shift bool) bool {
 	if down {
-		g.down, g.x, g.y, g.window = true, x, y, window
+		g.down, g.x, g.y, g.downTime, g.window, g.downRect = true, x, y, stamp, window, rect
 		return false
 	}
 	if !g.down || window == 0 || window != g.window {
@@ -21,6 +58,10 @@ func (g *Gesture) Pointer(down bool, x, y int32, stamp uint32, window uintptr, s
 		return false
 	}
 	g.down = false
+	if rect.MovedBeyond(g.downRect, 2) {
+		g.previousClick = false
+		return false
+	}
 	distance := func(a, b int32) int64 {
 		delta := int64(a) - int64(b)
 		if delta < 0 {
@@ -28,11 +69,21 @@ func (g *Gesture) Pointer(down bool, x, y int32, stamp uint32, window uintptr, s
 		}
 		return delta
 	}
-	drag := distance(x, g.x) > int64(g.DragX) || distance(y, g.y) > int64(g.DragY)
-	double := g.previousClick && g.clickWindow == window && stamp-g.clickTime <= g.DoubleClickMilliseconds && distance(x, g.clickX) <= int64(g.DragX) && distance(y, g.clickY) <= int64(g.DragY)
+	held := stamp - g.downTime
+	drag := held <= maxDragDurationMilliseconds && (distance(x, g.x) > int64(g.DragX) || distance(y, g.y) > int64(g.DragY))
+	// Check gap from the previous release to this press (wrapping u32), matching
+	// selection-hook / mioclip so slow first clicks never form false double-clicks,
+	// while normal double/triple clicks with slight hand drift are preserved.
+	double := g.previousClick && g.clickWindow == window && held <= g.DoubleClickMilliseconds && g.downTime-g.clickTime <= g.DoubleClickMilliseconds && distance(x, g.clickX) <= int64(g.DragX) && distance(y, g.clickY) <= int64(g.DragY)
+	originX, originY := g.x, g.y
+	if !drag && !double && shift && g.prevUpValid {
+		originX, originY = g.prevUpX, g.prevUpY
+	}
+	g.lastOriginX, g.lastOriginY = originX, originY
+	g.prevUpX, g.prevUpY, g.prevUpValid = x, y, true
 	// Keep the click chain: the third click commonly expands a word to a
 	// paragraph. Dropping it after a double click also dismisses its toolbar.
-	g.previousClick, g.clickX, g.clickY, g.clickWindow, g.clickTime = !drag, x, y, window, stamp
+	g.previousClick, g.clickX, g.clickY, g.clickWindow, g.clickTime = !drag && held <= g.DoubleClickMilliseconds, x, y, window, stamp
 	return drag || double || shift
 }
 

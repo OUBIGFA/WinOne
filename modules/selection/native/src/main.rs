@@ -1,15 +1,17 @@
-//! One-shot, read-only UIA selection retrieval. The caller owns the timeout and
-//! process job; a hung external provider never occupies the Host's hook thread.
+//! Read-only UIA selection retrieval. Supports both one-shot stdin/stdout and
+//! `--session` line-delimited mode so the Host can reuse a warm COM/UIA client
+//! while still keeping external providers isolated inside a killable Job Object.
 #![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
 use serde::{Deserialize, Serialize};
-use std::io::{Read, Write};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::sync::mpsc::{sync_channel, SyncSender};
 use std::time::{Duration, Instant};
 use windows::Win32::{
     Foundation::{HWND, POINT},
-    System::{Com::*, Ole::*, Variant::{VT_R8, VT_BSTR}},
+    System::{Com::*, Ole::*, Variant::{VT_BSTR, VT_R8}},
     UI::{Accessibility::*, WindowsAndMessaging::*},
 };
+use windows_core::Interface;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -22,6 +24,8 @@ struct Request {
     origin: Option<[f64; 2]>,
     #[serde(default)]
     manual: bool,
+    #[serde(default)]
+    wake: bool,
 }
 #[derive(Serialize)]
 struct Reply {
@@ -87,6 +91,96 @@ fn source_current(request: &Request) -> bool {
     }
 }
 
+// Chromium and Electron windows keep their accessibility tree dormant until a
+// client queries WM_GETOBJECT (OBJID_CLIENT). Probing the pointer/root window
+// during mouse-down wakes the document while the user is still dragging.
+fn wake_chromium_accessibility(window: HWND, point: Option<[f64; 2]>) {
+    unsafe {
+        let mut targets = [HWND::default(); 2];
+        let mut count = 0usize;
+        if let Some([x, y]) = point {
+            if x.is_finite() && y.is_finite() {
+                let hit = WindowFromPoint(POINT { x: x as i32, y: y as i32 });
+                if !hit.is_invalid() && GetAncestor(hit, GA_ROOT) == window {
+                    targets[count] = hit;
+                    count += 1;
+                }
+            }
+        }
+        if !window.is_invalid() && (count == 0 || targets[0] != window) {
+            targets[count] = window;
+            count += 1;
+        }
+        for target in &targets[..count] {
+            let mut class_buf = [0u16; 128];
+            let len = GetClassNameW(*target, &mut class_buf);
+            if len <= 0 { continue }
+            let class_name = String::from_utf16_lossy(&class_buf[..len as usize]);
+            if !class_name.to_ascii_lowercase().starts_with("chrome_") { continue }
+            let mut accessible: Option<IAccessible> = None;
+            let _ = AccessibleObjectFromWindow(
+                *target,
+                OBJID_CLIENT.0 as u32,
+                &IAccessible::IID,
+                (&mut accessible as *mut Option<IAccessible>).cast(),
+            );
+            break;
+        }
+    }
+}
+
+// UIA TextPattern providers emit U+FFFC for inline objects (icons, emojis) and
+// Chromium wraps the marker in line breaks. Strip the marker and at most one
+// adjacent line break on each side while preserving genuine paragraph breaks.
+fn clean_object_replacement_chars(input: &str) -> String {
+    if !input.contains('\u{FFFC}') {
+        return input.to_string();
+    }
+    let chars: Vec<char> = input.chars().collect();
+    let mut cleaned = String::with_capacity(input.len());
+    let mut i = 0;
+    while i < chars.len() {
+        if chars[i] != '\u{FFFC}' {
+            cleaned.push(chars[i]);
+            i += 1;
+            continue;
+        }
+        if cleaned.ends_with('\n') {
+            cleaned.pop();
+            if cleaned.ends_with('\r') {
+                cleaned.pop();
+            }
+        } else if cleaned.ends_with('\r') {
+            cleaned.pop();
+        }
+        i += 1;
+        if i < chars.len() && chars[i] == '\r' {
+            i += 1;
+            if i < chars.len() && chars[i] == '\n' {
+                i += 1;
+            }
+        } else if i < chars.len() && chars[i] == '\n' {
+            i += 1;
+        }
+    }
+    cleaned
+}
+
+// Some providers register only TextPattern2 (10024) without TextPattern (10014).
+// IUIAutomationTextPattern2 inherits from IUIAutomationTextPattern, so both can
+// be consumed through the same interface.
+unsafe fn get_text_pattern(element: &IUIAutomationElement) -> Option<IUIAutomationTextPattern> {
+    if let Ok(pattern) = unsafe { element.GetCurrentPatternAs::<IUIAutomationTextPattern>(UIA_TextPatternId) } {
+        return Some(pattern);
+    }
+    if let Ok(pattern2) = unsafe { element.GetCurrentPatternAs::<IUIAutomationTextPattern2>(UIA_TextPattern2Id) } {
+        if let Ok(pattern) = pattern2.cast::<IUIAutomationTextPattern>() {
+            return Some(pattern);
+        }
+    }
+    None
+}
+
 // UIA returns physical screen coordinates. Reject malformed or huge arrays
 // before copying them, and release even when a provider returns invalid data.
 fn rectangles(range: &IUIAutomationTextRange) -> Result<Vec<[f64; 4]>, &'static str> {
@@ -133,23 +227,89 @@ fn point_in_selection(element: &IUIAutomationElement, pattern: &IUIAutomationTex
     }
 }
 
-fn retrieve(request: &Request) -> Result<Reply, &'static str> {
+fn pointer_near_selection(point: [f64; 2], origin: Option<[f64; 2]>, boxes: &[[f64; 4]]) -> bool {
+    let near = |[px, py]: [f64; 2]| {
+        px.is_finite() && py.is_finite() && boxes.iter().any(|r| {
+            // Allow a horizontal margin for drags starting/ending in paragraph
+            // padding or line margins, and a modest vertical margin for tall
+            // line-height boxes, without matching an unrelated distant selection.
+            let pad_x = 48.0;
+            let pad_y = (r[3] * 0.75).clamp(24.0, 48.0);
+            px >= r[0] - pad_x && py >= r[1] - pad_y && px <= r[0] + r[2] + pad_x && py <= r[1] + r[3] + pad_y
+        })
+    };
+    if near(point) || origin.is_some_and(near) {
+        return true;
+    }
+    // A drag can start in left/right padding and end in trailing blank space
+    // while sweeping cleanly across the selected text box. Check whether the
+    // drag segment intersects any expanded line box (never for single clicks).
+    let Some([ox, oy]) = origin else { return false };
+    let [px, py] = point;
+    if !ox.is_finite() || !oy.is_finite() || !px.is_finite() || !py.is_finite() {
+        return false;
+    }
+    let dx = px - ox;
+    let dy = py - oy;
+    if dx * dx + dy * dy < 64.0 {
+        return false;
+    }
+    boxes.iter().any(|r| segment_intersects_rect([ox, oy], [px, py], [r[0] - 8.0, r[1] - 8.0, r[0] + r[2] + 8.0, r[1] + r[3] + 8.0]))
+}
+
+// Liang-Barsky clip test for a drag segment against an axis-aligned rectangle.
+fn segment_intersects_rect(a: [f64; 2], b: [f64; 2], rect: [f64; 4]) -> bool {
+    let dx = b[0] - a[0];
+    let dy = b[1] - a[1];
+    let mut t0 = 0.0f64;
+    let mut t1 = 1.0f64;
+    for (p, q) in [
+        (-dx, a[0] - rect[0]),
+        (dx, rect[2] - a[0]),
+        (-dy, a[1] - rect[1]),
+        (dy, rect[3] - a[1]),
+    ] {
+        if p == 0.0 {
+            if q < 0.0 {
+                return false;
+            }
+        } else {
+            let r = q / p;
+            if p < 0.0 {
+                if r > t1 { return false }
+                if r > t0 { t0 = r }
+            } else {
+                if r < t0 { return false }
+                if r < t1 { t1 = r }
+            }
+        }
+    }
+    t0 <= t1
+}
+
+fn retrieve_with(automation: &IUIAutomation, request: &Request) -> Result<Reply, &'static str> {
+    if request.wake {
+        let window = HWND(request.window as *mut _);
+        if request.window != 0 && unsafe { IsWindow(Some(window)).as_bool() } {
+            wake_chromium_accessibility(window, request.point);
+        }
+        return Ok(Reply::status("woken"));
+    }
     if !source_current(request) { return Err("stale") }
     unsafe {
-        CoInitializeEx(None, COINIT_MULTITHREADED).ok().map_err(|_| "unavailable")?;
-        let _apartment = Apartment;
-        let automation: IUIAutomation = CoCreateInstance(&CUIAutomation, None, CLSCTX_INPROC_SERVER).map_err(|_| "unavailable")?;
-        let root = automation.ElementFromHandle(HWND(request.window as *mut _)).map_err(|_| "stale")?;
+        let window = HWND(request.window as *mut _);
+        let root = automation.ElementFromHandle(window).map_err(|_| "stale")?;
         // Most providers are already ready. Registering a subtree subscription
         // before every read adds cross-process work even to the successful path.
-        let mut context = SelectionContext::collect(request, &automation, &root)?;
-        let first = context.read(request, &automation);
+        let mut context = SelectionContext::collect(request, automation, &root)?;
+        let first = context.read(request, automation);
         if !needs_copy(&first, request.manual) { return first }
-        if context.content_ready() { return context.finish(request, &automation, Reply::status("copyable")) }
+        if context.content_ready() { return context.finish(request, automation, Reply::status("copyable")) }
+        wake_chromium_accessibility(window, request.origin.or(request.point));
         let (sender, changes) = sync_channel(1);
         let handler: IUIAutomationStructureChangedEventHandler = StructureChanged(sender).into();
         if automation.AddStructureChangedEventHandler(&root, TreeScope_Subtree, None, &handler).is_err() {
-            return context.finish(request, &automation, Reply::status("copyable"));
+            return context.finish(request, automation, Reply::status("copyable"));
         }
         let _subscription = Subscription { automation: automation.clone(), root: root.clone(), handler };
         // Chromium creates the accessible document asynchronously on first use.
@@ -158,11 +318,11 @@ fn retrieve(request: &Request) -> Result<Reply, &'static str> {
         // immediately. Parent process cancellation also bounds external COM calls.
         let deadline = Instant::now() + Duration::from_millis(600);
         loop {
-            context = SelectionContext::collect(request, &automation, &root)?;
-            let result = context.read(request, &automation);
+            context = SelectionContext::collect(request, automation, &root)?;
+            let result = context.read(request, automation);
             if !needs_copy(&result, request.manual) { return result }
             if context.content_ready() || changes.recv_timeout(deadline.saturating_duration_since(Instant::now())).is_err() {
-                return context.finish(request, &automation, Reply::status("copyable"));
+                return context.finish(request, automation, Reply::status("copyable"));
             }
             if !source_current(request) { return Err("stale") }
         }
@@ -186,8 +346,9 @@ fn read_legacy_selection(request: &Request, path: &[IUIAutomationElement]) -> Re
                 if let Ok(accessible) = legacy.GetIAccessible() {
                     if let Ok(mut value) = accessible.accSelection() {
                         if value.Anonymous.Anonymous.vt == VT_BSTR {
-                            let text = value.Anonymous.Anonymous.Anonymous.bstrVal.to_string();
+                            let raw = value.Anonymous.Anonymous.Anonymous.bstrVal.to_string();
                             let _ = windows::Win32::System::Variant::VariantClear(&mut value);
+                            let text = clean_object_replacement_chars(&raw);
                             if text.len() > 65536 { return Err("too_large") }
                             if !text.trim().is_empty() && source_current(request) {
                                 return Ok(Reply { status: "selected", text: Some(text), rectangles: vec![] });
@@ -226,7 +387,7 @@ fn selection_path(request: &Request, automation: &IUIAutomation, root: &IUIAutom
 }
 
 struct SelectionContext {
-    focus: IUIAutomationElement,
+    focus: Option<IUIAutomationElement>,
     paths: Vec<Vec<IUIAutomationElement>>,
 }
 
@@ -234,10 +395,26 @@ impl SelectionContext {
     fn collect(request: &Request, automation: &IUIAutomation, root: &IUIAutomationElement) -> Result<Self, &'static str> {
       unsafe {
         if !source_current(request) { return Err("stale") }
-        let focus = automation.GetFocusedElement().map_err(|_| "unavailable")?;
-        // Verify focus even when the actual selection is under the pointer.
-        // Neither a missing provider nor a password is permission to read elsewhere.
-        let focus_path = selection_path(request, automation, root, focus.clone())?;
+        let mut focus = None;
+        let mut focus_path = None;
+        if let Ok(focused) = automation.GetFocusedElement() {
+            match selection_path(request, automation, root, focused.clone()) {
+                Ok(path) => {
+                    focus = Some(focused);
+                    focus_path = Some(path);
+                }
+                Err("sensitive") => return Err("sensitive"),
+                Err("stale") if request.point.is_none() => return Err("stale"),
+                Err(status) if request.point.is_none() => return Err(status),
+                // Right after mouse-up in some Chromium/Electron/Qt windows,
+                // UIA focus can lag behind activation or point at a detached
+                // transient node while the pointer already targets the real
+                // foreground window. Keep verifying pointer ancestry strictly.
+                Err(_) => {}
+            }
+        } else if request.point.is_none() {
+            return Err("unavailable");
+        }
         let mut paths = vec![];
         let mut visited = vec![];
         if request.point.is_some() {
@@ -247,8 +424,12 @@ impl SelectionContext {
                 // Mouse down/up and keyboard focus often identify the same
                 // input. Walk its ancestry once, not three cross-process times.
                 if visited.iter().any(|seen| automation.CompareElements(seen, &element).is_ok_and(|same| same.as_bool())) { continue }
-                let path = if automation.CompareElements(&element, &focus).map_err(|_| "stale")?.as_bool() {
-                    Ok(focus_path.clone())
+                let path = if let (Some(f), Some(fp)) = (&focus, &focus_path) {
+                    if automation.CompareElements(&element, f).map_err(|_| "stale")?.as_bool() {
+                        Ok(fp.clone())
+                    } else {
+                        selection_path(request, automation, root, element.clone())
+                    }
                 } else {
                     selection_path(request, automation, root, element.clone())
                 };
@@ -260,8 +441,10 @@ impl SelectionContext {
             }
             if paths.is_empty() { return Err("unrelated") }
         }
-        if !visited.iter().any(|seen| automation.CompareElements(seen, &focus).is_ok_and(|same| same.as_bool())) {
-            paths.push(focus_path);
+        if let (Some(f), Some(fp)) = (&focus, &focus_path) {
+            if !visited.iter().any(|seen| automation.CompareElements(seen, f).is_ok_and(|same| same.as_bool())) {
+                paths.push(fp.clone());
+            }
         }
         Ok(Self { focus, paths })
       }
@@ -276,15 +459,31 @@ impl SelectionContext {
             element.CurrentNativeWindowHandle().is_ok_and(|window| window.is_invalid())
                 || element.GetCurrentPattern(UIA_ValuePatternId).is_ok()
                 || element.GetCurrentPattern(UIA_SelectionPatternId).is_ok()
-                || element.GetCurrentPattern(UIA_TextPatternId).is_ok())
+                || get_text_pattern(element).is_some())
       }
     }
 
     fn finish(&self, request: &Request, automation: &IUIAutomation, reply: Reply) -> Result<Reply, &'static str> {
         unsafe {
-            let focus = automation.GetFocusedElement().map_err(|_| "stale")?;
-            if focus.CurrentIsPassword().map_err(|_| "unavailable")?.as_bool() { return Err("sensitive") }
-            if !source_current(request) || !automation.CompareElements(&self.focus, &focus).map_err(|_| "stale")?.as_bool() { return Err("stale") }
+            if !source_current(request) { return Err("stale") }
+            if let Ok(focus) = automation.GetFocusedElement() {
+                if focus.CurrentIsPassword().map_err(|_| "unavailable")?.as_bool() { return Err("sensitive") }
+                if let Some(original) = &self.focus {
+                    if !automation.CompareElements(original, &focus).map_err(|_| "stale")?.as_bool() {
+                        // A focus change inside the same verified foreground window
+                        // happens normally when clicking/dragging across text;
+                        // only reject if the new focus left this window or is
+                        // sensitive. Keyboard reads still require stable focus.
+                        if request.point.is_none() {
+                            return Err("stale");
+                        }
+                        let root = automation.ElementFromHandle(HWND(request.window as *mut _)).map_err(|_| "stale")?;
+                        selection_path(request, automation, &root, focus)?;
+                    }
+                }
+            } else if request.point.is_none() {
+                return Err("stale");
+            }
             Ok(reply)
         }
     }
@@ -360,8 +559,29 @@ mod tests {
     fn older_reader_requests_remain_automatic() {
         let request: Request = serde_json::from_str(r#"{"window":123,"pid":456,"point":[10,20]}"#).unwrap();
         assert!(!request.manual);
+        assert!(!request.wake);
         let request: Request = serde_json::from_str(r#"{"window":123,"pid":456,"manual":true}"#).unwrap();
         assert!(request.manual);
+        let wake: Request = serde_json::from_str(r#"{"window":123,"pid":456,"wake":true}"#).unwrap();
+        assert!(wake.wake);
+    }
+
+    #[test]
+    fn object_replacement_chars_and_wrapping_breaks_are_cleaned() {
+        assert_eq!(clean_object_replacement_chars("plain\ntext"), "plain\ntext");
+        assert_eq!(clean_object_replacement_chars("before\r\n\u{FFFC}\r\nafter"), "beforeafter");
+        assert_eq!(clean_object_replacement_chars("a\n\n\u{FFFC}\nb"), "a\nb");
+        assert_eq!(clean_object_replacement_chars("\u{FFFC}"), "");
+    }
+
+    #[test]
+    fn drag_crossing_selected_line_from_padding_matches_selection() {
+        let boxes = [[100.0, 200.0, 120.0, 20.0]];
+        // Started in left margin, ended in right trailing blank space.
+        assert!(pointer_near_selection([300.0, 210.0], Some([40.0, 210.0]), &boxes));
+        // Point far away without dragging across the box remains unrelated.
+        assert!(!pointer_near_selection([500.0, 400.0], Some([480.0, 400.0]), &boxes));
+        assert!(!pointer_near_selection([500.0, 400.0], None, &boxes));
     }
 }
 
@@ -374,12 +594,13 @@ fn read_path_selection(request: &Request, path: &[IUIAutomationElement]) -> Resu
             kind == UIA_EditControlTypeId || kind == UIA_DocumentControlTypeId)).unwrap_or(0);
         for element in path.iter().skip(scope) {
             let kind = element.CurrentControlType().map_err(|_| "unavailable")?;
-            if std::env::var_os("WINONE_SELECTION_DIAGNOSTICS").is_some() {
+            let pattern = get_text_pattern(element);
+            if diagnostics {
                 // Opt-in diagnostics include control metadata only, never text,
                 // element names, field values or clipboard contents.
-                eprintln!("selection control: pid={:?}, type={:?}, textPattern={}", element.CurrentProcessId(), element.CurrentControlType(), element.GetCurrentPatternAs::<IUIAutomationTextPattern>(UIA_TextPatternId).is_ok());
+                eprintln!("selection control: pid={:?}, type={:?}, textPattern={}", element.CurrentProcessId(), element.CurrentControlType(), pattern.is_some());
             }
-            if let Ok(pattern) = element.GetCurrentPatternAs::<IUIAutomationTextPattern>(UIA_TextPatternId) {
+            if let Some(pattern) = pattern {
                 // A readable document is not necessarily a selection provider.
                 // Such controls still need their native copy command.
                 if pattern.SupportedTextSelection().map_err(|_| "unavailable")? == SupportedTextSelection_None {
@@ -395,7 +616,8 @@ fn read_path_selection(request: &Request, path: &[IUIAutomationElement]) -> Resu
                     let range = ranges.GetElement(index).map_err(|_| "unavailable")?;
                     let enclosing = range.GetEnclosingElement().map_err(|_| "unavailable")?;
                     if enclosing.CurrentIsPassword().map_err(|_| "unavailable")?.as_bool() { return Err("sensitive") }
-                    let part = range.GetText(65537).map_err(|_| "unavailable")?.to_string();
+                    let raw = range.GetText(65537).map_err(|_| "unavailable")?.to_string();
+                    let part = clean_object_replacement_chars(&raw);
                     if part.trim().is_empty() { continue }
                     if !text.is_empty() { text.push('\n') }
                     text.push_str(&part);
@@ -416,12 +638,12 @@ fn read_path_selection(request: &Request, path: &[IUIAutomationElement]) -> Resu
                 }
                 if let Some([x, y]) = request.point {
                     if diagnostics { eprintln!("selection geometry: point={:?}, origin={:?}, boxes={:?}", request.point, request.origin, boxes); }
-                    // A text drag often ends beyond the last glyph. Either end
-                    // must belong to the selected range, not only mouse-up.
-                    let near = |[px, py]: [f64; 2]| px.is_finite() && py.is_finite() && boxes.iter().any(|r| px >= r[0]-24.0 && py >= r[1]-24.0 && px <= r[0]+r[2]+24.0 && py <= r[1]+r[3]+24.0);
-                    let matches_range = near([x,y]) || request.origin.is_some_and(near)
-                        || boxes.is_empty() && (point_in_selection(&element, &pattern, &ranges, [x,y])
-                            || request.origin.is_some_and(|point| point_in_selection(&element, &pattern, &ranges, point)));
+                    // A text drag often starts or ends outside the tight glyph
+                    // box. Match nearby endpoints, a drag segment crossing the
+                    // selection box, or bounded hit-testing when rects are absent.
+                    let matches_range = pointer_near_selection([x, y], request.origin, &boxes)
+                        || boxes.is_empty() && (point_in_selection(element, &pattern, &ranges, [x, y])
+                            || request.origin.is_some_and(|point| point_in_selection(element, &pattern, &ranges, point)));
                     if !matches_range {
                         return Err("unrelated");
                     }
@@ -434,12 +656,75 @@ fn read_path_selection(request: &Request, path: &[IUIAutomationElement]) -> Resu
     }
 }
 
+fn init_automation() -> Result<(Apartment, IUIAutomation), &'static str> {
+    unsafe {
+        CoInitializeEx(None, COINIT_MULTITHREADED).ok().map_err(|_| "unavailable")?;
+        let apartment = Apartment;
+        let automation: IUIAutomation = CoCreateInstance(&CUIAutomation, None, CLSCTX_INPROC_SERVER).map_err(|_| "unavailable")?;
+        // Touch the UIA proxy once so the first user selection does not pay COM
+        // proxy marshalling initialization inside the gesture latency budget.
+        let _ = automation.GetFocusedElement();
+        Ok((apartment, automation))
+    }
+}
+
+fn run_session() {
+    let (_apartment, automation) = match init_automation() {
+        Ok(pair) => pair,
+        Err(status) => {
+            let mut stdout = std::io::stdout().lock();
+            let _ = serde_json::to_writer(&mut stdout, &Reply::status(status));
+            let _ = stdout.write_all(b"\n");
+            let _ = stdout.flush();
+            std::process::exit(1);
+        }
+    };
+    let stdin = std::io::stdin();
+    let mut reader = BufReader::new(stdin.lock());
+    let mut line = String::new();
+    let mut stdout = std::io::stdout().lock();
+    loop {
+        line.clear();
+        match reader.read_line(&mut line) {
+            Ok(0) => break,
+            Ok(_) => {
+                let trimmed = line.trim();
+                if trimmed.is_empty() {
+                    continue;
+                }
+                let reply = if trimmed.len() <= 4096 {
+                    match serde_json::from_str::<Request>(trimmed) {
+                        Ok(request) => retrieve_with(&automation, &request).unwrap_or_else(Reply::status),
+                        Err(_) => Reply::status("invalid"),
+                    }
+                } else {
+                    Reply::status("invalid")
+                };
+                if serde_json::to_writer(&mut stdout, &reply).is_err()
+                    || stdout.write_all(b"\n").is_err()
+                    || stdout.flush().is_err()
+                {
+                    break;
+                }
+            }
+            Err(_) => break,
+        }
+    }
+}
+
 fn main() {
+    if std::env::args().any(|arg| arg == "--session") {
+        run_session();
+        return;
+    }
     let mut data = vec![];
     let input = std::io::stdin().take(4097).read_to_end(&mut data);
     let reply = if input.is_ok() && data.len() <= 4096 {
         match serde_json::from_slice::<Request>(&data) {
-            Ok(request) => retrieve(&request).unwrap_or_else(Reply::status),
+            Ok(request) => match init_automation() {
+                Ok((_apartment, automation)) => retrieve_with(&automation, &request).unwrap_or_else(Reply::status),
+                Err(status) => Reply::status(status),
+            },
             Err(_) => Reply::status("invalid"),
         }
     } else { Reply::status("invalid") };

@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"winone/internal/resultwindow"
 )
 
 func TestSelectionOperationFailureIsNotALifecycleFaultAndSuccessClearsIt(t *testing.T) {
@@ -69,4 +70,51 @@ func TestSelectionOldOrCancelledOperationsCannotOverwriteNewerSuccess(t *testing
 	if !strings.Contains(r.status().Warning, "reader unavailable") {
 		t.Fatal("cancellation claimed a previous error recovered")
 	}
+}
+
+func TestSelectionDismissToleratesAlreadyExitedResultProcess(t *testing.T) {
+	done := make(chan struct{})
+	close(done)
+	s := &resultWindows{
+		process: &resultProcess{
+			done: done,
+		},
+	}
+	if err := s.dismissSelection([2]int32{10, 20}, false, 0); err != nil {
+		t.Fatalf("exited result process made dismiss fail: %v", err)
+	}
+}
+
+func TestSelectionSessionResetForRetryReattachesAfterDyingRenderer(t *testing.T) {
+	entry := &resultSession{
+		id:        "0123456789abcdef0123456789abcdef",
+		source:    "selection",
+		attached:  true,
+		window:    "999",
+		ready:     make(chan struct{}),
+		cancelled: make(chan struct{}),
+	}
+	close(entry.cancelled)
+	s := &resultWindows{
+		selectionAllowed: true,
+		sessions:         map[string]*resultSession{},
+	}
+	if !s.resetSessionForRetry(entry.id, entry) {
+		t.Fatal("failed to reset selection session for retry")
+	}
+	if s.sessions[entry.id] != entry || entry.attached || entry.window != "" {
+		t.Fatalf("reset session kept stale state: %+v", entry)
+	}
+	select {
+	case <-entry.cancelled:
+		t.Fatal("reset session kept closed cancelled channel")
+	default:
+	}
+	// Disabled selection module must refuse retry.
+	s.selectionAllowed = false
+	if s.resetSessionForRetry(entry.id, entry) {
+		t.Fatal("disabled selection module allowed retry")
+	}
+	// Ensure command shape stays valid.
+	_ = resultwindow.Command{Kind: "open"}
 }

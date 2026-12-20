@@ -22,6 +22,7 @@ type selectionRuntime struct {
 	mu                sync.Mutex
 	ctx               context.Context
 	reader, directory string
+	readerClient      *selection.ReaderClient
 	results           *resultWindows
 	preferences       selection.Preferences
 	watcher           *selection.Watcher
@@ -69,6 +70,7 @@ func (r *selectionRuntime) start() error {
 	}
 	ctx, cancel := context.WithCancel(r.ctx)
 	r.watcher, r.cancel, r.done = watcher, cancel, make(chan struct{})
+	r.readerClient = selection.NewReaderClient(r.reader)
 	r.moduleContext = ctx
 	r.lastError, r.operationError = "", ""
 	r.operation++
@@ -78,7 +80,8 @@ func (r *selectionRuntime) start() error {
 }
 func (r *selectionRuntime) stop() error {
 	r.mu.Lock()
-	watcher, cancel, done, results := r.watcher, r.cancel, r.done, r.results
+	watcher, cancel, done, results, client := r.watcher, r.cancel, r.done, r.results, r.readerClient
+	r.readerClient = nil
 	if results != nil {
 		results.allowSelection(false)
 	}
@@ -86,6 +89,9 @@ func (r *selectionRuntime) stop() error {
 		cancel()
 	}
 	r.mu.Unlock()
+	if client != nil {
+		_ = client.Close()
+	}
 	if results != nil {
 		if err := results.closeSelection(); err != nil {
 			return err
@@ -184,6 +190,9 @@ func selectionSourceAllowed(directory, executable string) bool {
 	return strings.EqualFold(relative, "WinOne.exe") || strings.EqualFold(relative, filepath.Join("shared", "ui", "WinOne.Results.exe"))
 }
 func (r *selectionRuntime) read(ctx context.Context, event selection.Event, current func() bool) (failure error) {
+	if event.Kind != "manual" && !selection.SelectionAllowed() {
+		return nil
+	}
 	if !r.admitted(event) {
 		return nil
 	}
@@ -191,7 +200,14 @@ func (r *selectionRuntime) read(ctx context.Context, event selection.Event, curr
 	defer func() { r.finishOperation(ticket, current, failure) }()
 	value, handled, err := r.results.readSelection(ctx, event)
 	if !handled {
-		value, err = selection.ReadSelection(ctx, r.reader, event)
+		r.mu.Lock()
+		client := r.readerClient
+		r.mu.Unlock()
+		if client != nil {
+			value, err = client.ReadSelection(ctx, event)
+		} else {
+			value, err = selection.ReadSelection(ctx, r.reader, event)
+		}
 	}
 	if err != nil {
 		if errors.Is(err, context.DeadlineExceeded) {
@@ -208,16 +224,11 @@ func (r *selectionRuntime) read(ctx context.Context, event selection.Event, curr
 		}
 		return nil
 	}
-	anchor := event.Point
-	if event.Keyboard {
-		if len(value.Rectangles) > 0 {
-			last := value.Rectangles[len(value.Rectangles)-1]
-			anchor = [2]int32{int32(last[0]), int32(last[1] + last[3])}
-		} else {
-			anchor, err = selection.CursorPosition()
-			if err != nil {
-				return err
-			}
+	anchor := selectionAnchor(event, value.Rectangles)
+	if event.Keyboard && len(value.Rectangles) == 0 {
+		anchor, err = selection.CursorPosition()
+		if err != nil {
+			return err
 		}
 	}
 	window, pid := selection.Foreground()
@@ -231,21 +242,33 @@ func (r *selectionRuntime) read(ctx context.Context, event selection.Event, curr
 		}
 		defer release()
 	}
-	if err := r.results.dismissSelection([2]int32{}, true, 0); err != nil {
-		return fmt.Errorf("关闭上次划词工具栏失败：%w", err)
-	}
 	r.mu.Lock()
 	actions := r.preferences.EffectiveActions()
 	r.mu.Unlock()
+	// WinOne.Results.exe closes any previous toolbar after opening the new one,
+	// avoiding the last-window-closed process exit race during rapid reselections.
 	if err := r.results.openSelection(value.Text, anchor, actions); err != nil {
 		return fmt.Errorf("显示划词工具栏失败：%w", err)
 	}
 	return nil
 }
+
+func selectionAnchor(event selection.Event, rectangles [][4]float64) [2]int32 {
+	if event.Keyboard {
+		if len(rectangles) > 0 {
+			last := rectangles[len(rectangles)-1]
+			return [2]int32{int32(last[0]), int32(last[1] + last[3])}
+		}
+		return event.Point
+	}
+	return event.Point
+}
+
 func (r *selectionRuntime) run(ctx context.Context, watcher *selection.Watcher, done chan struct{}) {
 	defer close(done)
 	var cancel context.CancelFunc
 	var reads sync.WaitGroup
+	var lastWakeWindow uintptr
 	defer reads.Wait()
 	defer func() {
 		if cancel != nil {
@@ -260,13 +283,28 @@ func (r *selectionRuntime) run(ctx context.Context, watcher *selection.Watcher, 
 			if cancel != nil {
 				cancel()
 			}
-			ticket := r.beginOperation()
-			if err := r.results.dismissSelection(event.Point, event.Keyboard || event.Kind == "focus", event.Window); err != nil {
-				r.finishOperation(ticket, func() bool { return watcher.Current(event.Sequence) }, fmt.Errorf("收起划词工具栏失败：%w", err))
+			// A selection event does not dismiss an existing toolbar until the
+			// new read succeeds (inside r.read). Sending a synchronous pipe
+			// write on mouse-up only adds latency before reading starts.
+			if event.Kind != "selection" {
+				ticket := r.beginOperation()
+				if err := r.results.dismissSelection(event.Point, event.Keyboard || event.Kind == "focus", event.Window); err != nil {
+					r.finishOperation(ticket, func() bool { return watcher.Current(event.Sequence) }, fmt.Errorf("收起划词工具栏失败：%w", err))
+				}
 			}
 			r.mu.Lock()
 			prefs := r.preferences
+			client := r.readerClient
 			r.mu.Unlock()
+			if event.Kind == "dismiss" && !event.Keyboard && prefs.Automatic && client != nil && event.Window != 0 && event.Window != lastWakeWindow {
+				lastWakeWindow = event.Window
+				wakeEvent := event
+				go func() {
+					if r.admitted(wakeEvent) {
+						client.Wake(ctx, wakeEvent.Window, wakeEvent.ProcessID, wakeEvent.Point)
+					}
+				}()
+			}
 			if event.Kind != "selection" || !prefs.Automatic || event.Keyboard && !prefs.Keyboard {
 				continue
 			}

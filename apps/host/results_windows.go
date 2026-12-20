@@ -53,12 +53,22 @@ func (p *resultProcess) send(command resultwindow.Command) error {
 	timer := time.NewTimer(time.Until(deadline))
 	defer timer.Stop()
 	select {
+	case <-p.done:
+		return errors.New("结果宿主已退出，请重试")
+	default:
+	}
+	select {
 	case p.writes <- struct{}{}:
 		defer func() { <-p.writes }()
 	case <-p.done:
 		return errors.New("结果宿主已退出，请重试")
 	case <-timer.C:
 		return errors.New("结果界面响应超时，请关闭结果窗口后重试")
+	}
+	select {
+	case <-p.done:
+		return errors.New("结果宿主已退出，请重试")
+	default:
 	}
 	if p.writeError != nil {
 		return p.writeError
@@ -332,7 +342,18 @@ func (s *resultWindows) dismissSelection(point [2]int32, force bool, window uint
 	p := s.process
 	s.mu.Unlock()
 	if p != nil {
-		return p.send(resultwindow.Command{Kind: "dismiss-selection", Point: point, Force: force, Window: uint64(window)})
+		err := p.send(resultwindow.Command{Kind: "dismiss-selection", Point: point, Force: force, Window: uint64(window)})
+		if err != nil {
+			// The result renderer exits automatically after its last window closes.
+			// If it already exited (or is mid-exit) while we tried to dismiss, the
+			// toolbar is already gone and must not fail the next open.
+			select {
+			case <-p.done:
+				return nil
+			default:
+			}
+		}
+		return err
 	}
 	return nil
 }
@@ -404,43 +425,99 @@ func (s *resultWindows) openSource(id, mode string, image *ai.ImageReference, te
 		command.Initial.Anchor = anchor
 		command.Initial.Actions = actions
 	}
-	s.mu.Lock()
-	if s.sessions[id] != entry || entry.closing {
+	// When the previous selection toolbar was just closed (e.g. during a quick
+	// triple-click or immediate re-selection), WinOne.Results.exe may be
+	// exiting right as we send the new "open". Retry once with a fresh process
+	// if the old process exited before accepting or attaching the new window.
+	for attempt := 0; attempt < 2; attempt++ {
+		s.mu.Lock()
+		if s.sessions[id] != entry || entry.closing {
+			s.mu.Unlock()
+			err = errors.New("结果窗口已取消")
+			return err
+		}
+		entry.process, err = s.startLocked()
 		s.mu.Unlock()
-		err = errors.New("结果窗口已取消")
+		if err != nil {
+			return err
+		}
+		// Do not keep the session lock across a transport write. Status, close and
+		// module stop must remain available when the renderer stops consuming input.
+		select {
+		case <-entry.cancelled:
+			return errors.New("结果窗口已取消")
+		default:
+		}
+		sendErr := entry.process.send(command)
+		if sendErr != nil {
+			if attempt == 0 && entry.source == "selection" && s.waitProcessExit(entry.process, 250*time.Millisecond) {
+				continue
+			}
+			err = sendErr
+			return err
+		}
+		timer := time.NewTimer(8 * time.Second)
+		select {
+		case <-entry.ready:
+			timer.Stop()
+			return nil
+		case <-entry.process.done:
+			timer.Stop()
+			if attempt == 0 && entry.source == "selection" {
+				// The dying process exited after closing its previous toolbar
+				// and before processing this open; re-register this session
+				// and launch a clean renderer once.
+				if s.resetSessionForRetry(id, entry) {
+					continue
+				}
+			}
+			err = errors.New("结果界面未能显示，请重试")
+			return err
+		case <-s.ctx.Done():
+			timer.Stop()
+			err = s.ctx.Err()
+		case <-entry.cancelled:
+			timer.Stop()
+			err = errors.New("结果窗口已取消")
+		case <-timer.C:
+			err = errors.New("结果界面打开超时，请重试")
+		}
+		_ = entry.process.send(resultwindow.Command{Kind: "close", ID: id})
 		return err
 	}
-	entry.process, err = s.startLocked()
-	s.mu.Unlock()
-	if err != nil {
-		return err
+	return err
+}
+
+func (s *resultWindows) waitProcessExit(p *resultProcess, timeout time.Duration) bool {
+	if p == nil {
+		return false
 	}
-	// Do not keep the session lock across a transport write. Status, close and
-	// module stop must remain available when the renderer stops consuming input.
-	select {
-	case <-entry.cancelled:
-		return errors.New("结果窗口已取消")
-	default:
-	}
-	if err = entry.process.send(command); err != nil {
-		return err
-	}
-	timer := time.NewTimer(8 * time.Second)
+	timer := time.NewTimer(timeout)
 	defer timer.Stop()
 	select {
-	case <-entry.ready:
-		return nil
-	case <-entry.process.done:
-		err = errors.New("结果界面未能显示，请重试")
-	case <-s.ctx.Done():
-		err = s.ctx.Err()
-	case <-entry.cancelled:
-		err = errors.New("结果窗口已取消")
+	case <-p.done:
+		return true
 	case <-timer.C:
-		err = errors.New("结果界面打开超时，请重试")
+		return false
 	}
-	_ = entry.process.send(resultwindow.Command{Kind: "close", ID: id})
-	return err
+}
+
+func (s *resultWindows) resetSessionForRetry(id string, entry *resultSession) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if !s.selectionAllowed || entry.closing {
+		return false
+	}
+	if existing, ok := s.sessions[id]; ok && existing != entry {
+		return false
+	}
+	entry.process = nil
+	entry.attached = false
+	entry.window = ""
+	entry.ready = make(chan struct{})
+	entry.cancelled = make(chan struct{})
+	s.sessions[id] = entry
+	return true
 }
 
 func (s *resultWindows) allowSelection(allowed bool) {

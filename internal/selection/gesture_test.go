@@ -71,3 +71,49 @@ func TestTripleClickKeepsParagraphSelection(t *testing.T) {
 		}
 	}
 }
+
+func TestGestureWindowMoveCancelsDragSelectionWhileJitterIsTolerated(t *testing.T) {
+	g := Gesture{DragX: 4, DragY: 4, DoubleClickMilliseconds: 500}
+	r1 := WindowRect{Left: 100, Top: 100, Right: 900, Bottom: 700}
+	rMoved := WindowRect{Left: 140, Top: 100, Right: 940, Bottom: 700}
+	rJitter := WindowRect{Left: 101, Top: 100, Right: 901, Bottom: 700}
+
+	g.PointerWithRect(true, 200, 120, 1000, 1, r1, false)
+	if g.PointerWithRect(false, 260, 120, 1200, 1, rMoved, false) {
+		t.Fatal("dragging a window frame triggered selection")
+	}
+	g.PointerWithRect(true, 200, 200, 2000, 1, r1, false)
+	if !g.PointerWithRect(false, 320, 200, 2200, 1, rJitter, false) {
+		t.Fatal("normal drag with 1px rect jitter was rejected")
+	}
+}
+
+func TestGestureDragHeldTooLongAndSlowFirstClickAreRejected(t *testing.T) {
+	g := Gesture{DragX: 4, DragY: 4, DoubleClickMilliseconds: 500}
+	g.Pointer(true, 10, 10, 1000, 1, false)
+	if g.Pointer(false, 200, 10, 1000+maxDragDurationMilliseconds+1, 1, false) {
+		t.Fatal("overly long drag triggered selection")
+	}
+	// Slow first hold (> doubleClickTime) must not pair with a quick second click.
+	g.Pointer(true, 50, 50, 12000, 1, false)
+	if g.Pointer(false, 50, 50, 12600, 1, false) {
+		t.Fatal("slow single click triggered selection")
+	}
+	g.Pointer(true, 50, 50, 12700, 1, false)
+	if g.Pointer(false, 50, 50, 12740, 1, false) {
+		t.Fatal("slow first press formed a false double click")
+	}
+}
+
+func TestGestureShiftClickRecordsPreviousReleaseAsOrigin(t *testing.T) {
+	g := Gesture{DragX: 4, DragY: 4, DoubleClickMilliseconds: 500}
+	g.Pointer(true, 50, 100, 1000, 1, false)
+	g.Pointer(false, 50, 100, 1040, 1, false)
+	g.Pointer(true, 300, 100, 2000, 1, true)
+	if !g.Pointer(false, 300, 100, 2040, 1, true) {
+		t.Fatal("shift click did not trigger selection")
+	}
+	if g.lastOriginX != 50 || g.lastOriginY != 100 {
+		t.Fatalf("shift click origin=%d,%d want 50,100", g.lastOriginX, g.lastOriginY)
+	}
+}

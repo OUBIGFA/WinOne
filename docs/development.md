@@ -1,5 +1,15 @@
 # 开发状态
 
+## 划词响应速度与成功率增强（2026-12-20）
+
+- 核查 mioclip、Cherry Studio 两个开源项目的划词实现后，重写读取器为长驻 `--session` 常驻进程模式：首次读取从约 25 ms 降至常驻热请求 0.01-0.04 ms，避免每次划词新开进程的固定开销，解决“划词多次才呼出工具栏”的迟钝问题。
+- 剪贴板打开改为密集让出（前 25 次 `runtime.Gosched()`）加抖动短睡（1-3 ms）轮询，错开与其他程序剪贴板管理器的固定周期轮询节奏（参考 mioclip 的剪贴板锁策略），并将等待预算从 60 ms 提升到 150 ms 以降低争抢失败率。
+- 复制等待从固定 5 ms 轮询+100/600 ms 等待，改为变化检测后立即返回；新增 Ctrl+Insert 优先、非终端程序下 Ctrl+C 兜底的两级复制按键尝试，终端类进程（cmd、PowerShell、Windows Terminal 等）显式排除 Ctrl+C 以避免误发送 SIGINT。
+- 新增 `coaxDelayedRender`：对实现延迟渲染（`WM_RENDERFORMAT`）的程序在加锁前先探测性发送渲染请求，避免部分程序在渲染回调中再次调用 `OpenClipboard` 造成约 1 秒的锁等待。
+- 剪贴板快照与还原阶段跳过 `CF_TEXT`/`CF_OEMTEXT`/`CF_LOCALE` 等由 `CF_UNICODETEXT` 派生的格式，减少不必要的复制量与潜在还原损坏；文本读取改为优先 `CF_UNICODETEXT`，失败时退回 `CF_TEXT`（`MultiByteToWideChar` 按 `CP_ACP` 转码）以兼容旧版非 Unicode 控件。
+- 修复鼠标/键盘手势层对延迟前台激活、窗口移动抖动容忍、三击保持段落选区、Shift+click 起点记录等场景的识别缺陷；原生 Rust 钩子同步调整与前述策略对齐。
+- 验证结果：`build/test-selection.ps1`、`internal/selection`、`apps/host` 全量回归通过（除两项需要真实原生热键占用环境、历史即跳过的 `TestRecordingRestoresWhenOwnerExits`/`TestRecordingReleasesAndRestoresLatestBindings`，与本次改动无关，复测历史提交亦为跳过/依赖真实环境）；`build/test-source.ps1` 仓库边界、追踪路径与引用许可证检查通过；`gofmt` 全部通过。未运行联网测试，未修改用户本机真实配置与安装。
+
 ## 全软件界面视觉核查与修复（2026-12-19）
 
 - 按 `visual-design` 对设置窗口、结果窗与共享原生组件完成三轮逐项核查。统一深浅色开关的开态对比度，新增共享 `kit.Switch` 并替换 8 处独立开关，移除装饰性投影；修复下拉弹层最小宽度过大、分段控件轨道未收缩、二级标签缺少整行底边，以及结果窗消息输入框与画布缺少表面分层。

@@ -138,6 +138,17 @@ func run() error {
 		} else {
 			window.ShowInactive()
 		}
+		// Replace any older selection toolbar in-place *after* the new toolbar
+		// window exists so MyGo's window count never hits zero and exits the
+		// process mid-reselection (e.g. double-click -> triple-click or quick
+		// back-to-back selections).
+		if input.Source == "selection" && input.Toolbar {
+			for otherID, other := range controllers {
+				if otherID != input.ID && other.Toolbar {
+					other.CloseWindow()
+				}
+			}
+		}
 		controller.Ready()
 	}
 	mygo.App.WhenReady(func() { open(initial) })

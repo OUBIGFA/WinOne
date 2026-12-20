@@ -12,8 +12,31 @@ import (
 	"unsafe"
 )
 
-var user32 = windows.NewLazySystemDLL("user32.dll")
-var nextHook = user32.NewProc("CallNextHookEx")
+var (
+	user32                = windows.NewLazySystemDLL("user32.dll")
+	procNextHook          = user32.NewProc("CallNextHookEx")
+	procGetForeground     = user32.NewProc("GetForegroundWindow")
+	procGetWindowThreadID = user32.NewProc("GetWindowThreadProcessId")
+	procWindowFromPoint   = user32.NewProc("WindowFromPoint")
+	procGetAncestor       = user32.NewProc("GetAncestor")
+	procGetWindowRect     = user32.NewProc("GetWindowRect")
+	procGetAsyncKeyState  = user32.NewProc("GetAsyncKeyState")
+	procGetCursorPos      = user32.NewProc("GetCursorPos")
+	procGetMessage        = user32.NewProc("GetMessageW")
+	procTranslateMessage  = user32.NewProc("TranslateMessage")
+	procDispatchMessage   = user32.NewProc("DispatchMessageW")
+	procPeekMessage       = user32.NewProc("PeekMessageW")
+	procPostThreadMessage = user32.NewProc("PostThreadMessageW")
+	procGetSystemMetrics  = user32.NewProc("GetSystemMetrics")
+	procGetDoubleClick    = user32.NewProc("GetDoubleClickTime")
+	procSetWindowsHookEx  = user32.NewProc("SetWindowsHookExW")
+	procUnhookWindowsHook = user32.NewProc("UnhookWindowsHookEx")
+	procSetWinEventHook   = user32.NewProc("SetWinEventHook")
+	procUnhookWinEvent    = user32.NewProc("UnhookWinEvent")
+	procGetClipSeq        = user32.NewProc("GetClipboardSequenceNumber")
+	shell32               = windows.NewLazySystemDLL("shell32.dll")
+	procQueryNotifState   = shell32.NewProc("SHQueryUserNotificationState")
+)
 var activeWatcher atomic.Pointer[Watcher]
 var watcherLock sync.Mutex
 var mouseCallback = windows.NewCallback(mouseHook)
@@ -21,14 +44,16 @@ var keyboardCallback = windows.NewCallback(keyboardHook)
 var focusCallback = windows.NewCallback(focusHook)
 
 type Event struct {
-	Origin      [2]int32
-	OriginValid bool
-	Kind        string
-	Window      uintptr
-	ProcessID   uint32
-	Point       [2]int32
-	Keyboard    bool
-	Sequence    uint64
+	Origin            [2]int32
+	OriginValid       bool
+	Kind              string
+	Window            uintptr
+	ProcessID         uint32
+	Point             [2]int32
+	Keyboard          bool
+	Sequence          uint64
+	ClipboardSequence uintptr
+	Timestamp         uint32
 }
 type nativeMessage struct {
 	Window         uintptr
@@ -88,7 +113,7 @@ func (w *Watcher) Close() error {
 		return nil
 	default:
 	}
-	if ok, _, err := user32.NewProc("PostThreadMessageW").Call(uintptr(w.thread), 0x12, 0, 0); ok == 0 {
+	if ok, _, err := procPostThreadMessage.Call(uintptr(w.thread), 0x12, 0, 0); ok == 0 {
 		return fmt.Errorf("无法停止划词监听: %w", err)
 	}
 	<-w.done
@@ -99,53 +124,70 @@ func (w *Watcher) run(ready chan<- error) {
 	defer runtime.UnlockOSThread()
 	defer func() { activeWatcher.CompareAndSwap(w, nil); close(w.done) }()
 	var msg nativeMessage
-	user32.NewProc("PeekMessageW").Call(uintptr(unsafe.Pointer(&msg)), 0, 0, 0, 0)
+	procPeekMessage.Call(uintptr(unsafe.Pointer(&msg)), 0, 0, 0, 0)
 	w.thread = windows.GetCurrentThreadId()
-	dx, _, _ := user32.NewProc("GetSystemMetrics").Call(68)
-	dy, _, _ := user32.NewProc("GetSystemMetrics").Call(69)
-	double, _, _ := user32.NewProc("GetDoubleClickTime").Call()
+	dx, _, _ := procGetSystemMetrics.Call(68)
+	dy, _, _ := procGetSystemMetrics.Call(69)
+	double, _, _ := procGetDoubleClick.Call()
 	w.gesture = Gesture{DragX: int32(dx), DragY: int32(dy), DoubleClickMilliseconds: uint32(double)}
-	set := user32.NewProc("SetWindowsHookExW")
-	mouse, _, err := set.Call(14, mouseCallback, 0, 0)
+	mouse, _, err := procSetWindowsHookEx.Call(14, mouseCallback, 0, 0)
 	if mouse == 0 {
 		ready <- err
 		return
 	}
-	defer user32.NewProc("UnhookWindowsHookEx").Call(mouse)
-	keyboard, _, err := set.Call(13, keyboardCallback, 0, 0)
+	defer procUnhookWindowsHook.Call(mouse)
+	keyboard, _, err := procSetWindowsHookEx.Call(13, keyboardCallback, 0, 0)
 	if keyboard == 0 {
 		ready <- err
 		return
 	}
-	defer user32.NewProc("UnhookWindowsHookEx").Call(keyboard)
-	focus, _, err := user32.NewProc("SetWinEventHook").Call(3, 3, 0, focusCallback, 0, 0, 2)
+	defer procUnhookWindowsHook.Call(keyboard)
+	focus, _, err := procSetWinEventHook.Call(3, 3, 0, focusCallback, 0, 0, 2)
 	if focus == 0 {
 		ready <- err
 		return
 	}
-	defer user32.NewProc("UnhookWinEvent").Call(focus)
+	defer procUnhookWinEvent.Call(focus)
 	ready <- nil
 	for {
-		result, _, _ := user32.NewProc("GetMessageW").Call(uintptr(unsafe.Pointer(&msg)), 0, 0, 0)
+		result, _, _ := procGetMessage.Call(uintptr(unsafe.Pointer(&msg)), 0, 0, 0)
 		if int32(result) <= 0 {
 			return
 		}
-		user32.NewProc("TranslateMessage").Call(uintptr(unsafe.Pointer(&msg)))
-		user32.NewProc("DispatchMessageW").Call(uintptr(unsafe.Pointer(&msg)))
+		procTranslateMessage.Call(uintptr(unsafe.Pointer(&msg)))
+		procDispatchMessage.Call(uintptr(unsafe.Pointer(&msg)))
 	}
 }
 func Foreground() (uintptr, uint32) {
-	window, _, _ := user32.NewProc("GetForegroundWindow").Call()
+	window, _, _ := procGetForeground.Call()
+	return window, windowProcessID(window)
+}
+
+func windowProcessID(window uintptr) uint32 {
+	if window == 0 {
+		return 0
+	}
 	var pid uint32
-	user32.NewProc("GetWindowThreadProcessId").Call(window, uintptr(unsafe.Pointer(&pid)))
-	return window, pid
+	procGetWindowThreadID.Call(window, uintptr(unsafe.Pointer(&pid)))
+	return pid
+}
+
+func windowRect(window uintptr) WindowRect {
+	if window == 0 {
+		return WindowRect{}
+	}
+	var rect WindowRect
+	if ok, _, _ := procGetWindowRect.Call(window, uintptr(unsafe.Pointer(&rect))); ok == 0 {
+		return WindowRect{}
+	}
+	return rect
 }
 
 // CursorPosition supplies a real anchor when a keyboard/manual copy has no
 // selection rectangles. The toolbar must not default to screen coordinate 0,0.
 func CursorPosition() ([2]int32, error) {
 	var point [2]int32
-	if ok, _, err := user32.NewProc("GetCursorPos").Call(uintptr(unsafe.Pointer(&point))); ok == 0 {
+	if ok, _, err := procGetCursorPos.Call(uintptr(unsafe.Pointer(&point))); ok == 0 {
 		return point, fmt.Errorf("无法定位划词工具栏：%w", err)
 	}
 	return point, nil
@@ -158,18 +200,46 @@ func pointerSource(foreground, hit uintptr, down bool) uintptr {
 	return foreground
 }
 
+// pointerReleaseSource resolves the top-level window owning a mouse-up event.
+// Low-level hooks fire before the target thread processes WM_LBUTTONDOWN and
+// finishes activating an inactive window, so foreground may still be the old
+// window on a quick click/drag in a freshly clicked window. When hit matches
+// the press-time target, preserve it and verify activation asynchronously.
+func pointerReleaseSource(foreground, hit, downWindow uintptr) uintptr {
+	if downWindow != 0 {
+		if foreground == downWindow {
+			return foreground
+		}
+		if hit == downWindow {
+			return hit
+		}
+	}
+	if foreground != 0 {
+		return foreground
+	}
+	return hit
+}
+
 func pointerWindow(input *mouseInput) uintptr {
 	point := uint64(uint32(input.X)) | uint64(uint32(input.Y))<<32
-	hit, _, _ := user32.NewProc("WindowFromPoint").Call(uintptr(point))
-	root, _, _ := user32.NewProc("GetAncestor").Call(hit, 2)
+	hit, _, _ := procWindowFromPoint.Call(uintptr(point))
+	if hit == 0 {
+		return 0
+	}
+	root, _, _ := procGetAncestor.Call(hit, 2)
+	if root == 0 {
+		return hit
+	}
 	return root
 }
+
 func modifier(key uintptr) bool {
-	value, _, _ := user32.NewProc("GetAsyncKeyState").Call(key)
+	value, _, _ := procGetAsyncKeyState.Call(key)
 	return value&0x8000 != 0
 }
+
 func (w *Watcher) emit(event Event) {
-	if event.Kind == "selection" {
+	if event.Kind == "selection" || event.Kind == "dismiss" && !event.Keyboard && event.Window != 0 {
 		w.foreground.Store(event.Window)
 	}
 	event.Sequence = w.sequence.Add(1)
@@ -195,28 +265,43 @@ func mouseHook(code int32, message uintptr, data unsafe.Pointer) uintptr {
 		// Same-integrity accessibility and macro input is still a selection.
 		// Our compatibility copy is tagged and ignored by both hooks.
 		if input.Flags&2 == 0 && input.Extra != copyInputMarker {
-			window, pid := Foreground()
-			event := Event{Kind: "dismiss", Window: window, ProcessID: pid, Point: [2]int32{input.X, input.Y}}
 			switch message {
 			case 0x201:
+				window, pid := Foreground()
 				// The hook precedes foreground activation. Bind the gesture to
 				// the clicked top-level window, then verify it again on release.
-				source := pointerSource(window, pointerWindow(input), true)
-				w.gesture.Pointer(true, input.X, input.Y, input.Time, source, modifier(0x10))
-				w.emit(event)
+				hit := pointerWindow(input)
+				source := pointerSource(window, hit, true)
+				sourcePID := pid
+				if source != window {
+					sourcePID = windowProcessID(source)
+				}
+				w.gesture.PointerWithRect(true, input.X, input.Y, input.Time, source, windowRect(source), modifier(0x10))
+				w.emit(Event{Kind: "dismiss", Window: source, ProcessID: sourcePID, Point: [2]int32{input.X, input.Y}, Timestamp: input.Time})
 			case 0x202:
-				if w.gesture.Pointer(false, input.X, input.Y, input.Time, window, modifier(0x10)) {
-					event.Origin = [2]int32{w.gesture.x, w.gesture.y}
-					event.OriginValid = true
-					event.Kind = "selection"
-					w.emit(event)
+				window, _ := Foreground()
+				hit := pointerWindow(input)
+				source := pointerReleaseSource(window, hit, w.gesture.window)
+				if w.gesture.PointerWithRect(false, input.X, input.Y, input.Time, source, windowRect(source), modifier(0x10)) {
+					seq, _, _ := procGetClipSeq.Call()
+					w.emit(Event{
+						Kind:              "selection",
+						Window:            source,
+						ProcessID:         windowProcessID(source),
+						Point:             [2]int32{input.X, input.Y},
+						Origin:            [2]int32{w.gesture.lastOriginX, w.gesture.lastOriginY},
+						OriginValid:       true,
+						ClipboardSequence: seq,
+						Timestamp:         input.Time,
+					})
 				}
 			case 0x204, 0x207, 0x20A, 0x20E:
-				w.emit(event)
+				window, pid := Foreground()
+				w.emit(Event{Kind: "dismiss", Window: window, ProcessID: pid, Point: [2]int32{input.X, input.Y}, Timestamp: input.Time})
 			}
 		}
 	}
-	result, _, _ := nextHook.Call(0, uintptr(code), message, uintptr(data))
+	result, _, _ := procNextHook.Call(0, uintptr(code), message, uintptr(data))
 	return result
 }
 func keyboardHook(code int32, message uintptr, data unsafe.Pointer) uintptr {
@@ -224,24 +309,48 @@ func keyboardHook(code int32, message uintptr, data unsafe.Pointer) uintptr {
 	if code >= 0 && w != nil {
 		input := (*keyInput)(data)
 		if input.Flags&2 == 0 && input.Extra != copyInputMarker {
-			window, pid := Foreground()
-			event := Event{Kind: "dismiss", Window: window, ProcessID: pid, Keyboard: true}
-			if message == 0x100 || message == 0x104 {
-				if clipboardShortcut(input.Key, modifier(0x10), modifier(0x11), modifier(0x12)) {
-					physicalCopyRevision.Add(1)
+			isDown := message == 0x100 || message == 0x104
+			isUp := message == 0x101 || message == 0x105
+			if isDown || isUp {
+				shift, ctrl, alt := modifier(0x10), modifier(0x11), modifier(0x12)
+				window, pid := Foreground()
+				event := Event{Kind: "dismiss", Window: window, ProcessID: pid, Keyboard: true, Timestamp: input.Time}
+				if isDown {
+					if clipboardShortcut(input.Key, shift, ctrl, alt) {
+						physicalCopyRevision.Add(1)
+					}
+					w.keys.Key(true, input.Key, shift, ctrl, alt)
+					if !isModifierOnlyKey(input.Key) {
+						w.emit(event)
+					}
 				}
-				w.keys.Key(true, input.Key, modifier(0x10), modifier(0x11), modifier(0x12))
-				w.emit(event)
-			}
-			if (message == 0x101 || message == 0x105) && w.keys.Key(false, input.Key, modifier(0x10), modifier(0x11), modifier(0x12)) {
-				event.Kind = "selection"
-				w.emit(event)
+				if isUp && w.keys.Key(false, input.Key, shift, ctrl, alt) {
+					seq, _, _ := procGetClipSeq.Call()
+					event.Kind = "selection"
+					event.ClipboardSequence = seq
+					w.emit(event)
+				}
 			}
 		}
 	}
-	result, _, _ := nextHook.Call(0, uintptr(code), message, uintptr(data))
+	result, _, _ := procNextHook.Call(0, uintptr(code), message, uintptr(data))
 	return result
 }
+
+// Modifier keys alone (Shift/Ctrl/Alt) are pressed to start Shift+Click or
+// Alt+Shift+S shortcuts; they should not cancel an in-flight read or dismiss
+// an already-visible toolbar before the user completes the chord.
+func isModifierOnlyKey(key uint32) bool {
+	switch key {
+	case 0x10, 0xA0, 0xA1, // Shift
+		0x11, 0xA2, 0xA3, // Ctrl
+		0x12, 0xA4, 0xA5: // Alt
+		return true
+	default:
+		return false
+	}
+}
+
 func focusHook(hook, event, window, object, child, thread, stamp uintptr) uintptr {
 	if w := activeWatcher.Load(); w != nil {
 		current, _ := Foreground()
@@ -257,4 +366,44 @@ func (w *Watcher) emitFocus(window, current uintptr) {
 		return
 	}
 	w.emit(Event{Kind: "focus", Window: window})
+}
+
+var (
+	notifStateMu        sync.Mutex
+	notifStateCheckedAt int64
+	notifStateAllowed   = true
+)
+
+// SelectionAllowed checks SHQueryUserNotificationState with a 10s cache
+// (matching selection-hook and mioclip) so fullscreen D3D games and
+// presentations are not disturbed, while avoiding per-event shell queries.
+func SelectionAllowed() bool {
+	now := monotonicMilliseconds()
+	notifStateMu.Lock()
+	if notifStateCheckedAt != 0 && now-notifStateCheckedAt < 10_000 {
+		allowed := notifStateAllowed
+		notifStateMu.Unlock()
+		return allowed
+	}
+	notifStateMu.Unlock()
+
+	var state uint32
+	hr, _, _ := procQueryNotifState.Call(uintptr(unsafe.Pointer(&state)))
+	allowed := true
+	// QUNS_RUNNING_D3D_FULL_SCREEN = 3, QUNS_PRESENTATION_MODE = 4.
+	if hr == 0 && (state == 3 || state == 4) {
+		allowed = false
+	}
+	notifStateMu.Lock()
+	notifStateCheckedAt = now
+	notifStateAllowed = allowed
+	notifStateMu.Unlock()
+	return allowed
+}
+
+var procGetTickCount64 = kernel32.NewProc("GetTickCount64")
+
+func monotonicMilliseconds() int64 {
+	v, _, _ := procGetTickCount64.Call()
+	return int64(v)
 }

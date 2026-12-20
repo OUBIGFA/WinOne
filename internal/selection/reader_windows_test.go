@@ -3,15 +3,19 @@
 package selection
 
 import (
+	"bufio"
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"golang.org/x/sys/windows"
 	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strconv"
+	"strings"
+	"sync/atomic"
 	"syscall"
 	"testing"
 	"time"
@@ -37,6 +41,59 @@ func TestReaderFixture(t *testing.T) {
 		for {
 			time.Sleep(time.Second)
 		}
+	}
+	if mode == "session" {
+		scanner := bufio.NewScanner(os.Stdin)
+		count := 0
+		for scanner.Scan() {
+			line := strings.TrimSpace(scanner.Text())
+			if line == "" {
+				continue
+			}
+			var req map[string]any
+			_ = json.Unmarshal([]byte(line), &req)
+			if wake, _ := req["wake"].(bool); wake {
+				_ = json.NewEncoder(os.Stdout).Encode(Selection{Status: "woken"})
+				continue
+			}
+			count++
+			if os.Getenv("WINONE_SELECTION_SESSION_EMPTY_ONCE") == "1" && count == 1 {
+				_ = json.NewEncoder(os.Stdout).Encode(Selection{Status: "empty"})
+				continue
+			}
+			_ = json.NewEncoder(os.Stdout).Encode(Selection{Status: "selected", Text: fmt.Sprintf("pid=%d count=%d", os.Getpid(), count)})
+		}
+		os.Exit(0)
+	}
+	if mode == "session-crash-once" {
+		scanner := bufio.NewScanner(os.Stdin)
+		if scanner.Scan() {
+			marker := os.Getenv("WINONE_SELECTION_CRASH_MARKER")
+			if _, err := os.Stat(marker); errors.Is(err, os.ErrNotExist) {
+				_ = os.WriteFile(marker, []byte("crashed"), 0600)
+				os.Exit(1)
+			}
+			_ = json.NewEncoder(os.Stdout).Encode(Selection{Status: "selected", Text: "recovered"})
+		}
+		os.Exit(0)
+	}
+	if mode == "session-hung" {
+		scanner := bufio.NewScanner(os.Stdin)
+		if scanner.Scan() {
+			self, _ := os.Executable()
+			child := exec.Command(self, "-test.run=^TestReaderFixture$")
+			child.Env = append(os.Environ(), "WINONE_SELECTION_READER_FIXTURE=child")
+			child.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
+			if child.Start() != nil {
+				os.Exit(2)
+			}
+			pids, _ := json.Marshal([]int{os.Getpid(), child.Process.Pid})
+			_ = os.WriteFile(os.Getenv("WINONE_SELECTION_PID_FILE"), pids, 0600)
+			for {
+				time.Sleep(time.Second)
+			}
+		}
+		os.Exit(0)
 	}
 	data, _ := io.ReadAll(os.Stdin)
 	if mode == "request" {
@@ -171,6 +228,113 @@ func TestReaderRejectsSensitivePayloadAndTerminatesHungProcessTree(t *testing.T)
 		}
 	}
 }
+func TestReaderClientReusesWarmWorkerRecoversFromCrashAndKillsHungTree(t *testing.T) {
+	self, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("WINONE_SELECTION_READER_FIXTURE", "session")
+	client := NewReaderClient(self)
+	defer client.Close()
+
+	first, err := client.queryWithRetry(context.Background(), map[string]any{"window": 1, "pid": 1})
+	if err != nil || first.Status != "selected" || !strings.Contains(first.Text, "count=1") {
+		t.Fatalf("first warm query failed: %+v %v", first, err)
+	}
+	second, err := client.queryWithRetry(context.Background(), map[string]any{"window": 1, "pid": 1})
+	if err != nil || second.Status != "selected" || !strings.Contains(second.Text, "count=2") {
+		t.Fatalf("second warm query did not reuse worker: first=%q second=%q err=%v", first.Text, second.Text, err)
+	}
+	// Verify both queries ran in the exact same warm child PID.
+	if strings.Fields(first.Text)[0] != strings.Fields(second.Text)[0] {
+		t.Fatalf("worker was respawned instead of reused: first=%q second=%q", first.Text, second.Text)
+	}
+
+	// Wake hint must keep the worker alive for subsequent reads.
+	client.Wake(context.Background(), 1, 1, [2]int32{10, 20})
+	third, err := client.queryWithRetry(context.Background(), map[string]any{"window": 1, "pid": 1})
+	if err != nil || !strings.Contains(third.Text, "count=3") {
+		t.Fatalf("worker lost state after wake: %+v %v", third, err)
+	}
+	_ = client.Close()
+
+	// A crashed warm worker must respawn once transparently and succeed.
+	marker := filepath.Join(t.TempDir(), "crashed")
+	t.Setenv("WINONE_SELECTION_READER_FIXTURE", "session-crash-once")
+	t.Setenv("WINONE_SELECTION_CRASH_MARKER", marker)
+	recoverClient := NewReaderClient(self)
+	defer recoverClient.Close()
+	recovered, err := recoverClient.queryWithRetry(context.Background(), map[string]any{"window": 1, "pid": 1})
+	if err != nil || recovered.Status != "selected" || recovered.Text != "recovered" {
+		t.Fatalf("client did not recover from crashed warm worker: %+v %v", recovered, err)
+	}
+	_ = recoverClient.Close()
+
+	// Cancellation of a hung warm worker must kill its Job Object child tree.
+	pidFile := filepath.Join(t.TempDir(), "session-pids.json")
+	t.Setenv("WINONE_SELECTION_READER_FIXTURE", "session-hung")
+	t.Setenv("WINONE_SELECTION_PID_FILE", pidFile)
+	hungClient := NewReaderClient(self)
+	defer hungClient.Close()
+	cancelCtx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() {
+		_, qErr := hungClient.queryWorker(cancelCtx, map[string]any{"window": 1, "pid": 1})
+		done <- qErr
+	}()
+	var data []byte
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		data, err = os.ReadFile(pidFile)
+		if err == nil || !errors.Is(err, os.ErrNotExist) || time.Now().After(deadline) {
+			break
+		}
+		time.Sleep(25 * time.Millisecond)
+	}
+	if err != nil {
+		cancel()
+		<-done
+		t.Fatal("session hung fixture did not start", err)
+	}
+	cancel()
+	if err = <-done; !errors.Is(err, context.Canceled) {
+		t.Fatalf("expected context.Canceled, got %v", err)
+	}
+	var pids []int
+	if json.Unmarshal(data, &pids) != nil || len(pids) != 2 {
+		t.Fatal("invalid session pid fixture")
+	}
+	for _, pid := range pids {
+		handle, openErr := windows.OpenProcess(windows.SYNCHRONIZE, false, uint32(pid))
+		if openErr != nil {
+			continue
+		}
+		status, waitErr := windows.WaitForSingleObject(handle, 2000)
+		windows.CloseHandle(handle)
+		if waitErr != nil || status != windows.WAIT_OBJECT_0 {
+			t.Fatalf("session reader child %d survived cancellation: %v", pid, waitErr)
+		}
+	}
+}
+
+func TestReaderWaitForForegroundMatchAcceptsDelayedActivationAndHonorsCancel(t *testing.T) {
+	var polls atomic.Int32
+	ok := waitForForegroundMatch(context.Background(), 200, 20, 200*time.Millisecond, func() (uintptr, uint32) {
+		if polls.Add(1) >= 3 {
+			return 200, 20
+		}
+		return 100, 10
+	})
+	if !ok || polls.Load() < 3 {
+		t.Fatalf("delayed foreground match failed: ok=%v polls=%d", ok, polls.Load())
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if waitForForegroundMatch(ctx, 200, 20, 200*time.Millisecond, func() (uintptr, uint32) { return 100, 10 }) {
+		t.Fatal("cancelled wait succeeded")
+	}
+}
+
 func TestWatcherCanStartStopAndRestart(t *testing.T) {
 	if os.Getenv("WINONE_SELECTION_HOOK_TEST") != "1" {
 		t.Skip("opt in to real global hook lifecycle")

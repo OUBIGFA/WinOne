@@ -81,3 +81,40 @@ func TestClipboardOwnerMetadataIsNotReplayedAsContent(t *testing.T) {
 		}
 	}
 }
+
+func TestCompatibilityCopyCtrlCFallbackExcludesTerminalsAndMarksInjectedInput(t *testing.T) {
+	inputs := compatibilityCtrlCInputs()
+	wantKeys := []uint16{0x11, 0x43, 0x43, 0x11}
+	wantFlags := []uint32{0, 0, 2, 2}
+	if len(inputs) != len(wantKeys) {
+		t.Fatalf("incomplete Ctrl+C chord: %+v", inputs)
+	}
+	for i, input := range inputs {
+		if input.Type != 1 || input.Key != wantKeys[i] || input.Flags != wantFlags[i] || input.Extra != copyInputMarker {
+			t.Fatalf("Ctrl+C input %d malformed: %+v", i, input)
+		}
+	}
+	for _, term := range []string{`C:\Windows\System32\cmd.exe`, `C:\Program Files\PowerShell\7\pwsh.exe`, `WindowsTerminal.exe`, `alacritty.exe`, `MobaXterm_Personal_24.exe`, `herdr-app.exe`} {
+		if !isTerminalProcess(term) {
+			t.Fatalf("terminal process was not excluded from Ctrl+C: %s", term)
+		}
+	}
+	for _, gui := range []string{`C:\Program Files\Google\Chrome\Application\chrome.exe`, `WeChat.exe`, `Acrobat.exe`, `Feishu.exe`, `AyuGram.exe`} {
+		if isTerminalProcess(gui) {
+			t.Fatalf("standard GUI app was misclassified as terminal: %s", gui)
+		}
+	}
+}
+
+func TestClipboardSynthesizedTextFormatsAreSkippedDuringBackup(t *testing.T) {
+	for _, f := range []uint32{1, 7, 16} {
+		if !synthesizedTextFormat(f) {
+			t.Fatalf("synthesized text format %d should be skipped", f)
+		}
+	}
+	for _, f := range []uint32{2, 8, 13, 15, 17, 0xC001} {
+		if synthesizedTextFormat(f) {
+			t.Fatalf("primary clipboard format %d should not be skipped", f)
+		}
+	}
+}
