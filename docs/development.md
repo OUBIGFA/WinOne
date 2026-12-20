@@ -9,6 +9,7 @@
 - 剪贴板快照与还原阶段跳过 `CF_TEXT`/`CF_OEMTEXT`/`CF_LOCALE` 等由 `CF_UNICODETEXT` 派生的格式，减少不必要的复制量与潜在还原损坏；文本读取改为优先 `CF_UNICODETEXT`，失败时退回 `CF_TEXT`（`MultiByteToWideChar` 按 `CP_ACP` 转码）以兼容旧版非 Unicode 控件。
 - 修复鼠标/键盘手势层对延迟前台激活、窗口移动抖动容忍、三击保持段落选区、Shift+click 起点记录等场景的识别缺陷；原生 Rust 钩子同步调整与前述策略对齐。
 - 验证结果：`build/test-selection.ps1`、`internal/selection`、`apps/host` 全量回归通过（除两项需要真实原生热键占用环境、历史即跳过的 `TestRecordingRestoresWhenOwnerExits`/`TestRecordingReleasesAndRestoresLatestBindings`，与本次改动无关，复测历史提交亦为跳过/依赖真实环境）；`build/test-source.ps1` 仓库边界、追踪路径与引用许可证检查通过；`gofmt` 全部通过。未运行联网测试，未修改用户本机真实配置与安装。
+- 固定安装器已从干净提交 `9c4cf517` 重建并更新：`dist/release/WinOne-setup.exe` 为 121,220,307 字节，SHA-256 `c16d5b4346040e1c416d1175e8e386220a1ff1350c586de392f950732f5ec343`；配套卸载器 2,681,907 字节，SHA-256 `6b8c1600ef52ea8833d78ab9e4542a87c29dc01079a74186e734955afee75c8a`。654 项载荷、包清单、安装器产物及发布元数据核对通过；旧包保留在 `_temp/selection-enhance-20261220/prior-release/`。未运行真实安装或修改用户配置。
 
 ## 全软件界面视觉核查与修复（2026-12-19）
 
