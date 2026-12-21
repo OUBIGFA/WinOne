@@ -4,7 +4,7 @@
 
 | 主题 | 当前入口 |
 | --- | --- |
-| 使用与更新 | [使用说明](使用说明.md)、[0.1.2 待审发布说明](releases/v0.1.2.md)、[0.1.1 发布说明](releases/v0.1.1.md)、[首次正式发布](releases/v0.1.0.md) |
+| 使用与更新 | [使用说明](使用说明.md)、[0.1.2 发布说明](releases/v0.1.2.md)、[0.1.1 发布说明](releases/v0.1.1.md)、[首次正式发布](releases/v0.1.0.md) |
 | 工程、构建与验证 | [工程导航](engineering-map.md)、[仓库目录与构建入口](repository.md)、[开发状态与验证范围](development.md) |
 | 功能范围与性能 | [架构与性能约定](working-rules/architecture-performance.md)、[性能测量](performance-baseline.md) |
 | 界面、导航与设置保存 | [界面约定](working-rules/ui.md)、[界面设计规范（DESIGN.md）](../DESIGN.md)、[设置保存机制](settings-persistence-20261201.md) |

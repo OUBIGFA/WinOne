@@ -60,7 +60,7 @@ func TestRecordingRestoresWhenOwnerExits(t *testing.T) {
 	deadline := time.Now().Add(3 * time.Second)
 	for time.Now().Before(deadline) {
 		runtime.mu.Lock()
-		restored := runtime.recording == nil && len(runtime.statuses) == 7 && runtime.statuses[0].Registered && runtime.statuses[2].Registered && runtime.statuses[3].Registered && runtime.statuses[6].ID == "open-winone" && runtime.statuses[6].Registered
+		restored := runtime.recording == nil && len(runtime.statuses) == 8 && runtime.statuses[0].Registered && runtime.statuses[2].Registered && runtime.statuses[3].Registered && runtime.statuses[6].ID == "open-winone" && runtime.statuses[6].Registered && runtime.statuses[7].ID == "repeat" && runtime.statuses[7].Shortcut == "" && !runtime.statuses[7].Registered
 		runtime.mu.Unlock()
 		if restored {
 			return
@@ -110,7 +110,7 @@ func TestRecordingReleasesAndRestoresLatestBindings(t *testing.T) {
 	if err = runtime.endRecording(token); err != nil {
 		t.Fatal(err)
 	}
-	if len(registrar.active) != 7 || registrar.active[1].Shortcut != "Ctrl+Shift+F9" || registrar.active[2].Shortcut != "Shift+C" || registrar.active[3].Shortcut != "Alt+Shift+A" || registrar.active[5].Shortcut != "Ctrl+Shift+Q" || registrar.active[6].ID != "open-winone" || registrar.active[6].Shortcut != "Alt+A" {
+	if len(registrar.active) != 8 || registrar.active[1].Shortcut != "Ctrl+Shift+F9" || registrar.active[2].Shortcut != "Shift+C" || registrar.active[3].Shortcut != "Alt+Shift+A" || registrar.active[5].Shortcut != "Ctrl+Shift+Q" || registrar.active[6].ID != "open-winone" || registrar.active[6].Shortcut != "Alt+A" || registrar.active[7].ID != "repeat" || registrar.active[7].Shortcut != "" {
 		t.Fatal(registrar.active)
 	}
 }
