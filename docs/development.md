@@ -6,6 +6,7 @@
 - 对照 MIT 许可 `selection-hook` 的选区门禁收紧自动回退链路：原生读取器与 Host 双重校验自动复制资格，拦截滚动条、滑块、按钮、表头、菜单、标签页、树控件等非文本交互控件与缩放/自定义光标；鼠标自动回退仅放行按下或抬起出现 `IDC_IBEAM`，或标准箭头/手型光标落在 `Edit`/`Document`/`Text`/`Group` 文本容器；键盘 `Shift+导航键` 自动回退要求焦点位于文本控件，自动 `Ctrl+A` 仅走只读选区读取、不合成复制按键；手动取词快捷键保留显式复制回退能力（`non_text` 与敏感字段除外）。
 - 识别 UIA `TreeItem`/`TabItem`/`DataItem` 已选对象项及 MSAA 非 `ROLE_SYSTEM_TEXT` 对象选区并返回 `non_text`；前置过滤 `Progman`/`WorkerW`/`Shell_TrayWnd`/`Shell_SecondaryTrayWnd` 非文本光标手势，限制 `Shift+Click` 为同窗口有锚点的单 `Shift` 扩选；`restoreClipboardLocked` 写入 `ExcludeClipboardContentFromMonitorProcessing`、`CanIncludeInClipboardHistory=0`、`CanUploadToCloudClipboard=0` 并跳过快照中的旧排除格式。
 - 验证结果：`build/build-selection.ps1`（8 项 Rust 单元测试与零警告 Release 编译）、`build/test-selection.ps1`（`internal/selection` 与 `apps/host` 回归及 `go vet`）及 `build/test-source.ps1` 源码门禁通过。未运行联网测试，未在用户当前桌面执行前台注入测试，未修改用户真实安装与配置。
+- 固定安装器已从干净提交 `a48ed5a8` 重建并更新：`dist/release/WinOne-setup.exe` 为 121,220,174 字节，SHA-256 `8b8a7600e33754b8be1593abeda0f5c932dab01b5ee2ce45743b5e483e1c7ea5`；配套卸载器 2,683,809 字节，SHA-256 `fdf85fd6863c3dd2d7e85390fea01c9e24eb5a5120492974b13fa3b75b280413`。654 项载荷、包清单、安装器产物及发布元数据核对通过；旧包保留在 `_temp/s1224-01a2a5/prior-release/`。未运行真实安装或修改用户配置。
 
 ## v0.1.2 正式发布（2026-12-21）
 
