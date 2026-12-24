@@ -55,6 +55,9 @@ func (g *Gesture) PointerWithRect(down bool, x, y int32, stamp uint32, window ui
 	}
 	if !g.down || window == 0 || window != g.window {
 		g.down, g.previousClick = false, false
+		if window != g.clickWindow {
+			g.prevUpValid = false
+		}
 		return false
 	}
 	g.down = false
@@ -75,8 +78,9 @@ func (g *Gesture) PointerWithRect(down bool, x, y int32, stamp uint32, window ui
 	// selection-hook / mioclip so slow first clicks never form false double-clicks,
 	// while normal double/triple clicks with slight hand drift are preserved.
 	double := g.previousClick && g.clickWindow == window && held <= g.DoubleClickMilliseconds && g.downTime-g.clickTime <= g.DoubleClickMilliseconds && distance(x, g.clickX) <= int64(g.DragX) && distance(y, g.clickY) <= int64(g.DragY)
+	shiftSelect := shift && g.prevUpValid && g.clickWindow == window
 	originX, originY := g.x, g.y
-	if !drag && !double && shift && g.prevUpValid {
+	if !drag && !double && shiftSelect {
 		originX, originY = g.prevUpX, g.prevUpY
 	}
 	g.lastOriginX, g.lastOriginY = originX, originY
@@ -84,7 +88,7 @@ func (g *Gesture) PointerWithRect(down bool, x, y int32, stamp uint32, window ui
 	// Keep the click chain: the third click commonly expands a word to a
 	// paragraph. Dropping it after a double click also dismisses its toolbar.
 	g.previousClick, g.clickX, g.clickY, g.clickWindow, g.clickTime = !drag && held <= g.DoubleClickMilliseconds, x, y, window, stamp
-	return drag || double || shift
+	return drag || double || shiftSelect
 }
 
 func SelectionKey(key uint32, shift, control, alt bool) bool {
@@ -95,6 +99,10 @@ func SelectionKey(key uint32, shift, control, alt bool) bool {
 		return true
 	}
 	return shift && key >= 0x21 && key <= 0x28
+}
+
+func SelectAllKey(key uint32, shift, control, alt bool) bool {
+	return !alt && !shift && control && key == 'A'
 }
 
 // Both Windows copy/cut chords count as a user's clipboard change, so a
@@ -108,17 +116,26 @@ func clipboardShortcut(key uint32, shift, control, alt bool) bool {
 
 // Remember the chord at key-down. Users can release Shift/Ctrl before the
 // selection key; sampling modifiers only at key-up loses that completed edit.
-type KeyboardGesture struct{ selected [256]bool }
+type KeyboardGesture struct {
+	selected  [256]bool
+	selectAll [256]bool
+}
 
 func (g *KeyboardGesture) Key(down bool, key uint32, shift, control, alt bool) bool {
+	selected, _ := g.KeyKind(down, key, shift, control, alt)
+	return selected
+}
+
+func (g *KeyboardGesture) KeyKind(down bool, key uint32, shift, control, alt bool) (selected, selectAll bool) {
 	if key >= uint32(len(g.selected)) {
-		return false
+		return false, false
 	}
 	if down {
 		g.selected[key] = SelectionKey(key, shift, control, alt)
-		return false
+		g.selectAll[key] = SelectAllKey(key, shift, control, alt)
+		return false, false
 	}
-	selected := g.selected[key]
-	g.selected[key] = false
-	return selected
+	selected, selectAll = g.selected[key], g.selectAll[key]
+	g.selected[key], g.selectAll[key] = false, false
+	return selected, selectAll
 }

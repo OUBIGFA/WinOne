@@ -365,10 +365,22 @@ func buildReaderRequest(event Event) map[string]any {
 	if event.Kind == "manual" {
 		request["manual"] = true
 	}
+	if event.SelectAll {
+		request["select_all"] = true
+	}
 	if !event.Keyboard {
 		request["point"] = event.Point
 		if event.OriginValid {
 			request["origin"] = event.Origin
+		}
+		if event.CursorSampled {
+			request["cursor_sampled"] = true
+			if event.TextCursor {
+				request["text_cursor"] = true
+			}
+			if event.StandardCursor {
+				request["standard_cursor"] = true
+			}
 		}
 	}
 	return request
@@ -384,7 +396,7 @@ func parseSelectionReply(data []byte) (Selection, error) {
 		if result.Text == "" {
 			return Selection{}, errors.New("划词读取返回空内容")
 		}
-	case "empty", "sensitive", "stale", "unsupported", "unrelated", "too_large", "unavailable", "copyable", "woken":
+	case "empty", "non_text", "sensitive", "stale", "unsupported", "unrelated", "too_large", "unavailable", "copyable", "woken":
 		if result.Text != "" {
 			return Selection{}, errors.New("划词读取响应无效")
 		}
@@ -400,6 +412,9 @@ func finalizeSelection(ctx context.Context, event Event, result Selection) (Sele
 		fmt.Fprintf(os.Stderr, "selection response: status=%s\n", result.Status)
 	}
 	if result.Status == "copyable" {
+		if !allowCompatibilityCopy(event) {
+			return Selection{Status: "unsupported"}, nil
+		}
 		result, err := copySelection(ctx, event)
 		if os.Getenv("WINONE_SELECTION_DIAGNOSTICS") == "1" {
 			fmt.Fprintf(os.Stderr, "selection compatibility: status=%s cancelled=%v error=%v\n", result.Status, ctx.Err() != nil, err)
@@ -410,6 +425,19 @@ func finalizeSelection(ctx context.Context, event Event, result Selection) (Sele
 		return result, err
 	}
 	return result, nil
+}
+
+func allowCompatibilityCopy(event Event) bool {
+	if event.Kind == "manual" {
+		return true
+	}
+	if event.Kind != "selection" || event.SelectAll {
+		return false
+	}
+	if !event.Keyboard && event.CursorSampled && !event.TextCursor && !event.StandardCursor {
+		return false
+	}
+	return true
 }
 
 func ReadSelection(ctx context.Context, executable string, event Event) (Selection, error) {

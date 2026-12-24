@@ -41,9 +41,40 @@ func TestGestureRecognizesSelectionButNotClicksOrWindowChanges(t *testing.T) {
 	if g.Pointer(false, 160, 80, 1600, 2, false) {
 		t.Fatal("selection crossed source windows")
 	}
+	// A cross-window release invalidates the prior click anchor; re-anchor on window 1 first.
+	g.Pointer(true, 10, 10, 1650, 1, false)
+	g.Pointer(false, 10, 10, 1660, 1, false)
 	g.Pointer(true, 10, 10, 1700, 1, true)
 	if !g.Pointer(false, 10, 10, 1710, 1, true) {
 		t.Fatal("shift click was missed")
+	}
+}
+
+func TestGestureShiftClickRequiresPriorAnchorInSameWindow(t *testing.T) {
+	g := Gesture{DragX: 4, DragY: 4, DoubleClickMilliseconds: 500}
+	g.Pointer(true, 20, 20, 100, 1, true)
+	if g.Pointer(false, 20, 20, 120, 1, true) {
+		t.Fatal("unanchored first shift click triggered selection")
+	}
+	g.Pointer(true, 20, 20, 200, 1, false)
+	g.Pointer(false, 20, 20, 220, 1, false)
+	g.Pointer(true, 60, 20, 300, 2, true)
+	if g.Pointer(false, 60, 20, 320, 2, true) {
+		t.Fatal("shift click in a different window triggered selection")
+	}
+}
+
+func TestKeyboardGestureDistinguishesSelectAllFromShiftNavigation(t *testing.T) {
+	var g KeyboardGesture
+	g.KeyKind(true, 'A', false, true, false)
+	selected, selectAll := g.KeyKind(false, 'A', false, false, false)
+	if !selected || !selectAll {
+		t.Fatalf("Ctrl+A not classified as selectAll: selected=%v selectAll=%v", selected, selectAll)
+	}
+	g.KeyKind(true, 0x27, true, false, false)
+	selected, selectAll = g.KeyKind(false, 0x27, false, false, false)
+	if !selected || selectAll {
+		t.Fatalf("Shift+Right misclassified: selected=%v selectAll=%v", selected, selectAll)
 	}
 }
 

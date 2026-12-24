@@ -8,7 +8,7 @@ use std::sync::mpsc::{sync_channel, SyncSender};
 use std::time::{Duration, Instant};
 use windows::Win32::{
     Foundation::{HWND, POINT},
-    System::{Com::*, Ole::*, Variant::{VT_BSTR, VT_R8}},
+    System::{Com::*, Ole::*, Variant::{VARIANT, VT_ARRAY, VT_BSTR, VT_DISPATCH, VT_I4, VT_R8, VT_UNKNOWN, VariantClear}},
     UI::{Accessibility::*, WindowsAndMessaging::*},
 };
 use windows_core::Interface;
@@ -24,6 +24,14 @@ struct Request {
     origin: Option<[f64; 2]>,
     #[serde(default)]
     manual: bool,
+    #[serde(default)]
+    select_all: bool,
+    #[serde(default)]
+    text_cursor: bool,
+    #[serde(default)]
+    standard_cursor: bool,
+    #[serde(default)]
+    cursor_sampled: bool,
     #[serde(default)]
     wake: bool,
 }
@@ -42,6 +50,13 @@ struct Reply {
 struct CandidateFailures(Option<&'static str>);
 impl CandidateFailures {
     fn record(&mut self, primary: bool, status: &'static str) {
+        if status == "non_text" {
+            self.0 = Some("non_text");
+            return;
+        }
+        if self.0 == Some("non_text") {
+            return;
+        }
         if primary || self.0.is_none() {
             self.0 = Some(status);
         }
@@ -302,38 +317,119 @@ fn retrieve_with(automation: &IUIAutomation, request: &Request) -> Result<Reply,
         // Most providers are already ready. Registering a subtree subscription
         // before every read adds cross-process work even to the successful path.
         let mut context = SelectionContext::collect(request, automation, &root)?;
-        let first = context.read(request, automation);
-        if !needs_copy(&first, request.manual) { return first }
-        if context.content_ready() { return context.finish(request, automation, Reply::status("copyable")) }
-        wake_chromium_accessibility(window, request.origin.or(request.point));
-        let (sender, changes) = sync_channel(1);
-        let handler: IUIAutomationStructureChangedEventHandler = StructureChanged(sender).into();
-        if automation.AddStructureChangedEventHandler(&root, TreeScope_Subtree, None, &handler).is_err() {
+        let mut result = context.read(request, automation);
+        // A dormant Chromium document can initially look unsupported. Give
+        // automatic gestures the same read-only retry as manual requests.
+        if matches!(result, Err("unsupported")) && !context.content_ready() {
+            wake_chromium_accessibility(window, request.origin.or(request.point));
+            let (sender, changes) = sync_channel(1);
+            let handler: IUIAutomationStructureChangedEventHandler = StructureChanged(sender).into();
+            if automation.AddStructureChangedEventHandler(&root, TreeScope_Subtree, None, &handler).is_ok() {
+                let _subscription = Subscription { automation: automation.clone(), root: root.clone(), handler };
+                let deadline = Instant::now() + Duration::from_millis(600);
+                loop {
+                    context = SelectionContext::collect(request, automation, &root)?;
+                    result = context.read(request, automation);
+                    if !matches!(result, Err("unsupported")) || context.content_ready() { break }
+                    if changes.recv_timeout(deadline.saturating_duration_since(Instant::now())).is_err() { break }
+                }
+            }
+        }
+        if context.allows_copy(request, &result) {
             return context.finish(request, automation, Reply::status("copyable"));
         }
-        let _subscription = Subscription { automation: automation.clone(), root: root.clone(), handler };
-        // Chromium creates the accessible document asynchronously on first use.
-        // Re-query only after its structural event, never after an arbitrary
-        // delay or a full-document fallback. A caret/sensitive/stale result ends
-        // immediately. Parent process cancellation also bounds external COM calls.
-        let deadline = Instant::now() + Duration::from_millis(600);
-        loop {
-            context = SelectionContext::collect(request, automation, &root)?;
-            let result = context.read(request, automation);
-            if !needs_copy(&result, request.manual) { return result }
-            if context.content_ready() || changes.recv_timeout(deadline.saturating_duration_since(Instant::now())).is_err() {
-                return context.finish(request, automation, Reply::status("copyable"));
-            }
-            if !source_current(request) { return Err("stale") }
-        }
+        result
     }
 }
 
-// A caret is authoritative for an automatic gesture. A deliberate shortcut
-// can still ask the source application to copy its selection, which may live
-// outside the focused editor. Errors and sensitive/stale sources never admit it.
-fn needs_copy(result: &Result<Reply, &'static str>, manual: bool) -> bool {
-    matches!(result, Err("unsupported")) || manual && matches!(result, Err("empty"))
+fn is_uia_object_selection_item(kind: UIA_CONTROLTYPE_ID) -> bool {
+    kind == UIA_TreeItemControlTypeId || kind == UIA_TabItemControlTypeId || kind == UIA_DataItemControlTypeId
+}
+
+fn is_interactive_non_text_control(kind: UIA_CONTROLTYPE_ID) -> bool {
+    kind == UIA_ScrollBarControlTypeId
+        || kind == UIA_ThumbControlTypeId
+        || kind == UIA_SliderControlTypeId
+        || kind == UIA_TitleBarControlTypeId
+        || kind == UIA_TabItemControlTypeId
+        || kind == UIA_ButtonControlTypeId
+        || kind == UIA_SplitButtonControlTypeId
+        || kind == UIA_HeaderControlTypeId
+        || kind == UIA_HeaderItemControlTypeId
+        || kind == UIA_MenuBarControlTypeId
+        || kind == UIA_MenuControlTypeId
+        || kind == UIA_MenuItemControlTypeId
+        || kind == UIA_ToolBarControlTypeId
+        || kind == UIA_StatusBarControlTypeId
+        || kind == UIA_ComboBoxControlTypeId
+        || kind == UIA_CheckBoxControlTypeId
+        || kind == UIA_RadioButtonControlTypeId
+        || kind == UIA_TreeControlTypeId
+        || kind == UIA_TreeItemControlTypeId
+}
+
+fn is_automatic_copy_text_control(kind: UIA_CONTROLTYPE_ID) -> bool {
+    kind == UIA_EditControlTypeId
+        || kind == UIA_DocumentControlTypeId
+        || kind == UIA_TextControlTypeId
+        || kind == UIA_GroupControlTypeId
+}
+
+// Automatic clipboard fallback follows selection-hook's proven gates:
+// - Manual shortcut requests can ask the verified foreground app to copy when
+//   read-only APIs report unsupported or empty (unless an object selection was
+//   detected).
+// - Automatic Ctrl+A never synthesizes a copy chord (it commonly selects all
+//   files/items/nodes in non-text views).
+// - Drags/clicks touching scrollbars, sliders, buttons, headers, menus, tabs
+//   or tree items never synthesize a copy chord.
+// - Pointer gestures require an I-beam cursor at press or release, or a
+//   standard arrow/hand cursor over a text/document/group control.
+// - Keyboard Shift+navigation requires focus on an edit/document/text control.
+fn automatic_copy_allowed(
+    request: &Request,
+    result: &Result<Reply, &'static str>,
+    has_interactive_control: bool,
+    primary_control: Option<UIA_CONTROLTYPE_ID>,
+    has_text_control: bool,
+) -> bool {
+    if request.manual {
+        return matches!(result, Err("unsupported" | "empty"));
+    }
+    if !matches!(result, Err("unsupported")) || request.select_all || has_interactive_control {
+        return false;
+    }
+    if request.point.is_none() {
+        return primary_control.is_some_and(|kind| {
+            kind == UIA_EditControlTypeId || kind == UIA_DocumentControlTypeId || kind == UIA_TextControlTypeId
+        });
+    }
+    if request.text_cursor {
+        return true;
+    }
+    let standard_or_unsampled = if request.cursor_sampled { request.standard_cursor } else { true };
+    standard_or_unsampled
+        && (primary_control.is_some_and(is_automatic_copy_text_control) || has_text_control)
+}
+
+unsafe fn classify_msaa_role(accessible: &IAccessible, child: &VARIANT) -> &'static str {
+    let Ok(mut role) = (unsafe { accessible.get_accRole(child) }) else {
+        return "unsupported";
+    };
+    let verdict = unsafe {
+        if role.Anonymous.Anonymous.vt == VT_I4 {
+            let val = role.Anonymous.Anonymous.Anonymous.lVal as u32;
+            if val != ROLE_SYSTEM_TEXT && (ROLE_SYSTEM_TITLEBAR..=ROLE_SYSTEM_OUTLINEBUTTON).contains(&val) {
+                "non_text"
+            } else {
+                "unsupported"
+            }
+        } else {
+            "unsupported"
+        }
+    };
+    let _ = unsafe { VariantClear(&mut role) };
+    verdict
 }
 
 // Legacy providers can report an explicit selected string. A Value/Name is
@@ -341,22 +437,49 @@ fn needs_copy(result: &Result<Reply, &'static str>, manual: bool) -> bool {
 fn read_legacy_selection(request: &Request, path: &[IUIAutomationElement]) -> Result<Reply, &'static str> {
     unsafe {
         if !source_current(request) { return Err("stale") }
+        let mut saw_non_text = false;
         for element in path {
             if let Ok(legacy) = element.GetCurrentPatternAs::<IUIAutomationLegacyIAccessiblePattern>(UIA_LegacyIAccessiblePatternId) {
                 if let Ok(accessible) = legacy.GetIAccessible() {
                     if let Ok(mut value) = accessible.accSelection() {
-                        if value.Anonymous.Anonymous.vt == VT_BSTR {
+                        let vt = value.Anonymous.Anonymous.vt;
+                        if vt == VT_BSTR {
                             let raw = value.Anonymous.Anonymous.Anonymous.bstrVal.to_string();
-                            let _ = windows::Win32::System::Variant::VariantClear(&mut value);
+                            let _ = VariantClear(&mut value);
                             let text = clean_object_replacement_chars(&raw);
                             if text.len() > 65536 { return Err("too_large") }
                             if !text.trim().is_empty() && source_current(request) {
                                 return Ok(Reply { status: "selected", text: Some(text), rectangles: vec![] });
                             }
-                        } else { let _ = windows::Win32::System::Variant::VariantClear(&mut value); }
+                        } else if vt == VT_UNKNOWN || (vt.0 & VT_ARRAY.0) != 0 {
+                            saw_non_text = true;
+                            let _ = VariantClear(&mut value);
+                        } else if vt == VT_I4 {
+                            if classify_msaa_role(&accessible, &value) == "non_text" {
+                                saw_non_text = true;
+                            }
+                            let _ = VariantClear(&mut value);
+                        } else if vt == VT_DISPATCH {
+                            if let Some(dispatch) = value.Anonymous.Anonymous.Anonymous.pdispVal.as_ref() {
+                                if let Ok(selected_acc) = dispatch.cast::<IAccessible>() {
+                                    let mut child_self = VARIANT::default();
+                                    (*child_self.Anonymous.Anonymous).vt = VT_I4;
+                                    (*child_self.Anonymous.Anonymous).Anonymous.lVal = CHILDID_SELF as i32;
+                                    if classify_msaa_role(&selected_acc, &child_self) == "non_text" {
+                                        saw_non_text = true;
+                                    }
+                                }
+                            }
+                            let _ = VariantClear(&mut value);
+                        } else {
+                            let _ = VariantClear(&mut value);
+                        }
                     }
                 }
             }
+        }
+        if saw_non_text {
+            return Err("non_text");
         }
         Err("unsupported")
     }
@@ -389,6 +512,7 @@ fn selection_path(request: &Request, automation: &IUIAutomation, root: &IUIAutom
 struct SelectionContext {
     focus: Option<IUIAutomationElement>,
     paths: Vec<Vec<IUIAutomationElement>>,
+    pointer_paths: usize,
 }
 
 impl SelectionContext {
@@ -441,12 +565,13 @@ impl SelectionContext {
             }
             if paths.is_empty() { return Err("unrelated") }
         }
+        let pointer_paths = paths.len();
         if let (Some(f), Some(fp)) = (&focus, &focus_path) {
             if !visited.iter().any(|seen| automation.CompareElements(seen, f).is_ok_and(|same| same.as_bool())) {
                 paths.push(fp.clone());
             }
         }
-        Ok(Self { focus, paths })
+        Ok(Self { focus, paths, pointer_paths })
       }
     }
 
@@ -461,6 +586,32 @@ impl SelectionContext {
                 || element.GetCurrentPattern(UIA_SelectionPatternId).is_ok()
                 || get_text_pattern(element).is_some())
       }
+    }
+
+    fn allows_copy(&self, request: &Request, result: &Result<Reply, &'static str>) -> bool {
+        unsafe {
+            let endpoint_paths = if request.point.is_some() {
+                &self.paths[..self.pointer_paths]
+            } else {
+                &self.paths[..]
+            };
+            let has_interactive = endpoint_paths.iter().any(|path| {
+                path.iter().take(4).any(|el| {
+                    el.CurrentControlType().is_ok_and(is_interactive_non_text_control)
+                })
+            });
+            let primary_control = self
+                .paths
+                .first()
+                .and_then(|path| path.first())
+                .and_then(|el| el.CurrentControlType().ok());
+            let has_text_control = endpoint_paths.iter().any(|path| {
+                path.iter().take(3).any(|el| {
+                    el.CurrentControlType().is_ok_and(is_automatic_copy_text_control)
+                })
+            });
+            automatic_copy_allowed(request, result, has_interactive, primary_control, has_text_control)
+        }
     }
 
     fn finish(&self, request: &Request, automation: &IUIAutomation, reply: Reply) -> Result<Reply, &'static str> {
@@ -538,27 +689,76 @@ mod tests {
 
     #[test]
     fn copy_depends_on_selection_capability_and_explicit_intent() {
+        let auto_ibeam = Request {
+            window: 1,
+            pid: 2,
+            point: Some([20.0, 20.0]),
+            origin: Some([10.0, 20.0]),
+            manual: false,
+            select_all: false,
+            text_cursor: true,
+            standard_cursor: true,
+            cursor_sampled: true,
+            wake: false,
+        };
+        let manual_req = Request { manual: true, point: None, origin: None, ..auto_ibeam };
         for (status, automatic, manual) in [
             ("unsupported", true, true),
             ("empty", false, true),
+            ("non_text", false, false),
             ("sensitive", false, false),
             ("stale", false, false),
             ("unrelated", false, false),
             ("unavailable", false, false),
             ("too_large", false, false),
         ] {
-            assert_eq!(needs_copy(&Err(status), false), automatic, "automatic {status}");
-            assert_eq!(needs_copy(&Err(status), true), manual, "manual {status}");
+            assert_eq!(
+                automatic_copy_allowed(&auto_ibeam, &Err(status), false, Some(UIA_PaneControlTypeId), false),
+                automatic,
+                "automatic {status}"
+            );
+            assert_eq!(
+                automatic_copy_allowed(&manual_req, &Err(status), true, Some(UIA_ButtonControlTypeId), false),
+                manual,
+                "manual {status}"
+            );
         }
         let selected = Ok(Reply { status: "selected", text: Some("exact selection".into()), rectangles: vec![] });
-        assert!(!needs_copy(&selected, false));
-        assert!(!needs_copy(&selected, true));
+        assert!(!automatic_copy_allowed(&auto_ibeam, &selected, false, Some(UIA_EditControlTypeId), true));
+        assert!(!automatic_copy_allowed(&manual_req, &selected, false, Some(UIA_EditControlTypeId), true));
+
+        // Non-text drags (scrollbars, buttons, custom resize cursors, Ctrl+A) never copy automatically.
+        let non_ibeam_pane = Request { text_cursor: false, standard_cursor: true, ..auto_ibeam };
+        assert!(!automatic_copy_allowed(&non_ibeam_pane, &Err("unsupported"), false, Some(UIA_PaneControlTypeId), false));
+        assert!(automatic_copy_allowed(&non_ibeam_pane, &Err("unsupported"), false, Some(UIA_GroupControlTypeId), true));
+        assert!(!automatic_copy_allowed(&auto_ibeam, &Err("unsupported"), true, Some(UIA_ScrollBarControlTypeId), false));
+
+        let resize_cursor = Request { text_cursor: false, standard_cursor: false, ..auto_ibeam };
+        assert!(!automatic_copy_allowed(&resize_cursor, &Err("unsupported"), false, Some(UIA_DocumentControlTypeId), true));
+
+        let ctrl_a = Request { point: None, origin: None, select_all: true, text_cursor: false, ..auto_ibeam };
+        assert!(!automatic_copy_allowed(&ctrl_a, &Err("unsupported"), false, Some(UIA_EditControlTypeId), true));
+
+        let shift_arrow = Request { point: None, origin: None, select_all: false, text_cursor: false, ..auto_ibeam };
+        assert!(automatic_copy_allowed(&shift_arrow, &Err("unsupported"), false, Some(UIA_EditControlTypeId), true));
+        assert!(!automatic_copy_allowed(&shift_arrow, &Err("unsupported"), false, Some(UIA_ListItemControlTypeId), false));
+    }
+
+    #[test]
+    fn non_text_object_selection_dominates_candidate_failures() {
+        let mut failures = CandidateFailures::default();
+        failures.record(true, "unsupported");
+        failures.record(false, "non_text");
+        assert_eq!(failures.status(), "non_text");
     }
 
     #[test]
     fn older_reader_requests_remain_automatic() {
         let request: Request = serde_json::from_str(r#"{"window":123,"pid":456,"point":[10,20]}"#).unwrap();
         assert!(!request.manual);
+        assert!(!request.select_all);
+        assert!(!request.text_cursor);
+        assert!(!request.cursor_sampled);
         assert!(!request.wake);
         let request: Request = serde_json::from_str(r#"{"window":123,"pid":456,"manual":true}"#).unwrap();
         assert!(request.manual);
@@ -651,6 +851,15 @@ fn read_path_selection(request: &Request, path: &[IUIAutomationElement]) -> Resu
                 return Ok(Reply { status: "selected", text: Some(text), rectangles: boxes });
             }
             if kind == UIA_EditControlTypeId { return Err("unsupported") }
+            // Object selection items (Explorer files, tree nodes, tabs, data grids)
+            // without a TextPattern represent selected UI objects rather than text.
+            if is_uia_object_selection_item(kind) {
+                if let Ok(item) = element.GetCurrentPatternAs::<IUIAutomationSelectionItemPattern>(UIA_SelectionItemPatternId) {
+                    if item.CurrentIsSelected().is_ok_and(|selected| selected.as_bool()) {
+                        return Err("non_text");
+                    }
+                }
+            }
         }
         Err("unsupported")
     }

@@ -104,6 +104,10 @@ func TestReaderFixture(t *testing.T) {
 		_, _ = os.Stdout.WriteString(`{"status":"selected","text":"fixture selection","rectangles":[]}`)
 		os.Exit(0)
 	}
+	if mode == "copyable" {
+		_ = json.NewEncoder(os.Stdout).Encode(Selection{Status: "copyable"})
+		os.Exit(0)
+	}
 	if mode == "invalid" {
 		_, _ = os.Stdout.WriteString(`{"status":"sensitive","text":"must not escape"}`)
 		os.Exit(0)
@@ -157,6 +161,56 @@ func TestReaderPreservesManualIntentAndPointerOrigin(t *testing.T) {
 		} else if len(request.Point) != 2 || len(request.Origin) != 2 || request.Point[0] != 90 || request.Origin[0] != 10 {
 			t.Fatalf("pointer request lost actual selection origin: %+v", request)
 		}
+	}
+}
+
+func TestReaderGatesCompatibilityCopyOnManualOrTextCursorAndRejectsSelectAll(t *testing.T) {
+	self, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	// An impossible source makes entry into the copy path observable as "stale"
+	// before it can open the clipboard or send keystrokes.
+	t.Setenv("WINONE_SELECTION_READER_FIXTURE", "copyable")
+	for _, test := range []struct {
+		name  string
+		event Event
+		want  string
+	}{
+		{"auto_select_all_blocked", Event{Kind: "selection", Keyboard: true, SelectAll: true}, "unsupported"},
+		{"auto_custom_cursor_blocked", Event{Kind: "selection", CursorSampled: true, TextCursor: false, StandardCursor: false}, "unsupported"},
+		{"unknown_kind_blocked", Event{Kind: "", Keyboard: true}, "unsupported"},
+		{"auto_ibeam_admitted", Event{Kind: "selection", CursorSampled: true, TextCursor: true, StandardCursor: true}, "stale"},
+		{"auto_shift_nav_admitted", Event{Kind: "selection", Keyboard: true, SelectAll: false}, "stale"},
+		{"manual_admitted", Event{Kind: "manual", Keyboard: true}, "stale"},
+	} {
+		event := test.event
+		event.Window, event.ProcessID = ^uintptr(0), 1
+		got, err := readSelection(context.Background(), self, event, 10*time.Second)
+		if err != nil || got.Status != test.want || got.Text != "" {
+			t.Errorf("%s: got %+v, %v; want %s", test.name, got, err, test.want)
+		}
+	}
+}
+
+func TestPointerCursorAndShellWindowClassification(t *testing.T) {
+	const arrow, beam, hand, sizeWE = uintptr(1), uintptr(2), uintptr(3), uintptr(4)
+	if sampled, text, std := classifyPointerCursors(beam, sizeWE, arrow, beam, hand); !sampled || !text || !std {
+		t.Fatalf("press I-beam was not recognized: sampled=%v text=%v std=%v", sampled, text, std)
+	}
+	if sampled, text, std := classifyPointerCursors(sizeWE, sizeWE, arrow, beam, hand); !sampled || text || std {
+		t.Fatalf("resize cursor was misclassified as text/standard: sampled=%v text=%v std=%v", sampled, text, std)
+	}
+	if sampled, text, std := classifyPointerCursors(arrow, hand, arrow, beam, hand); !sampled || text || !std {
+		t.Fatalf("arrow->hand cursor was not classified as standard: sampled=%v text=%v std=%v", sampled, text, std)
+	}
+	for _, shellClass := range []string{"Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd"} {
+		if !isDesktopOrTaskbarClass(shellClass) {
+			t.Fatalf("desktop/taskbar class not filtered: %s", shellClass)
+		}
+	}
+	if isDesktopOrTaskbarClass("Chrome_WidgetWin_1") {
+		t.Fatal("application window misclassified as desktop/taskbar")
 	}
 }
 

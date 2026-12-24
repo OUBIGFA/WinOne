@@ -1,5 +1,12 @@
 # 开发状态
 
+## 划词误触发复制根因修复（2026-12-24）
+
+- 排查确认日常操作频繁触发复制由六处链路叠加导致：只读 UIA/MSAA 返回 `unsupported` 后无条件降级为 `copyable` 并向目标程序注入 `Ctrl+Insert` / `Ctrl+C`；`Shift+Click` 未校验同窗口前置点击锚点与 `Ctrl`/`Alt` 组合修饰；UIA `SelectionItemPattern` 与 MSAA `get_accSelection` 的对象选择未与文本选区分开，导致文件、树节点和列表项被复制；桌面与任务栏壳层窗口拖拽未前置过滤；自动 `Ctrl+A` 在非文本视图触发合成复制；剪贴板还原未写入系统历史与监听器排除标记，导致还原写回被 `Win+V` 或剪贴板工具记录为新复制。
+- 对照 MIT 许可 `selection-hook` 的选区门禁收紧自动回退链路：原生读取器与 Host 双重校验自动复制资格，拦截滚动条、滑块、按钮、表头、菜单、标签页、树控件等非文本交互控件与缩放/自定义光标；鼠标自动回退仅放行按下或抬起出现 `IDC_IBEAM`，或标准箭头/手型光标落在 `Edit`/`Document`/`Text`/`Group` 文本容器；键盘 `Shift+导航键` 自动回退要求焦点位于文本控件，自动 `Ctrl+A` 仅走只读选区读取、不合成复制按键；手动取词快捷键保留显式复制回退能力（`non_text` 与敏感字段除外）。
+- 识别 UIA `TreeItem`/`TabItem`/`DataItem` 已选对象项及 MSAA 非 `ROLE_SYSTEM_TEXT` 对象选区并返回 `non_text`；前置过滤 `Progman`/`WorkerW`/`Shell_TrayWnd`/`Shell_SecondaryTrayWnd` 非文本光标手势，限制 `Shift+Click` 为同窗口有锚点的单 `Shift` 扩选；`restoreClipboardLocked` 写入 `ExcludeClipboardContentFromMonitorProcessing`、`CanIncludeInClipboardHistory=0`、`CanUploadToCloudClipboard=0` 并跳过快照中的旧排除格式。
+- 验证结果：`build/build-selection.ps1`（8 项 Rust 单元测试与零警告 Release 编译）、`build/test-selection.ps1`（`internal/selection` 与 `apps/host` 回归及 `go vet`）及 `build/test-source.ps1` 源码门禁通过。未运行联网测试，未在用户当前桌面执行前台注入测试，未修改用户真实安装与配置。
+
 ## v0.1.2 正式发布（2026-12-21）
 
 - [GitHub Release](https://github.com/OUBIGFA/WinOne/releases/tag/v0.1.2) 标题为 `WinOne 0.1.2`，已公开并设为最新正式版；附注标签 `v0.1.2` 指向 `27cddc7dbdcdd8384aa5e98fa73461706b6a1f4b`。发布正文与 [0.1.2 发布说明](releases/v0.1.2.md) 一致。

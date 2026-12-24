@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"golang.org/x/sys/windows"
 	"runtime"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"unsafe"
@@ -20,8 +21,11 @@ var (
 	procWindowFromPoint   = user32.NewProc("WindowFromPoint")
 	procGetAncestor       = user32.NewProc("GetAncestor")
 	procGetWindowRect     = user32.NewProc("GetWindowRect")
+	procGetClassName      = user32.NewProc("GetClassNameW")
 	procGetAsyncKeyState  = user32.NewProc("GetAsyncKeyState")
 	procGetCursorPos      = user32.NewProc("GetCursorPos")
+	procGetCursorInfo     = user32.NewProc("GetCursorInfo")
+	procLoadCursor        = user32.NewProc("LoadCursorW")
 	procGetMessage        = user32.NewProc("GetMessageW")
 	procTranslateMessage  = user32.NewProc("TranslateMessage")
 	procDispatchMessage   = user32.NewProc("DispatchMessageW")
@@ -33,7 +37,6 @@ var (
 	procUnhookWindowsHook = user32.NewProc("UnhookWindowsHookEx")
 	procSetWinEventHook   = user32.NewProc("SetWinEventHook")
 	procUnhookWinEvent    = user32.NewProc("UnhookWinEvent")
-	procGetClipSeq        = user32.NewProc("GetClipboardSequenceNumber")
 	shell32               = windows.NewLazySystemDLL("shell32.dll")
 	procQueryNotifState   = shell32.NewProc("SHQueryUserNotificationState")
 )
@@ -44,16 +47,25 @@ var keyboardCallback = windows.NewCallback(keyboardHook)
 var focusCallback = windows.NewCallback(focusHook)
 
 type Event struct {
-	Origin            [2]int32
-	OriginValid       bool
-	Kind              string
-	Window            uintptr
-	ProcessID         uint32
-	Point             [2]int32
-	Keyboard          bool
-	Sequence          uint64
-	ClipboardSequence uintptr
-	Timestamp         uint32
+	Origin         [2]int32
+	OriginValid    bool
+	Kind           string
+	Window         uintptr
+	ProcessID      uint32
+	Point          [2]int32
+	Keyboard       bool
+	SelectAll      bool
+	TextCursor     bool
+	StandardCursor bool
+	CursorSampled  bool
+	Sequence       uint64
+	Timestamp      uint32
+}
+type cursorInfo struct {
+	Size   uint32
+	Flags  uint32
+	Cursor uintptr
+	X, Y   int32
 }
 type nativeMessage struct {
 	Window         uintptr
@@ -76,14 +88,18 @@ type keyInput struct {
 // Watcher owns only three OS hooks and their message thread. Callbacks enqueue
 // metadata; no UIA, disk, clipboard or model work runs on the input thread.
 type Watcher struct {
-	events     chan Event
-	done       chan struct{}
-	thread     uint32
-	sequence   atomic.Uint64
-	foreground atomic.Uintptr
-	gesture    Gesture
-	keys       KeyboardGesture
-	mu         sync.Mutex
+	events      chan Event
+	done        chan struct{}
+	thread      uint32
+	sequence    atomic.Uint64
+	foreground  atomic.Uintptr
+	gesture     Gesture
+	keys        KeyboardGesture
+	downCursor  uintptr
+	arrowCursor uintptr
+	beamCursor  uintptr
+	handCursor  uintptr
+	mu          sync.Mutex
 }
 
 func StartWatcher() (*Watcher, error) {
@@ -130,6 +146,9 @@ func (w *Watcher) run(ready chan<- error) {
 	dy, _, _ := procGetSystemMetrics.Call(69)
 	double, _, _ := procGetDoubleClick.Call()
 	w.gesture = Gesture{DragX: int32(dx), DragY: int32(dy), DoubleClickMilliseconds: uint32(double)}
+	w.arrowCursor, _, _ = procLoadCursor.Call(0, 32512) // IDC_ARROW
+	w.beamCursor, _, _ = procLoadCursor.Call(0, 32513)  // IDC_IBEAM
+	w.handCursor, _, _ = procLoadCursor.Call(0, 32649)  // IDC_HAND
 	mouse, _, err := procSetWindowsHookEx.Call(14, mouseCallback, 0, 0)
 	if mouse == 0 {
 		ready <- err
@@ -238,6 +257,47 @@ func modifier(key uintptr) bool {
 	return value&0x8000 != 0
 }
 
+func currentCursor() uintptr {
+	info := cursorInfo{Size: uint32(unsafe.Sizeof(cursorInfo{}))}
+	if ok, _, _ := procGetCursorInfo.Call(uintptr(unsafe.Pointer(&info))); ok == 0 {
+		return 0
+	}
+	return info.Cursor
+}
+
+func classifyPointerCursors(down, up, arrow, beam, hand uintptr) (sampled, textCursor, standardCursor bool) {
+	if beam == 0 || (down == 0 && up == 0) {
+		return false, false, false
+	}
+	textCursor = down == beam || up == beam
+	// Matches selection-hook: when neither endpoint saw IDC_IBEAM, only an
+	// arrow or hand release cursor may still represent selectable web/document
+	// text; resize/crosshair/custom cursors belong to non-text drags.
+	standardCursor = textCursor || up == arrow || up == hand || (up == 0 && (down == arrow || down == hand))
+	return true, textCursor, standardCursor
+}
+
+func isDesktopOrTaskbarClass(className string) bool {
+	switch strings.ToLower(className) {
+	case "progman", "workerw", "shell_traywnd", "shell_secondarytraywnd":
+		return true
+	default:
+		return false
+	}
+}
+
+func isDesktopOrTaskbarWindow(window uintptr) bool {
+	if window == 0 {
+		return false
+	}
+	var buf [64]uint16
+	n, _, _ := procGetClassName.Call(window, uintptr(unsafe.Pointer(&buf[0])), uintptr(len(buf)))
+	if n == 0 {
+		return false
+	}
+	return isDesktopOrTaskbarClass(windows.UTF16ToString(buf[:n]))
+}
+
 func (w *Watcher) emit(event Event) {
 	if event.Kind == "selection" || event.Kind == "dismiss" && !event.Keyboard && event.Window != 0 {
 		w.foreground.Store(event.Window)
@@ -276,23 +336,32 @@ func mouseHook(code int32, message uintptr, data unsafe.Pointer) uintptr {
 				if source != window {
 					sourcePID = windowProcessID(source)
 				}
-				w.gesture.PointerWithRect(true, input.X, input.Y, input.Time, source, windowRect(source), modifier(0x10))
+				w.downCursor = currentCursor()
+				shiftOnly := modifier(0x10) && !modifier(0x11) && !modifier(0x12)
+				w.gesture.PointerWithRect(true, input.X, input.Y, input.Time, source, windowRect(source), shiftOnly)
 				w.emit(Event{Kind: "dismiss", Window: source, ProcessID: sourcePID, Point: [2]int32{input.X, input.Y}, Timestamp: input.Time})
 			case 0x202:
 				window, _ := Foreground()
 				hit := pointerWindow(input)
 				source := pointerReleaseSource(window, hit, w.gesture.window)
-				if w.gesture.PointerWithRect(false, input.X, input.Y, input.Time, source, windowRect(source), modifier(0x10)) {
-					seq, _, _ := procGetClipSeq.Call()
+				upCursor := currentCursor()
+				shiftOnly := modifier(0x10) && !modifier(0x11) && !modifier(0x12)
+				if w.gesture.PointerWithRect(false, input.X, input.Y, input.Time, source, windowRect(source), shiftOnly) {
+					sampled, textCursor, standardCursor := classifyPointerCursors(w.downCursor, upCursor, w.arrowCursor, w.beamCursor, w.handCursor)
+					if !textCursor && (isDesktopOrTaskbarWindow(source) || isDesktopOrTaskbarWindow(hit)) {
+						break
+					}
 					w.emit(Event{
-						Kind:              "selection",
-						Window:            source,
-						ProcessID:         windowProcessID(source),
-						Point:             [2]int32{input.X, input.Y},
-						Origin:            [2]int32{w.gesture.lastOriginX, w.gesture.lastOriginY},
-						OriginValid:       true,
-						ClipboardSequence: seq,
-						Timestamp:         input.Time,
+						Kind:           "selection",
+						Window:         source,
+						ProcessID:      windowProcessID(source),
+						Point:          [2]int32{input.X, input.Y},
+						Origin:         [2]int32{w.gesture.lastOriginX, w.gesture.lastOriginY},
+						OriginValid:    true,
+						TextCursor:     textCursor,
+						StandardCursor: standardCursor,
+						CursorSampled:  sampled,
+						Timestamp:      input.Time,
 					})
 				}
 			case 0x204, 0x207, 0x20A, 0x20E:
@@ -319,16 +388,17 @@ func keyboardHook(code int32, message uintptr, data unsafe.Pointer) uintptr {
 					if clipboardShortcut(input.Key, shift, ctrl, alt) {
 						physicalCopyRevision.Add(1)
 					}
-					w.keys.Key(true, input.Key, shift, ctrl, alt)
+					w.keys.KeyKind(true, input.Key, shift, ctrl, alt)
 					if !isModifierOnlyKey(input.Key) {
 						w.emit(event)
 					}
 				}
-				if isUp && w.keys.Key(false, input.Key, shift, ctrl, alt) {
-					seq, _, _ := procGetClipSeq.Call()
-					event.Kind = "selection"
-					event.ClipboardSequence = seq
-					w.emit(event)
+				if isUp {
+					if selected, selectAll := w.keys.KeyKind(false, input.Key, shift, ctrl, alt); selected {
+						event.Kind = "selection"
+						event.SelectAll = selectAll
+						w.emit(event)
+					}
 				}
 			}
 		}

@@ -70,7 +70,13 @@ func TestClipboardFormatsPreserveTextImagesHTMLAndFilesWithoutGuessingHandles(t 
 }
 
 func TestClipboardOwnerMetadataIsNotReplayedAsContent(t *testing.T) {
-	for _, name := range []string{"DataObject", "Ole Private Data"} {
+	for _, name := range []string{
+		"DataObject",
+		"Ole Private Data",
+		"ExcludeClipboardContentFromMonitorProcessing",
+		"CanIncludeInClipboardHistory",
+		"CanUploadToCloudClipboard",
+	} {
 		if !clipboardTransportFormat(name) {
 			t.Fatalf("stale owner metadata would be restored: %s", name)
 		}

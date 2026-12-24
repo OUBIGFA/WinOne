@@ -9,6 +9,7 @@ import (
 	"os"
 	"runtime"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 	"unicode/utf16"
@@ -17,7 +18,7 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-// Only the reader's verified source outcome admits this path. Keep the
+// Only verified copyable requests enter this path. Keep the
 // transaction in the Host: cancellation can kill the UIA worker, but must not
 // kill the owner responsible for restoring the user's clipboard.
 const copyInputMarker = uintptr(0x574F5345)
@@ -105,7 +106,58 @@ func memoryClipboardFormat(format uint32) bool {
 // OLE's transport descriptors refer to the previous owner/data object. They
 // are not user payloads and cannot be replayed after replacing that owner.
 func clipboardTransportFormat(name string) bool {
-	return name == "DataObject" || name == "Ole Private Data"
+	switch name {
+	case "DataObject", "Ole Private Data",
+		"ExcludeClipboardContentFromMonitorProcessing",
+		"CanIncludeInClipboardHistory",
+		"CanUploadToCloudClipboard":
+		return true
+	default:
+		return false
+	}
+}
+
+var (
+	clipExcludeFormatsOnce sync.Once
+	fmtExcludeMonitor      uint32
+	fmtCanIncludeHistory   uint32
+	fmtCanUploadCloud      uint32
+)
+
+func registerClipboardExcludeFormats() {
+	clipExcludeFormatsOnce.Do(func() {
+		reg := user32.NewProc("RegisterClipboardFormatW")
+		register := func(name string) uint32 {
+			ptr, err := windows.UTF16PtrFromString(name)
+			if err != nil {
+				return 0
+			}
+			id, _, _ := reg.Call(uintptr(unsafe.Pointer(ptr)))
+			return uint32(id)
+		}
+		fmtExcludeMonitor = register("ExcludeClipboardContentFromMonitorProcessing")
+		fmtCanIncludeHistory = register("CanIncludeInClipboardHistory")
+		fmtCanUploadCloud = register("CanUploadToCloudClipboard")
+	})
+}
+
+func setClipboardExcludeMarkersLocked() {
+	registerClipboardExcludeFormats()
+	writeZeroDWORD := func(format uint32) {
+		if format == 0 {
+			return
+		}
+		h, _, _ := kernel32.NewProc("GlobalAlloc").Call(0x0042, 4) // GHND (GMEM_MOVEABLE|GMEM_ZEROINIT)
+		if h == 0 {
+			return
+		}
+		if ok, _, _ := user32.NewProc("SetClipboardData").Call(uintptr(format), h); ok == 0 {
+			kernel32.NewProc("GlobalFree").Call(h)
+		}
+	}
+	writeZeroDWORD(fmtExcludeMonitor)
+	writeZeroDWORD(fmtCanIncludeHistory)
+	writeZeroDWORD(fmtCanUploadCloud)
 }
 
 // Windows regenerates CF_TEXT/CF_OEMTEXT/CF_LOCALE from CF_UNICODETEXT.
@@ -262,6 +314,9 @@ func restoreClipboardLocked(saved []clipboardFormat) error {
 			return errors.New("剪贴板格式恢复失败")
 		}
 		handles[i] = 0 // ownership transferred to Windows
+	}
+	if len(saved) > 0 {
+		setClipboardExcludeMarkersLocked()
 	}
 	return nil
 }
@@ -440,30 +495,22 @@ func copySelection(ctx context.Context, event Event) (result Selection, failure 
 	}
 	copyRevision := physicalCopyRevision.Load()
 	stage = "copy"
-	// Fast path: if the target app auto-copied on mouse-up (e.g. terminals or
-	// custom widgets), the clipboard sequence already moved since mouse-up.
-	autoCopied := event.ClipboardSequence != 0 && before != event.ClipboardSequence && physicalCopyRevision.Load() == copyRevision
-	changed := autoCopied
-	if !changed {
-		if err := sendCopyChord(compatibilityCopyInputs()); err != nil {
-			return Selection{}, err
-		}
-		// Ctrl+Insert is tried first (matching selection-hook's 100ms budget
-		// before falling back to Ctrl+C on non-terminal GUI apps).
-		ctrlInsertBudget := 110 * time.Millisecond
-		canTryCtrlC := allowCtrlCFallback(event.Window, event.ProcessID, processImagePath(event.ProcessID))
-		if !canTryCtrlC {
-			ctrlInsertBudget = 300 * time.Millisecond
-		}
-		_, changed = waitClipboardChange(ctx, before, ctrlInsertBudget)
-		if !changed && canTryCtrlC && ctx.Err() == nil && current() && physicalCopyRevision.Load() == copyRevision {
-			if sameSource, released := ready(); sameSource && released {
-				stage = "copy-ctrl-c"
-				if err := sendCopyChord(compatibilityCtrlCInputs()); err != nil {
-					return Selection{}, err
-				}
-				_, changed = waitClipboardChange(ctx, before, 200*time.Millisecond)
+	if err := sendCopyChord(compatibilityCopyInputs()); err != nil {
+		return Selection{}, err
+	}
+	ctrlInsertBudget := 110 * time.Millisecond
+	canTryCtrlC := allowCtrlCFallback(event.Window, event.ProcessID, processImagePath(event.ProcessID))
+	if !canTryCtrlC {
+		ctrlInsertBudget = 300 * time.Millisecond
+	}
+	_, changed := waitClipboardChange(ctx, before, ctrlInsertBudget)
+	if !changed && canTryCtrlC && ctx.Err() == nil && current() && physicalCopyRevision.Load() == copyRevision {
+		if sameSource, released := ready(); sameSource && released {
+			stage = "copy-ctrl-c"
+			if err := sendCopyChord(compatibilityCtrlCInputs()); err != nil {
+				return Selection{}, err
 			}
+			_, changed = waitClipboardChange(ctx, before, 200*time.Millisecond)
 		}
 	}
 	if !changed {
@@ -491,14 +538,12 @@ func copySelection(ctx context.Context, event Event) (result Selection, failure 
 		}
 		return Selection{Status: "stale"}, nil
 	}
-	if !autoCopied {
-		defer func() {
-			if err := restoreClipboardLocked(saved); err != nil {
-				failure = err
-				result = Selection{}
-			}
-		}()
-	}
+	defer func() {
+		if err := restoreClipboardLocked(saved); err != nil {
+			failure = err
+			result = Selection{}
+		}
+	}()
 	stage = "read"
 	if !current() || ctx.Err() != nil {
 		return Selection{Status: "stale"}, nil
