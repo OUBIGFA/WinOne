@@ -2,9 +2,9 @@ package wintray
 
 import (
 	"encoding/json"
-	"github.com/egoist/mygo/ui"
 	"testing"
 	"time"
+	"winone/modules/nativeui/bindui"
 )
 
 func TestBackgroundSaveKeepsEditsDuringTheSnapshotReload(t *testing.T) {
@@ -20,9 +20,9 @@ func TestBackgroundSaveKeepsEditsDuringTheSnapshotReload(t *testing.T) {
 		return f.fake.handle(method, params)
 	})
 	p := f.page
-	tt := ui.NewTester(func(c *ui.Context) { f.h.Env.Persistence.BeginFrame(); p.View(c); f.h.Env.Persistence.Tick(c, false) }, 1300, 1200)
+	tt := bindui.NewTester(func() { f.h.Env.Persistence.BeginFrame(); p.View(); f.h.Env.Persistence.Tick(false) }, float32(1300), float32(1200))
 	p.draft.Value.ManagedApps[0].Value.Args = "first"
-	tt.Frame()
+	tt.Update()
 	tt.Advance(time.Second)
 	select {
 	case <-started:
@@ -39,7 +39,7 @@ func TestBackgroundSaveKeepsEditsDuringTheSnapshotReload(t *testing.T) {
 		t.Fatal("saving disabled program settings")
 	}
 	p.draft.Value.ManagedApps[0].Value.Args = "latest"
-	tt.Frame()
+	tt.Update()
 	close(release)
 	release = nil
 	f.h.Settle(tt)

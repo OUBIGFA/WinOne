@@ -4,7 +4,9 @@ import (
 	"fmt"
 	"testing"
 	"time"
+	"winone/modules/nativeui/bindui"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"winone/desktopmygo/i18n"
 	"winone/desktopmygo/kit"
@@ -28,7 +30,7 @@ func TestConfiguredProviderLeadsWithModelsAndKeepsConnectionDraft(t *testing.T) 
 	if !hasInput || input.Offscreen {
 		t.Fatalf("expanded connection input is unavailable: %+v", input)
 	}
-	tt.ClickAt(input.Bounds.X+input.Bounds.W/2, input.Bounds.Y+input.Bounds.H/2)
+	tt.ClickAt(ui.Point{X: input.Bounds.X + input.Bounds.W/2, Y: input.Bounds.Y + input.Bounds.H/2})
 	tt.Key(ui.Cmd, ui.KeyA)
 	tt.Type("https://changed.example/v1")
 	settle(h, tt)
@@ -60,13 +62,13 @@ func TestNewPresetShowsConnectionBeforeModels(t *testing.T) {
 func TestClearingConnectionAddressKeepsTypingFocus(t *testing.T) {
 	_, h, p, _ := setup(t)
 	p.editor.connectionOpen = true
-	tt := ui.NewTester(p.View, 1100, 2400)
+	tt := bindui.NewTester(p.View, float32(1100), float32(2400))
 	settle(h, tt)
 	field, ok := tt.AccessByRole(ui.RoleTextField, i18n.T("ai.address"))
 	if !ok {
 		t.Fatal("missing address input")
 	}
-	tt.ClickAt(field.Bounds.X+field.Bounds.W/2, field.Bounds.Y+field.Bounds.H/2)
+	tt.ClickAt(ui.Point{X: field.Bounds.X + field.Bounds.W/2, Y: field.Bounds.Y + field.Bounds.H/2})
 	tt.Key(ui.Cmd, ui.KeyA)
 	tt.Key(0, ui.KeyBackspace)
 	settle(h, tt)
@@ -155,7 +157,7 @@ func TestAIExperienceLayouts(t *testing.T) {
 						p.gateway.connectOpen = scene == 19
 						p.gateway.networkOpen = scene == 20
 					case scene == 21 || scene == 22:
-						view = func(c *ui.Context) { e.avatarView(c, pr, false) }
+						view = func() { e.avatarView(pr, false) }
 						e.avatar.mode = "builtin"
 						if scene == 22 {
 							e.avatar.mode = "url"
@@ -176,17 +178,17 @@ func TestAIExperienceLayouts(t *testing.T) {
 						if scene < 29 {
 							a.creating, a.temporary, a.name, a.ttl = true, scene == 27, "Desktop client", "1h"
 							a.browser = scene == 28
-							view = func(c *ui.Context) { a.createView(c, p) }
+							view = func() { a.createView(p) }
 						} else {
 							a.begin(p, callerKey{ID: "fixture", Name: "Desktop client", Limit: &callerLimit{Period: "day", Tokens: 200000, Cost: 5}})
 							a.tab = scene - 29
-							view = func(c *ui.Context) { a.editorView(c, p) }
+							view = func() { a.editorView(p) }
 						}
 					case scene == 32:
 						a := &p.gateway.access
 						a.identityOpen, a.rules, a.fields = true, []gatewayOIDCRule{}, fields{}
 						a.rule.Claims = map[string]string{"repository": "team/project"}
-						view = func(c *ui.Context) { a.oidcView(c, p) }
+						view = func() { a.oidcView(p) }
 					case scene == 33:
 						p.catalog.err, p.choosingPreset = "Service list could not be loaded. Retry when your connection is available.", true
 					case scene == 34:
@@ -196,17 +198,18 @@ func TestAIExperienceLayouts(t *testing.T) {
 					case scene == 36:
 						p.gateway.calls.loaded = true
 						p.gateway.calls.routes = []gatewayCall{{ID: 1, Time: "10:24", Agent: "Relay", Model: "GPT A", Done: true}, {ID: 2, Time: "10:26", Agent: "Relay", Model: "GPT B", Error: "Connection timed out", Status: 504}}
-						view = func(c *ui.Context) { p.gateway.recentCallsView(c, p) }
+						view = func() { p.gateway.recentCallsView(p) }
 					case scene == 37:
 						p.gateway.runtimeURL = "http://127.0.0.1:1/session/layout/"
 						g := &p.gateway.history
 						g.source, g.state = p.gateway.runtimeURL, &gatewayHistoryState{}
-						view = func(c *ui.Context) { kit.Disclosure(c, accessT("historyTab"), "", new(true), func() { g.View(c, p) }) }
+						view = func() { kit.Disclosure(accessT("historyTab"), "", new(true), func() { g.View(p) }) }
 					}
-					tt := ui.NewTester(func(c *ui.Context) {
+					tt := bindui.NewTester(func() {
+						c := ui.Current()
 						c.SetTheme(kit.Theme(c.Preferences(), dark))
-						ui.Scroll(c).Fill().Padding(20).Children(func() { view(c) })
-					}, width, 900)
+						ui.ScrollView().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(20)).Children(func() { view() })
+					}, float32(width), float32(900))
 					settle(h, tt)
 					// Inspect the expanded gateway content itself, below the
 					// resizable model list, rather than recapturing its first screen.
@@ -216,7 +219,7 @@ func TestAIExperienceLayouts(t *testing.T) {
 							label = accessT("networkTab")
 						}
 						if b, ok := tt.Find(label); ok {
-							tt.Scroll(float32(width-10), 450, 0, b.Y-40)
+							tt.Scroll(ui.Point{X: float32(width - 10), Y: 450}, 0, b.Y-40)
 							tt.Advance(300 * time.Millisecond)
 							settle(h, tt)
 						}
@@ -242,10 +245,11 @@ func TestAIExperienceSupportsLargeText(t *testing.T) {
 		for _, scale := range []float32{1.5, 2} {
 			for scene := 0; scene < 3; scene++ {
 				p.choosingPreset, p.bulkProvidersOpen = scene == 1, scene == 2
-				tt := ui.NewTester(func(c *ui.Context) {
+				tt := bindui.NewTester(func() {
+					c := ui.Current()
 					c.SetTheme(kit.Theme(c.Preferences(), false))
-					ui.Scroll(c).Fill().Padding(20).Children(func() { p.View(c) })
-				}, 880, 1000)
+					ui.ScrollView().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(20)).Children(func() { p.View() })
+				}, float32(880), float32(1000))
 				tt.SetPreferences(ui.Preferences{TextScale: scale, ReduceMotion: true})
 				settle(h, tt)
 				for _, text := range tt.Texts() {

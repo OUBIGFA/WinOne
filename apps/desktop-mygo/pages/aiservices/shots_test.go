@@ -4,8 +4,7 @@ import (
 	"fmt"
 	"os"
 	"testing"
-
-	"github.com/egoist/mygo/ui"
+	"winone/modules/nativeui/bindui"
 
 	"winone/desktopmygo/i18n"
 )
@@ -27,7 +26,7 @@ func TestShots(t *testing.T) {
 		}
 	})
 	for i, label := range []string{homeT("home"), i18n.T("ai.customProviders"), i18n.T("ai.addProvidersTab"), i18n.T("gateway.title")} {
-		h.Shots(t, fmt.Sprintf("aiservices-%d", i), p.View, 1600, func(tt *ui.Tester) {
+		h.Shots(t, fmt.Sprintf("aiservices-%d", i), p.View, 1600, func(tt *bindui.Tester) {
 			if err := tt.Click(label); err != nil {
 				t.Fatalf("tab %q: %v", label, err)
 			}

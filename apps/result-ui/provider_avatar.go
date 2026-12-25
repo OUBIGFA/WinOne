@@ -5,6 +5,7 @@ import (
 	"errors"
 	"image"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"winone/internal/ai"
@@ -75,9 +76,9 @@ func decodeProviderAvatar(data []byte) (avatar *providerAvatar, err error) {
 	return &providerAvatar{bitmap: bitmap, bytes: w * h * 4}, nil
 }
 
-func (p *Panel) providerImage(c *ui.Context, t *ui.Theme, name string, size float32) ui.Element {
+func (p *Panel) providerImage(t *ui.Theme, name string, size float32) ui.Element {
 	if !ai.IsStoredAvatar(name) {
-		return providerImage(c, t, name, size)
+		return providerImage(t, name, size)
 	}
 	if p.avatars == nil {
 		p.avatars = map[string]*providerAvatar{}
@@ -123,15 +124,17 @@ func (p *Panel) providerImage(c *ui.Context, t *ui.Theme, name string, size floa
 	}
 	p.avatarClock++
 	entry.used = p.avatarClock
+
 	if entry.bitmap != nil {
-		return ui.Image(c, entry.bitmap).Size(size, size).Fit(ui.Contain).Shrink(0).Role(ui.RoleNone)
+		return ui.Image(entry.bitmap).Fit(ui.Contain).Style(s.Width(size), s.Height(size), s.NoShrink(true)).Role(ui.RoleNone)
 	}
+
 	if entry.svg != nil {
 		// Standalone SVG images use black as their default currentColor, just
 		// like the same image in an HTML img. The app theme must not tint it.
-		return ui.Image(c, entry.svg).Size(size, size).Fit(ui.Contain).Shrink(0).TextColor(ui.Hex("#000000")).Role(ui.RoleNone)
+		return ui.Image(entry.svg).Fit(ui.Contain).Style(s.Width(size), s.Height(size), s.NoShrink(true), s.TextColor(s.Hex("#000000"))).Role(ui.RoleNone)
 	}
-	element := providerImage(c, t, "service", size)
+	element := providerImage(t, "service", size)
 	if entry.error != "" {
 		element.Description(entry.error)
 	}

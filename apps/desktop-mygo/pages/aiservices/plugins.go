@@ -1,12 +1,14 @@
 package aiservices
 
 import (
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"strings"
 	"winone/desktopmygo/core"
 	"winone/desktopmygo/i18n"
 	"winone/desktopmygo/kit"
 	"winone/desktopmygo/kit/icons"
+	"winone/modules/nativeui/bindui"
 )
 
 type pluginItem struct {
@@ -162,9 +164,9 @@ func (p *page) usePlugin(a agent) {
 	p.focusAccount = true
 }
 
-func (s *pluginPanel) View(c *ui.Context, p *page) {
-	ui.Column(c).FillWidth().Gap(kit.HeadingGap).Children(func() {
-		if kit.SubTabs(c, &s.tab, []string{pluginT("discover"), pluginT("search"), pluginT("installedTitle")}, nil) && !s.busy {
+func (s *pluginPanel) View(p *page) {
+	ui.Column().Style(style.Width(style.Fill), style.Gap(kit.HeadingGap)).Children(func() {
+		if kit.SubTabs(&s.tab, []string{pluginT("discover"), pluginT("search"), pluginT("installedTitle")}, nil) && !s.busy {
 			s.err, s.warnings = "", nil
 		}
 		if !s.busy && s.err == "" {
@@ -176,56 +178,57 @@ func (s *pluginPanel) View(c *ui.Context, p *page) {
 			}
 		}
 		if s.err != "" {
-			kit.Notice(c, kit.Failure, "", s.err, nil)
+			kit.Notice(kit.Failure, "", s.err, nil)
 		}
 		for _, warning := range s.warnings {
-			kit.Notice(c, kit.Caution, "", warning, nil)
+			kit.Notice(kit.Caution, "", warning, nil)
 		}
 		if s.busy {
 			label := "loading"
 			if s.action == "install" {
 				label = "installing"
 			}
-			kit.Status(c, pluginT(label))
+			kit.Status(pluginT(label))
 		}
+
 		switch s.tab {
 		case pluginDiscoverTab:
-			s.discoverView(c, p)
+			s.discoverView(p)
 		case pluginSearchTab:
-			ui.Row(c).FillWidth().Gap(8).Wrap().Children(func() {
-				kit.TextInput(c, &s.query).Grow(1).MinWidth(220).Placeholder(pluginT("query")).Label(pluginT("query")).Disabled(s.busy)
-				if kit.Button(c, pluginT("search"), icons.Search, s.busy && s.action == "search").Disabled(s.busy).Clicked() {
+			ui.Row().Style(style.Width(style.Fill), style.Gap(8), style.Wrap(true)).Children(func() {
+				kit.TextInput(&s.query).Style(style.Grow(1), style.MinWidth(220)).Placeholder(pluginT("query")).Label(pluginT("query")).Disabled(s.busy)
+				kit.Button(pluginT("search"), icons.Search, s.busy && s.action == "search").Disabled(s.busy).OnClick(bindui.Action(func() {
 					s.search(p)
-				}
-				if kit.Button(c, pluginT("installByName"), icons.Download, s.busy && s.action == "install").Disabled(s.busy || strings.TrimSpace(s.query) == "").Clicked() {
+				}))
+				kit.Button(pluginT("installByName"), icons.Download, s.busy && s.action == "install").Disabled(s.busy || strings.TrimSpace(s.query) == "").OnClick(bindui.Action(func() {
 					s.install(p, strings.TrimSpace(s.query))
-				}
+				}))
 			})
 			if s.searched {
 				if len(s.results) == 0 {
-					kit.Help(c, pluginT("noResults"))
+					kit.Help(pluginT("noResults"))
 				}
-				s.items(c, p, s.results)
+				s.items(p, s.results)
 			}
 		case pluginInstalledTab:
-			ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(12).Children(func() {
-				kit.Caption(c, i18n.T("aiPlugins.count", "count", len(s.installed))).Grow(1)
-				if kit.Button(c, i18n.T("common.refresh"), icons.RefreshCw, false).Disabled(s.busy).Clicked() {
+			ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.Gap(12)).Children(func() {
+				kit.Caption(i18n.T("aiPlugins.count", "count", len(s.installed))).Style(style.Grow(1))
+				kit.Button(i18n.T("common.refresh"), icons.RefreshCw, false).Disabled(s.busy).OnClick(bindui.Action(func() {
 					s.load(p)
-				}
+				}))
 			})
 			if s.loaded && len(s.installed) == 0 {
-				kit.Help(c, pluginT("empty"))
+				kit.Help(pluginT("empty"))
 			}
-			s.items(c, p, s.installed)
+			s.items(p, s.installed)
 		}
 	})
 }
 
-func (s *pluginPanel) discoverView(c *ui.Context, p *page) {
-	ui.Row(c).FillWidth().Gap(8).Wrap().AlignItems(ui.Center).Children(func() {
+func (s *pluginPanel) discoverView(p *page) {
+	ui.Row().Style(style.Width(style.Fill), style.Gap(8), style.Wrap(true), style.Align(style.Center)).Children(func() {
 		before := s.filter
-		kit.TextInput(c, &s.filter).Grow(1).MinWidth(180).Placeholder(pluginT("filter")).Label(pluginT("filter"))
+		kit.TextInput(&s.filter).Style(style.Grow(1), style.MinWidth(180)).Placeholder(pluginT("filter")).Label(pluginT("filter"))
 		if before != s.filter {
 			s.page = 0
 		}
@@ -236,61 +239,63 @@ func (s *pluginPanel) discoverView(c *ui.Context, p *page) {
 		if s.kind == "" {
 			s.kind = "all"
 		}
-		changed, trigger := kit.Select(c, &s.kind, kinds)
+		changed, trigger := kit.Select(&s.kind, kinds)
 		trigger.Label(pluginT("kind"))
 		if changed {
 			s.page = 0
 		}
-		if kit.Button(c, pluginT("refresh"), icons.RefreshCw, false).Disabled(s.busy).Clicked() {
+		kit.Button(pluginT("refresh"), icons.RefreshCw, false).Disabled(s.busy).OnClick(bindui.Action(func() {
 			s.discover(p)
-		}
+		}))
 	})
 	rows, total := s.discoveryPage()
 	if s.discoveryLoaded {
-		kit.Caption(c, i18n.T("aiPlugins.count", "count", total))
+		kit.Caption(i18n.T("aiPlugins.count", "count", total))
 		if total == 0 {
-			kit.Help(c, pluginT("noResults"))
+			kit.Help(pluginT("noResults"))
 		}
 	}
-	s.items(c, p, rows)
+	s.items(p, rows)
+
 	if total > pluginPageSize {
-		ui.Row(c).FillWidth().Gap(12).AlignItems(ui.Center).Children(func() {
-			if kit.Button(c, pluginT("previous"), icons.ChevronLeft, false).Disabled(s.page == 0).Clicked() {
+		ui.Row().Style(style.Width(style.Fill), style.Gap(12), style.Align(style.Center)).Children(func() {
+
+			kit.Button(pluginT("previous"), icons.ChevronLeft, false).Disabled(s.page == 0).OnClick(bindui.Action(func() {
 				s.page--
-			}
-			kit.Caption(c, i18n.T("aiPlugins.page", "page", s.page+1, "pages", (total+pluginPageSize-1)/pluginPageSize)).Grow(1)
-			if kit.Button(c, pluginT("next"), icons.ChevronRight, false).Disabled((s.page+1)*pluginPageSize >= total).Clicked() {
+			}))
+			kit.Caption(i18n.T("aiPlugins.page", "page", s.page+1, "pages", (total+pluginPageSize-1)/pluginPageSize)).Style(style.Grow(1))
+			kit.Button(pluginT("next"), icons.ChevronRight, false).Disabled((s.page+1)*pluginPageSize >= total).OnClick(bindui.Action(func() {
 				s.page++
-			}
+			}))
 		})
 	}
 }
 
-func (s *pluginPanel) items(c *ui.Context, p *page, items []pluginItem) {
+func (s *pluginPanel) items(p *page, items []pluginItem) {
 	if len(items) == 0 {
 		return
 	}
-	kit.Panel(c, func() {
+	kit.Panel(func() {
 		for _, item := range items {
 			item := item
-			ui.Column(c.Key(item.Spec)).FillWidth().Gap(8).Padding(kit.RowPadY, kit.RowPadX).Children(func() {
-				ui.Row(c).FillWidth().Gap(12).AlignItems(ui.Center).Wrap().Children(func() {
-					ui.Column(c).Grow(1).MinWidth(180).Gap(4).Children(func() {
-						ui.Row(c).FillWidth().Gap(8).Wrap().AlignItems(ui.Center).Children(func() {
-							kit.Strong(c, item.Name).MinWidth(0).Shrink(1)
+			ui.Column().Key(item.Spec).Style(style.Width(style.Fill), style.Gap(8), style.Padding(kit.RowPadY, kit.RowPadX)).Children(func() {
+				ui.Row().Style(style.Width(style.Fill), style.Gap(12), style.Align(style.Center), style.Wrap(true)).Children(func() {
+					ui.Column().Style(style.Grow(1), style.MinWidth(180), style.Gap(4)).Children(func() {
+						ui.Row().Style(style.Width(style.Fill), style.Gap(8), style.Wrap(true), style.Align(style.Center)).Children(func() {
+							kit.Strong(item.Name).Style(style.MinWidth(0), style.Shrink(1))
 							if item.Kind != "" || item.Error != "" || item.Installed && len(item.Providers) == 0 {
-								kit.Badge(c, pluginT("unavailable"), kit.Info)
+								kit.Badge(pluginT("unavailable"), kit.Info)
 							}
 						})
-						kit.Caption(c, strings.TrimSpace(item.Package+" "+item.Version)).Selectable()
-						kit.Caption(c, pluginT("kind."+pluginKind(item.Kind)))
+						kit.Caption(strings.TrimSpace(item.Package + " " + item.Version)).Selectable()
+						kit.Caption(pluginT("kind." + pluginKind(item.Kind)))
 					})
 					if !item.Installed {
-						if kit.PrimaryButton(c, pluginT("install"), icons.Download, false).Disabled(s.busy || item.Kind != "").Clicked() {
+						kit.PrimaryButton(pluginT("install"), icons.Download, false).Disabled(s.busy || item.Kind != "").OnClick(bindui.Action(func() {
 							s.install(p, item.Spec)
-						}
+						}))
 					} else if len(item.Providers) == 0 {
-						kit.Caption(c, pluginT("noProviders"))
+						kit.Caption(pluginT("noProviders"))
 					}
 					for _, a := range item.Providers {
 						a := a
@@ -298,23 +303,23 @@ func (s *pluginPanel) items(c *ui.Context, p *page, items []pluginItem) {
 						if len(item.Providers) > 1 {
 							label = a.Name
 						}
-						if kit.Button(c, label, icons.UserRound, false).Disabled(s.busy || p.draft == nil || len(p.draft.Value.Providers) >= maxProviders).Clicked() {
+						kit.Button(label, icons.UserRound, false).Disabled(s.busy || p.draft == nil || len(p.draft.Value.Providers) >= maxProviders).OnClick(bindui.Action(func() {
 							p.usePlugin(a)
-						}
+						}))
 					}
 				})
 				if item.Kind != "" {
-					kit.Help(c, pluginT("requires."+pluginKind(item.Kind)))
+					kit.Help(pluginT("requires." + pluginKind(item.Kind)))
 				}
 				description := item.Summary[language()]
 				if description == "" {
 					description = item.Description
 				}
 				if description != "" {
-					kit.Help(c, description)
+					kit.Help(description)
 				}
 				if item.Error != "" {
-					kit.Notice(c, kit.Failure, "", item.Error, nil)
+					kit.Notice(kit.Failure, "", item.Error, nil)
 				}
 			})
 		}

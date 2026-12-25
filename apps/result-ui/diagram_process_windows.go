@@ -106,6 +106,7 @@ func renderLocalDiagram(ctx context.Context, executable, cache, source string, d
 	}
 	return ui.DecodeBitmap(result.PNG)
 }
+
 // RenderDiagram draws Mermaid source with the renderer installed beside this
 // program; it blocks. Chat and the result window share it and its cache.
 func RenderDiagram(ctx context.Context, source string, dark bool) (*ui.Bitmap, error) {
@@ -130,6 +131,7 @@ func RenderDiagram(ctx context.Context, source string, dark bool) (*ui.Bitmap, e
 func (c *Controller) renderDiagram(source string, dark bool, done func(*ui.Bitmap, error)) {
 	go func() {
 		bitmap, err := RenderDiagram(c.ctx, source, dark)
+
 		c.update(func() {
 			follow := c.Panel.AtEnd()
 			done(bitmap, err)

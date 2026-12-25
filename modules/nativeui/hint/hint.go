@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -69,82 +70,54 @@ func Spec() Metrics {
 
 // Colors returns a complete pair: no caller mixes a dark surface with the
 // current window's ordinary foreground.
-func Colors(_ bool) (background, foreground, border ui.Color) {
+func Colors(_ bool) (background, foreground, border s.Color) {
 	colors := shared.Colors
-	return ui.Hex(colors.Background), ui.Hex(colors.Foreground), ui.Hex(colors.Border)
+	return s.Hex(colors.Background), s.Hex(colors.Foreground), s.Hex(colors.Border)
 }
 
 // Shadow returns the single soft elevation layer shared by hover tooltips.
-func Shadow(_ bool) (offsetX, offsetY, blur, spread float32, color ui.Color) {
+func Shadow(_ bool) (offsetX, offsetY, blur, spread float32, color s.Color) {
 	colors := shared.Colors
-	return 0, shared.ShadowOffsetY, shared.ShadowBlur, 0, ui.Hex(colors.Shadow).Alpha(colors.ShadowAlpha)
+	return 0, shared.ShadowOffsetY, shared.ShadowBlur, 0, s.Hex(colors.Shadow).Alpha(colors.ShadowAlpha)
 }
 
-func styleTip(c *ui.Context, tip ui.Element, text string, enter ui.Motion) {
+func styleTip(tip ui.Element, text string, dx, dy float32) {
+	c := ui.Current()
 	background, foreground, border := Colors(c.Theme().Dark)
 	if c.Preferences().HighContrast {
-		border = foreground.Alpha(0.75)
+		border = foreground.Alpha(.75)
 	}
 	sx, sy, blur, spread, shadowColor := Shadow(c.Theme().Dark)
 	fontSize := shared.FontSize * c.Theme().FontSize / 14
-	dur := time.Duration(shared.FadeDurationMs) * time.Millisecond
-	if c.Preferences().ReduceMotion {
-		dur = -1
+	font := s.Of(s.TextColor(foreground), s.Font(shared.FontFamily), s.FontSize(fontSize), s.FontWeight(s.Weight(shared.FontWeight)), s.LineHeight(shared.LineHeight))
+	tip.Style(s.MaxWidth(shared.MaxWidth), s.Padding(shared.PaddingY, shared.PaddingX), s.Radius(shared.Radius), s.Background(background), s.BorderWidth(shared.BorderWidth), s.BorderColor(border), s.Shadow(s.BoxShadow{X: sx, Y: sy, Blur: blur, Spread: spread, Color: shadowColor}), font)
+	if !c.Preferences().ReduceMotion {
+		tip.Style(s.Enter(s.Opacity(0), s.Translate(dx, dy)), ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: Spec().FadeDuration, Ease: ui.EaseOut}}))
 	}
-	tip.MaxWidth(shared.MaxWidth).Padding(shared.PaddingY, shared.PaddingX).
-		Radius(shared.Radius).Background(background).Border(shared.BorderWidth, border).
-		Shadow(sx, sy, blur, spread, shadowColor).
-		TextColor(foreground).Font(shared.FontFamily).FontSize(fontSize).FontWeight(shared.FontWeight).LineHeight(shared.LineHeight).
-		Transition(ui.ElementTransition{
-			Duration:     dur,
-			Ease:         ui.EaseOut,
-			ExitDuration: -1,
-			Enter:        &enter,
-		}).
-		Children(func() {
-			// A bold parent must not turn an informational hint into a heading.
-			// Keep the text on its own transparent layer: MyGo then uses
-			// DirectWrite grayscale coverage, as the capture overlay does,
-			// rather than RGB subpixels against the opaque dark hint surface.
-			ui.Text(c, text).TextColor(foreground).Font(shared.FontFamily).FontSize(fontSize).FontWeight(shared.FontWeight).LineHeight(shared.LineHeight).Cache()
-		})
+	// Keep DirectWrite text on a transparent layer for grayscale coverage.
+	ui.Text(text).Style(font).Cache()
 }
 
-// Attach uses MyGo's hover/focus timing, placement and accessibility, placing
-// the tooltip above the anchor (or below when space above is insufficient).
-func Attach(c *ui.Context, anchor ui.Element, text string) ui.Element {
-	if text == "" {
-		return anchor
-	}
-	anchor.Description(text)
-	ui.TooltipBase(c, anchor, func(tip ui.Element) {
-		styleTip(c, tip, text, ui.Motion{Opacity: 0, Y: 4, Flip: true})
-		tip.AttachTo(anchor, ui.AnchorTop, ui.AnchorBottom).Margin(0, 0, shared.Offset, 0)
-	})
-	return anchor
+func Attach(anchor ui.Element, text string) ui.Element { return attach(anchor, text, ui.SideTop, 0, 4) }
+func AttachSide(anchor ui.Element, text string) ui.Element {
+	return attach(anchor, text, ui.SideRight, -4, 0)
 }
-
-// AttachSide places the tooltip beside a vertical rail control (such as the
-// collapsed sidebar) so it does not cover sibling icons above or below.
-func AttachSide(c *ui.Context, anchor ui.Element, text string) ui.Element {
-	if text == "" {
-		return anchor
+func attach(anchor ui.Element, text string, side ui.Side, dx, dy float32) ui.Element {
+	if text != "" {
+		ui.TooltipBase(anchor, text, func(tip ui.Element) { styleTip(tip, text, dx, dy) })
+		anchor.TooltipPlacement(ui.Placement{Side: side, Align: s.Center, Offset: shared.Offset})
 	}
-	anchor.Description(text)
-	ui.TooltipBase(c, anchor, func(tip ui.Element) {
-		styleTip(c, tip, text, ui.Motion{Opacity: 0, X: -4, Flip: true})
-		tip.AttachTo(anchor, ui.AnchorEnd, ui.AnchorStart).Margin(0, 0, 0, shared.Offset)
-	})
 	return anchor
 }
 
 // LinkPreview adapts markdown.Options.Preview so Markdown links share the exact
 // same unified tooltip surface instead of falling back to MyGo's default tip.
-func LinkPreview(c *ui.Context, dest string) func(ui.Element) {
+func LinkPreview(dest string) func(ui.Element) {
 	if dest == "" || strings.HasPrefix(dest, "#") {
 		return nil
 	}
 	return func(tip ui.Element) {
-		styleTip(c, tip, dest, ui.Motion{Opacity: 0, Y: 4, Flip: true})
+
+		styleTip(tip, dest, 0, 4)
 	}
 }

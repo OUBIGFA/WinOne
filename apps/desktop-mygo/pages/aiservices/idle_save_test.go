@@ -5,8 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 	"time"
-
-	"github.com/egoist/mygo/ui"
+	"winone/modules/nativeui/bindui"
 
 	"winone/internal/ai"
 )
@@ -33,11 +32,11 @@ func TestIdlePageSavesDraftAndKeysAfterCatalogRefresh(t *testing.T) {
 		t.Fatal(err)
 	}
 	p.accept(document)
-	tt = ui.NewTester(func(c *ui.Context) {
+	tt = bindui.NewTester(func() {
 		h.Env.Persistence.BeginFrame()
-		p.View(c)
-		h.Env.Persistence.Tick(c, false)
-	}, 1100, 1200)
+		p.View()
+		h.Env.Persistence.Tick(false)
+	}, float32(1100), float32(1200))
 	h.SetHandler(func(method string, params json.RawMessage) (any, error) {
 		if method == "capture.ai.configuration.save" {
 			var request struct {

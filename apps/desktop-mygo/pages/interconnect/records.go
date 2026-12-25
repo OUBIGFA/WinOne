@@ -10,9 +10,9 @@ import (
 // page shows are declared, and specs keep everything for reuse.
 
 type progressBar struct {
-	CurrentNum  float64 `json:"CurrentNum"`
-	Max         float64 `json:"Max"`
-	Description string  `json:"Description"`
+	CurrentNum   float64 `json:"CurrentNum"`
+	Max          float64 `json:"Max"`
+	Description  string  `json:"Description"`
 	KBsPerSecond float64 `json:"KBsPerSecond"`
 }
 
@@ -23,13 +23,13 @@ type prompt struct {
 
 // codeTransfer is a share's embedded croc code sender.
 type codeTransfer struct {
-	Status     string `json:"status"`
-	Code       string `json:"code,omitempty"`
-	QR         string `json:"qr,omitempty"`
-	BrowserURL string `json:"browserUrl,omitempty"`
-	Error      string `json:"error,omitempty"`
-	Detail     string `json:"detail,omitempty"`
-	Output     string `json:"output,omitempty"`
+	Status     string  `json:"status"`
+	Code       string  `json:"code,omitempty"`
+	QR         string  `json:"qr,omitempty"`
+	BrowserURL string  `json:"browserUrl,omitempty"`
+	Error      string  `json:"error,omitempty"`
+	Detail     string  `json:"detail,omitempty"`
+	Output     string  `json:"output,omitempty"`
 	Prompt     *prompt `json:"prompt,omitempty"`
 	Progress   *struct {
 		Progress *progressBar `json:"Progress,omitempty"`

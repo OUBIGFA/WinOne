@@ -4,8 +4,7 @@ import (
 	"fmt"
 	"os"
 	"testing"
-
-	"github.com/egoist/mygo/ui"
+	"winone/modules/nativeui/bindui"
 
 	"winone/desktopmygo/i18n"
 )
@@ -20,7 +19,7 @@ func TestShots(t *testing.T) {
 	h, p := f.h, f.page
 	for i, key := range []string{"wintray.list", "wintray.advancedStartup"} {
 		label := i18n.T(key)
-		h.Shots(t, fmt.Sprintf("wintray-%d", i), p.View, 1600, func(tt *ui.Tester) {
+		h.Shots(t, fmt.Sprintf("wintray-%d", i), p.View, 1600, func(tt *bindui.Tester) {
 			if err := tt.Click(label); err != nil {
 				t.Logf("tab %q: %v", label, err)
 			}

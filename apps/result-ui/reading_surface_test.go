@@ -5,6 +5,7 @@ import (
 	"image/color"
 	"strings"
 	"testing"
+	"winone/modules/nativeui/bindui"
 	"winone/modules/nativeui/design"
 )
 
@@ -20,7 +21,7 @@ func TestResultSurfaceDoesNotPaintASecondOuterFrame(t *testing.T) {
 			if scene == "ocr" {
 				p.Mode = "ocr"
 			}
-			tt := ui.NewTester(controller.View, width, height)
+			tt := bindui.NewTester(controller.View, float32(width), float32(height))
 			canvas := design.Base(theme == "dark").Background
 			background := color.RGBA{canvas.R, canvas.G, canvas.B, canvas.A}
 			for _, point := range [][2]int{{width / 2, 0}, {0, height / 2}, {width - 1, height / 2}, {width / 2, height - 1}, {0, 0}, {width - 1, 0}, {0, height - 1}, {width - 1, height - 1}} {
@@ -36,7 +37,7 @@ func TestResultSurfaceKeepsBreathingRoomAroundItsContent(t *testing.T) {
 	for _, theme := range []string{"light", "dark"} {
 		p := NewPanel("ocr", "zh-CN", theme)
 		p.Original, p.Result = "识别内容", "识别内容"
-		tt := ui.NewTester(p.View, 420, 600)
+		tt := bindui.NewTester(p.View, 420, 600)
 		body, ok := tt.Find(p.Result)
 		if !ok {
 			t.Fatal("result body missing")
@@ -59,8 +60,8 @@ func TestSourcePreviewReflowsOCRLinesAcrossTheReadingWidth(t *testing.T) {
 	p := NewPanel("translate", "zh-CN", "light")
 	p.Original = strings.Repeat("A short OCR line from the selected image.\n", 12)
 	p.Result = "The complete translated paragraph."
-	tt := ui.NewTester(p.View, 420, 600)
-	tt.SetSize(1100, 600)
+	tt := bindui.NewTester(p.View, 420, 600)
+	tt.Resize(1100, 600)
 	preview := strings.Join(strings.Fields(p.Original), " ")
 	if !tt.HasText(preview) {
 		t.Fatal("two-line source preview kept hard OCR line breaks instead of reflowing")
@@ -85,7 +86,7 @@ func TestInitialResultNeverDisplaysReasoningAndChatCanCollapseFromComposer(t *te
 	p.Result = "译文"
 	p.ResultDetails = Message{Reasoning: "初始翻译思考", ReasoningOpen: true}
 	p.Messages = []Message{{Role: "assistant", Text: "回答", Reasoning: strings.Repeat("长思考内容。", 100), ReasoningOpen: true}}
-	tt := ui.NewTester(p.View, 420, 440)
+	tt := bindui.NewTester(p.View, 420, 440)
 	tt.SetPreferences(ui.Preferences{ReduceMotion: true, TextScale: 1})
 	if tt.HasText("初始翻译思考") {
 		t.Fatal("translation exposed reasoning")
@@ -108,11 +109,11 @@ func TestConversationBottomKeepsSpaceAboveInputDivider(t *testing.T) {
 	p := NewPanel("ocr", "zh-CN", "light")
 	answer := strings.Repeat("完整回答需要舒适的阅读间距。", 100)
 	p.Messages = []Message{{Role: "assistant", Text: answer}}
-	tt := ui.NewTester(p.View, 520, 440)
+	tt := bindui.NewTester(p.View, 520, 440)
 	p.FollowEnd()
 	tt.Frame()
 	text, ok := tt.Find(answer)
-	divider, dividerOK := tt.Find("Divider")
+	divider, dividerOK := tt.Find(p.T("调整输入框高度", "Resize message input"))
 	if !ok || !dividerOK || divider.Y-(text.Y+text.H) < 24 {
 		t.Fatalf("reply touches input divider: reply=%+v divider=%+v", text, divider)
 	}
@@ -130,7 +131,7 @@ func TestFailureExplanationStaysWithItsResultOrReply(t *testing.T) {
 				p.Pending = &Message{Text: "已收到的回复", State: "failed"}
 				anchor = "生成中断 · 内容未完成"
 			}
-			tt := ui.NewTester(p.View, 420, 700)
+			tt := bindui.NewTester(p.View, 420, 700)
 			explanation, found := tt.Find(p.Error)
 			control, controlFound := tt.Find(anchor)
 			gap := explanation.Y - control.Y - control.H

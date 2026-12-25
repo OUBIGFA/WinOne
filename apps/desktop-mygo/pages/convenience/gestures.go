@@ -6,7 +6,9 @@ import (
 	"math"
 	"slices"
 	"strings"
+	"winone/modules/nativeui/bindui"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"winone/desktopmygo/core"
@@ -184,22 +186,22 @@ func (t *gesturesTab) Close() {
 	t.env.Activity.Report("module-availability:stroke", false, false, nil)
 }
 
-func (t *gesturesTab) View(c *ui.Context, locked bool) {
+func (t *gesturesTab) View(locked bool) {
 	recording := t.recorder != nil && t.recorder.open
 	interacting := t.scenes.interacting()
 	t.env.Activity.Report("mouse-gestures", t.dirty(), t.busy || recording || interacting, t.discard)
-	t.modules.Switch(c, "stroke", locked)
+	t.modules.Switch("stroke", locked)
 	// Recording and the scripts' own worker need the module on.
 	disabled := moduleDisabled(t.env, "stroke")
 	busy := t.loading
-	ui.Column(c).FillWidth().Gap(16).Children(func() {
-		kit.HelpHint(c, i18n.T("stroke.scopeHint"))
+	ui.Column().Style(s.Width(s.Fill), s.Gap(16)).Children(func() {
+		kit.HelpHint(i18n.T("stroke.scopeHint"))
 		if t.loading {
-			kit.Status(c, i18n.T("stroke.loading"))
+			kit.Status(i18n.T("stroke.loading"))
 		}
 		if t.draft == nil {
 			if t.err != "" {
-				kit.Notice(c, kit.Failure, "", t.err, nil)
+				kit.Notice(kit.Failure, "", t.err, nil)
 			}
 			return
 		}
@@ -217,27 +219,27 @@ func (t *gesturesTab) View(c *ui.Context, locked bool) {
 			{Label: i18n.T("stroke.filters"), Icon: icons.ShieldOff},
 			{Label: i18n.T("stroke.advancedSettings"), Icon: icons.Settings},
 		}
-		ui.Column(c).FillWidth().Disabled(t.busy || recording || interacting).Children(func() {
-			kit.Tabs(c, &t.tab, tabs, t.env.RequestChange)
+		ui.Column().Style(s.Width(s.Fill)).Disabled(t.busy || recording || interacting).Children(func() {
+			kit.Tabs(&t.tab, tabs, t.env.RequestChange)
 		})
 		if t.err != "" {
-			kit.Notice(c, kit.Failure, "", t.err, nil)
+			kit.Notice(kit.Failure, "", t.err, nil)
 		}
 		switch t.tab {
 		case gesturesScenes:
-			t.scenes.View(c, busy)
+			t.scenes.View(busy)
 		case gesturesTrails:
-			t.trails(c, busy, disabled)
+			t.trails(busy, disabled)
 		case gesturesPen:
-			t.pen(c, busy)
+			t.pen(busy)
 		case gesturesFilters:
-			t.filtersView(c, busy)
+			t.filtersView(busy)
 		default:
-			t.advancedView(c, busy)
+			t.advancedView(busy)
 		}
 	})
 	if t.recorder != nil {
-		t.recorder.View(c)
+		t.recorder.View()
 		if !t.recorder.open {
 			t.recorder = nil
 		}
@@ -267,43 +269,49 @@ func (t *gesturesTab) removeGesture(id string) {
 }
 
 // trails lists the gestures' trails and edits the chosen one.
-func (t *gesturesTab) trails(c *ui.Context, busy, disabled bool) {
+func (t *gesturesTab) trails(busy, disabled bool) {
 	d := t.draft
-	theme := c.Theme()
+
 	index := slices.IndexFunc(d.Gestures, func(g stroke.Gesture) bool { return g.ID == t.gestureID })
-	ui.Column(c).FillWidth().Gap(16).Children(func() {
-		ui.Row(c).Gap(8).Wrap().Children(func() {
-			if kit.Button(c, i18n.T("stroke.addGesture"), icons.Plus, false).Disabled(busy).Clicked() {
+	ui.Column().Style(s.Width(s.Fill), s.Gap(16)).Children(func() {
+		ui.Row().Style(s.Gap(8), s.Wrap(true)).Children(func() {
+			kit.Button(i18n.T("stroke.addGesture"), icons.Plus, false).Disabled(busy).OnClick(bindui.Action(func() {
 				t.addGesture()
-			}
+			}))
 			if index >= 0 {
-				b := kit.GhostButton(c, i18n.T("stroke.removeGesture"), icons.Trash2, false).Disabled(busy).Description(i18n.T("stroke.deleteReferences"))
-				if b.Clicked() {
+				b := kit.GhostButton(i18n.T("stroke.removeGesture"), icons.Trash2, false).Disabled(busy).Description(i18n.T("stroke.deleteReferences"))
+
+				b.OnClick(bindui.Action(func() {
 					t.removeGesture(t.gestureID)
 					index = -1
-				}
+				}))
 			}
 		})
-		ui.Row(c).FillWidth().GapX(20).GapY(16).Wrap().AlignItems(ui.Start).Children(func() {
-			ui.Scroll(c).Basis(192).Grow(0).Shrink(1).MinWidth(160).MaxHeight(384).Gap(4).Role(ui.RoleGroup).
+		ui.Row().Style(s.Width(s.Fill), s.GapX(20), s.GapY(16), s.Wrap(true), s.Align(s.Start)).Children(func() {
+			ui.ScrollView().Style(s.Basis(192), s.Grow(0), s.Shrink(1), s.MinWidth(160), s.MaxHeight(384), s.Gap(4)).Role(ui.RoleGroup).
 				Label(i18n.T("stroke.gestures")).Children(func() {
+
 				for _, g := range d.Gestures {
 					id := g.ID
-					b := ui.ButtonBase(c.Key(id)).FillWidth().Padding(8, 12).Justify(ui.Start).Radius(kit.ItemRadius).Label(g.Name).Checked(id == t.gestureID)
-					if id == t.gestureID || b.Hovered() {
-						b.Background(theme.SurfaceHover)
+					b := ui.ButtonBase().Key(id).Style(s.Width(s.Fill), s.Padding(8, 12), s.Justify(s.Start), s.Radius(kit.ItemRadius)).Label(g.Name).Checked(id == t.gestureID)
+
+					b.Style(s.Hover(s.Background(s.Palette.SurfaceHover)))
+					if id == t.gestureID {
+
+						b.Style(s.Background(s.Palette.SurfaceHover))
 					}
-					b.Children(func() { ui.Text(c, g.Name).SingleLine().Ellipsis("…").MinWidth(0) })
-					if b.Clicked() {
+					b.Children(func() { ui.Text(g.Name).Style(s.SingleLine(true), s.Ellipsis("…"), s.MinWidth(0)) })
+
+					b.OnClick(bindui.Action(func() {
 						t.gestureID = id
-					}
+					}))
 					b.ContextMenu(func(m *ui.Menu) {
-						if m.Item(i18n.T("stroke.addGesture")).Disabled(busy).Chosen() {
+						m.Item(i18n.T("stroke.addGesture")).Disabled(busy).OnClick(bindui.Action(func() {
 							t.addGesture()
-						}
-						if m.Item(i18n.T("stroke.removeGesture")).Disabled(busy).Chosen() {
+						}))
+						m.Item(i18n.T("stroke.removeGesture")).Disabled(busy).OnClick(bindui.Action(func() {
 							t.removeGesture(id)
-						}
+						}))
 					})
 				}
 			})
@@ -311,34 +319,35 @@ func (t *gesturesTab) trails(c *ui.Context, busy, disabled bool) {
 				return
 			}
 			g := &d.Gestures[index]
-			ui.Column(c).Basis(320).Grow(1).Shrink(1).MinWidth(0).Gap(16).Children(func() {
-				kit.Stack(c, i18n.T("stroke.gestureName"), "", func() {
-					if kit.TextInput(c, &g.Name).FillWidth().Label(i18n.T("stroke.gestureName")).Disabled(busy).Changed() {
+			ui.Column().Style(s.Basis(320), s.Grow(1), s.Shrink(1), s.MinWidth(0), s.Gap(16)).Children(func() {
+				kit.Stack(i18n.T("stroke.gestureName"), "", func() {
+
+					kit.TextInput(&g.Name).Style(s.Width(s.Fill)).Label(i18n.T("stroke.gestureName")).Disabled(busy).OnChange(bindui.Action(func() {
 						// "#" starts Stroke's built-in gesture IDs.
 						g.Name = strings.TrimLeft(g.Name, "#")
-					}
+					}))
 				})
 				record := func() { t.record(*g) }
 				reset := func() { g.Points, g.Vectors = nil, nil }
-				gesturePreview(c, *g, d.Pen.Color, busy || disabled, record, func() {
+				gesturePreview(*g, d.Pen.Color, busy || disabled, record, func() {
 					if !busy {
 						reset()
 					}
 				})
-				ui.Row(c).Gap(8).Wrap().Children(func() {
-					if kit.Button(c, i18n.T("stroke.record"), icons.MousePointer2, false).Disabled(busy || disabled).Clicked() {
+				ui.Row().Style(s.Gap(8), s.Wrap(true)).Children(func() {
+					kit.Button(i18n.T("stroke.record"), icons.MousePointer2, false).Disabled(busy || disabled).OnClick(bindui.Action(func() {
 						record()
-					}
-					if kit.GhostButton(c, i18n.T("stroke.resetGesture"), icons.RotateCcw, false).Disabled(busy).Clicked() {
+					}))
+					kit.GhostButton(i18n.T("stroke.resetGesture"), icons.RotateCcw, false).Disabled(busy).OnClick(bindui.Action(func() {
 						reset()
-					}
+					}))
 				})
 				hint := "stroke.gestureHint"
 				if disabled {
 					hint = "stroke.recordDisabled"
 				}
-				kit.Help(c, i18n.T(hint))
-				kit.Help(c, i18n.T("stroke.blankAllowed"))
+				kit.Help(i18n.T(hint))
+				kit.Help(i18n.T("stroke.blankAllowed"))
 			})
 		})
 	})
@@ -356,55 +365,59 @@ func (t *gesturesTab) record(g stroke.Gesture) {
 }
 
 // pen edits the trigger button and the trail drawn while gesturing.
-func (t *gesturesTab) pen(c *ui.Context, busy bool) {
+func (t *gesturesTab) pen(busy bool) {
 	d := t.draft
-	kit.Group(c, icons.MousePointer2, i18n.T("stroke.trigger"), "", func() {
-		kit.Row(c, i18n.T("stroke.trigger"), "", func() {
+	kit.Group(icons.MousePointer2, i18n.T("stroke.trigger"), "", func() {
+		kit.Row(i18n.T("stroke.trigger"), "", func() {
 			options := []kit.SelectOption{}
 			for _, button := range []string{"middle", "left", "right", "x1", "x2"} {
 				options = append(options, kit.SelectOption{Value: button, Label: i18n.T("stroke." + button)})
 			}
-			ui.Column(c).Disabled(busy).Children(func() { kit.Segmented(c, &d.TriggerButton, options, i18n.T("stroke.trigger")) })
+			ui.Column().Disabled(busy).Children(func() { kit.Segmented(&d.TriggerButton, options, i18n.T("stroke.trigger")) })
 		})
 	})
-	kit.Group(c, icons.Paintbrush, i18n.T("stroke.pen"), i18n.T("stroke.penHint"), func() {
+	kit.Group(icons.Paintbrush, i18n.T("stroke.pen"), i18n.T("stroke.penHint"), func() {
 		// A pen saved before the switch existed is on.
 		on := d.Pen.IsEnabled()
-		if kit.Toggle(c, &on, i18n.T("stroke.penEnabled"), "").Disabled(busy).Changed() {
+
+		kit.Toggle(&on, i18n.T("stroke.penEnabled"), "").Disabled(busy).OnChange(bindui.Action(func() {
 			d.Pen.Enabled = &on
-		}
-		kit.Row(c, i18n.T("stroke.penColor"), "", func() {
+		}))
+		kit.Row(i18n.T("stroke.penColor"), "", func() {
 			color := strokeColor(d.Pen.Color, 1)
-			if ui.ColorWell(c, &color).Label(i18n.T("stroke.penColor")).Disabled(busy).Changed() {
+
+			ui.ColorWell(bindui.Value(&color)).Label(i18n.T("stroke.penColor")).Disabled(busy).OnChange(bindui.Action(func() {
 				d.Pen.Color = fmt.Sprintf("#%02x%02x%02x", color.R, color.G, color.B)
-			}
+			}))
 		})
-		kit.Row(c, i18n.T("stroke.penOpacity"), "", func() {
+		kit.Row(i18n.T("stroke.penOpacity"), "", func() {
 			// Stroke stores the opacity as a fraction; the field shows percent.
 			opacity := math.Round(d.Pen.Opacity * 100)
-			kit.NumberField(c, &opacity, 0, 100, 1, "%", i18n.T("stroke.penOpacity")).Disabled(busy)
+			kit.NumberField(&opacity, 0, 100, 1, "%", i18n.T("stroke.penOpacity")).Disabled(busy)
 			if opacity != math.Round(d.Pen.Opacity*100) {
 				d.Pen.Opacity = opacity / 100
 			}
 		})
-		kit.Row(c, i18n.T("stroke.penWidth"), "", func() {
+		kit.Row(i18n.T("stroke.penWidth"), "", func() {
 			width := float64(d.Pen.Thickness)
-			kit.NumberField(c, &width, 0, 10, 1, "", i18n.T("stroke.penWidth")).Disabled(busy)
+			kit.NumberField(&width, 0, 10, 1, "", i18n.T("stroke.penWidth")).Disabled(busy)
 			d.Pen.Thickness = int(width)
 		})
 	})
 }
 
 // filtersView edits the processes gestures leave alone.
-func (t *gesturesTab) filtersView(c *ui.Context, busy bool) {
+func (t *gesturesTab) filtersView(busy bool) {
 	d := t.draft
-	ui.Column(c).FillWidth().Gap(12).Children(func() {
-		kit.HelpHint(c, i18n.T("stroke.excludeHint"))
-		kit.Label(c, i18n.T("stroke.excludePatterns"))
-		area := ui.TextArea(c, &t.filters).FillWidth().MinHeight(192).Font(kit.MonoFont).Label(i18n.T("stroke.excludePatterns")).Disabled(busy)
-		if area.Changed() {
+	ui.Column().Style(s.Width(s.Fill), s.Gap(12)).Children(func() {
+		kit.HelpHint(i18n.T("stroke.excludeHint"))
+		kit.Label(i18n.T("stroke.excludePatterns"))
+
+		area := bindui.Area(&t.filters).Style(s.Width(s.Fill), s.MinHeight(192), s.Font(kit.MonoFont)).Label(i18n.T("stroke.excludePatterns")).Disabled(busy)
+
+		area.OnChange(bindui.Action(func() {
 			d.Filters = splitLines(t.filters)
-		}
+		}))
 		add := func(paths []string) {
 			filters := slices.Clone(d.Filters)
 			for _, path := range paths {
@@ -415,29 +428,29 @@ func (t *gesturesTab) filtersView(c *ui.Context, busy bool) {
 			d.Filters = filters
 			t.filters = strings.Join(filters, "\n")
 		}
-		widgets.DropArea(c, t.env, area, widgets.DropFiles, true, busy, func(paths []string, err error) {
+		widgets.DropArea(t.env, area, widgets.DropFiles, true, busy, func(paths []string, err error) {
 			if err != nil {
 				t.err = err.Error()
 				return
 			}
 			add(paths)
 		})
-		t.filterPicker.View(c, busy, func(target strokeWindow) {
+		t.filterPicker.View(busy, func(target strokeWindow) {
 			d.Filters = append(slices.Clone(d.Filters), escapedProcessPattern(target.ProcessPath))
 			t.filters = strings.Join(d.Filters, "\n")
 		})
 	})
 }
 
-func (t *gesturesTab) advancedView(c *ui.Context, busy bool) {
-	kit.SubTabs(c, &t.advanced, []string{i18n.T("stroke.actions"), i18n.T("stroke.compile"), i18n.T("stroke.threads")}, t.env.RequestChange)
+func (t *gesturesTab) advancedView(busy bool) {
+	kit.SubTabs(&t.advanced, []string{i18n.T("stroke.actions"), i18n.T("stroke.compile"), i18n.T("stroke.threads")}, t.env.RequestChange)
 	switch t.advanced {
 	case advancedActions:
-		t.packagesView(c, busy)
+		t.packagesView(busy)
 	case advancedCompile:
-		t.compileView(c, busy)
+		t.compileView(busy)
 	default:
-		t.threadsView(c, busy)
+		t.threadsView(busy)
 	}
 }
 
@@ -502,161 +515,182 @@ func (t *gesturesTab) movePackage(id string, offset int) {
 
 // packageMenu is a package's or an action's context menu.
 func (t *gesturesTab) packageMenu(m *ui.Menu, packID, actionID string, busy bool) {
-	if m.Item(i18n.T("stroke.addPackage")).Disabled(busy).Chosen() {
+	m.Item(i18n.T("stroke.addPackage")).Disabled(busy).OnClick(bindui.Action(func() {
 		t.addPackage()
-	}
-	if m.Item(i18n.T("stroke.addAction")).Disabled(busy).Chosen() {
+	}))
+	m.Item(i18n.T("stroke.addAction")).Disabled(busy).OnClick(bindui.Action(func() {
 		t.addAction(packID)
-	}
+	}))
+
 	if actionID != "" {
-		if m.Item(i18n.T("stroke.removeAction")).Disabled(busy).Chosen() {
+		m.Item(i18n.T("stroke.removeAction")).Disabled(busy).OnClick(bindui.Action(func() {
 			t.removeAction(packID, actionID)
-		}
-	} else if m.Item(i18n.T("stroke.removePackage")).Disabled(busy).Chosen() {
-		t.removePackage(packID)
+		}))
+	} else {
+		m.Item(i18n.T("stroke.removePackage")).Disabled(busy).OnClick(bindui.Action(func() { t.removePackage(packID) }))
 	}
 }
 
 // packagesView is the action packages: a tree beside the chosen package
 // or action's editor.
-func (t *gesturesTab) packagesView(c *ui.Context, busy bool) {
+func (t *gesturesTab) packagesView(busy bool) {
 	d := t.draft
-	theme, pal := c.Theme(), kit.Colors(c)
+	pal := kit.Colors()
 	packIndex := t.packIndex(t.pack)
 	actionIndex := -1
 	if packIndex >= 0 {
 		actionIndex = slices.IndexFunc(d.ActionPackages[packIndex].Actions, func(a stroke.Action) bool { return a.ID == t.action })
 	}
-	ui.Column(c).FillWidth().Gap(16).Children(func() {
-		ui.Row(c).Gap(8).Wrap().AlignItems(ui.Center).Children(func() {
-			if kit.Button(c, i18n.T("stroke.addPackage"), icons.FolderPlus, false).Disabled(busy).Clicked() {
+	ui.Column().Style(s.Width(s.Fill), s.Gap(16)).Children(func() {
+		ui.Row().Style(s.Gap(8), s.Wrap(true), s.Align(s.Center)).Children(func() {
+			kit.Button(i18n.T("stroke.addPackage"), icons.FolderPlus, false).Disabled(busy).OnClick(bindui.Action(func() {
 				t.addPackage()
+			}))
+
+			if packIndex >= 0 {
+				kit.Button(i18n.T("stroke.addAction"), icons.Plus, false).Disabled(busy).OnClick(bindui.Action(func() {
+					t.addAction(t.pack)
+				}))
 			}
-			if packIndex >= 0 && kit.Button(c, i18n.T("stroke.addAction"), icons.Plus, false).Disabled(busy).Clicked() {
-				t.addAction(t.pack)
-			}
-			kit.HelpHint(c, i18n.T("stroke.packageOrder"))
+			kit.HelpHint(i18n.T("stroke.packageOrder"))
 		})
-		ui.Row(c).FillWidth().GapX(20).GapY(16).Wrap().AlignItems(ui.Start).Children(func() {
-			ui.Scroll(c).Basis(240).Grow(0).Shrink(1).MinWidth(180).MaxHeight(544).Padding(8).Radius(kit.PanelRadius).
-				Border(1, pal.Hairline).Gap(4).Role(ui.RoleGroup).Label(i18n.T("stroke.actions")).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.GapX(20), s.GapY(16), s.Wrap(true), s.Align(s.Start)).Children(func() {
+
+			ui.ScrollView().Style(s.Basis(240), s.Grow(0), s.Shrink(1), s.MinWidth(180), s.MaxHeight(544), s.Padding(8), s.Radius(kit.PanelRadius), s.BorderWidth(1), s.BorderColor(pal.Hairline), s.Gap(4)).Role(ui.RoleGroup).Label(i18n.T("stroke.actions")).Children(func() {
+
 				for _, pack := range d.ActionPackages {
 					packID := pack.ID
 					open := !t.closedPacks[packID]
-					ui.Column(c.Key(packID)).FillWidth().Gap(4).Children(func() {
-						ui.Row(c).FillWidth().Gap(4).AlignItems(ui.Center).Children(func() {
+					ui.Column().Key(packID).Style(s.Width(s.Fill), s.Gap(4)).Children(func() {
+						ui.Row().Style(s.Width(s.Fill), s.Gap(4), s.Align(s.Center)).Children(func() {
 							chevron := icons.ChevronRight
 							if open {
 								chevron = icons.ChevronDown
 							}
-							if kit.IconButton(c, chevron, pack.Name).Expanded(open).Clicked() {
+
+							kit.IconButton(chevron, pack.Name).Expanded(open).OnClick(bindui.Action(func() {
 								t.closedPacks[packID] = open
-							}
+							}))
 							chosen := t.pack == packID && t.action == ""
-							b := ui.ButtonBase(c).Grow(1).MinWidth(0).Padding(8, 4).Justify(ui.Start).Radius(kit.ItemRadius).Label(pack.Name).Description(pack.Name).Checked(chosen)
-							if chosen || b.Hovered() {
-								b.Background(theme.SurfaceHover)
+							b := ui.ButtonBase().Style(s.Grow(1), s.MinWidth(0), s.Padding(8, 4), s.Justify(s.Start), s.Radius(kit.ItemRadius)).Label(pack.Name).Description(pack.Name).Checked(chosen)
+
+							b.Style(s.Hover(s.Background(s.Palette.SurfaceHover)))
+							if chosen {
+
+								b.Style(s.Background(s.Palette.SurfaceHover))
 							}
-							b.Children(func() { kit.Strong(c, pack.Name).SingleLine().Ellipsis("…").MinWidth(0).FontSize(kit.HelpSize(c)) })
-							if b.Clicked() {
+							b.Children(func() {
+								kit.Strong(pack.Name).Style(s.SingleLine(true), s.Ellipsis("…"), s.MinWidth(0), s.FontSize(kit.HelpSize()))
+							})
+
+							b.OnClick(bindui.Action(func() {
 								t.pack, t.action = packID, ""
-							}
+							}))
 							b.ContextMenu(func(m *ui.Menu) { t.packageMenu(m, packID, "", busy) })
 						})
 						if !open {
 							return
 						}
-						ui.Column(c).FillWidth().PaddingStart(28).Gap(4).Children(func() {
+						ui.Column().Style(s.Width(s.Fill), s.PaddingStart(28), s.Gap(4)).Children(func() {
 							for _, action := range pack.Actions {
 								actionID := action.ID
 								chosen := t.pack == packID && t.action == actionID
-								b := ui.ButtonBase(c.Key(actionID)).FillWidth().Padding(8, 8).Justify(ui.Start).Radius(kit.ItemRadius).Label(action.Name).Description(action.Name).Checked(chosen)
-								if chosen || b.Hovered() {
-									b.Background(theme.SurfaceHover)
+								b := ui.ButtonBase().Key(actionID).Style(s.Width(s.Fill), s.Padding(8, 8), s.Justify(s.Start), s.Radius(kit.ItemRadius)).Label(action.Name).Description(action.Name).Checked(chosen)
+
+								b.Style(s.Hover(s.Background(s.Palette.SurfaceHover)))
+								if chosen {
+
+									b.Style(s.Background(s.Palette.SurfaceHover))
 								}
-								b.Children(func() { ui.Text(c, action.Name).FontSize(kit.HelpSize(c)).SingleLine().Ellipsis("…").MinWidth(0) })
-								if b.Clicked() {
+								b.Children(func() {
+									ui.Text(action.Name).Style(s.FontSize(kit.HelpSize()), s.SingleLine(true), s.Ellipsis("…"), s.MinWidth(0))
+								})
+								b.OnClick(bindui.Action(func() {
 									t.pack, t.action = packID, actionID
-								}
+								}))
 								b.ContextMenu(func(m *ui.Menu) { t.packageMenu(m, packID, actionID, busy) })
 							}
 						})
 					})
 				}
 			})
-			ui.Column(c).Basis(352).Grow(1).Shrink(1).MinWidth(0).Gap(16).Children(func() {
+			ui.Column().Style(s.Basis(352), s.Grow(1), s.Shrink(1), s.MinWidth(0), s.Gap(16)).Children(func() {
 				switch {
 				case packIndex < 0:
-					kit.Help(c, i18n.T("stroke.emptyActions"))
+					kit.Help(i18n.T("stroke.emptyActions"))
 				case actionIndex >= 0:
-					t.actionEditor(c, packIndex, actionIndex, busy)
+					t.actionEditor(packIndex, actionIndex, busy)
 				default:
-					t.packageEditor(c, packIndex, busy)
+					t.packageEditor(packIndex, busy)
 				}
 			})
 		})
 	})
 }
 
-func (t *gesturesTab) actionEditor(c *ui.Context, packIndex, actionIndex int, busy bool) {
+func (t *gesturesTab) actionEditor(packIndex, actionIndex int, busy bool) {
 	d := t.draft
 	pack := &d.ActionPackages[packIndex]
 	action := &pack.Actions[actionIndex]
-	kit.Stack(c, i18n.T("stroke.actionName"), "", func() {
-		kit.TextInput(c, &action.Name).FillWidth().Label(i18n.T("stroke.actionName")).Disabled(busy)
+	kit.Stack(i18n.T("stroke.actionName"), "", func() {
+		kit.TextInput(&action.Name).Style(s.Width(s.Fill)).Label(i18n.T("stroke.actionName")).Disabled(busy)
 	})
-	kit.Toggle(c, &action.Enabled, i18n.T("stroke.actionEnabled"), "").Disabled(busy)
-	kit.Stack(c, i18n.T("stroke.actionGesture"), "", func() {
-		_, trigger := kit.Select(c, &action.Gesture, gestureOptions(*d))
+	kit.Toggle(&action.Enabled, i18n.T("stroke.actionEnabled"), "").Disabled(busy)
+	kit.Stack(i18n.T("stroke.actionGesture"), "", func() {
+		_, trigger := kit.Select(&action.Gesture, gestureOptions(*d))
 		trigger.Label(i18n.T("stroke.actionGesture")).Disabled(busy)
 	})
-	kit.Stack(c, i18n.T("stroke.actionCode"), "", func() {
-		ui.TextArea(c, &action.Code).FillWidth().MinHeight(256).Font(kit.MonoFont).Label(i18n.T("stroke.actionCode")).Disabled(busy)
-		kit.HelpHint(c, i18n.T("stroke.markHint"))
-		kit.Help(c, i18n.T("stroke.scriptHint"))
-		ui.Collapsible(c, i18n.T("stroke.advanced"), &t.apiOpen, func() {
-			ui.Column(c).Padding(8, 0).Children(func() { kit.HelpHint(c, i18n.T("stroke.apiHint")) })
-		}).FontSize(kit.HelpSize(c))
+	kit.Stack(i18n.T("stroke.actionCode"), "", func() {
+
+		bindui.Area(&action.Code).Style(s.Width(s.Fill), s.MinHeight(256), s.Font(kit.MonoFont)).Label(i18n.T("stroke.actionCode")).Disabled(busy)
+		kit.HelpHint(i18n.T("stroke.markHint"))
+		kit.Help(i18n.T("stroke.scriptHint"))
+
+		ui.Collapsible(i18n.T("stroke.advanced"), bindui.Value(&t.apiOpen), func() {
+			ui.Column().Style(s.Padding(8, 0)).Children(func() { kit.HelpHint(i18n.T("stroke.apiHint")) })
+		}).Style(s.FontSize(kit.HelpSize()))
 	})
 	packID, actionID := pack.ID, action.ID
-	ui.Row(c).Children(func() {
-		if kit.GhostButton(c, i18n.T("stroke.removeAction"), icons.Trash2, false).Disabled(busy).Clicked() {
+	ui.Row().Children(func() {
+		kit.GhostButton(i18n.T("stroke.removeAction"), icons.Trash2, false).Disabled(busy).OnClick(bindui.Action(func() {
 			t.removeAction(packID, actionID)
-		}
+		}))
 	})
 }
 
-func (t *gesturesTab) packageEditor(c *ui.Context, packIndex int, busy bool) {
+func (t *gesturesTab) packageEditor(packIndex int, busy bool) {
 	d := t.draft
 	pack := &d.ActionPackages[packIndex]
 	id := pack.ID
-	kit.Stack(c, i18n.T("stroke.packageName"), i18n.T("stroke.packageOrder"), func() {
-		kit.TextInput(c, &pack.Name).FillWidth().Label(i18n.T("stroke.packageName")).Disabled(busy)
+	kit.Stack(i18n.T("stroke.packageName"), i18n.T("stroke.packageOrder"), func() {
+		kit.TextInput(&pack.Name).Style(s.Width(s.Fill)).Label(i18n.T("stroke.packageName")).Disabled(busy)
 	})
-	ui.Row(c).Gap(8).Wrap().Children(func() {
-		if kit.Button(c, i18n.T("stroke.moveUp"), icons.ArrowUp, false).Disabled(busy || packIndex == 0).Clicked() {
+	ui.Row().Style(s.Gap(8), s.Wrap(true)).Children(func() {
+		kit.Button(i18n.T("stroke.moveUp"), icons.ArrowUp, false).Disabled(busy || packIndex == 0).OnClick(bindui.Action(func() {
 			t.movePackage(id, -1)
-		}
-		if kit.Button(c, i18n.T("stroke.moveDown"), icons.ArrowDown, false).Disabled(busy || packIndex == len(d.ActionPackages)-1).Clicked() {
+		}))
+		kit.Button(i18n.T("stroke.moveDown"), icons.ArrowDown, false).Disabled(busy || packIndex == len(d.ActionPackages)-1).OnClick(bindui.Action(func() {
 			t.movePackage(id, 1)
-		}
-		if kit.GhostButton(c, i18n.T("stroke.removePackage"), icons.Trash2, false).Disabled(busy).Clicked() {
+		}))
+		kit.GhostButton(i18n.T("stroke.removePackage"), icons.Trash2, false).Disabled(busy).OnClick(bindui.Action(func() {
 			t.removePackage(id)
-		}
+		}))
 	})
 }
 
 // compileView edits the scripts' references: assemblies and namespaces.
-func (t *gesturesTab) compileView(c *ui.Context, busy bool) {
+func (t *gesturesTab) compileView(busy bool) {
 	d := t.draft
-	ui.Column(c).FillWidth().Gap(16).Children(func() {
-		kit.HelpHint(c, i18n.T("stroke.assemblyHint"))
-		kit.Stack(c, i18n.T("stroke.assemblies"), "", func() {
-			area := ui.TextArea(c, &t.assemblies).FillWidth().MinHeight(160).Font(kit.MonoFont).Label(i18n.T("stroke.assemblies")).Disabled(busy)
-			if area.Changed() {
+	ui.Column().Style(s.Width(s.Fill), s.Gap(16)).Children(func() {
+		kit.HelpHint(i18n.T("stroke.assemblyHint"))
+		kit.Stack(i18n.T("stroke.assemblies"), "", func() {
+
+			area := bindui.Area(&t.assemblies).Style(s.Width(s.Fill), s.MinHeight(160), s.Font(kit.MonoFont)).Label(i18n.T("stroke.assemblies")).Disabled(busy)
+
+			area.OnChange(bindui.Action(func() {
 				d.Assemblies = splitLines(t.assemblies)
-			}
-			widgets.DropArea(c, t.env, area, widgets.DropFiles, true, busy, func(paths []string, err error) {
+			}))
+			widgets.DropArea(t.env, area, widgets.DropFiles, true, busy, func(paths []string, err error) {
 				if err != nil {
 					t.err = err.Error()
 					return
@@ -671,29 +705,30 @@ func (t *gesturesTab) compileView(c *ui.Context, busy bool) {
 				t.assemblies = strings.Join(assemblies, "\n")
 			})
 		})
-		kit.Stack(c, i18n.T("stroke.namespaces"), "", func() {
-			if ui.TextArea(c, &t.namespaces).FillWidth().MinHeight(256).Font(kit.MonoFont).Label(i18n.T("stroke.namespaces")).
-				Disabled(busy).Changed() {
+		kit.Stack(i18n.T("stroke.namespaces"), "", func() {
+
+			bindui.Area(&t.namespaces).Style(s.Width(s.Fill), s.MinHeight(256), s.Font(kit.MonoFont)).Label(i18n.T("stroke.namespaces")).
+				Disabled(busy).OnChange(bindui.Action(func() {
 				d.Namespaces = splitLines(t.namespaces)
-			}
+			}))
 		})
 	})
 }
 
 // threadsView edits how scripts run: threads and timeout.
-func (t *gesturesTab) threadsView(c *ui.Context, busy bool) {
+func (t *gesturesTab) threadsView(busy bool) {
 	d := t.draft
-	kit.Panel(c, func() {
-		kit.Row(c, i18n.T("stroke.threadCount"), "", func() {
+	kit.Panel(func() {
+		kit.Row(i18n.T("stroke.threadCount"), "", func() {
 			threads := float64(d.ScriptThreadCount)
-			kit.NumberField(c, &threads, 1, 64, 1, "", i18n.T("stroke.threadCount")).Disabled(busy)
+			kit.NumberField(&threads, 1, 64, 1, "", i18n.T("stroke.threadCount")).Disabled(busy)
 			d.ScriptThreadCount = int(threads)
 		})
-		kit.Row(c, i18n.T("stroke.actionTimeout"), "", func() {
+		kit.Row(i18n.T("stroke.actionTimeout"), "", func() {
 			timeout := float64(d.ScriptTimeoutSeconds)
-			kit.NumberField(c, &timeout, 0, 3600, 1, "", i18n.T("stroke.actionTimeout")).Disabled(busy)
+			kit.NumberField(&timeout, 0, 3600, 1, "", i18n.T("stroke.actionTimeout")).Disabled(busy)
 			d.ScriptTimeoutSeconds = int(timeout)
 		})
 	})
-	kit.HelpHint(c, i18n.T("stroke.threadHint"))
+	kit.HelpHint(i18n.T("stroke.threadHint"))
 }

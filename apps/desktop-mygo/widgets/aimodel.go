@@ -6,7 +6,9 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"winone/modules/nativeui/bindui"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"winone/desktopmygo/core"
@@ -91,7 +93,7 @@ const aiPickInherit = "__inherit"
 // InheritLabel and nil without.
 //
 // It returns the new selection and whether the user changed it.
-func AIModelSelect(c *ui.Context, o AIModelSelectOptions) (*AISelection, bool) {
+func AIModelSelect(o AIModelSelectOptions) (*AISelection, bool) {
 	value := o.Value
 	var provider *AIProvider
 	if value != nil {
@@ -120,13 +122,13 @@ func AIModelSelect(c *ui.Context, o AIModelSelectOptions) (*AISelection, bool) {
 	}
 
 	next, changed := value, false
-	ui.Column(c).FillWidth().Gap(8).Children(func() {
+	ui.Column().Style(style.Width(style.Fill), style.Gap(8)).Children(func() {
 		field := o.FieldLabel
 		if field == "" {
 			field = i18n.T("aiShared.model")
 		}
-		ui.Field(c, field, func() {
-			chosen, picked := ModelField(c, ModelFieldOptions{
+		ui.Field(field, func() {
+			chosen, picked := ModelField(ModelFieldOptions{
 				ModelMenuOptions: ModelMenuOptions{Env: o.Env, Choices: choices, Groups: ProviderGroups(o.Providers), Selected: selected,
 					Label: o.Label + " · " + i18n.T("aiShared.model"), Empty: i18n.T("aiShared.modelUnavailable")},
 				Placeholder: i18n.T("aiShared.chooseModel"), Disabled: o.Disabled,
@@ -143,13 +145,13 @@ func AIModelSelect(c *ui.Context, o AIModelSelectOptions) (*AISelection, bool) {
 			default:
 				next = nil
 			}
-		}).FillWidth()
+		}).Style(style.Width(style.Fill))
 		if invalid {
 			model := value.Model
 			if model == "" {
 				model = i18n.T("ai.unconfigured")
 			}
-			kit.Status(c, i18n.T("ai.selectionUnavailable", "model", model))
+			kit.Status(i18n.T("ai.selectionUnavailable", "model", model))
 		}
 	})
 	return next, changed
@@ -170,16 +172,16 @@ func aiPickFind(providers []AIProvider, id string) *AIProvider {
 // aiPickColumn is one picker under its name, which a click on the name
 // focuses; the two pickers share a row and wrap below each other when
 // narrow.
-func aiPickColumn(c *ui.Context, label string, fn func()) {
-	ui.Field(c, label, fn).Basis(200).Grow(1).Shrink(1).MinWidth(0)
+func aiPickColumn(label string, fn func()) {
+	ui.Field(label, fn).Style(style.Basis(200), style.Grow(1), style.Shrink(1), style.MinWidth(0))
 }
 
 // aiPickItem is one option of aiPickSelect: its value and label, and what
 // shows beside the label.
 type aiPickItem struct {
 	value, label string
-	icon         func(c *ui.Context)
-	badge        func(c *ui.Context)
+	icon         func()
+	badge        func()
 }
 
 // PictureOption is one option of PictureSelect: its value and label, a
@@ -187,93 +189,96 @@ type aiPickItem struct {
 // after it.
 type PictureOption struct {
 	Value, Label string
-	Picture      func(c *ui.Context)
-	Badge        func(c *ui.Context)
+	Picture      func()
+	Badge        func()
 }
 
 // PictureSelect is kit.Select for options marked by pictures rather than
 // icons, as the provider pickers are. name labels it for assistive
 // technology; placeholder shows while nothing is chosen. It returns
 // whether the user chose another option.
-func PictureSelect(c *ui.Context, selected *string, options []PictureOption, placeholder, name string, disabled bool) bool {
+func PictureSelect(selected *string, options []PictureOption, placeholder, name string, disabled bool) bool {
 	items := make([]aiPickItem, len(options))
 	for i, o := range options {
 		items[i] = aiPickItem{value: o.Value, label: o.Label, icon: o.Picture, badge: o.Badge}
 	}
-	return aiPickSelect(c, selected, items, placeholder, name, disabled)
+	return aiPickSelect(selected, items, placeholder, name, disabled)
 }
 
 // ModelBadges returns the badges of a model of p (free, credit rate,
 // context window), nil when it has none.
-func ModelBadges(p *AIProvider, id string) func(c *ui.Context) { return aiPickBadges(p, id) }
+func ModelBadges(p *AIProvider, id string) func() { return aiPickBadges(p, id) }
 
 // aiPickSelect is kit.Select for options whose marks are pictures, not
 // icons: a provider's logo, a model family's, with badges after the label.
 // The trigger shows the chosen option, the value itself when no option
 // has it (a model since removed), or placeholder when empty.
-func aiPickSelect(c *ui.Context, selected *string, items []aiPickItem, placeholder, name string, disabled bool) bool {
-	t, p := c.Theme(), kit.Colors(c)
+func aiPickSelect(selected *string, items []aiPickItem, placeholder, name string, disabled bool) bool {
+	c := ui.Current()
+	t, p := c.Theme(), kit.Colors()
 	before := *selected
-	sel := ui.SelectBase(c, selected)
+	sel := ui.SelectBase(bindui.Value(selected))
 	var current *aiPickItem
 	for i := range items {
 		if items[i].value == *selected {
 			current = &items[i]
 		}
 	}
-	b := sel.Trigger.FillWidth().MinHeight(kit.ControlHeight).Padding(4, 12).Gap(8).Radius(t.Radius).Background(t.Surface).
-		Border(1, t.Border).Justify(ui.SpaceBetween).AlignItems(ui.Center).MinWidth(0).Label(name).Disabled(disabled)
-	if b.Hovered() {
-		b.Background(t.SurfaceHover)
-	}
+
+	b := sel.Trigger.Style(style.Width(style.Fill)).Style(style.MinHeight(kit.ControlHeight)).Style(style.Padding(4, 12)).Style(style.Gap(8)).Style(style.Radius(t.Radius), style.Background(style.Palette.Surface)).
+		Style(style.BorderWidth(1), style.BorderColor(style.Palette.Border)).Style(style.Justify(style.SpaceBetween)).Style(style.Align(style.Center), style.MinWidth(0)).Label(name).Disabled(disabled)
+	b.Style(style.Hover(style.Background(style.Palette.SurfaceHover)))
 	if current != nil {
 		b.Description(current.label)
 	} else if *selected != "" {
 		b.Description(*selected)
 	}
 	b.Children(func() {
-		ui.Row(c).Gap(8).AlignItems(ui.Center).Grow(1).Shrink(1).MinWidth(0).Children(func() {
+		ui.Row().Style(style.Gap(8), style.Align(style.Center), style.Grow(1), style.Shrink(1), style.MinWidth(0)).Children(func() {
+
 			switch {
 			case current != nil:
 				if current.icon != nil {
-					current.icon(c)
+					current.icon()
 				}
-				ui.Text(c, current.label).SingleLine().Shrink(1).MinWidth(0)
+				ui.Text(current.label).Style(style.SingleLine(true), style.Shrink(1), style.MinWidth(0))
 				if current.badge != nil {
-					current.badge(c)
+					current.badge()
 				}
 			case *selected != "":
-				ui.Text(c, *selected).SingleLine().Shrink(1).MinWidth(0)
+				ui.Text(*selected).Style(style.SingleLine(true), style.Shrink(1), style.MinWidth(0))
 			default:
-				ui.Text(c, placeholder).SingleLine().Shrink(1).MinWidth(0).TextColor(t.TextMuted)
+				ui.Text(placeholder).Style(style.SingleLine(true), style.Shrink(1), style.MinWidth(0), style.TextColor(style.Palette.TextMuted))
 			}
 		})
-		ui.Icon(c, icons.ChevronDown).FontSize(14).TextColor(t.TextMuted).Shrink(0)
+		ui.Icon(icons.ChevronDown).Style(style.FontSize(14), style.TextColor(style.Palette.TextMuted), style.NoShrink(true))
 	})
 	alpha := float32(0.16)
 	if t.Dark {
 		alpha = 0.7
 	}
 	sel.Popup(func(panel ui.Element) {
-		panel.Margin(4, 0, 0, 0).Padding(4).Radius(kit.PanelRadius).Background(p.Panel).Border(1, t.Border).
-			Shadow(0, 8, 24, 0, ui.RGBA(0, 0, 0, alpha)).MinWidth(220).MaxWidth(520)
+
+		panel.Style(style.Margin(4, 0, 0, 0)).Style(style.Padding(4)).Style(style.Radius(kit.PanelRadius)).Style(style.Background(p.Panel), style.BorderWidth(1), style.BorderColor(style.Palette.Border)).
+			Style(style.Shadow(style.BoxShadow{X: 0, Y: 8, Blur: 24, Spread: 0, Color: style.RGBA(0, 0, 0, alpha)})).Style(style.MinWidth(220), style.MaxWidth(520))
 		for _, item := range items {
-			row := sel.Item(item.value).Padding(8, 12).Gap(8).Radius(kit.ItemRadius).AlignItems(ui.Center)
-			if row.Highlighted() {
-				row.Background(t.SurfaceHover)
-			}
+
+			row := sel.Item(item.value).Style(style.Padding(8, 12)).Style(style.Gap(8)).Style(style.Radius(kit.ItemRadius), style.Align(style.Center))
+			row.Style(style.Focused(style.Background(style.Palette.SurfaceHover)), style.Hover(style.Background(style.Palette.SurfaceHover)))
 			chosen := item.value == *selected
 			row.Children(func() {
 				if item.icon != nil {
-					item.icon(c)
+					item.icon()
 				}
-				label := ui.Text(c, item.label).Grow(1).Shrink(1).MinWidth(0)
+				label := ui.Text(item.label).Style(style.Grow(1), style.Shrink(1), style.MinWidth(0))
 				if item.badge != nil {
-					item.badge(c)
+					item.badge()
 				}
+
 				if chosen {
-					label.FontWeight(500)
-					ui.Icon(c, icons.Check).FontSize(14).Shrink(0)
+
+					label.Style(style.FontWeight(500))
+					ui.Icon(icons.Check).Style(style.FontSize(14), style.NoShrink(true))
 				}
 			})
 		}
@@ -285,7 +290,7 @@ func aiPickSelect(c *ui.Context, selected *string, items []aiPickItem, placehold
 // its credit rate (with the rate before a discount struck through) and a
 // context window of a million tokens or more that its name does not
 // already state (Magpie's freeBadge, rateTag and contextTag).
-func aiPickBadges(p *AIProvider, id string) func(c *ui.Context) {
+func aiPickBadges(p *AIProvider, id string) func() {
 	free := IsFreeModel(p, id)
 	metadata := p.ModelMetadata[id]
 	if report, exists := p.CatalogMetadata[id]; exists {
@@ -312,10 +317,12 @@ func aiPickBadges(p *AIProvider, id string) func(c *ui.Context) {
 	if !free && !showRate && !showContext {
 		return nil
 	}
-	return func(c *ui.Context) {
+	return func() {
+
 		if free {
-			aiPickBadge(c, "", func() { ui.Text(c, i18n.T("ai.free")).SingleLine() })
+			aiPickBadge("", func() { ui.Text(i18n.T("ai.free")).Style(style.SingleLine(true)) })
 		}
+
 		if showRate {
 			key := "ai.modelRate"
 			switch {
@@ -324,23 +331,24 @@ func aiPickBadges(p *AIProvider, id string) func(c *ui.Context) {
 			case was > rate:
 				key = "ai.modelDiscountRate"
 			}
-			aiPickBadge(c, i18n.T(key, "rate", aiPickTimes(rate), "was", aiPickTimes(was)), func() {
+			aiPickBadge(i18n.T(key, "rate", aiPickTimes(rate), "was", aiPickTimes(was)), func() {
 				if was > rate {
-					ui.Text(c, aiPickTimes(was)).SingleLine().Strikethrough()
+					ui.Text(aiPickTimes(was)).Style(style.SingleLine(true), style.Strikethrough(true))
 				}
 				if rate > 0 {
-					ui.Text(c, aiPickTimes(rate)).SingleLine()
+					ui.Text(aiPickTimes(rate)).Style(style.SingleLine(true))
 				}
 			})
 		}
+
 		if showContext {
 			millions := context / 1e6
 			text := strconv.FormatFloat(millions, 'f', 1, 64)
 			if millions == math.Trunc(millions) {
 				text = strconv.FormatFloat(millions, 'f', 0, 64)
 			}
-			aiPickBadge(c, i18n.T("ai.modelContextTokens", "count", strconv.FormatFloat(context, 'f', -1, 64)), func() {
-				ui.Text(c, text+"M").SingleLine()
+			aiPickBadge(i18n.T("ai.modelContextTokens", "count", strconv.FormatFloat(context, 'f', -1, 64)), func() {
+				ui.Text(text + "M").Style(style.SingleLine(true))
 			})
 		}
 	}
@@ -349,10 +357,8 @@ func aiPickBadges(p *AIProvider, id string) func(c *ui.Context) {
 var aiPickMillions = regexp.MustCompile(`\b\d+M\b`)
 
 // aiPickBadge is kit.Badge holding several texts and an accessible description.
-func aiPickBadge(c *ui.Context, tip string, fn func()) {
-	t := c.Theme()
-	b := ui.Row(c).Gap(4).Padding(4, 8).Radius(kit.MicroRadius).Background(t.Surface).TextColor(t.TextMuted).
-		FontSize(kit.CaptionSize(c)).Shrink(0).AlignItems(ui.Center)
+func aiPickBadge(tip string, fn func()) {
+	b := ui.Row().Style(style.Gap(4), style.Padding(4, 8), style.Radius(kit.MicroRadius), style.Background(style.Palette.Surface), style.TextColor(style.Palette.TextMuted), style.FontSize(kit.CaptionSize()), style.NoShrink(true), style.Align(style.Center))
 	if tip != "" {
 		b.Description(tip)
 	}

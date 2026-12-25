@@ -4,7 +4,9 @@ import (
 	"encoding/json"
 	"strings"
 	"time"
+	"winone/modules/nativeui/bindui"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"winone/desktopmygo/core"
 	"winone/desktopmygo/i18n"
@@ -21,25 +23,27 @@ type serverCertificate struct {
 
 // These are the actual transport options of the draft connection. The
 // upstream provider applies them to discovery, tests and inference alike.
-func (e *editor) connectionOptions(c *ui.Context, pr *provider, locked bool) {
+func (e *editor) connectionOptions(pr *provider, locked bool) {
 	s, p := &pr.ProviderPreferences, e.p
-	kit.Group(c, icons.Network, nativeT("resolve"), nativeT("resolveHint"), func() {
+	kit.Group(icons.Network, nativeT("resolve"), nativeT("resolveHint"), func() {
 		for _, host := range sortedKeys(s.Resolve) {
-			kit.Stack(c.Key(host), host, "", func() {
+			kit.Stack(host, "", func() {
 				values := s.Resolve[host]
-				e.preferenceList(c, "resolve:"+host, host, &values, locked)
+				e.preferenceList("resolve:"+host, host, &values, locked)
 				s.Resolve[host] = values
-				if kit.GhostButton(c, i18n.T("common.delete")+" "+host, icons.Trash2, false).Disabled(locked).Clicked() {
+				kit.GhostButton(i18n.T("common.delete")+" "+host, icons.Trash2, false).Disabled(locked).OnClick(bindui.Action(func() {
 					delete(s.Resolve, host)
-				}
-			})
+				}))
+			}).Key(host)
+
 		}
-		kit.Stack(c, "", "", func() {
+		kit.Stack("", "", func() {
 			field := e.fields.get("newResolveHost")
-			ui.Row(c).FillWidth().Gap(8).Wrap().Children(func() {
-				kit.TextInput(c, &field.text).Grow(1).MinWidth(180).Label(nativeT("resolveHost")).Placeholder("api.example.com").Disabled(locked)
+			ui.Row().Style(style.Width(style.Fill), style.Gap(8), style.Wrap(true)).Children(func() {
+				kit.TextInput(&field.text).Style(style.Grow(1), style.MinWidth(180)).Label(nativeT("resolveHost")).Placeholder("api.example.com").Disabled(locked)
 				host := strings.ToLower(strings.TrimSpace(field.text))
-				if kit.Button(c, nativeT("addResolve"), icons.Plus, false).Disabled(locked || host == "" || len(s.Resolve) >= 32).Clicked() {
+
+				kit.Button(nativeT("addResolve"), icons.Plus, false).Disabled(locked || host == "" || len(s.Resolve) >= 32).OnClick(bindui.Action(func() {
 					if s.Resolve == nil {
 						s.Resolve = map[string][]string{}
 					}
@@ -47,18 +51,19 @@ func (e *editor) connectionOptions(c *ui.Context, pr *provider, locked bool) {
 						s.Resolve[host] = []string{}
 					}
 					field.text = ""
-				}
+				}))
 			})
 		})
 	})
-	kit.Group(c, icons.ShieldCheck, nativeT("certificates"), nativeT("certificatesHint"), func() {
+	kit.Group(icons.ShieldCheck, nativeT("certificates"), nativeT("certificatesHint"), func() {
+
 		for _, field := range []struct {
 			key   string
 			value *string
 		}{{"clientCert", &s.ClientCert}, {"clientKey", &s.ClientKey}, {"serverCA", &s.ServerCA}} {
-			kit.Stack(c.Key(field.key), nativeT(field.key), "", func() {
-				ui.Row(c).FillWidth().Gap(8).Children(func() {
-					input := kit.TextInput(c, field.value).Grow(1).MinWidth(0).Label(nativeT(field.key)).Disabled(locked)
+			kit.Stack(nativeT(field.key), "", func() {
+				ui.Row().Style(style.Width(style.Fill), style.Gap(8)).Children(func() {
+					input := kit.TextInput(field.value).Style(style.Grow(1), style.MinWidth(0)).Label(nativeT(field.key)).Disabled(locked)
 					accept := func(paths []string, err error) {
 						if p.editor != e {
 							return
@@ -71,8 +76,9 @@ func (e *editor) connectionOptions(c *ui.Context, pr *provider, locked bool) {
 							*field.value = paths[0]
 						}
 					}
-					widgets.DropArea(c, p.env, input, widgets.DropFiles, false, locked, accept)
-					if kit.IconButton(c, icons.FolderOpen, nativeT("chooseCertificate")).Disabled(locked).Clicked() {
+					widgets.DropArea(p.env, input, widgets.DropFiles, false, locked, accept)
+
+					kit.IconButton(icons.FolderOpen, nativeT("chooseCertificate")).Disabled(locked).OnClick(bindui.Action(func() {
 						p.connectionBusy = true
 						core.Go(p.env, func() ([]string, error) {
 							path, err := p.env.Dialogs.PickFile(nativeT(field.key), core.Filter{Name: "PEM", Extensions: []string{"pem", "crt", "cer", "key"}})
@@ -81,19 +87,23 @@ func (e *editor) connectionOptions(c *ui.Context, pr *provider, locked bool) {
 							}
 							return []string{path}, nil
 						}, func(paths []string, err error) { p.connectionBusy = false; accept(paths, err) })
-					}
+					}))
 				})
-			})
+			}).Key(field.key)
+
 		}
-		kit.Stack(c, nativeT("serverPin"), kit.Visible(nativeT("serverPinHint")), func() { kit.TextInput(c, &s.ServerPin).FillWidth().Label(nativeT("serverPin")).Disabled(locked) })
+		kit.Stack(nativeT("serverPin"), kit.Visible(nativeT("serverPinHint")), func() {
+			kit.TextInput(&s.ServerPin).Style(style.Width(style.Fill)).Label(nativeT("serverPin")).Disabled(locked)
+		})
 		// A certificate read belongs to these endpoints and transport options.
 		// Editing the draft hides the previous read before it can be trusted.
 		source, _ := json.Marshal(map[string]any{"base": pr.BaseURL, "protocol": pr.Protocol, "endpoints": s.Endpoints, "proxy": s.Proxy, "resolve": s.Resolve, "cert": s.ClientCert, "key": s.ClientKey, "ca": s.ServerCA})
 		if string(source) != e.certificateSource {
 			e.serverCertificate = nil
 		}
-		kit.Stack(c, "", "", func() {
-			if kit.Button(c, nativeT("readCertificate"), icons.RefreshCw, p.connectionBusy).Disabled(locked || pr.BaseURL == "").Clicked() {
+		kit.Stack("", "", func() {
+
+			kit.Button(nativeT("readCertificate"), icons.RefreshCw, p.connectionBusy).Disabled(locked || pr.BaseURL == "").OnClick(bindui.Action(func() {
 				p.connectionBusy, p.err = true, ""
 				payload := p.connectionPayload(pr)
 				core.Go(p.env, func() (serverCertificate, error) {
@@ -113,17 +123,18 @@ func (e *editor) connectionOptions(c *ui.Context, pr *provider, locked bool) {
 					}
 					e.serverCertificate, e.certificateSource = &seen, string(source)
 				})
-			}
+			}))
 			if seen := e.serverCertificate; seen != nil {
-				kit.Help(c, seen.Host+" · "+seen.Subject).Selectable()
-				kit.Help(c, seen.SHA256).Selectable()
-				kit.Help(c, seen.NotBefore.Local().Format("2006-01-02")+" — "+seen.NotAfter.Local().Format("2006-01-02"))
+				kit.Help(seen.Host + " · " + seen.Subject).Selectable()
+				kit.Help(seen.SHA256).Selectable()
+				kit.Help(seen.NotBefore.Local().Format("2006-01-02") + " — " + seen.NotAfter.Local().Format("2006-01-02"))
 				if seen.Why != "" {
-					kit.Help(c, seen.Why).Selectable()
+					kit.Help(seen.Why).Selectable()
 				}
-				if kit.Button(c, nativeT("trustCertificate"), icons.ShieldCheck, false).Disabled(locked || seen.Checks || s.ServerPin == seen.SHA256).Clicked() {
+
+				kit.Button(nativeT("trustCertificate"), icons.ShieldCheck, false).Disabled(locked || seen.Checks || s.ServerPin == seen.SHA256).OnClick(bindui.Action(func() {
 					s.ServerPin = seen.SHA256
-				}
+				}))
 			}
 		})
 	})

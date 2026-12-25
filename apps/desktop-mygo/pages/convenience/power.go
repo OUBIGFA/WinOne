@@ -7,7 +7,9 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"winone/modules/nativeui/bindui"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"winone/desktopmygo/core"
@@ -222,119 +224,125 @@ func (t *powerTab) taskLabel(p timedpower.Preferences) string {
 	return i18n.T("timedPower."+p.Action) + " · " + i18n.T("timedPower."+tag)
 }
 
-func (t *powerTab) View(c *ui.Context, locked bool) {
+func (t *powerTab) View(locked bool) {
 	disabled := moduleDisabled(t.env, "timed-power")
 	t.env.Activity.Report("timed-power", false, t.busy, nil)
-	t.modules.Notices(c)
+	t.modules.Notices()
 	// The sidebar and page share one read, including starts and cancellations.
-	t.live.Frame(c)
+	t.live.Frame()
 	t.status = t.live.Status
 	if disabled {
 		t.status = nil
 	}
 	pageLocked := t.busy || t.confirm != nil
-	ui.Column(c).FillWidth().Gap(kit.GroupGap).Children(func() {
+	ui.Column().Style(style.Width(style.Fill), style.Gap(kit.GroupGap)).Children(func() {
 		if t.live.Err != "" {
-			kit.InlineError(c, t.live.Err)
+			kit.InlineError(t.live.Err)
 		}
 		if t.err != "" {
-			kit.Notice(c, kit.Failure, "", t.err, func() {
-				if t.draft == nil && kit.Button(c, i18n.T("common.retry"), icons.RefreshCw, false).Clicked() {
-					t.load()
+			kit.Notice(kit.Failure, "", t.err, func() {
+
+				if t.draft == nil {
+					kit.Button(i18n.T("common.retry"), icons.RefreshCw, false).OnClick(bindui.Action(func() {
+						t.load()
+					}))
 				}
 			})
 		}
-		t.current(c)
+		t.current()
 		// A running task is the page's focus; the next one is set after it.
 		if t.status != nil && t.status.Active {
 			return
 		}
 		if t.draft == nil {
 			if t.err == "" {
-				kit.Status(c, i18n.T("timedPower.loading"))
+				kit.Status(i18n.T("timedPower.loading"))
 			}
 			return
 		}
 		valid := t.draft.toPreferences().Validate() == nil
-		ui.Column(c).FillWidth().Gap(kit.GroupGap).Disabled(pageLocked).Children(func() {
-			t.schedule(c)
-			t.power(c)
-			t.reminder(c)
+		ui.Column().Style(style.Width(style.Fill), style.Gap(kit.GroupGap)).Disabled(pageLocked).Children(func() {
+			t.schedule()
+			t.power()
+			t.reminder()
 		})
-		ui.Column(c).FillWidth().Gap(8).Children(func() {
+		ui.Column().Style(style.Width(style.Fill), style.Gap(8)).Children(func() {
 			if !valid {
-				kit.InlineError(c, i18n.T("timedPower.invalid"))
+				kit.InlineError(i18n.T("timedPower.invalid"))
 			}
-			ui.Row(c).Children(func() {
-				if kit.PrimaryButton(c, i18n.T("timedPower.start"), icons.Play, t.busy).Disabled(pageLocked || !valid).Clicked() {
+			ui.Row().Children(func() {
+
+				kit.PrimaryButton(i18n.T("timedPower.start"), icons.Play, t.busy).Disabled(pageLocked || !valid).OnClick(bindui.Action(func() {
 					p := t.draft.toPreferences()
 					if p.DryRun {
 						t.start(p, false)
 					} else {
 						t.confirm, t.confirmOn = &p, true
 					}
-				}
+				}))
 			})
-			kit.Help(c, i18n.T("timedPower.lifetime"))
+			kit.Help(i18n.T("timedPower.lifetime"))
 		})
 	})
-	t.confirmation(c)
+	t.confirmation()
 }
 
 // current shows the running task from the Host's state: a large,
 // centered countdown while one runs, a single status line for a task
 // that ended. With nothing scheduled the form below is the page.
-func (t *powerTab) current(c *ui.Context) {
+func (t *powerTab) current() {
+	c := ui.Current()
 	theme := c.Theme()
 	s := t.status
+
 	if s != nil && s.Active && s.Task != nil {
-		kit.Panel(c, func() {
-			ui.Column(c).FillWidth().Gap(12).AlignItems(ui.Center).Padding(24, 0).Children(func() {
+		kit.Panel(func() {
+			ui.Column().Style(style.Width(style.Fill), style.Gap(12), style.Align(style.Center), style.Padding(24, 0)).Children(func() {
 				// The caption names the number under it; other states say
 				// why the task is past counting.
 				caption := i18n.T("timedPower.remaining")
 				if s.State != "running" {
 					caption = i18n.T("timedPower." + s.State)
 				}
-				ui.Text(c, caption).FontSize(kit.HelpSize(c)).TextColor(theme.TextMuted)
-				ui.Text(c, remaining(s.Deadline, time.Now())).FontSize(theme.Rem(3.5)).FontWeight(500).
-					Label(i18n.T("timedPower.remaining")).Font(kit.MonoFont)
-				ui.Text(c, t.taskLabel(*s.Task)+" · "+s.Deadline.Local().Format("2006/1/2 15:04:05")).TextColor(theme.TextMuted)
-				if kit.Button(c, i18n.T("timedPower.cancel"), icons.Square, t.busy).Disabled(t.busy || s.State == "executing").Clicked() {
+				ui.Text(caption).Style(style.FontSize(kit.HelpSize()), style.TextColor(style.Palette.TextMuted))
+
+				ui.Text(remaining(s.Deadline, time.Now())).Style(style.FontSize(theme.Rem(3.5)), style.FontWeight(500), style.Font(kit.MonoFont)).Label(i18n.T("timedPower.remaining"))
+				ui.Text(t.taskLabel(*s.Task) + " · " + s.Deadline.Local().Format("2006/1/2 15:04:05")).Style(style.TextColor(style.Palette.TextMuted))
+				kit.Button(i18n.T("timedPower.cancel"), icons.Square, t.busy).Disabled(t.busy || s.State == "executing").OnClick(bindui.Action(func() {
 					var next timedpower.Snapshot
 					t.run(func() error {
 						return t.env.Host.CallCompletingInto("timed-power.cancel", map[string]any{}, &next)
 					}, func() { t.setStatus(next) })
-				}
+				}))
 			})
 		})
 		if s.LastEvent == "missed" {
-			kit.Help(c, i18n.T("timedPower.missed"))
+			kit.Help(i18n.T("timedPower.missed"))
 		}
 	} else {
 		if s != nil && s.State != "" && s.State != "idle" {
-			kit.Status(c, i18n.T("timedPower."+s.State))
+			kit.Status(i18n.T("timedPower." + s.State))
 		}
 	}
 	if s != nil && s.Error != "" {
-		kit.Notice(c, kit.Failure, "", s.Error, nil)
+		kit.Notice(kit.Failure, "", s.Error, nil)
 	}
 	if s != nil && s.NoticeError != "" {
-		kit.Notice(c, kit.Failure, "", i18n.T("timedPower.noticeError", "message", s.NoticeError), nil)
+		kit.Notice(kit.Failure, "", i18n.T("timedPower.noticeError", "message", s.NoticeError), nil)
 	}
 }
 
 // clockFields edits hours, minutes and seconds side by side; after shows
 // what fills them, as presets.
-func clockFields(c *ui.Context, label string, value *clock, maxHours float64, after func()) {
-	kit.Stack(c, label, "", func() {
-		ui.Grid(c).FillWidth().ColumnTracks(ui.Fr(1), ui.Fr(1), ui.Fr(1)).Gap(12).Role(ui.RoleGroup).Label(label).Children(func() {
+func clockFields(label string, value *clock, maxHours float64, after func()) {
+	kit.Stack(label, "", func() {
+		ui.Box().Style(style.Width(style.Fill), style.Columns(style.Tracks(style.Fr(1), style.Fr(1), style.Fr(1))), style.Gap(12)).Role(ui.RoleGroup).Label(label).Children(func() {
 			for i, part := range []string{"hours", "minutes", "seconds"} {
 				high := 59.0
 				if i == 0 {
 					high = maxHours
 				}
-				kit.UnitNumber(c.Key(part), &value[i], 0, high, i18n.T("timedPower."+part+"Unit"), i18n.T("timedPower."+part))
+				kit.UnitNumber(&value[i], 0, high, i18n.T("timedPower."+part+"Unit"), i18n.T("timedPower."+part)).Key(part)
 			}
 		})
 		if after != nil {
@@ -343,44 +351,48 @@ func clockFields(c *ui.Context, label string, value *clock, maxHours float64, af
 	})
 }
 
-func (t *powerTab) schedule(c *ui.Context) {
+func (t *powerTab) schedule() {
 	d := t.draft
-	kit.Group(c, icons.Timer, i18n.T("timedPower.schedule"), "", func() {
-		kit.Row(c, i18n.T("timedPower.mode"), "", func() {
-			kit.Segmented(c, &d.preferences.Mode, []kit.SelectOption{
+	kit.Group(icons.Timer, i18n.T("timedPower.schedule"), "", func() {
+		kit.Row(i18n.T("timedPower.mode"), "", func() {
+			kit.Segmented(&d.preferences.Mode, []kit.SelectOption{
 				{Value: "countdown", Label: i18n.T("timedPower.countdown")},
 				{Value: "time", Label: i18n.T("timedPower.time")},
 				{Value: "weekly", Label: i18n.T("timedPower.weekly")},
 			}, i18n.T("timedPower.mode"))
 		})
+
 		if d.preferences.Mode == "countdown" {
-			clockFields(c, i18n.T("timedPower.delay"), &d.delay, 168, func() {
+			clockFields(i18n.T("timedPower.delay"), &d.delay, 168, func() {
 				// Presets are light and outlined, so they never compete
 				// with the fields they fill.
-				ui.Row(c).FillWidth().Gap(8).Wrap().Role(ui.RoleGroup).Label(i18n.T("timedPower.presets")).Children(func() {
+				ui.Row().Style(style.Width(style.Fill), style.Gap(8), style.Wrap(true)).Role(ui.RoleGroup).Label(i18n.T("timedPower.presets")).Children(func() {
 					for _, minutes := range []int{15, 30, 60, 90, 120, 150} {
-						if presetChip(c, i18n.T("timedPower.preset"+strconv.Itoa(minutes))).Clicked() {
+
+						presetChip(i18n.T("timedPower.preset" + strconv.Itoa(minutes))).OnClick(bindui.Action(func() {
 							d.delay = clock{float64(minutes / 60), float64(minutes % 60), 0}
-						}
+						}))
 					}
 				})
 			})
 		} else {
-			clockFields(c, i18n.T("timedPower.timeOfDay"), &d.at, 23, func() { kit.HelpHint(c, i18n.T("timedPower.timeHint")) })
+			clockFields(i18n.T("timedPower.timeOfDay"), &d.at, 23, func() { kit.HelpHint(i18n.T("timedPower.timeHint")) })
 		}
+
 		if d.preferences.Mode == "weekly" {
-			kit.Stack(c, i18n.T("timedPower.days"), "", func() {
-				ui.Row(c).Gap(20).Wrap().Role(ui.RoleGroup).Label(i18n.T("timedPower.days")).Children(func() {
+			kit.Stack(i18n.T("timedPower.days"), "", func() {
+				ui.Row().Style(style.Gap(20), style.Wrap(true)).Role(ui.RoleGroup).Label(i18n.T("timedPower.days")).Children(func() {
 					for _, day := range []int{1, 2, 3, 4, 5, 6, 0} {
 						on := slices.Contains(d.preferences.Weekdays, day)
-						if ui.Checkbox(c.Key(day), &on, i18n.T("timedPower.day"+strconv.Itoa(day))).Changed() {
+
+						bindui.Checkbox(&on, i18n.T("timedPower.day"+strconv.Itoa(day))).Key(day).OnChange(bindui.Action(func() {
 							days := slices.DeleteFunc(slices.Clone(d.preferences.Weekdays), func(v int) bool { return v == day })
 							if on {
 								days = append(days, day)
 								slices.Sort(days)
 							}
 							d.preferences.Weekdays = days
-						}
+						}))
 					}
 				})
 			})
@@ -389,27 +401,23 @@ func (t *powerTab) schedule(c *ui.Context) {
 }
 
 // presetChip is a light, rounded button that fills a value.
-func presetChip(c *ui.Context, label string) ui.Element {
-	theme, p := c.Theme(), kit.Colors(c)
-	b := ui.ButtonBase(c).Padding(4, 12).Radius(kit.PillRadius).Border(1, p.Hairline).Label(label)
-	color := theme.TextMuted
-	if b.Hovered() {
-		b.Background(theme.SurfaceHover).Border(1, theme.Border)
-		color = theme.Text
-	}
-	b.Children(func() { ui.Text(c, label).FontSize(kit.HelpSize(c)).TextColor(color).SingleLine() })
+func presetChip(label string) ui.Element {
+	p := kit.Colors()
+
+	b := ui.ButtonBase().Style(style.Padding(4, 12), style.Radius(kit.PillRadius), style.BorderWidth(1), style.BorderColor(p.Hairline)).Label(label)
+	b.Style(style.TextColor(style.Palette.TextMuted), style.Hover(style.Background(style.Palette.SurfaceHover), style.BorderWidth(1), style.BorderColor(style.Palette.Border), style.TextColor(style.Palette.Text))).Children(func() { ui.Text(label).Style(style.FontSize(kit.HelpSize()), style.SingleLine(true)) })
 	return b
 }
 
-func (t *powerTab) power(c *ui.Context) {
+func (t *powerTab) power() {
 	p := &t.draft.preferences
-	kit.Group(c, icons.Power, i18n.T("timedPower.power"), "", func() {
-		kit.Row(c, i18n.T("timedPower.action"), "", func() {
+	kit.Group(icons.Power, i18n.T("timedPower.power"), "", func() {
+		kit.Row(i18n.T("timedPower.action"), "", func() {
 			options := make([]kit.SelectOption, len(powerActions))
 			for i, action := range powerActions {
 				options[i] = kit.SelectOption{Value: action, Label: i18n.T("timedPower." + action)}
 			}
-			_, trigger := kit.Select(c, &p.Action, options)
+			_, trigger := kit.Select(&p.Action, options)
 			trigger.Label(i18n.T("timedPower.action"))
 		})
 		if closing(p.Action) {
@@ -421,23 +429,23 @@ func (t *powerTab) power(c *ui.Context) {
 			if p.Force {
 				help = kit.Visible(help)
 			}
-			kit.Toggle(c, &p.Force, i18n.T("timedPower.force"), help)
+			kit.Toggle(&p.Force, i18n.T("timedPower.force"), help)
 		}
 	})
 }
 
-func (t *powerTab) reminder(c *ui.Context) {
+func (t *powerTab) reminder() {
 	d := t.draft
-	kit.Group(c, icons.BellRing, i18n.T("timedPower.reminderGroup"), "", func() {
-		kit.Row(c, i18n.T("timedPower.reminder"), "", func() {
-			kit.NumberField(c, &d.reminder, 0, 3600, 1, i18n.T("timedPower.secondsUnit"), i18n.T("timedPower.reminder"))
+	kit.Group(icons.BellRing, i18n.T("timedPower.reminderGroup"), "", func() {
+		kit.Row(i18n.T("timedPower.reminder"), "", func() {
+			kit.NumberField(&d.reminder, 0, 3600, 1, i18n.T("timedPower.secondsUnit"), i18n.T("timedPower.reminder"))
 		})
-		kit.Toggle(c, &d.preferences.DryRun, i18n.T("timedPower.dryRun"), i18n.T("timedPower.dryRunHint"))
+		kit.Toggle(&d.preferences.DryRun, i18n.T("timedPower.dryRun"), i18n.T("timedPower.dryRunHint"))
 	})
 }
 
 // confirmation asks before a task that acts on the computer starts.
-func (t *powerTab) confirmation(c *ui.Context) {
+func (t *powerTab) confirmation() {
 	if t.confirm == nil {
 		return
 	}
@@ -454,11 +462,11 @@ func (t *powerTab) confirmation(c *ui.Context) {
 	if t.confirmOn {
 		err = t.err
 	}
-	if kit.Dialog(c, &t.confirmOn, kit.DialogOptions{
+	if kit.Dialog(&t.confirmOn, kit.DialogOptions{
 		Title: i18n.T("timedPower.confirmTitle"), Message: i18n.T(description), Error: err,
 		Confirm: i18n.T("timedPower.confirm"), Cancel: i18n.T("timedPower.back"), Danger: p.Force && closing(p.Action),
 		Busy: t.busy,
-		Body: func() { kit.Strong(c, t.taskLabel(p)+" · "+when) },
+		Body: func() { kit.Strong(t.taskLabel(p) + " · " + when) },
 	}) {
 		t.start(p, true)
 	}

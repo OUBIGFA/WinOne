@@ -48,6 +48,7 @@ ${extract(disabled, 'isASCIIPlain')}
 ${extract(disabled, 'globMatchASCIIFold')}
 ${extract(disabled, 'globMatch')}
 ${extract(disabled, 'namesOf')}
+${extract(disabled, 'namesInto')}
 ${extract(keys, 'SplitKeys')}
 // Top-up validation is identical at the Host document and upstream request boundaries.
 ${extract(rates, 'TopUpRateOK')}

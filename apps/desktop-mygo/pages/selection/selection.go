@@ -18,7 +18,9 @@ import (
 	"reflect"
 	"slices"
 	"strings"
+	"winone/modules/nativeui/bindui"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"winone/desktopmygo/core"
@@ -97,7 +99,7 @@ type page struct {
 	// focus is a newly added action whose name takes the focus.
 	expanded, focus string
 	// excludedField is the exclusion list's text area.
-	excludedField ui.Handle
+	excludedField ui.Element
 	// change is a move or removal a row asked for, applied once every row
 	// is built.
 	change func()
@@ -279,14 +281,14 @@ func (p *page) loadAI() {
 	})
 }
 
-func (p *page) View(c *ui.Context) {
+func (p *page) View() {
 	p.env.Activity.Report(p.module, p.dirty(), p.working, p.load)
 	if p.shortcuts != nil && p.tab != tabShortcuts {
 		// Its draft lives on while another tab shows.
 		p.shortcuts.Report()
 	}
-	kit.Page(c, func() {
-		p.tabBar(c)
+	kit.Page(func() {
+		p.tabBar()
 		// Show the same runtime reason as Home, without refreshing the draft.
 		for _, module := range p.env.Snapshot().Modules {
 			if module.ID != p.module {
@@ -298,7 +300,7 @@ func (p *page) View(c *ui.Context) {
 				if module.State == "faulted" || module.State == "unavailable" {
 					kind = kit.Failure
 				}
-				kit.Notice(c, kind, "", problem, nil)
+				kit.Notice(kind, "", problem, nil)
 			}
 		}
 		if p.tab == tabToolbar && p.shown != tabToolbar {
@@ -312,12 +314,15 @@ func (p *page) View(c *ui.Context) {
 			if p.quick {
 				key = "quickAssistant.loading"
 			}
-			kit.Status(c, i18n.T(key))
+			kit.Status(i18n.T(key))
 		}
 		if p.err != "" {
-			kit.Notice(c, kit.Failure, "", p.err, func() {
-				if !p.dirty() && kit.Button(c, i18n.T("common.retry"), icons.RefreshCw, p.loading).Disabled(p.busy()).Clicked() {
-					p.load()
+			kit.Notice(kit.Failure, "", p.err, func() {
+
+				if !p.dirty() {
+					kit.Button(i18n.T("common.retry"), icons.RefreshCw, p.loading).Disabled(p.busy()).OnClick(bindui.Action(func() {
+						p.load()
+					}))
 				}
 			})
 		}
@@ -326,12 +331,12 @@ func (p *page) View(c *ui.Context) {
 				p.shortcuts = widgets.NewShortcuts(p.env, p.module)
 				p.shortcuts.OwnTab = true
 			}
-			p.shortcuts.View(c)
+			p.shortcuts.View()
 			return
 		}
 		if p.draft == nil {
 			if p.err == "" {
-				kit.Skeleton(c, 5)
+				kit.Skeleton(5)
 			}
 			return
 		}
@@ -341,13 +346,13 @@ func (p *page) View(c *ui.Context) {
 			}, Run: p.save},
 			core.Action{Disabled: !p.dirty() || p.busy(), Run: p.load},
 		)
-		ui.Column(c).FillWidth().Gap(kit.GroupGap).Disabled(p.loading).Children(func() {
+		ui.Column().Style(style.Width(style.Fill), style.Gap(kit.GroupGap)).Disabled(p.loading).Children(func() {
 			if p.tab == tabToolbar {
-				p.toolbar(c)
+				p.toolbar()
 			} else if p.tab == tabLearning {
-				p.learningPage(c)
+				p.learningPage()
 			} else {
-				p.general(c)
+				p.general()
 			}
 		})
 	})
@@ -355,7 +360,7 @@ func (p *page) View(c *ui.Context) {
 
 // tabBar is the tabs and, for the Quick assistant, the button that opens
 // it, at the end of the same line.
-func (p *page) tabBar(c *ui.Context) {
+func (p *page) tabBar() {
 	tabs := []kit.Tab{
 		{Label: i18n.T("selection.toolbar"), Icon: icons.SlidersHorizontal},
 		{Label: i18n.T("selection.general"), Icon: icons.Settings},
@@ -363,65 +368,71 @@ func (p *page) tabBar(c *ui.Context) {
 		{Label: i18n.T("shortcuts.title"), Icon: icons.SendHorizontal},
 	}
 	if !p.quick {
-		kit.Tabs(c, &p.tab, tabs, p.env.RequestChange)
+		kit.Tabs(&p.tab, tabs, p.env.RequestChange)
 		return
 	}
 	// The button ends the tab row, on the same hairline; the tabs shorten
 	// their titles before it would wrap.
-	ui.Row(c).FillWidth().AlignItems(ui.Stretch).Children(func() {
-		ui.Column(c).Grow(1).Shrink(1).MinWidth(0).Children(func() {
-			kit.Tabs(c, &p.tab, tabs, p.env.RequestChange)
+	ui.Row().Style(style.Width(style.Fill), style.Align(style.Stretch)).Children(func() {
+		ui.Column().Style(style.Grow(1), style.Shrink(1), style.MinWidth(0)).Children(func() {
+			kit.Tabs(&p.tab, tabs, p.env.RequestChange)
 		})
-		ui.Row(c).Shrink(0).PaddingStart(12).AlignItems(ui.Center).BorderWidth(0, 0, 1, 0).BorderColor(kit.Colors(c).Hairline).
+
+		ui.Row().Style(style.NoShrink(true), style.PaddingStart(12), style.Align(style.Center), style.BorderColor(kit.Colors().Hairline), style.BorderWidth(0, 0, 1, 0)).
 			Children(func() {
-				b := kit.Button(c, i18n.T("quickAssistant.open"), icons.Zap, p.opening).Disabled(p.moduleDisabled() || p.busy())
-				if b.Clicked() {
+				b := kit.Button(i18n.T("quickAssistant.open"), icons.Zap, p.opening).Disabled(p.moduleDisabled() || p.busy())
+				b.OnClick(bindui.Action(func() {
 					p.open()
-				}
+				}))
 			})
 	})
 }
 
-func (p *page) general(c *ui.Context) {
+func (p *page) general() {
 	d := &p.draft.Value
 	if p.moduleDisabled() {
-		kit.Help(c, i18n.T("module.disabledTitle", "name", i18n.T("nav."+p.module)))
+		kit.Help(i18n.T("module.disabledTitle", "name", i18n.T("nav."+p.module)))
 	}
 	if p.quick {
-		kit.Group(c, icons.AppWindow, i18n.T("settingsDesign.windowBehavior"), "", func() {
+		kit.Group(icons.AppWindow, i18n.T("settingsDesign.windowBehavior"), "", func() {
 			onTop := d.AlwaysOnTop != nil && *d.AlwaysOnTop
-			if kit.Toggle(c, &onTop, i18n.T("quickAssistant.alwaysOnTop"), "").Changed() {
+
+			kit.Toggle(&onTop, i18n.T("quickAssistant.alwaysOnTop"), "").OnChange(bindui.Action(func() {
 				d.AlwaysOnTop = &onTop
-			}
+			}))
 			// Reasoning shows unless it was turned off.
 			reasoning := d.ShowReasoning == nil || *d.ShowReasoning
-			if kit.Toggle(c, &reasoning, i18n.T("quickAssistant.showReasoning"), "").Changed() {
+
+			kit.Toggle(&reasoning, i18n.T("quickAssistant.showReasoning"), "").OnChange(bindui.Action(func() {
 				d.ShowReasoning = &reasoning
-			}
+			}))
 		})
 		return
 	}
-	kit.Group(c, icons.MousePointerClick, i18n.T("settingsDesign.selectionTriggers"), "", func() {
+	kit.Group(icons.MousePointerClick, i18n.T("settingsDesign.selectionTriggers"), "", func() {
 		automatic := d.Automatic != nil && *d.Automatic
-		if kit.Toggle(c, &automatic, i18n.T("selection.automatic"), "").Changed() {
+
+		kit.Toggle(&automatic, i18n.T("selection.automatic"), "").OnChange(bindui.Action(func() {
 			d.Automatic = &automatic
-		}
-		kit.Indented(c, func() {
+		}))
+		kit.Indented(func() {
 			keyboard := d.Keyboard != nil && *d.Keyboard
 			help := ""
 			if !automatic {
 				help = kit.Visible(i18n.T("settingsDesign.selectionKeyboardRequires"))
 			}
-			if kit.Toggle(c, &keyboard, i18n.T("selection.keyboard"), help).Disabled(!automatic).Changed() {
+
+			kit.Toggle(&keyboard, i18n.T("selection.keyboard"), help).Disabled(!automatic).OnChange(bindui.Action(func() {
 				d.Keyboard = &keyboard
-			}
+			}))
 		})
 	})
-	kit.Group(c, icons.Ban, i18n.T("selection.excluded"), i18n.T("selection.excludedHint"), func() {
-		zone := kit.Stack(c, "", "", func() {
-			ui.TextArea(c, &p.excluded).Placeholder("notepad.exe").Label(i18n.T("selection.excluded")).Lines(5, 14).Bind(&p.excludedField)
+	kit.Group(icons.Ban, i18n.T("selection.excluded"), i18n.T("selection.excludedHint"), func() {
+		zone := kit.Stack("", "", func() {
+
+			bindui.Area(&p.excluded).Placeholder("notepad.exe").Lines(5, 14).Label(i18n.T("selection.excluded")).Ref(&p.excludedField)
 		})
-		widgets.DropArea(c, p.env, zone, widgets.DropFiles, true, p.busy(), func(paths []string, err error) {
+		widgets.DropArea(p.env, zone, widgets.DropFiles, true, p.busy(), func(paths []string, err error) {
 			if err != nil {
 				p.err = err.Error()
 				return

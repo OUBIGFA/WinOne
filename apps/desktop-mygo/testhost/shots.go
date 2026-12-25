@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"winone/modules/nativeui/bindui"
 
 	"github.com/egoist/mygo/ui"
 
@@ -21,7 +22,7 @@ var ShotWidths = []int{1000, 560}
 // WINONE_SHOTS names, for looking at. prepare runs on each new tester
 // before it is saved, as clicking the tab to look at. Without
 // WINONE_SHOTS it does nothing, so tests pass without it.
-func (h *Harness) Shots(t *testing.T, name string, view func(c *ui.Context), height int, prepare func(tt *ui.Tester)) {
+func (h *Harness) Shots(t *testing.T, name string, view func(), height int, prepare func(tt *bindui.Tester)) {
 	t.Helper()
 	dir := os.Getenv("WINONE_SHOTS")
 	if dir == "" {
@@ -33,10 +34,11 @@ func (h *Harness) Shots(t *testing.T, name string, view func(c *ui.Context), hei
 			theme = "dark"
 		}
 		for _, width := range ShotWidths {
-			tt := ui.NewTester(func(c *ui.Context) {
+			tt := bindui.NewTester(func() {
+				c := ui.Current()
 				c.SetTheme(kit.Theme(c.Preferences(), dark))
-				view(c)
-			}, width, height)
+				view()
+			}, float32(width), float32(height))
 			h.Settle(tt)
 			if prepare != nil {
 				prepare(tt)

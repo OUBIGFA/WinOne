@@ -2,10 +2,10 @@ package widgets
 
 import (
 	"encoding/json"
-	"github.com/egoist/mygo/ui"
 	"testing"
 	"time"
 	"winone/desktopmygo/testhost"
+	"winone/modules/nativeui/bindui"
 )
 
 func TestShortcutSavePreservesNewerPreferencesAndUnknownFields(t *testing.T) {
@@ -29,11 +29,11 @@ func TestShortcutSavePreservesNewerPreferencesAndUnknownFields(t *testing.T) {
 	})
 	s := NewShortcuts(h.Env, "capture")
 	t.Cleanup(s.Close)
-	tt := ui.NewTester(func(c *ui.Context) { h.Env.Persistence.BeginFrame(); s.View(c); h.Env.Persistence.Tick(c, false) }, 900, 800)
+	tt := bindui.NewTester(func() { h.Env.Persistence.BeginFrame(); s.View(); h.Env.Persistence.Tick(false) }, float32(900), float32(800))
 	h.Settle(tt)
 	settings["revision"], settings["theme"] = 2, "dark"
 	s.draft.CaptureShortcut = "Ctrl+Alt+K"
-	tt.Frame()
+	tt.Update()
 	tt.Advance(time.Second)
 	h.Settle(tt)
 	if settings["theme"] != "dark" || settings["revision"] != float64(2) || settings["future"] != "kept" || settings["captureShortcut"] != "Ctrl+Alt+K" {

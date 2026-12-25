@@ -11,7 +11,9 @@ import (
 	"sync"
 	"time"
 	"winone/internal/ai"
+	"winone/modules/nativeui/bindui"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"winone/desktopmygo/core"
@@ -62,7 +64,7 @@ type modelsPanel struct {
 	settingsTab  int
 	modelHeaders []*headerRow
 	headersFor   string
-	rows         ui.ListState
+	rows         *ui.ScrollState
 	height       float32
 	// fields are the model settings' typed texts; tierOpen shows the
 	// long-context price of the model tierFor.
@@ -291,41 +293,41 @@ func (m *modelsPanel) fetch(pr *provider) {
 }
 
 // View shows the models of pr.
-func (m *modelsPanel) View(c *ui.Context, pr *provider) {
+func (m *modelsPanel) View(pr *provider) {
 	p := m.p
 	disabled := p.saving || p.loading || p.accountBusy || (pr.AuthMode == "account" && p.accountLoading)
 	working := m.working()
 	fetchable := canFetch(pr)
 	all := pr.available()
 	id := pr.ID
-	ui.Column(c).FillWidth().Gap(kit.HeadingGap).Children(func() {
-		ui.Row(c).FillWidth().GapX(16).GapY(12).Wrap().AlignItems(ui.Center).Children(func() {
-			ui.Column(c).Basis(220).Grow(1).MinWidth(0).Children(func() {
-				kit.SectionHeading(c, nil, i18n.T("ai.models"), "")
+	ui.Column().Style(style.Width(style.Fill), style.Gap(kit.HeadingGap)).Children(func() {
+		ui.Row().Style(style.Width(style.Fill), style.GapX(16), style.GapY(12), style.Wrap(true), style.Align(style.Center)).Children(func() {
+			ui.Column().Style(style.Basis(220), style.Grow(1), style.MinWidth(0)).Children(func() {
+				kit.SectionHeading(nil, i18n.T("ai.models"), "")
 			})
-			ui.Row(c).Gap(8).Wrap().Children(func() {
+			ui.Row().Style(style.Gap(8), style.Wrap(true)).Children(func() {
 				// Fetching comes first, as a list is filled before it is tested;
 				// it is the primary action while the list is still empty.
 				fetch := kit.Button
 				if len(all) == 0 && fetchable {
 					fetch = kit.PrimaryButton
 				}
-				if fetch(c, i18n.T("ai.fetchModels"), icons.RefreshCw, m.fetching).Disabled(disabled || working || !fetchable).Clicked() {
+				fetch(i18n.T("ai.fetchModels"), icons.RefreshCw, m.fetching).Disabled(disabled || working || !fetchable).OnClick(bindui.Action(func() {
 					m.fetch(pr)
-				}
-				if kit.Button(c, i18n.T("ai.testModels"), icons.PlugZap, m.testing).Disabled(disabled || working || !canTest(pr) || len(pr.Models) == 0).Clicked() {
+				}))
+				kit.Button(i18n.T("ai.testModels"), icons.PlugZap, m.testing).Disabled(disabled || working || !canTest(pr) || len(pr.Models) == 0).OnClick(bindui.Action(func() {
 					m.test(pr, append([]string{}, pr.Models...), "")
-				}
+				}))
 			})
 		})
 		if !canTest(pr) && len(all) > 0 {
-			kit.Help(c, i18n.T("ai.connectionForModels"))
+			kit.Help(i18n.T("ai.connectionForModels"))
 		}
 		if m.err != "" {
-			kit.Notice(c, kit.Failure, "", m.err, nil)
+			kit.Notice(kit.Failure, "", m.err, nil)
 		}
 		if m.notice != "" {
-			kit.Help(c, m.notice).Role(ui.RoleStatus)
+			kit.Help(m.notice).Role(ui.RoleStatus)
 		}
 		for _, client := range sortedKeys(m.clients) {
 			reason := m.clients[client]
@@ -336,51 +338,51 @@ func (m *modelsPanel) View(c *ui.Context, pr *provider) {
 			if client == "codex" {
 				label = "ai.testAsCodex"
 			}
-			kit.Help(c, i18n.T(label)+" · "+reason)
+			kit.Help(i18n.T(label) + " · " + reason)
 		}
 		if n := len(value(pr.Delisted)); n > 0 {
-			kit.Help(c, i18n.T("ai.delistedPicks", "count", n)).Role(ui.RoleStatus)
+			kit.Help(i18n.T("ai.delistedPicks", "count", n)).Role(ui.RoleStatus)
 		}
-		ui.Column(c).FillWidth().Children(func() {
-			kit.Panel(c, func() {
-				ui.Row(c).FillWidth().Padding(12, kit.RowPadX).Gap(8).AlignItems(ui.Center).Children(func() {
-					kit.TextInput(c, &m.query).Grow(1).MinWidth(144).Placeholder(i18n.T("ai.findOrAddModel")).Label(i18n.T("ai.findOrAddModel")).
+		ui.Column().Style(style.Width(style.Fill)).Children(func() {
+			kit.Panel(func() {
+				ui.Row().Style(style.Width(style.Fill), style.Padding(12, kit.RowPadX), style.Gap(8), style.Align(style.Center)).Children(func() {
+					kit.TextInput(&m.query).Style(style.Grow(1), style.MinWidth(144)).Placeholder(i18n.T("ai.findOrAddModel")).Label(i18n.T("ai.findOrAddModel")).
 						Disabled(disabled || working)
-					if kit.Button(c, i18n.T("ai.addModel"), icons.Plus, false).Disabled(disabled || working || strings.TrimSpace(m.query) == "").Clicked() {
+					kit.Button(i18n.T("ai.addModel"), icons.Plus, false).Disabled(disabled || working || strings.TrimSpace(m.query) == "").OnClick(bindui.Action(func() {
 						m.add(all)
-					}
+					}))
 				})
-				ui.Row(c).FillWidth().Padding(8, kit.RowPadX).Gap(8).Wrap().AlignItems(ui.Center).Justify(ui.SpaceBetween).
-					Background(c.Theme().Background.Alpha(0.45)).Children(func() {
-					kit.Caption(c, i18n.T("ai.enabledModels", "count", len(pr.Models)))
-					ui.Row(c).Gap(4).Role(ui.RoleGroup).Label(i18n.T("ai.modelBulkActions")).Children(func() {
-						if kit.GhostButton(c, i18n.T("ai.selectAll"), nil, false).MinHeight(28).Padding(4, 8).Radius(kit.ItemRadius).
+
+				ui.Row().Style(style.Width(style.Fill), style.Padding(8, kit.RowPadX), style.Gap(8), style.Wrap(true), style.Align(style.Center), style.Justify(style.SpaceBetween), style.Background(style.Palette.Background.Alpha(0.45))).Children(func() {
+					kit.Caption(i18n.T("ai.enabledModels", "count", len(pr.Models)))
+					ui.Row().Style(style.Gap(4)).Role(ui.RoleGroup).Label(i18n.T("ai.modelBulkActions")).Children(func() {
+						kit.GhostButton(i18n.T("ai.selectAll"), nil, false).Style(style.MinHeight(28), style.Padding(4, 8), style.Radius(kit.ItemRadius)).
 							Description(i18n.T("ai.modelBulkScope")).
-							Disabled(disabled || working || len(all) == 0 || len(pr.Models) == len(all)).Clicked() {
+							Disabled(disabled || working || len(all) == 0 || len(pr.Models) == len(all)).OnClick(bindui.Action(func() {
 							p.change(id, func(t *provider) {
 								everything := append([]string{}, all...)
 								t.AvailableModels, t.Models = &everything, append([]string{}, all...)
 							})
-						}
+						}))
 						paused := len(value(pr.Delisted)) > 0
-						if kit.GhostButton(c, i18n.T("ai.selectNone"), nil, false).MinHeight(28).Padding(4, 8).Radius(kit.ItemRadius).
+						kit.GhostButton(i18n.T("ai.selectNone"), nil, false).Style(style.MinHeight(28), style.Padding(4, 8), style.Radius(kit.ItemRadius)).
 							Description(i18n.T("ai.modelBulkScope")).
-							Disabled(disabled || working || (len(pr.Models) == 0 && !paused)).Clicked() {
+							Disabled(disabled || working || (len(pr.Models) == 0 && !paused)).OnClick(bindui.Action(func() {
 							p.change(id, func(t *provider) {
 								everything := append([]string{}, all...)
 								t.AvailableModels, t.Models, t.Delisted = &everything, []string{}, &[]string{}
 							})
-						}
+						}))
 					})
 				})
-				m.list(c, pr, all, disabled, working, fetchable)
+				m.list(pr, all, disabled, working, fetchable)
 			})
 		})
 		// Provider limits have one owner in Settings / Limits and billing.
 		// The daily model list stays focused on choosing and testing models.
 	})
 	if m.editing != "" {
-		m.settings(c, pr, disabled || working)
+		m.settings(pr, disabled || working)
 	}
 }
 
@@ -404,9 +406,10 @@ func (m *modelsPanel) add(all []string) {
 
 // list is the models matching the search, in a list the user can make
 // taller or shorter; its height is kept per provider.
-func (m *modelsPanel) list(c *ui.Context, pr *provider, all []string, disabled, working, fetchable bool) {
+func (m *modelsPanel) list(pr *provider, all []string, disabled, working, fetchable bool) {
+	c := ui.Current()
 	p := m.p
-	t := c.Theme()
+
 	query := strings.ToLower(strings.TrimSpace(m.query))
 	var visible []string
 	for _, model := range all {
@@ -420,109 +423,118 @@ func (m *modelsPanel) list(c *ui.Context, pr *provider, all []string, disabled, 
 	}
 	picker := pr.picker()
 	id := pr.ID
-	m.rows.Key = func(i int) any { return visible[i] }
-	ui.Column(c).FillWidth().Children(func() {
-		list := ui.List(c, &m.rows, len(visible), func(i int) {
-		model := visible[i]
-		on := enabled[model]
-		name := widgets.ModelLabel(&picker, model)
-		result, tested := m.tested[model]
-		row := ui.Column(c).FillWidth().Padding(4, 12).Radius(kit.ItemRadius).Description(model)
-		if row.Hovered() {
-			row.Background(t.SurfaceHover)
-		}
-		services := c.Services()
-		menu := func(menu *ui.Menu) { m.menu(menu, services, pr, model, name, fetchable) }
-		if !disabled && !working {
-			row.ContextMenu(menu)
-		}
-		row.Children(func() {
-			ui.Row(c).FillWidth().Gap(8).AlignItems(ui.Center).Children(func() {
-				check := on
-				box := ui.CheckboxBase(c, &check).Grow(1).Shrink(1).MinWidth(0).Gap(8).AlignItems(ui.Center).Padding(4, 0).
-					Label(name).Disabled(disabled || working)
-				if box.Changed() {
-					p.change(id, func(t *provider) {
-						everything := append([]string{}, all...)
-						t.AvailableModels = &everything
-						if check {
-							t.Models = append(append([]string{}, t.Models...), model)
-						} else {
-							t.Models = slices.DeleteFunc(append([]string{}, t.Models...), func(v string) bool { return v == model })
+	if m.rows == nil {
+		m.rows = ui.NewScrollState()
+	}
+	ui.Column().Style(style.Width(style.Fill)).Children(func() {
+
+		list := ui.List(visible, func(v string) string { return v }, func(model string, _ ui.ListRow) {
+			on := enabled[model]
+			name := widgets.ModelLabel(&picker, model)
+			result, tested := m.tested[model]
+			row := ui.Column().Style(style.Width(style.Fill), style.Padding(4, 12), style.Radius(kit.ItemRadius)).Description(model)
+
+			row.Style(style.Hover(style.Background(style.Palette.SurfaceHover)))
+
+			services := c
+			menu := func(menu *ui.Menu) { m.menu(menu, services, pr, model, name, fetchable) }
+			if !disabled && !working {
+				row.ContextMenu(menu)
+			}
+			row.Children(func() {
+				ui.Row().Style(style.Width(style.Fill), style.Gap(8), style.Align(style.Center)).Children(func() {
+					check := on
+
+					box := bindui.CheckBase(&check).Style(style.Grow(1), style.Shrink(1), style.MinWidth(0), style.Gap(8), style.Align(style.Center), style.Padding(4, 0)).
+						Label(name).Disabled(disabled || working)
+
+					box.OnChange(bindui.Action(func() {
+						p.change(id, func(t *provider) {
+							everything := append([]string{}, all...)
+							t.AvailableModels = &everything
+							if check {
+								t.Models = append(append([]string{}, t.Models...), model)
+							} else {
+								t.Models = slices.DeleteFunc(append([]string{}, t.Models...), func(v string) bool { return v == model })
+							}
+						})
+					}))
+					box.Children(func() {
+
+						kit.CheckMark(check, box)
+						icon := widgets.ModelIcon(p.env, model, pr.ModelNames[model], 16)
+						if !on {
+
+							icon.Style(ui.LiveOpacity(0.55))
+						}
+						label := ui.Text(name).Style(style.Shrink(1), style.MinWidth(0))
+						if !on {
+
+							label.Style(style.TextColor(style.Palette.TextMuted))
+						}
+						if badges := widgets.ModelBadges(&picker, model); badges != nil {
+							badges()
+						}
+						// Use the vendor's reported API kind. Keep these models in the
+						// normal selection list so gateway exposure remains explicit.
+						switch pr.CatalogMetadata[model].Serves {
+						case "embedding":
+							kit.Caption(upstreamT("Embedding models"))
+						case "rerank":
+							kit.Caption(upstreamT("Rerank models"))
+						}
+						if metadata, ok := pr.CatalogMetadata[model]; ok && len(metadata.Keys) > 0 {
+							var names []string
+							for _, id := range metadata.Keys {
+								for index, key := range pr.slots() {
+									if key.ID == id {
+										label := key.Name
+										if label == "" {
+											label = i18n.T("ai.keyNumber", "index", index+1)
+										}
+										names = append(names, label)
+										break
+									}
+								}
+							}
+							label := strings.Join(names, " · ")
+							if metadata.KeyCount > 2 {
+								label = i18n.T("aiSync.modelKeyCount", "count", metadata.KeyCount)
+							}
+							if label != "" {
+								kit.Caption(label).Description(i18n.T("aiSync.listedByKeys", "keys", strings.Join(names, ", ")))
+							}
+						}
+					})
+
+					kit.CompactIconButton(icons.SlidersHorizontal, i18n.T("ai.editModelSettings", "name", name)).
+						Disabled(disabled || working).OnClick(bindui.Action(func() {
+						m.editing = model
+					}))
+					kit.CompactIconButton(icons.Ellipsis, i18n.T("ai.modelActions", "name", name)).Disabled(disabled || working).Menu(menu)
+				})
+
+				if tested {
+					ui.Row().Style(style.Width(style.Fill), style.Gap(8), style.Align(style.Start), style.Padding(0, 0, 0, 24)).Children(func() {
+						color, mark := style.Palette.TextMuted, icons.Check
+						if !*result.OK {
+							color, mark = style.Palette.Danger, icons.X
+						}
+						if result.Queued != "" {
+							color, mark = style.Palette.TextMuted, icons.Clock
+						}
+						ui.Icon(mark).Style(style.FontSize(14), style.TextColor(color), style.NoShrink(true), style.Margin(4, 0, 0, 0))
+						ui.Text(testLine(result, model)).Style(style.FontSize(kit.HelpSize()), style.TextColor(color), style.Shrink(1), style.MinWidth(0)).Selectable()
+						// Keep the full vendor failure available even in a narrow list row.
+						if !*result.OK && result.Queued == "" {
+							kit.CompactIconButton(icons.Copy, nativeT("copy")).OnClick(bindui.Action(func() {
+								c.WriteClipboard(testLine(result, model))
+							}))
 						}
 					})
 				}
-				box.Children(func() {
-					kit.CheckMark(c, check, box.Hovered())
-					icon := widgets.ModelIcon(c, p.env, model, pr.ModelNames[model], 16)
-					if !on {
-						icon.Opacity(0.55)
-					}
-					label := ui.Text(c, name).Shrink(1).MinWidth(0)
-					if !on {
-						label.TextColor(t.TextMuted)
-					}
-					if badges := widgets.ModelBadges(&picker, model); badges != nil {
-						badges(c)
-					}
-					// Use the vendor's reported API kind. Keep these models in the
-					// normal selection list so gateway exposure remains explicit.
-					switch pr.CatalogMetadata[model].Serves {
-					case "embedding":
-						kit.Caption(c, upstreamT("Embedding models"))
-					case "rerank":
-						kit.Caption(c, upstreamT("Rerank models"))
-					}
-					if metadata, ok := pr.CatalogMetadata[model]; ok && len(metadata.Keys) > 0 {
-						var names []string
-						for _, id := range metadata.Keys {
-							for index, key := range pr.slots() {
-								if key.ID == id {
-									label := key.Name
-									if label == "" {
-										label = i18n.T("ai.keyNumber", "index", index+1)
-									}
-									names = append(names, label)
-									break
-								}
-							}
-						}
-						label := strings.Join(names, " · ")
-						if metadata.KeyCount > 2 {
-							label = i18n.T("aiSync.modelKeyCount", "count", metadata.KeyCount)
-						}
-						if label != "" {
-							kit.Caption(c, label).Description(i18n.T("aiSync.listedByKeys", "keys", strings.Join(names, ", ")))
-						}
-					}
-				})
-				if kit.CompactIconButton(c, icons.SlidersHorizontal, i18n.T("ai.editModelSettings", "name", name)).
-					Disabled(disabled || working).Clicked() {
-					m.editing = model
-				}
-				kit.CompactIconButton(c, icons.Ellipsis, i18n.T("ai.modelActions", "name", name)).Disabled(disabled || working).Menu(menu)
 			})
-			if tested {
-				ui.Row(c).FillWidth().Gap(8).AlignItems(ui.Start).Padding(0, 0, 0, 24).Children(func() {
-					color, mark := t.TextMuted, icons.Check
-					if !*result.OK {
-						color, mark = t.Danger, icons.X
-					}
-					if result.Queued != "" {
-						color, mark = t.TextMuted, icons.Clock
-					}
-					ui.Icon(c, mark).FontSize(14).TextColor(color).Shrink(0).Margin(4, 0, 0, 0)
-					ui.Text(c, testLine(result, model)).FontSize(kit.HelpSize(c)).TextColor(color).Shrink(1).MinWidth(0).Selectable()
-					// Keep the full vendor failure available even in a narrow list row.
-					if !*result.OK && result.Queued == "" {
-						if kit.CompactIconButton(c, icons.Copy, nativeT("copy")).Clicked() {
-							c.Services().WriteClipboard(testLine(result, model))
-						}
-					}
-				})
-			}
-		})
-	}).FillWidth().Height(m.height).Padding(8).Gap(4).Label(i18n.T("ai.models"))
+		}).TrackScroll(m.rows).Style(style.Width(style.Fill), style.Height(m.height), style.Padding(8), style.Gap(4)).Label(i18n.T("ai.models"))
 		list.Children(func() {
 			if len(visible) == 0 {
 				key := "ai.connectionForModels"
@@ -532,10 +544,11 @@ func (m *modelsPanel) list(c *ui.Context, pr *provider, all []string, disabled, 
 				case fetchable:
 					key = "ai.fetchOrAddModels"
 				}
-				kit.Help(c, i18n.T(key)).Padding(12)
+				kit.Help(i18n.T(key)).Style(style.Padding(12))
 			}
 		})
-		m.height = resizeGrip(c, m.height, 240, 1200, func(height float32) {
+		m.height = resizeGrip(m.height, 240, 1200, func(height float32) {
+			m.height = height
 			saveModelListHeight(p.env.Directory, id, height)
 		})
 	})
@@ -572,23 +585,24 @@ func testLine(r modelTest, model string) string {
 }
 
 // menu is a model's actions: tests, copying its ID, its settings.
-func (m *modelsPanel) menu(menu *ui.Menu, services ui.Services, pr *provider, model, name string, fetchable bool) {
-	if menu.Item(i18n.T("ai.testThisModel")).Disabled(!fetchable).Chosen() {
+func (m *modelsPanel) menu(menu *ui.Menu, services *ui.Context, pr *provider, model, name string, fetchable bool) {
+	menu.Item(i18n.T("ai.testThisModel")).Disabled(!fetchable).OnClick(bindui.Action(func() {
 		m.test(pr, []string{model}, "")
-	}
+	}))
 	for _, client := range []struct{ id, label string }{{"codex", "ai.testAsCodex"}, {"claude-code", "ai.testAsClaude"}} {
 		reason, known := m.clients[client.id]
 		unavailable := m.clients != nil && (!known || reason != "")
-		if menu.Item(i18n.T(client.label)).Disabled(!fetchable || unavailable).Chosen() {
+		menu.Item(i18n.T(client.label)).Disabled(!fetchable || unavailable).OnClick(bindui.Action(func() {
 			m.test(pr, []string{model}, client.id)
-		}
+		}))
 	}
-	if menu.Item(i18n.T("ai.copyModelID")).Chosen() {
+	menu.Item(i18n.T("ai.copyModelID")).OnClick(bindui.Action(func() {
 		services.WriteClipboard(model)
-	}
-	if menu.Item(i18n.T("ai.modelSettings")).Chosen() {
+	}))
+
+	menu.Item(i18n.T("ai.modelSettings")).OnClick(bindui.Action(func() {
 		m.editing = model
-	}
+	}))
 }
 
 func sortedKeys[V any](m map[string]V) []string {
@@ -602,31 +616,39 @@ func sortedKeys[V any](m map[string]V) []string {
 
 // resizeGrip is a list's bottom edge, which drags its height between low
 // and high; done keeps the height the user chose.
-func resizeGrip(c *ui.Context, height, low, high float32, done func(float32)) float32 {
-	t := c.Theme()
-	grip := ui.Box(c).FillWidth().Height(8).Cursor(ui.CursorResizeNS).Focusable().Label(i18n.T("ai.resizeModelList")).
+func resizeGrip(height, low, high float32, done func(float32)) float32 {
+	grip := ui.Box().Style(style.Width(style.Fill), style.Height(8), style.Cursor(style.CursorResizeNS)).Focusable().Label(i18n.T("ai.resizeModelList")).
 		Role(ui.RoleSplitter)
-	line := kit.Colors(c).Hairline
-	if grip.Hovered() || grip.Dragging() {
-		line = t.Border
-	}
+	base := kit.Colors().Hairline
 	grip.Draw(func(painter *ui.Painter, r ui.Rect) {
+		line := base
+		if painter.Hovered() || painter.Pressed() {
+			line = painter.Theme().Border
+		}
 		painter.Fill(ui.Rect{X: r.X + r.W/2 - 16, Y: r.Y + 3, W: 32, H: 2}, line, 1)
 	})
-	if _, dy, ok := grip.Dragged(); ok {
-		height = max(low, min(high, height+dy))
-	}
-	if grip.Shortcut(0, ui.KeyUp) {
-		height = max(low, height-24)
+	bindui.Drag(grip, func(_, dy float32) { height = max(low, min(high, height+dy)) })
+	grip.OnPointer(func(e ui.PointerEvent) {
+		if e.Kind == ui.PointerRelease {
+			done(height)
+		}
+	})
+	grip.OnKey(func(k ui.KeyEvent) bool {
+		if k.Mods != 0 {
+			return false
+		}
+		switch k.Key {
+		case ui.KeyUp:
+			height = max(low, height-24)
+		case ui.KeyDown:
+			height = min(high, height+24)
+		default:
+			return false
+		}
 		done(height)
-	}
-	if grip.Shortcut(0, ui.KeyDown) {
-		height = min(high, height+24)
-		done(height)
-	}
-	if _, _, ended := grip.DragEnded(); ended {
-		done(height)
-	}
+		bindui.Refresh()
+		return true
+	})
 	return height
 }
 

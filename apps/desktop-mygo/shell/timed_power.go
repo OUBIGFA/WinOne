@@ -3,7 +3,9 @@ package shell
 import (
 	"strings"
 	"time"
+	"winone/modules/nativeui/bindui"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"winone/desktopmygo/core"
 	"winone/desktopmygo/i18n"
@@ -16,9 +18,10 @@ import (
 // digits readable by placing hours above minutes/seconds, not shrinking text.
 // The countdown and progress stay outside the button: a button is a leaf to
 // assistive technology, which reads nothing inside it.
-func (s *Shell) timedPower(c *ui.Context, compact bool) {
+func (s *Shell) timedPower(compact bool) {
+	c := ui.Current()
 	power := s.env.Power
-	power.Frame(c)
+	power.Frame()
 	state := power.Status
 	if state == nil || !state.Active || state.Task == nil {
 		return
@@ -28,49 +31,51 @@ func (s *Shell) timedPower(c *ui.Context, compact bool) {
 	if state.Task.DryRun {
 		label = i18n.T("timedPower.dryRunTag")
 	}
-	ui.Box(c).FillWidth().Height(1).Margin(8, 0).Background(kit.Colors(c).Hairline)
-	panel := ui.Column(c).FillWidth().Padding(8, 4).Radius(theme.Radius).Gap(8).AlignItems(ui.Center)
-	if panel.Hovered() {
-		panel.Background(theme.SurfaceHover)
-	}
+
+	ui.Box().Style(style.Width(style.Fill), style.Height(1), style.Margin(8, 0), style.Background(kit.Colors().Hairline))
+	panel := ui.Column().Style(style.Width(style.Fill), style.Padding(8, 4), style.Radius(theme.Radius), style.Gap(8), style.Align(style.Center))
+
+	panel.Style(style.Hover(style.Background(style.Palette.SurfaceHover)))
 	open := false
 	panel.Children(func() {
-		button := ui.ButtonBase(c).FillWidth().Label(i18n.T("timedPower.openTask")).AlignItems(ui.Center)
+		button := ui.ButtonBase().Style(style.Width(style.Fill), style.Align(style.Center)).Label(i18n.T("timedPower.openTask"))
 		if compact {
-			hint.AttachSide(c, button, label)
+			hint.AttachSide(button, label)
 		}
 		button.Children(func() {
 			if !compact {
-				ui.Text(c, label).SingleLine()
+				ui.Text(label).Style(style.SingleLine(true))
 			} else {
-				ui.Icon(c, icons.Timer).FontSize(18)
+				ui.Icon(icons.Timer).Style(style.FontSize(18))
 			}
 		})
-		if button.Clicked() {
+		button.OnClick(bindui.Action(func() {
 			open = true
-		}
+		}))
+
 		if power.Err != "" {
-			ui.Text(c, i18n.T("timedPower.unavailable")).TextColor(theme.TextMuted)
+			ui.Text(i18n.T("timedPower.unavailable")).Style(style.TextColor(style.Palette.TextMuted))
 		} else if state.State == "executing" {
-			ui.Text(c, i18n.T("timedPower.executing")).TextColor(theme.TextMuted)
+			ui.Text(i18n.T("timedPower.executing")).Style(style.TextColor(style.Palette.TextMuted))
 		} else {
 			value := core.PowerRemaining(state.Deadline, time.Now())
 			if compact {
 				parts := strings.SplitN(value, ":", 2)
 				value = parts[0] + "\n" + parts[1]
 			}
-			ui.Text(c, value).Font(kit.MonoFont).TextAlign(ui.Center).Role(ui.RoleTimer).Label(i18n.T("timedPower.remaining"))
+			ui.Text(value).Style(style.Font(kit.MonoFont), style.TextAlign(style.Center)).Role(ui.RoleTimer).Label(i18n.T("timedPower.remaining"))
 			// Countdowns have an exact duration; calendar tasks show their remaining
 			// time without inventing a starting time for a percentage.
 			if state.Task.Mode == "countdown" && state.Task.DelaySeconds > 0 {
 				value := 1 - max(0, time.Until(state.Deadline).Seconds())/float64(state.Task.DelaySeconds)
-				ui.Progress(c, min(1, max(0, value))).FillWidth().Label(i18n.T("timedPower.progress"))
+				ui.ProgressBar(min(1, max(0, value))).Style(style.Width(style.Fill)).Label(i18n.T("timedPower.progress"))
 			}
 		}
 	})
-	if panel.Clicked() {
+
+	panel.OnClick(bindui.Action(func() {
 		open = true
-	}
+	}))
 	if open {
 		s.env.Open("convenience", core.Intent{Tab: "timed-power"})
 	}

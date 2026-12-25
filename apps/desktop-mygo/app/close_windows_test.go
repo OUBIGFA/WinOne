@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -14,6 +15,7 @@ import (
 	"testing"
 	"time"
 	"unsafe"
+	"winone/modules/nativeui/bindui"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
@@ -223,10 +225,10 @@ type lifecyclePage struct {
 	ready           bool
 }
 
-func (p *lifecyclePage) View(c *ui.Context) {
+func (p *lifecyclePage) View() {
 	waiting := !fileExists(filepath.Join(p.directory, "allow"))
 	p.env.Activity.Report("lifecycle", p.mode == "dirty" && waiting, p.mode == "busy" && waiting, nil)
-	ui.Text(c, "Isolated close check")
+	ui.Text("Isolated close check")
 	if !p.ready {
 		p.ready = true
 		if err := os.WriteFile(filepath.Join(p.directory, "ready"), []byte(strconv.Itoa(os.Getpid())), 0600); err != nil {
@@ -234,7 +236,8 @@ func (p *lifecyclePage) View(c *ui.Context) {
 		}
 	}
 	if waiting && (p.mode == "dirty" || p.mode == "busy") {
-		c.After(10 * time.Millisecond)
+
+		bindui.After(10 * time.Millisecond)
 	}
 }
 

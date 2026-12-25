@@ -1,9 +1,9 @@
 package resultui
 
 import (
-	"github.com/egoist/mygo/ui"
 	"testing"
 	"time"
+	"winone/modules/nativeui/bindui"
 )
 
 func TestResultFeedbackClosesOnlyTheNoticeAndKeepsDraftFailureAndWindow(t *testing.T) {
@@ -17,7 +17,7 @@ func TestResultFeedbackClosesOnlyTheNoticeAndKeepsDraftFailureAndWindow(t *testi
 			closed, retried := 0, 0
 			p.Actions.Close = func() { closed++ }
 			p.Actions.Retry = func() { retried++ }
-			tt := ui.NewTester(p.View, 420, 700)
+			tt := bindui.NewTester(p.View, float32(420), float32(700))
 			if _, found := tt.Find(p.T("关闭错误提示", "Dismiss error")); found {
 				t.Fatal("error hint has a close button")
 			}
@@ -26,12 +26,12 @@ func TestResultFeedbackClosesOnlyTheNoticeAndKeepsDraftFailureAndWindow(t *testi
 				t.Fatal("dismissal changed a request, draft, or window instead of feedback")
 			}
 			p.Error = "A different failure"
-			tt.Frame()
+			tt.Update()
 			if !tt.HasText(p.Error) {
 				t.Fatal("new error stayed dismissed")
 			}
 			p.setNotice(p.T("已复制", "Copied"))
-			tt.Frame()
+			tt.Update()
 			if _, found := tt.Find(p.T("关闭提示", "Dismiss notice")); found {
 				t.Fatal("transient notices must not have a close button")
 			}
@@ -40,7 +40,7 @@ func TestResultFeedbackClosesOnlyTheNoticeAndKeepsDraftFailureAndWindow(t *testi
 				t.Fatal("notice disappeared before five seconds")
 			}
 			p.setNotice(p.T("已复制", "Copied"))
-			tt.Frame()
+			tt.Update()
 			tt.Advance(4 * time.Second)
 			if !tt.HasText(p.Notice) {
 				t.Fatal("repeated action inherited the old notice deadline")
@@ -58,7 +58,7 @@ func TestResultComposerAndSpeechHintsExpireWithoutChangingDraftOrFailure(t *test
 	p.Prompt = "Keep the owner text"
 	p.ShowComposerHint = true
 	p.SpeechErrorKey, p.SpeechError = "result", "Speech failed"
-	tt := ui.NewTester(p.View, 520, 700)
+	tt := bindui.NewTester(p.View, float32(520), float32(700))
 	for _, label := range []string{"Dismiss composer hint", "Dismiss speech error"} {
 		if _, found := tt.Find(label); found {
 			t.Fatal("hint has a close button")

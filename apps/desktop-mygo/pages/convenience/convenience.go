@@ -8,8 +8,6 @@
 package convenience
 
 import (
-	"github.com/egoist/mygo/ui"
-
 	"winone/desktopmygo/core"
 	"winone/desktopmygo/i18n"
 	"winone/desktopmygo/kit"
@@ -31,7 +29,7 @@ const (
 
 // part is the content of one tab.
 type part interface {
-	View(c *ui.Context, locked bool)
+	View(locked bool)
 	// Close stops the tab's work and withdraws its activity.
 	Close()
 }
@@ -76,7 +74,7 @@ func moduleDisabled(env *core.Env, id string) bool {
 	return false
 }
 
-func (p *page) View(c *ui.Context) {
+func (p *page) View() {
 	// A switch never changes under an unsaved edit or a running
 	// operation of this page.
 	dirty, busy := p.env.Activity.State()
@@ -99,8 +97,8 @@ func (p *page) View(c *ui.Context) {
 			}
 		}
 	}
-	kit.Page(c, func() {
-		kit.Tabs(c, &p.tab, []kit.Tab{
+	kit.Page(func() {
+		kit.Tabs(&p.tab, []kit.Tab{
 			{Label: i18n.T("nav.always-on-top"), Icon: icons.Pin},
 			{Label: i18n.T("stroke.title"), Icon: icons.MousePointer2},
 			{Label: i18n.T("links.title"), Icon: icons.FolderSymlink},
@@ -111,7 +109,7 @@ func (p *page) View(c *ui.Context) {
 				p.mount(p.tab)
 			})
 		})
-		p.part.View(c, locked)
+		p.part.View(locked)
 	})
 }
 

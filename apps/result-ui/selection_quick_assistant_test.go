@@ -1,12 +1,12 @@
 package resultui
 
 import (
-	"github.com/egoist/mygo/ui"
 	"math"
 	"strings"
 	"testing"
 	"winone/internal/ai"
 	"winone/internal/resultwindow"
+	"winone/modules/nativeui/bindui"
 )
 
 func TestSelectionQuickEntryMirrorsLogoAndPassesSelectedText(t *testing.T) {
@@ -16,7 +16,7 @@ func TestSelectionQuickEntryMirrorsLogoAndPassesSelectedText(t *testing.T) {
 	var received string
 	c.Panel.Actions.OpenQuick = func(text string) { received = text }
 	width, height := c.ToolbarDimensions()
-	tt := ui.NewTester(c.View, width, height)
+	tt := bindui.NewTester(c.View, float32(width), float32(height))
 	logo, ok := tt.Find("拖动工具栏")
 	if !ok {
 		t.Fatal("logo slot missing")
@@ -65,25 +65,25 @@ func TestQuickHandoffSizesComposerToWrappedContent(t *testing.T) {
 	c := NewController(nil, resultwindow.Initial{Source: "quick-assistant", Mode: "chat", Text: "短文本", Language: "zh-CN"})
 	defer c.close()
 	c.Panel.Busy = false
-	tt := ui.NewTester(c.Panel.View, 600, 720)
+	tt := bindui.NewTester(c.Panel.View, 600, 720)
 	before, _ := tt.Find("输入消息")
 	c.ReceiveQuickInput(strings.Repeat("第几行选中的内容，需要完整显示。\n", 8))
-	tt.Frame()
-	tt.Frame()
+	tt.Update()
+	tt.Update()
 	after, _ := tt.Find("输入消息")
 	if after.H < before.H+100 {
 		t.Fatalf("handoff kept fixed height: before=%+v after=%+v", before, after)
 	}
 	c.Panel.Prompt = strings.Repeat("连续中文选中内容", 20)
-	tt.Frame()
-	tt.Frame()
+	tt.Update()
+	tt.Update()
 	wide, _ := tt.Find("输入消息")
-	tt.SetSize(360, 720)
+	tt.Resize(360, 720)
 	narrow, _ := tt.Find("输入消息")
 	if narrow.H <= wide.H {
 		t.Fatalf("wrapped text did not grow: wide=%+v narrow=%+v", wide, narrow)
 	}
-	tt.SetSize(320, 320)
+	tt.Resize(320, 320)
 	send, _ := tt.Find("发送")
 	if send.Y+send.H > 320 || send.X+send.W > 320 {
 		t.Fatalf("small window hid send: %+v", send)

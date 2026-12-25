@@ -15,7 +15,9 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"winone/modules/nativeui/bindui"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"winone/modules/nativeui/design"
 )
@@ -51,7 +53,7 @@ type Choice struct {
 type Group struct {
 	ID, Name string
 	// Icon draws the provider's mark at size.
-	Icon   func(c *ui.Context, size float32) ui.Element
+	Icon   func(size float32) ui.Element
 	Models []Entry
 }
 
@@ -60,20 +62,21 @@ type Group struct {
 type Entry struct {
 	Value, Label, Keywords string
 	// Icon draws the model's mark at size.
-	Icon  func(c *ui.Context, size float32) ui.Element
-	Badge func(c *ui.Context)
+	Icon  func(size float32) ui.Element
+	Badge func()
 }
 
 // State is what a menu keeps between frames.
 type State struct {
+	chosen    *string
 	Open      bool
 	Search    string
 	collapsed map[string]bool
 	shown     bool
 	// highlight is the row the arrow keys moved to, "" for none; searched
 	// is the search it was moved in.
-	highlight, searched string
-	lit                 bool
+	highlight, searched, focusGroup string
+	lit                             bool
 }
 
 // Strings are what the menu says, in the window's language.
@@ -109,7 +112,7 @@ func Toggle(s *State, selectedGroup string) {
 }
 
 // SelectedFill is the chosen row's fill, the settings window's selection.
-func SelectedFill(t *ui.Theme) ui.Color {
+func SelectedFill(t *ui.Theme) style.Color {
 	return design.Colors(t.Dark).Selected
 }
 
@@ -141,14 +144,21 @@ type shownGroup struct {
 // one) and Enter chooses the row moved to, or else the first match of a
 // search; without either it chooses nothing, as the models of folded
 // groups are hidden.
-func Menu(c *ui.Context, trigger ui.Element, state *State, o Options) (string, bool) {
+func Menu(trigger ui.Element, state *State, o Options) (string, bool) {
+	c := ui.Current()
 	t := c.Theme()
-	picked, chosenValue := false, ""
+	picked, chosenValue := state.chosen != nil, ""
+	if picked {
+		chosenValue = *state.chosen
+		state.chosen = nil
+	}
 	choose := func(value string) {
-		picked, chosenValue = true, value
+		state.chosen = &value
+		bindui.Refresh()
 		state.Open = false
 	}
-	ui.Popover(c, trigger, &state.Open, func() {
+
+	ui.Popover(trigger, bindui.Value(&state.Open), func(_ ui.Element) {
 		terms := strings.Fields(strings.ToLower(state.Search))
 		// The rows shown, in order, for the keys.
 		var choices []Choice
@@ -180,10 +190,19 @@ func Menu(c *ui.Context, trigger ui.Element, state *State, o Options) (string, b
 		if state.lit && !slices.Contains(order, state.highlight) {
 			state.highlight, state.lit = "", false
 		}
-		width, height := c.Size()
-		ui.Column(c).FillWidth().MinWidth(min(340, max(200, width-24))).Gap(8).Children(func() {
-			search := ui.TextInput(c, &state.Search).FillWidth().Placeholder(o.Strings.Search).Label(o.Strings.Search).AutoFocus()
-			moved := false
+
+		width, height := bindui.Size()
+
+		ui.Column().Style(style.Width(style.Fill), style.MinWidth(min(340, max(200, width-24))), style.Gap(8)).Children(func() {
+
+			search := bindui.Input(&state.Search).Placeholder(o.Strings.Search)
+			search.Style(style.Width(style.Fill)).Label(o.Strings.Search)
+			groupFocus := state.focusGroup
+			state.focusGroup = ""
+			if groupFocus == "" {
+				search.AutoFocus()
+			}
+			moved := state.lit
 			move := func(step int) {
 				if len(order) == 0 {
 					return
@@ -201,49 +220,67 @@ func Menu(c *ui.Context, trigger ui.Element, state *State, o Options) (string, b
 				}
 				state.highlight, state.lit = order[at], true
 			}
-			if search.Shortcut(0, ui.KeyDown) {
-				move(1)
-			}
-			if search.Shortcut(0, ui.KeyUp) {
-				move(-1)
-			}
-			if search.Submitted() && !search.Composing() {
+
+			search.OnKey(func(k ui.KeyEvent) bool {
+				if k.Mods != 0 {
+					return false
+				}
+				switch k.Key {
+				case ui.KeyDown:
+					move(1)
+				case ui.KeyUp:
+					move(-1)
+				default:
+					return false
+				}
+				bindui.Refresh()
+				return true
+			})
+
+			search.OnSubmit(bindui.Action(func() {
 				switch {
 				case state.lit:
 					choose(state.highlight)
 				case len(terms) > 0 && len(order) > 0:
 					choose(order[0])
 				}
-			}
-			ui.Scroll(c).FillWidth().MaxHeight(min(360, max(120, height-180))).Children(func() {
-				ui.Column(c).FillWidth().Gap(4).Role(ui.RoleList).Label(o.Strings.List).Children(func() {
-					row := func(key, value, label string, mark func(), badge func(c *ui.Context), indent float32) {
+			}))
+
+			ui.ScrollView().Style(style.Width(style.Fill), style.MaxHeight(min(360, max(120, height-180)))).Label(o.Strings.List).Role(ui.RoleList).Children(func() {
+				ui.Column().Style(style.Width(style.Fill), style.Gap(4)).Children(func() {
+					row := func(key, value, label string, mark func(), badge func(), indent float32) {
 						chosen := value == o.Selected
 						lit := state.lit && value == state.highlight
-						r := ui.ButtonBase(c.Key(key)).FillWidth().Padding(8, 8, 8, indent).Gap(8).Radius(design.RadiusSM).
-							Justify(ui.Start).AlignItems(ui.Center).Role(ui.RoleListItem).Selected(chosen).Label(label).Description(label)
+						r := ui.ButtonBase().Key(key).Style(style.Width(style.Fill), style.Padding(8, 8, 8, indent), style.Gap(8), style.Radius(design.RadiusSM), style.Justify(style.Start), style.Align(style.Center)).Role(ui.RoleListItem).Selected(chosen).Label(label).Description(label)
+
 						switch {
 						case chosen:
-							r.Background(SelectedFill(t)).TextColor(t.Text)
-						case lit || r.Hovered():
-							r.Background(t.SurfaceHover)
+
+							r.Style(style.Background(SelectedFill(t)), style.TextColor(style.Palette.Text))
+						case lit:
+
+							r.Style(style.Background(style.Palette.SurfaceHover))
+						}
+						if !chosen {
+							r.Style(style.Hover(style.Background(style.Palette.SurfaceHover)))
 						}
 						r.Children(func() {
 							mark()
-							ui.Text(c, label).Grow(1).SingleLine().Ellipsis("…").MinWidth(0)
+							ui.Text(label).Style(style.Grow(1), style.SingleLine(true), style.Ellipsis("…"), style.MinWidth(0))
 							if badge != nil {
-								badge(c)
+								badge()
 							}
 							if chosen {
-								ui.Icon(c, iconCheck).FontSize(14).Shrink(0)
+								ui.Icon(iconCheck).Style(style.FontSize(14), style.NoShrink(true))
 							}
 						})
 						if chosen && state.Open && !state.shown || lit && moved {
-							r.ScrollIntoView()
+
+							r.ScrollIntoView(ui.ScrollIntoViewOptions{})
 						}
-						if r.Clicked() {
+						r.OnClick(bindui.Action(func() {
 							choose(value)
-						}
+						}))
 					}
 					for _, choice := range choices {
 						glyph := choice.Icon
@@ -251,7 +288,7 @@ func Menu(c *ui.Context, trigger ui.Element, state *State, o Options) (string, b
 							glyph = iconChoice
 						}
 						row("choice-"+choice.Value, choice.Value, choice.Label, func() {
-							ui.Icon(c, glyph).FontSize(15).TextColor(t.TextMuted).Shrink(0)
+							ui.Icon(glyph).Style(style.FontSize(15), style.TextColor(style.Palette.TextMuted), style.NoShrink(true))
 						}, nil, 8)
 					}
 					for index, group := range groups {
@@ -261,31 +298,38 @@ func Menu(c *ui.Context, trigger ui.Element, state *State, o Options) (string, b
 						if index > 0 || len(choices) > 0 {
 							space = 16
 						}
-						ui.Column(c.Key("models-"+group.ID)).FillWidth().Gap(4).Margin(space, 0, 0, 0).Children(func() {
-							head := ui.ButtonBase(c).FillWidth().Padding(8, 8).Gap(8).Radius(design.RadiusSM).Justify(ui.Start).AlignItems(ui.Center).
+						ui.Column().Key("models-"+group.ID).Style(style.Width(style.Fill), style.Gap(4), style.Margin(space, 0, 0, 0)).Children(func() {
+							head := ui.ButtonBase().Style(style.Width(style.Fill), style.Padding(8, 8), style.Gap(8), style.Radius(design.RadiusSM), style.Justify(style.Start), style.Align(style.Center)).
 								Label(o.Strings.Group + group.Name).Description(group.Name).Expanded(group.expanded)
-							head.BorderWidth(0, 0, 1, 0).BorderColor(t.Border.Mix(t.Background, 0.4))
-							if head.Hovered() {
-								head.Background(t.SurfaceHover)
-							}
+
+							head.Style(style.BorderWidth(0, 0, 1, 0), style.BorderColor(t.Border.Mix(t.Background, 0.4)))
+
+							head.Style(style.Hover(style.Background(style.Palette.SurfaceHover)))
 							head.Children(func() {
 								if group.Icon != nil {
-									group.Icon(c, 16).Shrink(0)
+									group.Icon(16).Style(style.NoShrink(true))
 								}
-								ui.Text(c, group.Name).FontSize(HelpSize(t)).FontWeight(500).Grow(1).SingleLine().Ellipsis("…").MinWidth(0)
-								ui.Text(c, strconv.Itoa(len(group.found))).FontSize(CaptionSize(t)).TextColor(t.TextMuted)
+
+								ui.Text(group.Name).Style(style.FontSize(HelpSize(t)), style.FontWeight(500), style.Grow(1), style.SingleLine(true), style.Ellipsis("…"), style.MinWidth(0))
+
+								ui.Text(strconv.Itoa(len(group.found))).Style(style.FontSize(CaptionSize(t)), style.TextColor(style.Palette.TextMuted))
 								chevron := iconClosed
 								if group.expanded {
 									chevron = iconOpen
 								}
-								ui.Icon(c, chevron).FontSize(13).TextColor(t.TextMuted)
+								ui.Icon(chevron).Style(style.FontSize(13), style.TextColor(style.Palette.TextMuted))
 							})
-							if head.Clicked() {
+
+							if groupFocus == group.ID {
+								head.AutoFocus()
+							}
+							head.OnClick(bindui.Action(func() {
+								state.focusGroup = group.ID
 								if state.collapsed == nil {
 									state.collapsed = map[string]bool{}
 								}
 								state.collapsed[group.ID] = group.expanded
-							}
+							}))
 							if !group.expanded {
 								return
 							}
@@ -293,7 +337,7 @@ func Menu(c *ui.Context, trigger ui.Element, state *State, o Options) (string, b
 								m := m
 								row("model-"+m.Value, m.Value, m.Label, func() {
 									if m.Icon != nil {
-										m.Icon(c, 16).Shrink(0)
+										m.Icon(16).Style(style.NoShrink(true))
 									}
 								}, m.Badge, 24)
 							}
@@ -307,7 +351,8 @@ func Menu(c *ui.Context, trigger ui.Element, state *State, o Options) (string, b
 				if len(terms) > 0 || message == "" {
 					message = o.Strings.NoMatch
 				}
-				ui.Text(c, message).FontSize(HelpSize(t)).LineHeight(1.45).TextColor(t.TextMuted)
+
+				ui.Text(message).Style(style.FontSize(HelpSize(t)), style.LineHeight(1.45), style.TextColor(style.Palette.TextMuted))
 			}
 		})
 	})

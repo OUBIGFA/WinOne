@@ -2,7 +2,9 @@ package widgets
 
 import (
 	"strings"
+	"winone/modules/nativeui/bindui"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"winone/modules/nativeui/modelmenu"
@@ -34,7 +36,7 @@ type ModelGroup struct {
 // when it is chosen; ID and Name pick its mark; Label is what it shows.
 type ModelEntry struct {
 	Value, ID, Name, Label string
-	Badge                  func(c *ui.Context)
+	Badge                  func()
 }
 
 // ModelMenuState is what a model menu keeps between frames.
@@ -90,7 +92,7 @@ func ModelMenuToggle(s *ModelMenuState, selectedGroup string) { modelmenu.Toggle
 
 // ModelMenu shows the menu of state on trigger while it is open. It returns
 // the value chosen and whether one was chosen; choosing closes the menu.
-func ModelMenu(c *ui.Context, trigger ui.Element, state *ModelMenuState, o ModelMenuOptions) (string, bool) {
+func ModelMenu(trigger ui.Element, state *ModelMenuState, o ModelMenuOptions) (string, bool) {
 	choices := make([]modelmenu.Choice, len(o.Choices))
 	for i, choice := range o.Choices {
 		choices[i] = modelmenu.Choice{Value: choice.Value, Label: choice.Label, Icon: choice.Icon}
@@ -99,16 +101,16 @@ func ModelMenu(c *ui.Context, trigger ui.Element, state *ModelMenuState, o Model
 	for _, g := range o.Groups {
 		mark := g.Mark
 		group := modelmenu.Group{ID: g.ID, Name: g.Name,
-			Icon: func(c *ui.Context, size float32) ui.Element { return ProviderIcon(c, o.Env, mark, size) }}
+			Icon: func(size float32) ui.Element { return ProviderIcon(o.Env, mark, size) }}
 		for _, m := range g.Models {
 			id, name := m.ID, m.Name
 			group.Models = append(group.Models, modelmenu.Entry{Value: m.Value, Label: m.Label, Keywords: m.ID + " " + m.Name,
-				Icon:  func(c *ui.Context, size float32) ui.Element { return ModelIcon(c, o.Env, id, name, size) },
+				Icon:  func(size float32) ui.Element { return ModelIcon(o.Env, id, name, size) },
 				Badge: m.Badge})
 		}
 		groups = append(groups, group)
 	}
-	return modelmenu.Menu(c, trigger, state, modelmenu.Options{Choices: choices, Groups: groups, Selected: o.Selected,
+	return modelmenu.Menu(trigger, state, modelmenu.Options{Choices: choices, Groups: groups, Selected: o.Selected,
 		Strings: modelmenu.Strings{Search: i18n.T("aiShared.searchModels"), List: o.Label, Empty: o.Empty, NoMatch: i18n.T("aiShared.modelUnavailable")}})
 }
 
@@ -124,7 +126,8 @@ type ModelFieldOptions struct {
 // ModelField is a form's model picker: a field showing the chosen model
 // (its provider's mark, provider and model) or choice, opening ModelMenu.
 // A value the menu no longer offers stays shown as it is.
-func ModelField(c *ui.Context, o ModelFieldOptions) (string, bool) {
+func ModelField(o ModelFieldOptions) (string, bool) {
+	c := ui.Current()
 	t := c.Theme()
 	var group *ModelGroup
 	var entry *ModelEntry
@@ -141,11 +144,14 @@ func ModelField(c *ui.Context, o ModelFieldOptions) (string, bool) {
 			}
 		}
 	}
-	b := ui.ButtonBase(c).FillWidth().MinHeight(kit.ControlHeight).Padding(4, 12).Gap(8).Radius(t.Radius).Background(t.Surface).
-		Border(1, t.Border).Justify(ui.SpaceBetween).AlignItems(ui.Center).MinWidth(0).Label(o.Label).Disabled(o.Disabled)
-	state := ui.Local(b, "model-menu", func() ModelMenuState { return ModelMenuState{} })
-	if b.Hovered() || state.Open {
-		b.Background(t.SurfaceHover)
+	b := ui.ButtonBase().Style(style.Width(style.Fill), style.MinHeight(kit.ControlHeight), style.Padding(4, 12), style.Gap(8), style.Radius(t.Radius), style.Background(style.Palette.Surface), style.BorderWidth(1), style.BorderColor(style.Palette.Border), style.Justify(style.SpaceBetween), style.Align(style.Center), style.MinWidth(0)).Label(o.Label).Disabled(o.Disabled)
+
+	state := bindui.Draft("model-menu", func() ModelMenuState { return ModelMenuState{} })
+
+	b.Style(style.Hover(style.Background(style.Palette.SurfaceHover)))
+	if state.Open {
+
+		b.Style(style.Background(style.Palette.SurfaceHover))
 	}
 	shown := o.Placeholder
 	switch {
@@ -170,37 +176,37 @@ func ModelField(c *ui.Context, o ModelFieldOptions) (string, bool) {
 	}
 	b.Description(shown)
 	b.Children(func() {
-		ui.Row(c).Gap(8).AlignItems(ui.Center).Grow(1).Shrink(1).MinWidth(0).Children(func() {
+		ui.Row().Style(style.Gap(8), style.Align(style.Center), style.Grow(1), style.Shrink(1), style.MinWidth(0)).Children(func() {
 			switch {
 			case entry != nil:
-				ProviderIcon(c, o.Env, group.Mark, aiPickIconSize).Shrink(0)
-				ui.Text(c, group.Name).TextColor(t.TextMuted).SingleLine().Ellipsis("…").MinWidth(0).Shrink(2)
-				ui.Text(c, "·").TextColor(t.TextMuted)
-				ui.Text(c, entry.Label).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1)
+				ProviderIcon(o.Env, group.Mark, aiPickIconSize).Style(style.NoShrink(true))
+				ui.Text(group.Name).Style(style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.Ellipsis("…"), style.MinWidth(0), style.Shrink(2))
+				ui.Text("·").Style(style.TextColor(style.Palette.TextMuted))
+				ui.Text(entry.Label).Style(style.SingleLine(true), style.Ellipsis("…"), style.MinWidth(0), style.Shrink(1))
 				if entry.Badge != nil {
-					entry.Badge(c)
+					entry.Badge()
 				}
 			case choice != nil:
 				icon := choice.Icon
 				if icon == nil {
 					icon = icons.Bot
 				}
-				ui.Icon(c, icon).FontSize(15).TextColor(t.TextMuted).Shrink(0)
-				ui.Text(c, shown).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1)
+				ui.Icon(icon).Style(style.FontSize(15), style.TextColor(style.Palette.TextMuted), style.NoShrink(true))
+				ui.Text(shown).Style(style.SingleLine(true), style.Ellipsis("…"), style.MinWidth(0), style.Shrink(1))
 			case o.Selected != "":
-				ui.Text(c, shown).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1)
+				ui.Text(shown).Style(style.SingleLine(true), style.Ellipsis("…"), style.MinWidth(0), style.Shrink(1))
 			default:
-				ui.Text(c, shown).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).TextColor(t.TextMuted)
+				ui.Text(shown).Style(style.SingleLine(true), style.Ellipsis("…"), style.MinWidth(0), style.Shrink(1), style.TextColor(style.Palette.TextMuted))
 			}
 		})
-		ui.Icon(c, icons.ChevronDown).FontSize(14).TextColor(t.TextMuted).Shrink(0)
+		ui.Icon(icons.ChevronDown).Style(style.FontSize(14), style.TextColor(style.Palette.TextMuted), style.NoShrink(true))
 	})
-	if b.Clicked() {
+	b.OnClick(bindui.Action(func() {
 		selectedGroup := ""
 		if group != nil {
 			selectedGroup = group.ID
 		}
 		ModelMenuToggle(state, selectedGroup)
-	}
-	return ModelMenu(c, b, state, o.ModelMenuOptions)
+	}))
+	return ModelMenu(b, state, o.ModelMenuOptions)
 }

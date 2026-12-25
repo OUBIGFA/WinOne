@@ -3,8 +3,7 @@ package aiservices
 import (
 	"fmt"
 	"testing"
-
-	"github.com/egoist/mygo/ui"
+	"winone/modules/nativeui/bindui"
 
 	"winone/desktopmygo/i18n"
 	"winone/desktopmygo/testhost"
@@ -12,14 +11,14 @@ import (
 )
 
 // emptyAI is the Host of a first run: no providers and no task choices.
-func emptyAI(t *testing.T) (*fakeAI, *testhost.Harness, *page, *ui.Tester) {
+func emptyAI(t *testing.T) (*fakeAI, *testhost.Harness, *page, *bindui.Tester) {
 	f := newFakeAI(t)
 	f.configuration["providers"] = []any{}
 	f.configuration["tasks"] = map[string]any{}
 	h := testhost.New(t, f.handle)
 	p := newPage(h.Env)
 	t.Cleanup(p.Close)
-	tt := ui.NewTester(p.View, 1000, 1400)
+	tt := bindui.NewTester(p.View, float32(1000), float32(1400))
 	settle(h, tt)
 	return f, h, p, tt
 }
@@ -44,6 +43,7 @@ func TestQuickStartGuidesAFirstSetup(t *testing.T) {
 		pr.Name, pr.Models, pr.AvailableModels = "Relay", []string{"gpt-a"}, &[]string{"gpt-a"}
 	})
 	p.switchTab(tabHome)
+	tt.Update()
 	settle(h, tt)
 	if !tt.HasText(homeT("startTitle")) || !tt.HasText(homeT("stepDefault")) {
 		t.Fatal("the guide left before the everyday model was chosen")

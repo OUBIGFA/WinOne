@@ -4,8 +4,7 @@ import (
 	"fmt"
 	"os"
 	"testing"
-
-	"github.com/egoist/mygo/ui"
+	"winone/modules/nativeui/bindui"
 
 	"winone/desktopmygo/i18n"
 )
@@ -24,7 +23,7 @@ func TestShots(t *testing.T) {
 		_, h, p, _ := setup(t, module, "running", document)
 		for i, key := range []string{"selection.toolbar", "selection.general", "shortcuts.title"} {
 			label := i18n.T(key)
-			h.Shots(t, fmt.Sprintf("%s-%d", module, i), p.View, 1600, func(tt *ui.Tester) {
+			h.Shots(t, fmt.Sprintf("%s-%d", module, i), p.View, 1600, func(tt *bindui.Tester) {
 				if err := tt.Click(label); err != nil {
 					t.Logf("tab %q: %v", label, err)
 				}

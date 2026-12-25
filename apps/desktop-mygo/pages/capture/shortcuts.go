@@ -3,7 +3,9 @@ package capture
 import (
 	"fmt"
 	"maps"
+	"winone/modules/nativeui/bindui"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"winone/desktopmygo/core"
@@ -129,7 +131,7 @@ func canvasGroupSummary(count, custom int) string {
 	return fmt.Sprintf("%d 项 · 已改 %d", count, custom)
 }
 
-func (p *page) canvasShortcuts(c *ui.Context) {
+func (p *page) canvasShortcuts() {
 	if p.draft == nil {
 		return
 	}
@@ -141,23 +143,24 @@ func (p *page) canvasShortcuts(c *ui.Context) {
 		p.canvasOpen = append(p.canvasOpen, len(p.canvasOpen) == 0)
 	}
 
-	ui.Column(c).FillWidth().Gap(kit.HeadingGap).Children(func() {
-		ui.Row(c).FillWidth().GapX(16).GapY(8).AlignItems(ui.Center).Wrap().Children(func() {
-			ui.Column(c).Basis(240).Grow(1).Shrink(1).Children(func() {
-				kit.SectionHeading(c, icons.ScanLine,
+	ui.Column().Style(s.Width(s.Fill), s.Gap(kit.HeadingGap)).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.GapX(16), s.GapY(8), s.Align(s.Center), s.Wrap(true)).Children(func() {
+			ui.Column().Style(s.Basis(240), s.Grow(1), s.Shrink(1)).Children(func() {
+				kit.SectionHeading(icons.ScanLine,
 					captureText("截图内快捷键", "Shortcuts while capturing"),
 					captureText("仅在截图中生效；输入文字时保留输入操作", "Active only on the capture canvas; typing keeps its normal keys"))
 			})
-			if kit.Button(c, captureText("恢复默认", "Reset defaults"), icons.RefreshCw, false).
-				Disabled(p.choosing || !p.hasCustomCanvasShortcuts()).Clicked() {
+
+			kit.Button(captureText("恢复默认", "Reset defaults"), icons.RefreshCw, false).
+				Disabled(p.choosing || !p.hasCustomCanvasShortcuts()).OnClick(bindui.Action(func() {
 				p.draft.Value.CanvasShortcuts = nil
 				p.canvasErr = ""
-			}
+			}))
 		})
 		if p.canvasErr != "" {
-			kit.Notice(c, kit.Failure, "", p.canvasErr, nil)
+			kit.Notice(kit.Failure, "", p.canvasErr, nil)
 		}
-		ui.Column(c).FillWidth().Gap(12).Children(func() {
+		ui.Column().Style(s.Width(s.Fill), s.Gap(12)).Children(func() {
 			for i, group := range groups {
 				customCount := 0
 				for _, action := range group.actions {
@@ -166,20 +169,21 @@ func (p *page) canvasShortcuts(c *ui.Context) {
 					}
 				}
 				summary := canvasGroupSummary(len(group.actions), customCount)
-				kit.Disclosure(c.Key(group.id), captureText(group.zh, group.en), summary, &p.canvasOpen[i], func() {
+				kit.Disclosure(captureText(group.zh, group.en), summary, &p.canvasOpen[i], func() {
 					for _, action := range group.actions {
-						p.canvasShortcutRow(c, action)
+						p.canvasShortcutRow(action)
 					}
-				})
+				}).Key(group.id)
+
 			}
 		})
-		kit.Help(c, captureText(
+		kit.Help(captureText(
 			"固定操作：Enter 确认，Esc 取消，Delete 删除；方向键微调，Shift + 方向键调整尺寸；Alt 暂时关闭吸附",
 			"Fixed keys: Enter confirms, Esc cancels, Delete removes; arrow keys nudge, Shift + arrows resize; Alt bypasses snapping"))
 	})
 }
 
-func (p *page) canvasShortcutRow(c *ui.Context, action captureprefs.CanvasAction) {
+func (p *page) canvasShortcutRow(action captureprefs.CanvasAction) {
 	label := captureText(action.Zh, action.En)
 	value := captureprefs.CanvasShortcut(p.draft.Value.CanvasShortcuts, action.ID)
 	help := ""
@@ -195,8 +199,8 @@ func (p *page) canvasShortcutRow(c *ui.Context, action captureprefs.CanvasAction
 		recorder.Local = true
 		p.canvasRecorders[action.ID] = recorder
 	}
-	kit.Row(c.Key(action.ID), label, kit.Visible(help), func() {
-		if recorder.View(c, label, &value, p.choosing, false) {
+	kit.Row(label, kit.Visible(help), func() {
+		if recorder.View(label, &value, p.choosing, false) {
 			next := maps.Clone(p.draft.Value.CanvasShortcuts)
 			if next == nil {
 				next = map[string]string{}
@@ -216,10 +220,11 @@ func (p *page) canvasShortcutRow(c *ui.Context, action captureprefs.CanvasAction
 				p.canvasErr = ""
 			}
 		}
-	})
+	}).Key(action.ID)
+
 }
 
-func (p *page) shortcutsRail(c *ui.Context) {
+func (p *page) shortcutsRail() {
 	if !p.env.Persistence.Active() && p.draft == nil {
 		return
 	}
@@ -248,7 +253,7 @@ func (p *page) shortcutsRail(c *ui.Context) {
 			},
 			Run: func() {
 				if p.shortcuts != nil && p.shortcuts.Dirty() {
-					p.shortcuts.Save(c)
+					p.shortcuts.Save()
 				}
 				if p.dirty() {
 					p.save()

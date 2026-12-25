@@ -1,11 +1,11 @@
 # WinOne MyGo 窗口开发说明
 
-`apps/desktop-mygo` 使用 [MyGo](https://github.com/egoist/mygo) v0.10.0 呈现 WinOne.exe 原生设置窗口。本文说明怎样在这里写页面；当前功能边界见 [界面约定](../../docs/working-rules/ui.md)。
+`apps/desktop-mygo` 使用 [MyGo](https://github.com/egoist/mygo) 1.0 开发版呈现 WinOne.exe 原生设置窗口。本文说明怎样在这里写页面；当前功能边界见 [界面约定](../../docs/working-rules/ui.md)。
 
 ## 工具链
 
 - Go 1.27.3：`dist/resources/tools/go-1.27.3/bin/go.exe`。命令前设置 `GOROOT` 为该目录，`GOTOOLCHAIN=local`，`CGO_ENABLED=0`，`GOCACHE=dist/resources/cache/go`。
-- MyGo 文档与源码：`dist/resources/sources/mygo-winone-v0.10.0/docs/ui/`（组件说明）和 `ui/`（实现）。先查文档，再写代码，不要猜 API。
+- MyGo 文档与源码：`dist/resources/sources/mygo-winone-v1.0.0-beta.16.0.20261225143737-7e1257add19d/docs/ui/`（组件说明）和 `ui/`（实现）。先查文档，再写代码，不要猜 API。
 - 正式构建：`build/build-desktop-mygo.ps1 -OutputDirectory _temp/<任务>/build`（图标检查、测试、vet、生产构建）。
 
 ## 包结构
@@ -20,12 +20,12 @@
 | `widgets` | 需要 Host 的组合控件：`ShortcutRecorder` |
 | `shell` | 标题栏、侧栏、内容框、自动保存、未完成操作的离开保护 |
 | `pages/<页面>` | 每个页面一个包，在 `init` 里 `shell.Register` |
-| `testhost` | 测试用的假 Host（真实管道 + 真实客户端）和 `ui.Tester` 驱动 |
+| `testhost` | 测试用的假 Host（真实管道 + 真实客户端）和 `bindui.Tester` 驱动 |
 | `i18n` | 中英文案，键名与旧 React 窗口一致 |
 
 ## 写一个页面
 
-参考 `pages/overview`（首页）。
+参考 `pages/overview`（首页）。页面实现 `View()`，通过 `modules/nativeui/bindui` 将草稿和异步结果绑定到 MyGo 信号。事件回调使用 `bindui.Action`。测试直接改动页面数据后调用 `tt.Update()`，再检查界面。
 
 1. **注册**：在页面包的 `init` 中调用 `shell.Register("<id>", core.Settings, func(env *core.Env) core.Page {...})`，并在 `pages/pages.go` 中空白导入该包。页面 ID 见 `shell/pages.go`。
 2. **状态**：页面是一个结构体，保存草稿、读取结果和进行中的操作。离开页面时实例被丢弃（下次进入重新读取）；需要释放 Host 资源时实现 `core.Closer`。
@@ -34,9 +34,9 @@
    - `Capture(method)` 对应 `capture.<method>`（AI 服务也在 `capture.ai.*`）；`SaveSettings` 对应 `CallCompleting("settings.save", settings)`；`Snapshot` 用 `env.Snapshot()` 与 `env.Refresh()`。
    - 返回 `{state:"running", id}` 的任务用 `core.FollowJob(env, namespace, job)` 跟进。
 4. **未知字段**：编辑 Host 文档（模块设置等）时用 `core.Preserved[T]` 解码和保存，避免丢失本窗口没有声明的字段。
-5. **未保存保护**：每次 `View` 开头调用 `env.Activity.Report("<来源>", dirty, busy, revert)`。切换一级/二级标签用 `kit.Tabs(c, &tab, tabs, env.RequestChange)`，离开页面和关闭窗口由外壳处理。
+5. **未保存保护**：每次 `View` 开头调用 `env.Activity.Report("<来源>", dirty, busy, revert)`。切换一级/二级标签用 `kit.Tabs(&tab, tabs, env.RequestChange)`，离开页面和关闭窗口由外壳处理。
 6. **自动保存**：编辑配置的页面在 `View` 中用 `env.Rail.Set` 注册已有保存事务，提供 `Disabled`（无修改、校验失败或忙碌）、`Busy`、`Run` 和 `Key: func() string { return core.EditKey(draft, pendingInputs) }`。`Key` 必须包含未写入文档的文本和密钥编辑；外壳在本帧处理输入后读取它，合并 300 ms 连续输入，切页或关闭时立即提交。失败不自动循环重试，保留输入并显示原因；Ctrl+S 或错误旁的重试入口可重试。第二个 Action 保留显式放弃草稿，不绘制保存、撤销图标。
-7. **后台保存**：保存中保持设置表单可编辑，不显示保存状态或成功提示。提交前用 `core.CopyEdit` 固定请求快照，返回时用 `core.SavedEdit` 合并后续输入和后台返回的新版本，避免旧回复覆盖新修改；保存请求按顺序执行。失败用 `kit.Notice(c, kit.Failure, ...)` 或 `kit.InlineError` 显示原因。权限变更、导入、程序启停等明确操作独立保留忙碌反馈；加载中用 `kit.Skeleton`，空状态用 `kit.Empty`。
+7. **后台保存**：保存中保持设置表单可编辑，不显示保存状态或成功提示。提交前用 `core.CopyEdit` 固定请求快照，返回时用 `core.SavedEdit` 合并后续输入和后台返回的新版本，避免旧回复覆盖新修改；保存请求按顺序执行。失败用 `kit.Notice(kit.Failure, ...)` 或 `kit.InlineError` 显示原因。权限变更、导入、程序启停等明确操作独立保留忙碌反馈；加载中用 `kit.Skeleton`，空状态用 `kit.Empty`。
 
 ## 设计规则
 
@@ -57,6 +57,6 @@
 
 ## 测试与验证
 
-- 单元测试：用 `testhost.New(t, handler)` 起一个假 Host，`ui.NewTester(page.View, w, h)` 渲染，`h.Settle(tt)` 等待请求完成并重绘。用文字或 `Label` 找控件（`tt.Click`、`tt.HasText`），断言实际发出的请求（`h.Called`）。不要复制实现逻辑进测试。
+- 单元测试：用 `testhost.New(t, handler)` 起一个假 Host，`bindui.NewTester(page.View, w, h)` 渲染，`h.Settle(tt)` 等待请求完成并重绘。用文字或 `Label` 找控件（`tt.Click`、`tt.HasText`），断言实际发出的请求（`h.Called`）。不要复制实现逻辑进测试。
 - 运行：`dev.ps1`（在 `_temp/<任务>/` 中自建）把 WinOne.exe 放进完整的候选包副本，以隔离的 `--pipe \\.\pipe\WinOne-<名称>` 和 `--data-dir <隔离目录>` 启动；关闭全部模块的夹具配置可以避免钩子和快捷键干扰真实系统。只结束自己启动的进程（按路径或 PID）。
 - 截图：用 window-screenshot 技能按 PID 截图，与 `_temp/mygo-frontend-20261030/baseline/run3/` 中旧版基线对照功能是否齐全；外观以新设计为准。

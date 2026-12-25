@@ -1,8 +1,8 @@
 package resultui
 
 import (
-	"github.com/egoist/mygo/ui"
 	"testing"
+	"winone/modules/nativeui/bindui"
 )
 
 func TestResultIdentityFollowsSelectionAndCapturePresentation(t *testing.T) {
@@ -21,7 +21,7 @@ func TestResultIdentityFollowsSelectionAndCapturePresentation(t *testing.T) {
 						p.Result = "结果内容"
 						p.ResultDetails = identity
 					}
-					tt := ui.NewTester(p.View, 620, 660)
+					tt := bindui.NewTester(p.View, float32(620), float32(660))
 					if _, ok := tt.Find("实际供应商"); ok != (source == "selection" || mode == "translate") {
 						t.Fatal("provider identity does not match the result presentation")
 					}

@@ -3,6 +3,7 @@ package convenience
 import (
 	"strconv"
 	"testing"
+	"winone/modules/nativeui/bindui"
 
 	"github.com/egoist/mygo/ui"
 
@@ -22,10 +23,11 @@ func TestTimedPowerPresetsUpdateVisibleFieldsImmediately(t *testing.T) {
 				draft := toDraft(timedpower.Defaults())
 				draft.delay = clock{0, 0, 17}
 				power := &powerTab{draft: &draft}
-				tt := ui.NewTester(func(c *ui.Context) {
+				tt := bindui.NewTester(func() {
+					c := ui.Current()
 					c.SetTheme(kit.Theme(c.Preferences(), false))
-					power.schedule(c)
-				}, width, 500)
+					power.schedule()
+				}, float32(width), float32(500))
 				for _, minutes := range []int{15, 30, 60, 90, 120, 150, 15} {
 					label := i18n.T("timedPower.preset" + strconv.Itoa(minutes))
 					if err := tt.Click(label); err != nil {
@@ -33,7 +35,7 @@ func TestTimedPowerPresetsUpdateVisibleFieldsImmediately(t *testing.T) {
 					}
 					for i, part := range []string{"hours", "minutes", "seconds"} {
 						want := []int{minutes / 60, minutes % 60, 0}[i]
-						field, ok := tt.Access(i18n.T("timedPower." + part))
+						field, ok := tt.AccessNamed(i18n.T("timedPower." + part))
 						if !ok || field.Value != strconv.Itoa(want) {
 							t.Fatalf("after %s: visible %s = %q, want %d (draft %v)", label, part, field.Value, want, draft.delay)
 						}
@@ -45,7 +47,7 @@ func TestTimedPowerPresetsUpdateVisibleFieldsImmediately(t *testing.T) {
 					t.Fatal("Tab did not reach the next preset")
 				}
 				tt.Key(0, ui.KeyEnter)
-				if field, _ := tt.Access(i18n.T("timedPower.minutes")); field.Value != "30" || draft.delay != (clock{0, 30, 0}) {
+				if field, _ := tt.AccessNamed(i18n.T("timedPower.minutes")); field.Value != "30" || draft.delay != (clock{0, 30, 0}) {
 					t.Fatalf("keyboard preset left stale fields: %+v, draft=%v", field, draft.delay)
 				}
 			})

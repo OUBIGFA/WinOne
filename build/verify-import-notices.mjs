@@ -14,7 +14,7 @@ export function verifyImports(root,catalog,{update=false}={}){
  if(catalog.schemaVersion!==1||!Array.isArray(catalog.imports))throw Error('Invalid import catalog');
  const names=new Set();let count=0;
  const imports=catalog.imports.map(entry=>{
-  if(!entry.name||names.has(entry.name)||!/^https:\/\/github\.com\/[^/]+\/[^/]+$/.test(entry.repository)||!/^[a-f0-9]{40}$/.test(entry.commit)||!entry.license||!Array.isArray(entry.notices)||!entry.notices.length||!Array.isArray(entry.files)||!entry.files.length)throw Error('Incomplete import attribution: '+entry.name);
+  if(!entry.name||names.has(entry.name)||!/^https:\/\/github\.com\/[^/]+\/[^/]+$/.test(entry.repository)||!/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(entry.commit)||!entry.license||!Array.isArray(entry.notices)||!entry.notices.length||!Array.isArray(entry.files)||!entry.files.length)throw Error('Incomplete import attribution: '+entry.name);
   names.add(entry.name);
   for(const notice of entry.notices){
    if(!notice.file.startsWith('licenses/')||!/^[a-f0-9]{64}$/.test(notice.sha256)||sha(fs.readFileSync(local(path.join(root,'third_party'),notice.file)))!==notice.sha256)throw Error('Imported license mismatch: '+entry.name+'/'+notice.file);

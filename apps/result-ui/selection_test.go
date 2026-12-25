@@ -1,12 +1,14 @@
 package resultui
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"image/png"
 	"os"
 	"path/filepath"
 	"testing"
 	"winone/internal/resultwindow"
+	"winone/modules/nativeui/bindui"
 )
 
 func TestCustomToolbarActionsUseSavedOrderAndVisibility(t *testing.T) {
@@ -17,7 +19,7 @@ func TestCustomToolbarActionsUseSavedOrderAndVisibility(t *testing.T) {
 		{ID: "translate", Name: "不显示的翻译", Icon: "translate", Kind: "translate", Enabled: false},
 	}}}
 	w, h := c.ToolbarDimensions()
-	tt := ui.NewTester(c.View, w, h)
+	tt := bindui.NewTester(c.View, float32(w), float32(h))
 	first, ok := tt.Find("邮件回复")
 	second, found := tt.Find("复制")
 	if !ok || !found || first.X >= second.X {
@@ -35,7 +37,7 @@ func TestSelectionToolbarUsesCompactActionsAndSharedResult(t *testing.T) {
 		p.ResultDetails = Message{ProviderName: "示例服务", ProviderIcon: "deepseek", Model: "示例模型"}
 		c := &Controller{Panel: p, Toolbar: true}
 		width, height := c.ToolbarDimensions()
-		tt := ui.NewTester(c.View, width, height)
+		tt := bindui.NewTester(c.View, float32(width), float32(height))
 		for _, label := range []string{"复制", "翻译", "解释", "总结", "润色", "代码"} {
 			box, ok := tt.Find(label)
 			if !ok || box.X < 0 || box.Y < 0 || box.X+box.W > float32(width) || box.Y+box.H > float32(height) {
@@ -64,18 +66,18 @@ func TestSelectionToolbarUsesCompactActionsAndSharedResult(t *testing.T) {
 		}
 		save("toolbar")
 		before, _ := tt.Find("复制")
-		tt.Move(before.X+before.W/2, before.Y+before.H/2)
+		tt.MoveTo(ui.Point{X: before.X + before.W/2, Y: before.Y + before.H/2})
 		after, _ := tt.Find("复制")
 		if before != after {
 			t.Fatal("hover changed the toolbar action bounds")
 		}
-		if tt.Cursor() != ui.CursorPointer {
+		if tt.Cursor() != s.CursorPointer {
 			t.Fatal("toolbar action lost pointer cursor")
 		}
 		save("toolbar-hover")
 		c.Toolbar = false
 		p.Messages = []Message{{Role: "user", Text: "如何处理失败的请求？"}, {Role: "assistant", Text: "记录失败原因，并让用户选择是否重试。", ProviderName: "示例服务", ProviderIcon: "deepseek", Model: "示例模型"}}
-		tt.SetSize(600, 650)
+		tt.Resize(600, 650)
 		tt.Frame()
 		save("result")
 	}
@@ -89,7 +91,7 @@ func TestSelectionUsesSharedResultAndConversationWithoutSourceBlocks(t *testing.
 	p.Messages = []Message{{Role: "user", Text: "继续解释"}, {Role: "assistant", Text: "进一步的说明", Model: "对话模型", ProviderName: "对话服务"}}
 	var copied string
 	p.Actions.Copy = func(value string) { copied = value }
-	tt := ui.NewTester(p.View, 700, 800)
+	tt := bindui.NewTester(p.View, 700, 800)
 	for _, hidden := range []string{"原文", "译文", "智能互译", "private selected source", "复制原文", "复制译文"} {
 		if _, found := tt.Find(hidden); found {
 			t.Fatalf("selection result exposed capture-only content: %s", hidden)

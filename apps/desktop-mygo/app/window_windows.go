@@ -4,6 +4,7 @@ package app
 
 import (
 	"errors"
+	"winone/modules/nativeui/bindui"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
@@ -59,7 +60,7 @@ func runWindow(o Options, launch plan) error {
 	env := &core.Env{Host: client, Dialogs: dialogs{w: w}}
 	env.Post = func(fn func()) {
 		if w.win != nil && !w.win.IsDestroyed() {
-			w.win.Update(fn)
+			w.win.Update(bindui.Action(fn))
 		}
 	}
 	env.WebViews = func(o mygo.WebViewOptions) (*mygo.WebView, error) {
@@ -117,7 +118,7 @@ func settingsWindowOptions(content mygo.Content) mygo.WindowOptions {
 
 func (w *window) open() {
 	w.startup.stage("native-window-create")
-	w.win = mygo.NewWindow(settingsWindowOptions(ui.View(w.startup.content(w))))
+	w.win = mygo.NewWindow(settingsWindowOptions(ui.View(bindui.View(w.startup.content(w)))))
 	w.startup.stage("native-window-created")
 	// Leave unmatched native drops to MyGo's trusted-page delivery. WebView
 	// pages receive the original paths as `mygo:file-drop`; native DropArea
@@ -163,7 +164,7 @@ func (w *window) open() {
 func (w *window) wake(settings bool) {
 	w.reveal()
 	w.shell.Wake(settings)
-	w.win.Invalidate()
+	w.win.Update(bindui.Refresh)
 }
 
 func (w *window) reveal() {
@@ -185,7 +186,7 @@ func (w *window) onClose(e *mygo.CloseEvent) {
 		// The shell asks about the unsaved changes or waits for the work.
 		e.PreventDefault()
 		w.reveal()
-		w.win.Invalidate()
+		w.win.Update(bindui.Refresh)
 		return
 	}
 	// The guard has accepted closing. Hide before placement I/O or page
@@ -213,8 +214,12 @@ func (w *window) Close() { w.win.Close() }
 
 // ApproveClose implements shell.WindowPort: the user discarded changes.
 func (w *window) ApproveClose() {
-	w.approved = true
-	w.win.Close()
+	// A pending save may settle while MyGo is rebuilding the page. Closing
+	// here would destroy the native tree before that update can finish.
+	w.win.Update(func() {
+		w.approved = true
+		w.win.Close()
+	})
 }
 
 // CancelClose implements shell.WindowPort. A declined close has changed

@@ -1,11 +1,11 @@
 package aiservices
 
 import (
-	"github.com/egoist/mygo/ui"
 	"strings"
 	"testing"
 	"time"
 	"winone/desktopmygo/i18n"
+	"winone/modules/nativeui/bindui"
 )
 
 func TestPlatformPlanLoginRetainsProviderAndUsesExistingJob(t *testing.T) {
@@ -14,7 +14,7 @@ func TestPlatformPlanLoginRetainsProviderAndUsesExistingJob(t *testing.T) {
 	f.plan = map[string]any{"kind": "qianwen", "signedIn": false}
 	e := p.editor
 	e.plan.source = ""
-	tt := ui.NewTester(func(c *ui.Context) { e.planView(c, pr, false) }, 1000, 1300)
+	tt := bindui.NewTester(func() { e.planView(pr, false) }, float32(1000), float32(1300))
 	settle(h, tt)
 	before := clone(*p.draft)
 	shot(t, tt, "platform-plan-login")
@@ -46,7 +46,7 @@ func TestAllowanceKeepsTextWindowsBalancesAndStaleReadTime(t *testing.T) {
 	stamp := time.Date(2026, 11, 19, 10, 0, 0, 0, time.UTC)
 	f.quotas = []map[string]any{{"name": "Fixture", "plan": "Token Plan", "balance": "¥12.00", "asOf": stamp, "readError": "Vendor unavailable", "windows": []map[string]any{{"name": "Month", "used": 25, "resetsAt": stamp}}}}
 	e := p.editor
-	tt := ui.NewTester(func(c *ui.Context) { e.planView(c, p.current(), false) }, 1000, 1300)
+	tt := bindui.NewTester(func() { e.planView(p.current(), false) }, float32(1000), float32(1300))
 	settle(h, tt)
 	if err := tt.Click(planT("refresh")); err != nil {
 		t.Fatal(err)

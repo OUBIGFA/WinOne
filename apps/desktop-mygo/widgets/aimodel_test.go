@@ -5,7 +5,9 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"winone/modules/nativeui/bindui"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"winone/desktopmygo/i18n"
@@ -34,7 +36,7 @@ func TestModelMenuProviderSpacingScreens(t *testing.T) {
 	}
 	v, _ := aiPickTestSetup(t, nil, false)
 	v.providers = []AIProvider{{ID: "one", Name: "OpenAI", Icon: "openai", Models: []string{"gpt-5", "gpt-5-mini"}}, {ID: "two", Name: "Anthropic", Icon: "claude-color", Models: []string{"claude-sonnet", "claude-opus"}}, {ID: "three", Name: "DeepSeek", Icon: "deepseek-color", Models: []string{"deepseek-chat"}}}
-	v.h.Shots(t, "shared-model-menu", v.view, 720, func(tt *ui.Tester) { aiPickTestClick(t, tt, "任务 · 模型") })
+	v.h.Shots(t, "shared-model-menu", v.view, 720, func(tt *bindui.Tester) { aiPickTestClick(t, tt, "任务 · 模型") })
 }
 
 func TestAIModelLabelsTellSharedNamesApartAndDropFreeSuffixes(t *testing.T) {
@@ -71,20 +73,20 @@ type aiPickTestView struct {
 	changes   int
 }
 
-func (v *aiPickTestView) view(c *ui.Context) {
+func (v *aiPickTestView) view() {
 	inherit := ""
 	if v.inherit {
 		inherit = i18n.T("ai.followDefaultService")
 	}
-	ui.Column(c).Padding(16).Children(func() {
-		if next, changed := AIModelSelect(c, AIModelSelectOptions{Env: v.h.Env, Providers: v.providers, Value: v.value, Label: "任务", InheritLabel: inherit}); changed {
+	ui.Column().Style(s.Padding(16)).Children(func() {
+		if next, changed := AIModelSelect(AIModelSelectOptions{Env: v.h.Env, Providers: v.providers, Value: v.value, Label: "任务", InheritLabel: inherit}); changed {
 			v.value = next
 			v.changes++
 		}
 	})
 }
 
-func aiPickTestSetup(t *testing.T, value *AISelection, inherit bool) (*aiPickTestView, *ui.Tester) {
+func aiPickTestSetup(t *testing.T, value *AISelection, inherit bool) (*aiPickTestView, *bindui.Tester) {
 	t.Helper()
 	i18n.SetLocale(i18n.Chinese)
 	h := testhost.New(t, func(method string, params json.RawMessage) (any, error) {
@@ -92,11 +94,11 @@ func aiPickTestSetup(t *testing.T, value *AISelection, inherit bool) (*aiPickTes
 		return nil, nil
 	})
 	v := &aiPickTestView{h: h, providers: aiPickTestProviders(t), value: value, inherit: inherit}
-	tt := ui.NewTester(v.view, 900, 700)
+	tt := bindui.NewTester(v.view, float32(900), float32(700))
 	return v, tt
 }
 
-func aiPickTestClick(t *testing.T, tt *ui.Tester, label string) {
+func aiPickTestClick(t *testing.T, tt *bindui.Tester, label string) {
 	t.Helper()
 	if err := tt.Click(label); err != nil {
 		t.Fatalf("%v; texts %q", err, tt.Texts())
@@ -139,17 +141,17 @@ func TestAIModelSelectKeepsUnavailableChoicesVisible(t *testing.T) {
 		t.Fatalf("a removed provider stays shown: %q", tt.Texts())
 	}
 	v.value = &AISelection{Provider: "work", Model: "off"}
-	tt.Frame()
+	tt.Update()
 	if !tt.HasText("工作服务 · off") || !tt.HasText("off 未启用或已移除，请重新选择") {
 		t.Fatalf("a disabled model is reported: %q", tt.Texts())
 	}
 	v.value = &AISelection{}
-	tt.Frame()
+	tt.Update()
 	if !tt.HasText("未配置") {
 		t.Fatalf("a selection without a provider shows as not configured: %q", tt.Texts())
 	}
 	v.value = &AISelection{Provider: "empty"}
-	tt.Frame()
+	tt.Update()
 	if !strings.Contains(strings.Join(tt.Texts(), "|"), "空服务") {
 		t.Fatalf("a provider without enabled models: %q", tt.Texts())
 	}

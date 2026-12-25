@@ -2,12 +2,14 @@
 package aiservices
 
 import (
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"slices"
 	"strconv"
 	"strings"
 	"winone/desktopmygo/i18n"
 	"winone/desktopmygo/kit"
+	"winone/modules/nativeui/bindui"
 )
 
 // Shared list choices are used by the retained provider account settings.
@@ -23,10 +25,10 @@ func completeT(key string) string { return i18n.T("aiComplete." + key) }
 func nativeT(key string) string   { return i18n.T("aiNative." + key) }
 
 // choiceRow is a setting with a few choices shown at once.
-func choiceRow(c *ui.Context, label, hint string, value *string, options []kit.SelectOption, disabled bool) bool {
+func choiceRow(label, hint string, value *string, options []kit.SelectOption, disabled bool) bool {
 	changed := false
-	kit.Row(c, label, hint, func() {
-		ui.Column(c).Disabled(disabled).Children(func() { changed = kit.Segmented(c, value, options, label) })
+	kit.Row(label, hint, func() {
+		ui.Column().Disabled(disabled).Children(func() { changed = kit.Segmented(value, options, label) })
 	})
 	return changed
 }
@@ -41,14 +43,14 @@ func options(pairs ...string) []kit.SelectOption {
 
 // numberRow is a setting that is a number, empty or zero meaning off or
 // default as the setting says.
-func numberRow(c *ui.Context, label string, current *float64, low, high float64, whole bool, placeholder string, disabled bool, set func(*float64)) {
-	numberRowHelp(c, label, "", current, low, high, whole, placeholder, disabled, set)
+func numberRow(label string, current *float64, low, high float64, whole bool, placeholder string, disabled bool, set func(*float64)) {
+	numberRowHelp(label, "", current, low, high, whole, placeholder, disabled, set)
 }
 
-func numberRowHelp(c *ui.Context, label, help string, current *float64, low, high float64, whole bool, placeholder string, disabled bool, set func(*float64)) {
-	kit.Row(c, label, help, func() {
-		ui.Column(c).Disabled(disabled).Children(func() {
-			if v, changed := numberText(c, current, low, high, whole, placeholder, label); changed {
+func numberRowHelp(label, help string, current *float64, low, high float64, whole bool, placeholder string, disabled bool, set func(*float64)) {
+	kit.Row(label, help, func() {
+		ui.Column().Disabled(disabled).Children(func() {
+			if v, changed := numberText(current, low, high, whole, placeholder, label); changed {
 				set(v)
 			}
 		})
@@ -57,23 +59,25 @@ func numberRowHelp(c *ui.Context, label, help string, current *float64, low, hig
 
 func fmtNumber(v float64) string { return strconv.FormatFloat(v, 'f', -1, 64) }
 
-func nativeSelect(c *ui.Context, label string, current *string, choices []kit.SelectOption, disabled bool) bool {
+func nativeSelect(label string, current *string, choices []kit.SelectOption, disabled bool) bool {
 	changed := false
-	ui.Field(c, label, func() {
+	ui.Column().Style(style.Width(style.Fill), style.Gap(4)).Children(func() {
+		kit.Label(label)
 		var trigger ui.Element
-		changed, trigger = kit.Select(c, current, choices)
-		trigger.FillWidth().MinWidth(0).Label(label).Disabled(disabled)
+		changed, trigger = kit.Select(current, choices)
+
+		trigger.Style(style.Width(style.Fill), style.MinWidth(0)).Label(label).Disabled(disabled)
 	})
 	return changed
 }
 
-func nativeText(c *ui.Context, label string, value *string, disabled bool) {
-	ui.Field(c, label, func() { kit.TextInput(c, value).FillWidth().Label(label).Disabled(disabled) })
+func nativeText(label string, value *string, disabled bool) {
+	ui.Field(label, func() { kit.TextInput(value).Style(style.Width(style.Fill)).Label(label).Disabled(disabled) })
 }
-func nativeInt(c *ui.Context, label string, value *int, low, high int, disabled bool) bool {
+func nativeInt(label string, value *int, low, high int, disabled bool) bool {
 	changed := false
 	n := float64(*value)
-	numberRow(c, label, &n, float64(low), float64(high), true, "", disabled, func(v *float64) { *value = intNumber(v); changed = true })
+	numberRow(label, &n, float64(low), float64(high), true, "", disabled, func(v *float64) { *value = intNumber(v); changed = true })
 	return changed
 }
 func intNumber(v *float64) int {
@@ -82,7 +86,7 @@ func intNumber(v *float64) int {
 	}
 	return int(*v)
 }
-func nativeList(c *ui.Context, f fields, key, label string, values *[]string, disabled bool) {
+func nativeList(f fields, key, label string, values *[]string, disabled bool) {
 	s := f.get(key)
 	if value, changed := s.sync(strings.Join(*values, "\n")); changed {
 		var out []string
@@ -93,7 +97,10 @@ func nativeList(c *ui.Context, f fields, key, label string, values *[]string, di
 		}
 		*values = out
 	}
-	ui.Field(c, label, func() { ui.TextArea(c, &s.text).FillWidth().MinHeight(64).Label(label).Disabled(disabled) })
+	ui.Field(label, func() {
+
+		bindui.Area(&s.text).Style(style.Width(style.Fill), style.MinHeight(64)).Label(label).Disabled(disabled)
+	})
 }
 
 func upstreamT(key string, args ...any) string {

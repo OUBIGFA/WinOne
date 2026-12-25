@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"math"
 	"time"
+	"winone/modules/nativeui/bindui"
 
-	"github.com/egoist/mygo/ui"
 	"winone/internal/timedpower"
 )
 
@@ -61,11 +61,13 @@ func (p *TimedPower) Clear() { p.Invalidate(); p.Status = nil; p.Err = "" }
 func (p *TimedPower) Close() { p.closed = true; p.Clear() }
 
 // Frame is safe to call from both consumers; reading prevents duplicate work.
-func (p *TimedPower) Frame(c *ui.Context) {
+func (p *TimedPower) Frame() {
+
 	if p.closed || p.Status == nil || !p.Status.Active {
 		return
 	}
-	c.After(time.Second)
+
+	bindui.After(time.Second)
 	if time.Since(p.updated) >= time.Second {
 		p.Read()
 	}

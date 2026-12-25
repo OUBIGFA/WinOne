@@ -2,11 +2,11 @@ package resultui
 
 import (
 	"fmt"
-	"github.com/egoist/mygo/ui"
 	"image/png"
 	"os"
 	"path/filepath"
 	"testing"
+	"winone/modules/nativeui/bindui"
 )
 
 func TestQuickActionShowsSeparateIconWithoutAddingActionNameToUserText(t *testing.T) {
@@ -16,7 +16,7 @@ func TestQuickActionShowsSeparateIconWithoutAddingActionNameToUserText(t *testin
 			panel.Theme = theme
 			panel.Source = "quick-assistant"
 			panel.Messages = []Message{{Role: "user", Text: "A paragraph to translate.", ActionIcon: "translate", ActionLabel: "翻译"}}
-			tt := ui.NewTester(panel.View, width, 500)
+			tt := bindui.NewTester(panel.View, float32(width), float32(500))
 			icon, ok := tt.Find("快捷操作：翻译")
 			user, _ := tt.Find("用户消息气泡")
 			if !ok || icon.X != user.X || icon.Y+icon.H > user.Y {

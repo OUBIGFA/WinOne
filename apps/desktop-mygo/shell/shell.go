@@ -7,7 +7,9 @@ package shell
 import (
 	"slices"
 	"time"
+	"winone/modules/nativeui/bindui"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"winone/desktopmygo/core"
@@ -70,7 +72,7 @@ type Shell struct {
 	reopenNotices bool
 
 	sidebarWidth float32
-	scroll       ui.ScrollState
+	scroll       *ui.ScrollState
 	railHeight   float32
 	// toasts wait for the next frame, which shows them.
 	toasts []string
@@ -315,7 +317,8 @@ func (s *Shell) navigate(target string, arrive func()) {
 	s.env.Persistence.Reset()
 	s.closePage()
 	s.page = target
-	s.scroll = ui.ScrollState{}
+
+	s.scroll = ui.NewScrollState()
 	if arrive != nil {
 		arrive()
 	}
@@ -445,9 +448,13 @@ func (s *Shell) cancel() {
 }
 
 // View builds the window.
-func (s *Shell) View(c *ui.Context) {
+func (s *Shell) View() {
+	if s.scroll == nil {
+		s.scroll = ui.NewScrollState()
+	}
+	c := ui.Current()
 	if s.pending != nil || s.reopenNotices {
-		kit.ReopenNotices(c)
+		kit.ReopenNotices()
 		s.reopenNotices = false
 	}
 	dark := c.Theme().Dark
@@ -457,33 +464,35 @@ func (s *Shell) View(c *ui.Context) {
 	case "light":
 		dark = false
 	}
-	c.SetTheme(kitTheme(c, dark))
-	ui.Column(c).Fill().Children(func() {
-		s.titleBar(c)
-		ui.Row(c).Grow(1).AlignItems(ui.Stretch).MinHeight(0).Children(func() {
-			s.sidebar(c)
-			ui.Column(c).Grow(1).Basis(0).FillHeight().MinWidth(0).MinHeight(0).Children(func() {
-				s.content(c)
+	c.SetTheme(kitTheme(dark))
+	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
+		s.titleBar()
+		ui.Row().Style(style.Grow(1), style.Align(style.Stretch), style.MinHeight(0)).Children(func() {
+			s.sidebar()
+			ui.Column().Style(style.Grow(1), style.Basis(0), style.Height(style.Fill), style.MinWidth(0), style.MinHeight(0)).Children(func() {
+				s.content()
 			})
-			s.sidebarHandle(c)
+			s.sidebarHandle()
 		})
 	})
 	s.settle()
-	s.guard(c)
+	s.guard()
 	for _, message := range s.toasts {
 		c.Toast(message)
 	}
 	s.toasts = nil
-	kit.Toasts(c)
+	kit.Toasts()
 	// Keep Ctrl+S as an optional immediate retry/flush, without a save icon.
-	if c.Shortcut(ui.Cmd, ui.KeyS) {
-		kit.ReopenNotices(c)
+	ui.Shortcut(ui.Cmd, ui.KeyS, bindui.Action(func() {
+		kit.ReopenNotices()
 		s.env.Persistence.Retry()
-		c.After(0)
-	}
+
+		bindui.After(0)
+	}))
 }
 
-func (s *Shell) guard(c *ui.Context) {
+func (s *Shell) guard() {
+	c := ui.Current()
 	open := s.pending != nil
 	if !open {
 		return
@@ -495,7 +504,8 @@ func (s *Shell) guard(c *ui.Context) {
 			s.pending.saveWaitUntil = c.Now().Add(time.Second)
 		}
 		if delay := s.pending.saveWaitUntil.Sub(c.Now()); delay > 0 {
-			c.After(delay)
+
+			bindui.After(delay)
 			return
 		}
 	}
@@ -526,7 +536,7 @@ func (s *Shell) guard(c *ui.Context) {
 		}
 		cancelLabel, confirmLabel = i18n.T("navigation.stay"), i18n.T(leave)
 	}
-	if kitDialog(c, &open, i18n.T(title), i18n.T(description), s.pending.err, confirmLabel, cancelLabel) {
+	if kitDialog(&open, i18n.T(title), i18n.T(description), s.pending.err, confirmLabel, cancelLabel) {
 		if busy {
 			s.leaveNow()
 		} else {

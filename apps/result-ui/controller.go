@@ -10,6 +10,7 @@ import (
 	"winone/internal/learning"
 	"winone/internal/quickassistant"
 	"winone/internal/resultwindow"
+	"winone/modules/nativeui/bindui"
 )
 
 type Controller struct {
@@ -34,6 +35,8 @@ type Controller struct {
 	quickButtonID         uint64
 	speechCancel          context.CancelFunc
 	speechEpoch           uint64
+	growthPending         bool
+	growthScheduled       bool
 	composerHintRequested bool
 }
 
@@ -110,6 +113,7 @@ func (c *Controller) Ready() {
 			if c.Initial.Source == "quick-assistant" {
 				c.Panel.Busy = false
 			} else if c.Initial.Source == "capture-collection" {
+				c.growthPending = true
 				c.Panel.Result = c.Initial.Text
 				c.Panel.Busy = false
 			} else if c.Initial.Source == "selection" {
@@ -185,11 +189,25 @@ func (c *Controller) update(fn func()) {
 		c.Window.Update(func() {
 			if c.ctx.Err() == nil {
 				fn()
+				if c.Panel.services != nil {
+					bindui.Notify(c.Panel.services)
+				}
 			}
 		})
 	}
 }
+
+// RefreshView is for changes made by commands delivered outside a MyGo handler.
+func (c *Controller) RefreshView() {
+	if c.Window != nil {
+		c.update(func() {})
+	}
+}
+
 func (c *Controller) Closed() {
+	if v := c.Panel.vocabulary; v != nil {
+		delete(v.book.windows, v)
+	}
 	if c.Initial.Source == "quick-assistant" {
 		c.clearAll()
 	}
@@ -228,6 +246,11 @@ func (c *Controller) begin(kind string) (context.Context, uint64) {
 	ctx, cancel := context.WithCancel(c.ctx)
 	c.request = cancel
 	c.last = kind
+	c.Panel.generatingResult = kind != "chat" && c.Panel.Source != "quick-assistant"
+	if c.Panel.generatingResult && c.Panel.SpeechKey == "result" {
+		c.stopSpeech()
+	}
+	c.Panel.replacingReply = false
 	c.Panel.Recognizing = kind == "recognize"
 	c.Panel.Busy = true
 	c.Panel.Error = ""
@@ -247,6 +270,8 @@ func (c *Controller) completeRequest(epoch uint64, fn func(), err error) {
 		return
 	}
 	c.Panel.Busy = false
+	c.Panel.generatingResult = false
+	c.Panel.Recognizing = false
 	if c.request != nil {
 		c.request()
 	}
@@ -270,6 +295,8 @@ func (c *Controller) cancel() {
 	}
 	c.sequence++
 	c.Panel.Busy = false
+	c.Panel.generatingResult = false
+	c.Panel.Recognizing = false
 	c.markDraft("stopped")
 	c.Panel.setNotice(c.Panel.T("已停止", "Stopped"))
 }
@@ -299,6 +326,7 @@ func (c *Controller) applyProgress(epoch uint64, value Outcome, chat bool) {
 	if *draft == nil {
 		*draft = &Message{Role: "assistant"}
 	}
+	c.growthPending = true
 	(*draft).Text = value.Text
 	if chat {
 		(*draft).updateThinking(value.Reasoning, value.Text != "", time.Now())
@@ -318,6 +346,7 @@ func (c *Controller) acceptResult(value Outcome) {
 	if c.Panel.SpeechKey == "result" {
 		c.stopSpeech()
 	}
+	c.growthPending = true
 	c.Panel.Result = value.Text
 	open := false
 	if c.Panel.ResultPending != nil {
@@ -326,6 +355,9 @@ func (c *Controller) acceptResult(value Outcome) {
 	c.Panel.ResultDetails = Message{ReasoningOpen: open, Model: value.displayModel(), Provider: value.Provider, ProviderName: value.ProviderName, ProviderIcon: value.ProviderIcon}
 	if value.Provider != "" && value.Model != "" {
 		c.Panel.ResultSelection = ai.Selection{Provider: value.Provider, Model: value.Model}
+	}
+	if c.Panel.vocabulary != nil && c.translationResult() {
+		c.Panel.ResultDetails.Translation = c.Panel.vocabulary.record(c.Panel.Original, value.Text)
 	}
 	c.Panel.ResultPending = nil
 }
@@ -422,6 +454,10 @@ func (c *Controller) chat(history []ai.Message, newQuestion string, replacing bo
 // All chat and quick-action replies use one streaming, cancellation and retry path.
 func (c *Controller) runChat(method string, params map[string]any, newQuestion string, replacing, quickAction bool) {
 	ctx, epoch := c.begin("chat")
+	c.Panel.replacingReply = replacing && c.hasLastReply()
+	if c.Panel.replacingReply {
+		c.stopSpeech()
+	}
 	go func() {
 		value, err := c.Client.Work(ctx, method, params, func() {
 			c.update(func() {
@@ -454,11 +490,13 @@ func (c *Controller) acceptReply(value Outcome, replacing bool) {
 	}
 	// Keep the previous answer visible on failure; only commit a replacement
 	// once the service has returned a complete reply.
-	if replacing && len(c.history) > 0 && c.history[len(c.history)-1].Role == "assistant" {
+	c.Panel.replacingReply = false
+	if replacing && c.hasLastReply() {
 		c.history = c.history[:len(c.history)-1]
 		c.Panel.Messages = c.Panel.Messages[:len(c.Panel.Messages)-1]
 	}
 	follow := c.Panel.AtEnd()
+	c.growthPending = true
 	c.history = append(c.history, ai.Message{Role: "assistant", Content: value.Text})
 	open := false
 	var started, duration int64
@@ -468,6 +506,9 @@ func (c *Controller) acceptReply(value Outcome, replacing bool) {
 		started, duration = c.Panel.Pending.ReasoningStartedAt, c.Panel.Pending.ReasoningDurationMs
 	}
 	c.Panel.Messages = append(c.Panel.Messages, Message{Role: "assistant", Text: value.Text, Reasoning: value.Reasoning, ReasoningOpen: open, ReasoningStartedAt: started, ReasoningDurationMs: duration, Model: value.displayModel(), Provider: value.Provider, ProviderName: value.ProviderName, ProviderIcon: value.ProviderIcon})
+	if c.quickRequest != nil && c.quickRequest.action.Kind == "translate" && c.Panel.vocabulary != nil {
+		c.Panel.Messages[len(c.Panel.Messages)-1].Translation = c.Panel.vocabulary.record(c.quickRequest.text, value.Text)
+	}
 	if c.activeStudy != nil && c.quickRequest != nil && c.quickRequest.action.Kind == "learn" {
 		c.activeStudy.acceptAnalysis(value.Text)
 		c.Panel.Messages[len(c.Panel.Messages)-1].Study = c.activeStudy
@@ -480,6 +521,11 @@ func (c *Controller) acceptReply(value Outcome, replacing bool) {
 		c.Panel.setNotice(c.Panel.T("收到新回复", "New reply"))
 	}
 }
+func (c *Controller) hasLastReply() bool {
+	m := c.Panel.Messages
+	return len(c.history) > 0 && c.history[len(c.history)-1].Role == "assistant" && len(m) > 0 && m[len(m)-1].Role == "assistant"
+}
+
 func (c *Controller) retryHistory() []ai.Message {
 	history := c.seed()
 	if len(c.history) > 0 && c.history[len(c.history)-1].Role == "assistant" {
@@ -509,7 +555,7 @@ func (c *Controller) retryResult() {
 	}
 	if c.Initial.Source == "quick-assistant" {
 		if c.quickRequest != nil {
-			c.runQuickAction(*c.quickRequest, false)
+			c.runQuickAction(*c.quickRequest, true)
 		} else {
 			c.send(c.Panel.Prompt)
 		}

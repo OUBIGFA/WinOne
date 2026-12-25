@@ -4,7 +4,9 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"winone/modules/nativeui/bindui"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"winone/desktopmygo/core"
@@ -120,7 +122,7 @@ func (e *editor) Close() {
 
 // providersView is the custom or accounts tab: the toolbar choosing,
 // naming and adding providers, and the chosen provider's settings.
-func (p *page) providersView(c *ui.Context) {
+func (p *page) providersView() {
 	if p.draft == nil {
 		return
 	}
@@ -153,65 +155,72 @@ func (p *page) providersView(c *ui.Context) {
 		if accounts && p.catalog.busy {
 			return
 		}
-		kit.Panel(c, func() {
+		kit.Panel(func() {
 			title := "emptyCustom"
 			hint := "ai.noServices"
 			if accounts {
 				title, hint = "emptyAccounts", "ai.noAccounts"
 			}
-			kit.Empty(c, nil, homeT(title), i18n.T(hint), func() {
+			kit.Empty(nil, homeT(title), i18n.T(hint), func() {
 				if accounts {
-					if kit.PrimaryButton(c, i18n.T("ai.addAccountProvider"), icons.Plus, false).
-						Disabled(locked || full || len(p.catalog.agents) == 0).Clicked() {
+					kit.PrimaryButton(i18n.T("ai.addAccountProvider"), icons.Plus, false).
+						Disabled(locked || full || len(p.catalog.agents) == 0).OnClick(bindui.Action(func() {
 						addAccount()
-					}
+					}))
 					return
 				}
-				if kit.PrimaryButton(c, i18n.T("ai.addPreset"), icons.PlugZap, false).Disabled(locked || full).Clicked() {
+				kit.PrimaryButton(i18n.T("ai.addPreset"), icons.PlugZap, false).Disabled(locked || full).OnClick(bindui.Action(func() {
 					addPreset()
-				}
-				if kit.Button(c, homeT("addManually"), icons.Plus, false).Disabled(locked || full).Clicked() {
+				}))
+				kit.Button(homeT("addManually"), icons.Plus, false).Disabled(locked || full).OnClick(bindui.Action(func() {
 					p.add(nil)
-				}
+				}))
 			})
 		})
 		return
 	}
-	ui.Column(c).FillWidth().Gap(20).Children(func() {
+	ui.Column().Style(style.Width(style.Fill), style.Gap(20)).Children(func() {
 		var old *provider
 		if pr != nil && p.saved != nil {
 			old = p.saved.Value.find(pr.ID)
 		}
-		pal := kit.Colors(c)
+		pal := kit.Colors()
 		// Keep provider selection and its actions in one wrapping toolbar panel.
 		// Grouping controls inside a shared Panel aligns them to the 16 DIP page
 		// grid and centers every control on a single horizontal baseline.
-		kit.Panel(c, func() {
-			ui.Row(c).FillWidth().Padding(12, kit.RowPadX).GapX(12).GapY(8).Wrap().AlignItems(ui.Center).Children(func() {
+		kit.Panel(func() {
+			ui.Row().Style(style.Width(style.Fill), style.Padding(12, kit.RowPadX), style.GapX(12), style.GapY(8), style.Wrap(true), style.Align(style.Center)).Children(func() {
+
 				if pr != nil {
-					ui.Column(c).Basis(220).Grow(1).MinWidth(0).Children(func() { e.nameField(c, pr, locked) })
-					ui.Box(c).Width(1).Height(20).Background(pal.Hairline).Shrink(0)
+					ui.Column().Style(style.Basis(220), style.Grow(1), style.MinWidth(0)).Children(func() { e.nameField(pr, locked) })
+
+					ui.Box().Style(style.Width(1), style.Height(20), style.Background(pal.Hairline), style.NoShrink(true))
 					enabled := !pr.Off
-					ui.Row(c).MinHeight(kit.ControlHeight).Gap(8).AlignItems(ui.Center).Shrink(0).Children(func() {
-						kit.Help(c, i18n.T("aiExperience.enabled")).SingleLine()
-						kit.Switch(c, &enabled).Label(completeT("providerEnabled")).Description(completeT("providerEnabledHint")).Disabled(locked)
+					ui.Row().Style(style.MinHeight(kit.ControlHeight), style.Gap(8), style.Align(style.Center), style.NoShrink(true)).Children(func() {
+						kit.Help(i18n.T("aiExperience.enabled")).Style(style.SingleLine(true))
+						kit.Switch(&enabled).Label(completeT("providerEnabled")).Description(completeT("providerEnabledHint")).Disabled(locked)
 					})
 					pr.Off = !enabled
-					ui.Box(c).Width(1).Height(20).Background(pal.Hairline).Shrink(0)
+
+					ui.Box().Style(style.Width(1), style.Height(20), style.Background(pal.Hairline), style.NoShrink(true))
 				}
 				if !e.optionsOpen {
-					if kit.GhostButton(c, i18n.T("aiBulkProviders.open"), icons.ListChecks, false).Disabled(locked).Clicked() {
+
+					kit.GhostButton(i18n.T("aiBulkProviders.open"), icons.ListChecks, false).Disabled(locked).OnClick(bindui.Action(func() {
 						p.bulkProvidersOpen = true
-					}
-					if kit.Button(c, i18n.T("aiExperience.add"), icons.Plus, false).Disabled(locked || full || (accounts && len(p.catalog.agents) == 0)).Clicked() {
+					}))
+					kit.Button(i18n.T("aiExperience.add"), icons.Plus, false).Disabled(locked || full || (accounts && len(p.catalog.agents) == 0)).OnClick(bindui.Action(func() {
 						if accounts {
 							addAccount()
 						} else {
 							p.add(nil)
 						}
-					}
-					if !accounts && kit.Button(c, i18n.T("aiExperience.presets"), icons.PlugZap, false).Disabled(locked || full).Clicked() {
-						addPreset()
+					}))
+
+					if !accounts {
+						kit.Button(i18n.T("aiExperience.presets"), icons.PlugZap, false).Disabled(locked || full).OnClick(bindui.Action(func() {
+							addPreset()
+						}))
 					}
 				}
 				if pr != nil {
@@ -219,14 +228,15 @@ func (p *page) providersView(c *ui.Context) {
 					if e.optionsOpen {
 						label, icon = "aiExperience.back", icons.ChevronLeft
 					}
-					if kit.Button(c, i18n.T(label), icon, false).Disabled(locked).Clicked() {
+
+					kit.Button(i18n.T(label), icon, false).Disabled(locked).OnClick(bindui.Action(func() {
 						e.optionsOpen = !e.optionsOpen
-					}
+					}))
 				}
 			})
 		})
 		if pr != nil {
-			e.View(c, pr, old)
+			e.View(pr, old)
 		}
 	})
 }
@@ -234,7 +244,7 @@ func (p *page) providersView(c *ui.Context) {
 // nameField chooses the provider and renames it in one place: a select
 // of the tab's providers, or the name being typed. Enter and leaving the
 // field finish typing; Escape puts the name back.
-func (e *editor) nameField(c *ui.Context, pr *provider, locked bool) {
+func (e *editor) nameField(pr *provider, locked bool) {
 	p := e.p
 	accountMode := pr.AuthMode == "account"
 	label, nameLabel := "ai.service", "ai.serviceName"
@@ -246,29 +256,33 @@ func (e *editor) nameField(c *ui.Context, pr *provider, locked bool) {
 		action = "ai.finishRename"
 	}
 	id := pr.ID
-	ui.Row(c).FillWidth().Gap(8).AlignItems(ui.Center).Children(func() {
+	ui.Row().Style(style.Width(style.Fill), style.Gap(8), style.Align(style.Center)).Children(func() {
+
 		if e.renaming {
 			field := e.fields.get("name")
 			if name, edited := field.sync(pr.Name); edited {
 				p.change(id, func(t *provider) { t.Name = name })
 			}
-			input := kit.TextInput(c, &field.text).Grow(1).MinWidth(0).Label(i18n.T(nameLabel)).Disabled(locked).
-				OnTextKey(func(k ui.TextKey) bool {
-					switch k.Key {
-					case ui.KeyEnter:
-						e.renaming = false
-						return true
-					case ui.KeyEscape:
-						if target := p.draft.Value.find(id); target != nil {
-							target.Name = e.renameOrigin
-						}
-						field.text, field.shown = e.renameOrigin, e.renameOrigin
-						e.renaming = false
-						return true
+			input := kit.TextInput(&field.text)
+
+			input.Style(style.Grow(1), style.MinWidth(0)).Label(i18n.T(nameLabel)).Disabled(locked)
+			input.OnTextKey(func(k ui.TextKey) bool {
+				switch k.Key {
+				case ui.KeyEnter:
+					e.renaming = false
+					return true
+				case ui.KeyEscape:
+					if target := p.draft.Value.find(id); target != nil {
+						target.Name = e.renameOrigin
 					}
-					return false
-				})
+					field.text, field.shown = e.renameOrigin, e.renameOrigin
+					e.renaming = false
+					return true
+				}
+				return false
+			})
 			if e.renameFocus {
+
 				input.Focus()
 				e.renameFocus = false
 			} else if !input.Focused() {
@@ -284,23 +298,24 @@ func (e *editor) nameField(c *ui.Context, pr *provider, locked bool) {
 				}
 				mark := other.mark()
 				options = append(options, widgets.PictureOption{Value: other.ID, Label: name,
-					Picture: func(c *ui.Context) { widgets.ProviderIcon(c, p.env, mark, 16) }})
+					Picture: func() { widgets.ProviderIcon(p.env, mark, 16) }})
 			}
 			chosen := pr.ID
-			ui.Column(c).Grow(1).MinWidth(0).Children(func() {
-				if widgets.PictureSelect(c, &chosen, options, "", i18n.T(label), locked) {
+			ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
+				if widgets.PictureSelect(&chosen, options, "", i18n.T(label), locked) {
 					p.selected = chosen
 				}
 			})
 		}
-		b := kit.IconButton(c, map[bool]*ui.SVG{true: icons.Check, false: icons.Pencil}[e.renaming], i18n.T(action)).Disabled(locked)
-		if b.Clicked() {
+		b := kit.IconButton(map[bool]*ui.SVG{true: icons.Check, false: icons.Pencil}[e.renaming], i18n.T(action)).Disabled(locked)
+
+		b.OnClick(bindui.Action(func() {
 			if e.renaming {
 				e.renaming = false
 			} else {
 				e.renameOrigin, e.renaming, e.renameFocus = pr.Name, true, true
 			}
-		}
+		}))
 	})
 }
 
@@ -308,7 +323,7 @@ var httpAddress = regexp.MustCompile(`(?i)^http://`)
 
 // View shows the provider's settings: its account or connection, its
 // models and the panel plugins add for it.
-func (e *editor) View(c *ui.Context, pr *provider, old *provider) {
+func (e *editor) View(pr *provider, old *provider) {
 	p := e.p
 	if e.account != nil {
 		e.account.prepare(pr)
@@ -318,7 +333,7 @@ func (e *editor) View(c *ui.Context, pr *provider, old *provider) {
 	}
 	locked := p.locked()
 	if e.optionsOpen {
-		e.preferences(c, pr, locked)
+		e.preferences(pr, locked)
 		return
 	}
 	// Setup leads only while needed. Configured providers land on their
@@ -331,53 +346,56 @@ func (e *editor) View(c *ui.Context, pr *provider, old *provider) {
 		needsSetup = needsSetup || old == nil || a.loading || len(a.accounts) == 0 || a.job.running() || a.err != "" || slices.ContainsFunc(a.accounts, func(ac account) bool { return ac.Lapsed != "" })
 	}
 	if needsSetup {
-		e.connectionSection(c, pr, old, locked)
+		e.connectionSection(pr, old, locked)
 	}
-	section := ui.Column(c).FillWidth().Gap(12).Label(i18n.T("ai.modelSettings")).Focusable()
+	section := ui.Column().Style(style.Width(style.Fill), style.Gap(12)).Label(i18n.T("ai.modelSettings")).Focusable()
 	if p.focusModels {
 		p.focusModels = false
-		section.ScrollIntoView()
+
+		section.ScrollIntoView(ui.ScrollIntoViewOptions{})
+
 		section.Focus()
 	}
-	section.Children(func() { e.models.View(c, pr) })
+	section.Children(func() { e.models.View(pr) })
 	if !needsSetup {
-		e.connectionSection(c, pr, old, locked)
+		e.connectionSection(pr, old, locked)
 	}
 	remove := "ai.removeService"
 	if pr.AuthMode == "account" {
 		remove = "ai.removeAccount"
 	}
-	ui.Row(c).FillWidth().Justify(ui.End).Children(func() {
-		if kit.GhostButton(c, i18n.T(remove), icons.Trash2, false).TextColor(c.Theme().TextMuted).Disabled(locked).Clicked() {
+	ui.Row().Style(style.Width(style.Fill), style.Justify(style.End)).Children(func() {
+		kit.GhostButton(i18n.T(remove), icons.Trash2, false).Style(style.TextColor(style.Palette.TextMuted)).Disabled(locked).OnClick(bindui.Action(func() {
 			p.remove(pr.ID)
-		}
+		}))
 	})
 }
 
 // connectionSection keeps connection details in the existing provider
 // draft. Sign-in remains available in the daily account view.
-func (e *editor) connectionSection(c *ui.Context, pr *provider, old *provider, locked bool) {
+func (e *editor) connectionSection(pr *provider, old *provider, locked bool) {
 	if pr.AuthMode == "api-key" {
 		summary := i18n.T("aiExperience.ready")
 		if strings.TrimSpace(pr.BaseURL) == "" {
 			summary = i18n.T("aiExperience.setup")
 		}
-		kit.Disclosure(c, i18n.T("aiExperience.connection"), summary, &e.connectionOpen, func() {
-			e.connectionRows(c, pr, locked)
+		kit.Disclosure(i18n.T("aiExperience.connection"), summary, &e.connectionOpen, func() {
+			e.connectionRows(pr, locked)
 		})
 		return
 	}
 	if e.account != nil {
-		e.account.View(c, pr, old)
+		e.account.View(pr, old)
 	}
 }
 
 // connection is a custom connection's API, address and keys.
-func (e *editor) connection(c *ui.Context, pr *provider, locked bool) {
-	kit.Panel(c, func() { e.connectionRows(c, pr, locked) })
+func (e *editor) connection(pr *provider, locked bool) {
+	kit.Panel(func() { e.connectionRows(pr, locked) })
 }
 
-func (e *editor) connectionRows(c *ui.Context, pr *provider, locked bool) {
+func (e *editor) connectionRows(pr *provider, locked bool) {
+	c := ui.Current()
 	p := e.p
 	preset := p.catalog.preset(pr.Preset)
 	id := pr.ID
@@ -385,17 +403,18 @@ func (e *editor) connectionRows(c *ui.Context, pr *provider, locked bool) {
 	// heading of their own.
 	// Filling the form from a vendor's example is the quickest start, so
 	// it leads the panel as a row of its own, with what it reads.
-	kit.Row(c, i18n.T("ai.importSetup"), i18n.T("ai.importSetupHint"), func() {
-		if kit.Button(c, i18n.T("ai.importSetupAction"), icons.ClipboardPaste, false).Disabled(locked).Clicked() {
-			p.importProviderSetup(c.Services().ReadClipboard(), pr, "")
-		}
+	kit.Row(i18n.T("ai.importSetup"), i18n.T("ai.importSetupHint"), func() {
+		kit.Button(i18n.T("ai.importSetupAction"), icons.ClipboardPaste, false).Disabled(locked).OnClick(bindui.Action(func() {
+
+			p.importProviderSetup(c.Clipboard().Text(), pr, "")
+		}))
 	})
-	kit.Row(c, i18n.T("ai.protocol"), "", func() {
+	kit.Row(i18n.T("ai.protocol"), "", func() {
 		protocol := pr.Protocol
 		if protocol == "" {
 			protocol = "chat"
 		}
-		changed, trigger := kit.Select(c, &protocol, []kit.SelectOption{
+		changed, trigger := kit.Select(&protocol, []kit.SelectOption{
 			{Value: "chat", Label: "OpenAI Chat Completions"},
 			{Value: "responses", Label: "OpenAI Responses"},
 			{Value: "anthropic", Label: "Anthropic Messages"},
@@ -408,7 +427,7 @@ func (e *editor) connectionRows(c *ui.Context, pr *provider, locked bool) {
 		}
 	})
 	if preset != nil && len(preset.Regions) > 0 {
-		kit.Row(c, i18n.T("ai.presetRegion"), "", func() {
+		kit.Row(i18n.T("ai.presetRegion"), "", func() {
 			region := pr.PresetRegion
 			if region == "" {
 				region = preset.Regions[0].ID
@@ -417,7 +436,7 @@ func (e *editor) connectionRows(c *ui.Context, pr *provider, locked bool) {
 			for _, r := range preset.Regions {
 				options = append(options, kit.SelectOption{Value: r.ID, Label: r.Name})
 			}
-			changed, trigger := kit.Select(c, &region, options)
+			changed, trigger := kit.Select(&region, options)
 			trigger.Label(i18n.T("ai.presetRegion")).Disabled(locked)
 			if changed {
 				chosen := *preset
@@ -429,7 +448,7 @@ func (e *editor) connectionRows(c *ui.Context, pr *provider, locked bool) {
 			}
 		})
 	}
-	kit.Stack(c, i18n.T("ai.address"), "", func() {
+	kit.Stack(i18n.T("ai.address"), "", func() {
 		placeholder := "https://api.example.com/v1"
 		if preset != nil && preset.Endpoint != "" {
 			placeholder = preset.Endpoint
@@ -438,37 +457,39 @@ func (e *editor) connectionRows(c *ui.Context, pr *provider, locked bool) {
 		if address, edited := field.sync(pr.BaseURL); edited {
 			p.change(id, func(t *provider) { t.BaseURL = address })
 		}
-		kit.TextInput(c, &field.text).FillWidth().Placeholder(placeholder).Label(i18n.T("ai.address")).Disabled(locked).
-			OnPaste(func(text string) bool {
-				target := p.draft.Value.find(id)
-				return target != nil && p.importCurl(text, target, "")
-			})
+		urlInput := kit.TextInput(&field.text)
+		urlInput.Placeholder(placeholder).Style(style.Width(style.Fill)).Label(i18n.T("ai.address")).Disabled(locked)
+		urlInput.OnPaste(func(text string) bool {
+			target := p.draft.Value.find(id)
+			return target != nil && p.importCurl(text, target, "")
+		})
 		if httpAddress.MatchString(strings.TrimSpace(pr.BaseURL)) {
-			kit.Help(c, i18n.T("ai.httpAddressHint"))
+			kit.Help(i18n.T("ai.httpAddressHint"))
 		}
 	})
-	e.keys(c, pr, locked)
-	e.limitRest(c, pr, locked)
-	e.endpointPreferences(c, pr, locked)
+	e.keys(pr, locked)
+	e.limitRest(pr, locked)
+	e.endpointPreferences(pr, locked)
 	if p.curl != nil && p.curl.provider == id {
-		kit.Stack(c, "", "", func() {
+		kit.Stack("", "", func() {
 			for _, message := range p.curl.messages {
-				kit.Help(c, message).Role(ui.RoleStatus)
+				kit.Help(message).Role(ui.RoleStatus)
 			}
 		})
 	}
 	if preset != nil && preset.Kind == "local" {
-		kit.Stack(c, "", i18n.T("ai.localServerHint"), func() {})
+		kit.Stack("", i18n.T("ai.localServerHint"), func() {})
 	}
 }
 
 // limitRest is the switch resting a provider's keys on quota and rate
 // limits.
-func (e *editor) limitRest(c *ui.Context, pr *provider, locked bool) {
+func (e *editor) limitRest(pr *provider, locked bool) {
 	rest := !pr.LimitRestOff
-	if kit.Toggle(c, &rest, i18n.T("ai.limitRest"), i18n.T("ai.limitRestHint")).Disabled(locked).Changed() {
+
+	kit.Toggle(&rest, i18n.T("ai.limitRest"), i18n.T("ai.limitRestHint")).Disabled(locked).OnChange(bindui.Action(func() {
 		e.p.change(pr.ID, func(t *provider) { t.LimitRestOff = !rest })
-	}
+	}))
 }
 
 // keyRow is one key slot's state in the editor: the text the field shows,
@@ -484,31 +505,32 @@ type keyRow struct {
 
 // keys edits the provider's key slots: each key's field, reveal, switch
 // and removal, and how several keys share requests.
-func (e *editor) keys(c *ui.Context, pr *provider, locked bool) {
+func (e *editor) keys(pr *provider, locked bool) {
 	p := e.p
 	id := pr.ID
 	slots := pr.slots()
 	edits := p.keys[id]
-	kit.Stack(c, "", "", func() {
-		ui.Row(c).FillWidth().Gap(8).AlignItems(ui.Center).Justify(ui.SpaceBetween).Children(func() {
-			kit.Label(c, i18n.T("ai.key"))
-			if kit.IconButton(c, icons.Plus, i18n.T("ai.addKey")).Disabled(locked).Clicked() {
+	kit.Stack("", "", func() {
+		ui.Row().Style(style.Width(style.Fill), style.Gap(8), style.Align(style.Center), style.Justify(style.SpaceBetween)).Children(func() {
+			kit.Label(i18n.T("ai.key"))
+			kit.IconButton(icons.Plus, i18n.T("ai.addKey")).Disabled(locked).OnClick(bindui.Action(func() {
 				slot := keySlot{ID: newID(), Enabled: true}
 				p.change(id, func(t *provider) {
 					next := append(append([]keySlot{}, t.slots()...), slot)
 					t.Keys = &next
 				})
-			}
+			}))
 		})
 		for i, slot := range slots {
-			e.keyRow(c.Key(slot.ID), pr, slot, i, len(slots), edits, locked)
+
+			e.keyRow(pr, slot, i, len(slots), edits, locked)
 		}
-		e.bulkKeys(c, pr, locked)
-		ui.Row(c).FillWidth().Children(func() { e.keyRestControls(c, pr, locked) })
+		e.bulkKeys(pr, locked)
+		ui.Row().Style(style.Width(style.Fill)).Children(func() { e.keyRestControls(pr, locked) })
 	})
 }
 
-func (e *editor) keyRow(c *ui.Context, pr *provider, slot keySlot, index, count int, edits map[string]string, locked bool) {
+func (e *editor) keyRow(pr *provider, slot keySlot, index, count int, edits map[string]string, locked bool) {
 	p := e.p
 	id, slotID := pr.ID, slot.ID
 	row := e.keyRows[slotID]
@@ -548,38 +570,42 @@ func (e *editor) keyRow(c *ui.Context, pr *provider, slot keySlot, index, count 
 	if count > 1 {
 		label = i18n.T("ai.keyNumber", "index", index+1)
 	}
-	t := c.Theme()
-	ui.Column(c).FillWidth().Gap(4).Children(func() {
-		ui.Row(c).FillWidth().Gap(8).AlignItems(ui.Center).Children(func() {
+
+	ui.Column().Style(style.Width(style.Fill), style.Gap(4)).Children(func() {
+		ui.Row().Style(style.Width(style.Fill), style.Gap(8), style.Align(style.Center)).Children(func() {
 			if count > 1 {
-				ui.Text(c, kit.Itoa(index+1)).Width(16).TextAlign(ui.End).FontSize(kit.CaptionSize(c)).TextColor(t.TextMuted).Shrink(0)
+				ui.Text(kit.Itoa(index+1)).Style(style.Width(16), style.TextAlign(style.End), style.FontSize(kit.CaptionSize()), style.TextColor(style.Palette.TextMuted), style.NoShrink(true))
 			}
 			placeholder := "ai.keyOptional"
 			if slot.HasKey {
 				placeholder = "ai.keySaved"
 			}
-			input := kit.TextInput(c, &row.text).Grow(1).MinWidth(0).Label(label).Placeholder(i18n.T(placeholder)).
-				Disabled(locked || row.reading).OnPaste(func(text string) bool {
+			input := kit.TextInput(&row.text)
+			input.Style(style.Grow(1), style.MinWidth(0)).Label(label).Placeholder(i18n.T(placeholder)).
+				Disabled(locked || row.reading)
+			input.OnPaste(func(text string) bool {
 				target := p.draft.Value.find(id)
 				return target != nil && p.importCurl(text, target, slotID)
 			})
 			if !row.visible {
-				input.Password()
+				input.Password(true)
 			}
 			if !slot.Enabled {
-				input.Opacity(0.6)
+
+				input.Style(ui.LiveOpacity(0.6))
 			}
 			action := "ai.showKey"
 			eye := icons.Eye
 			if row.visible {
 				action, eye = "ai.hideKey", icons.EyeOff
 			}
-			if kit.IconButton(c, eye, i18n.T(action, "name", label)).Disabled(locked || (!edited && !slot.HasKey) || row.reading).Clicked() {
+			kit.IconButton(eye, i18n.T(action, "name", label)).Disabled(locked || (!edited && !slot.HasKey) || row.reading).OnClick(bindui.Action(func() {
 				e.toggleKey(id, slotID, row, edited)
-			}
+			}))
 			enabled := slot.Enabled
-			if kit.Switch(c, &enabled).Label(i18n.T("ai.enableKey", "index", index+1)).Description(i18n.T("ai.enableKey", "index", index+1)).
-				Disabled(locked).Changed() {
+
+			kit.Switch(&enabled).Label(i18n.T("ai.enableKey", "index", index+1)).Description(i18n.T("ai.enableKey", "index", index+1)).
+				Disabled(locked).OnChange(bindui.Action(func() {
 				p.change(id, func(t *provider) {
 					next := append([]keySlot{}, t.slots()...)
 					for i := range next {
@@ -589,8 +615,9 @@ func (e *editor) keyRow(c *ui.Context, pr *provider, slot keySlot, index, count 
 					}
 					t.Keys = &next
 				})
-			}
-			if kit.IconButton(c, icons.Trash2, i18n.T("ai.removeKey", "index", index+1)).Disabled(locked).Clicked() {
+			}))
+
+			kit.IconButton(icons.Trash2, i18n.T("ai.removeKey", "index", index+1)).Disabled(locked).OnClick(bindui.Action(func() {
 				row.read++
 				delete(e.keyRows, slotID)
 				p.change(id, func(t *provider) {
@@ -606,10 +633,10 @@ func (e *editor) keyRow(c *ui.Context, pr *provider, slot keySlot, index, count 
 					t.Keys = &next
 				})
 				p.changeKey(id, slotID, nil)
-			}
+			}))
 		})
-		kit.InlineError(c, row.err)
-		e.keyRestRow(c, pr, slotID, locked || edited || !slot.Enabled)
+		kit.InlineError(row.err)
+		e.keyRestRow(pr, slotID, locked || edited || !slot.Enabled)
 	})
 }
 
@@ -651,12 +678,12 @@ func (e *editor) toggleKey(provider, slot string, row *keyRow, edited bool) {
 
 // headersView edits the request headers as rows, Magpie's ordered
 // name/value/JSON editor; the draft keeps only their serialization.
-func (e *editor) headersView(c *ui.Context, pr *provider, locked bool) {
+func (e *editor) headersView(pr *provider, locked bool) {
 	var hints []string
 	if preset := e.p.catalog.preset(pr.Preset); preset != nil {
 		hints = preset.HeaderHints
 	}
-	if requestHeaderRows(c, &e.headers, 64, locked, hints) {
+	if requestHeaderRows(&e.headers, 64, locked, hints) {
 		rows := make([]headerRow, len(e.headers))
 		for i, row := range e.headers {
 			rows[i] = *row
@@ -666,72 +693,81 @@ func (e *editor) headersView(c *ui.Context, pr *provider, locked bool) {
 }
 
 // Provider and model request headers use the same name/value/JSON controls.
-func requestHeaderRows(c *ui.Context, rows *[]*headerRow, limit int, locked bool, hints ...[]string) bool {
-	changed := false
-	kit.Group(c, icons.Braces, i18n.T("ai.headers"), i18n.T("ai.headersHint"), func() {
-		kit.Stack(c, "", "", func() {
-			remove := -1
+func requestHeaderRows(rows *[]*headerRow, limit int, locked bool, hints ...[]string) bool {
+	pending := bindui.Draft("request-headers", func() bool { return false })
+	changed := *pending
+	*pending = false
+	kit.Group(icons.Braces, i18n.T("ai.headers"), i18n.T("ai.headersHint"), func() {
+		kit.Stack("", "", func() {
+
 			for i, row := range *rows {
 				row := row
-				ui.Column(c.Key(i)).FillWidth().Gap(8).Children(func() {
-					ui.Row(c).FillWidth().Gap(8).AlignItems(ui.Center).Children(func() {
-						name := kit.TextInput(c, &row.Name).Placeholder("Header-Name").Label(i18n.T("ai.headerName") + " " + kit.Itoa(i+1)).Disabled(locked)
+				ui.Column().Key(i).Style(style.Width(style.Fill), style.Gap(8)).Children(func() {
+					ui.Row().Style(style.Width(style.Fill), style.Gap(8), style.Align(style.Center)).Children(func() {
+						name := kit.TextInput(&row.Name).Placeholder("Header-Name").Label(i18n.T("ai.headerName") + " " + kit.Itoa(i+1)).Disabled(locked)
 						if row.JSON {
-							name.Grow(1).MinWidth(0)
+
+							name.Style(style.Grow(1), style.MinWidth(0))
 						} else {
-							name.Grow(1).Basis(0).MinWidth(0)
+
+							name.Style(style.Grow(1)).Style(style.Basis(0), style.MinWidth(0))
 						}
-						changed = changed || name.Changed()
+
+						name.OnChange(func() { *pending = true })
 						if !row.JSON {
-							value := kit.TextInput(c, &row.Value).Grow(2).Basis(0).MinWidth(0).Placeholder(i18n.T("ai.headerValue")).
+							value := kit.TextInput(&row.Value).Style(style.Grow(2), style.Basis(0), style.MinWidth(0)).Placeholder(i18n.T("ai.headerValue")).
 								Label(i18n.T("ai.headerValue") + " " + kit.Itoa(i+1)).Disabled(locked)
-							changed = changed || value.Changed()
+
+							value.OnChange(func() { *pending = true })
 						}
 						mode := "ai.headerJSON"
 						if row.JSON {
 							mode = "ai.headerSingleLine"
 						}
-						if kit.IconButton(c, icons.Braces, i18n.T(mode)).Disabled(locked).Clicked() {
+
+						kit.IconButton(icons.Braces, i18n.T(mode)).Disabled(locked).OnClick(bindui.Action(func() {
 							if row.JSON {
 								row.Value = minifyJSON(row.Value)
 							} else {
 								row.Value = prettyJSON(row.Value)
 							}
 							row.JSON = !row.JSON
-							changed = true
-						}
-						if kit.IconButton(c, icons.X, i18n.T("ai.removeHeader")+" "+kit.Itoa(i+1)).Disabled(locked).Clicked() {
-							remove = i
-						}
+							*pending = true
+						}))
+
+						kit.IconButton(icons.X, i18n.T("ai.removeHeader")+" "+kit.Itoa(i+1)).Disabled(locked).OnClick(bindui.Action(func() {
+							*rows = append((*rows)[:i], (*rows)[i+1:]...)
+							*pending = true
+						}))
 					})
 					if row.JSON {
-						area := ui.TextArea(c, &row.Value).FillWidth().MinHeight(96).Font(kit.MonoFont).FontSize(kit.HelpSize(c)).
+
+						area := bindui.Area(&row.Value).Style(style.Width(style.Fill), style.MinHeight(96), style.Font(kit.MonoFont), style.FontSize(kit.HelpSize())).
 							Label(i18n.T("ai.headerValue") + " " + kit.Itoa(i+1)).Disabled(locked)
-						changed = changed || area.Changed()
+
+						area.OnChange(func() { *pending = true })
 					}
 				})
 			}
-			if remove >= 0 {
-				(*rows) = append((*rows)[:remove], (*rows)[remove+1:]...)
-				changed = true
-			}
-			ui.Row(c).Gap(8).Wrap().AlignItems(ui.Center).Children(func() {
-				if kit.GhostButton(c, i18n.T("ai.addHeader"), icons.Plus, false).Disabled(locked || len((*rows)) >= limit).Clicked() {
+
+			ui.Row().Style(style.Gap(8), style.Wrap(true), style.Align(style.Center)).Children(func() {
+
+				kit.GhostButton(i18n.T("ai.addHeader"), icons.Plus, false).Disabled(locked || len((*rows)) >= limit).OnClick(bindui.Action(func() {
 					(*rows) = append((*rows), &headerRow{})
-					changed = true
-				}
+					*pending = true
+				}))
 				selected := ""
 				choices := []kit.SelectOption{{Value: "", Label: i18n.T("aiSync.headerPresets")}}
 				for _, preset := range headerPresets {
 					choices = append(choices, kit.SelectOption{Value: preset.Name, Label: preset.Name})
 				}
-				picked, trigger := kit.Select(c, &selected, choices)
+				picked, trigger := kit.Select(&selected, choices)
 				trigger.Label(i18n.T("aiSync.headerPresets")).Disabled(locked)
 				if picked && selected != "" {
 					for _, preset := range headerPresets {
 						if preset.Name == selected {
 							applyHeaderPreset(rows, preset)
-							changed = true
+							*pending = true
 							break
 						}
 					}
@@ -745,9 +781,12 @@ func requestHeaderRows(c *ui.Context, rows *[]*headerRow, limit int, locked bool
 								break
 							}
 						}
-						if !found && kit.GhostButton(c, "+ "+hint, nil, false).Disabled(locked || len(*rows) >= limit).Clicked() {
-							*rows = append(*rows, &headerRow{Name: hint})
-							changed = true
+
+						if !found {
+							kit.GhostButton("+ "+hint, nil, false).Disabled(locked || len(*rows) >= limit).OnClick(bindui.Action(func() {
+								*rows = append(*rows, &headerRow{Name: hint})
+								*pending = true
+							}))
 						}
 					}
 				}

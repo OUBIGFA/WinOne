@@ -2,12 +2,14 @@ package resultui
 
 import (
 	"context"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"image/png"
 	"os"
 	"path/filepath"
 	"testing"
 	"time"
+	"winone/modules/nativeui/bindui"
 )
 
 func TestLocalDiagramRenderer(t *testing.T) {
@@ -39,7 +41,10 @@ func TestLocalDiagramRenderer(t *testing.T) {
 					t.Fatal("diagram is empty")
 				}
 				if output != "" {
-					tt := ui.NewTester(func(c *ui.Context) { ui.Image(c, bitmap).Size(float32(w), float32(h)) }, w, h)
+					tt := bindui.NewTester(func() {
+
+						ui.Image(bitmap).Style(s.Width(float32(w)), s.Height(float32(h)))
+					}, float32(w), float32(h))
 					file, err := os.Create(filepath.Join(output, name+"-"+theme+".png"))
 					if err != nil {
 						t.Fatal(err)

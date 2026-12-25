@@ -1,6 +1,7 @@
 package aiservices
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"strings"
 	"winone/desktopmygo/core"
@@ -8,6 +9,7 @@ import (
 	"winone/desktopmygo/kit"
 	"winone/desktopmygo/kit/icons"
 	"winone/internal/ai"
+	"winone/modules/nativeui/bindui"
 )
 
 // Read saved keys once and combine only the selected provider's current draft.
@@ -47,15 +49,18 @@ func (e *editor) withKeySnapshot(pr *provider, done func(map[string]string)) {
 	})
 }
 
-func (e *editor) bulkKeys(c *ui.Context, pr *provider, locked bool) {
+func (e *editor) bulkKeys(pr *provider, locked bool) {
+	c := ui.Current()
 	busy := locked || e.bulkKeysBusy
-	ui.Row(c).Gap(8).Wrap().Children(func() {
-		if kit.GhostButton(c, i18n.T("aiSync.pasteKeys"), icons.ClipboardPaste, false).Disabled(busy).Clicked() {
+	ui.Row().Style(s.Gap(8), s.Wrap(true)).Children(func() {
+
+		kit.GhostButton(i18n.T("aiSync.pasteKeys"), icons.ClipboardPaste, false).Disabled(busy).OnClick(bindui.Action(func() {
 			e.bulkKeysOpen = true
 			e.bulkKeysError = ""
-		}
-		services := c.Services()
-		if kit.GhostButton(c, i18n.T("aiSync.copyKeys"), icons.Copy, false).Disabled(busy).Clicked() {
+		}))
+
+		services := c
+		kit.GhostButton(i18n.T("aiSync.copyKeys"), icons.Copy, false).Disabled(busy).OnClick(bindui.Action(func() {
 			e.withKeySnapshot(pr, func(keys map[string]string) {
 				var lines []string
 				seen := map[string]bool{}
@@ -69,18 +74,19 @@ func (e *editor) bulkKeys(c *ui.Context, pr *provider, locked bool) {
 				services.WriteClipboard(strings.Join(lines, "\n"))
 				e.p.env.Toast(i18n.T("aiSync.keysCopied", "count", len(lines)))
 			})
-		}
+		}))
 	})
-	kit.InlineError(c, e.bulkKeysError)
+	kit.InlineError(e.bulkKeysError)
 	if !e.bulkKeysOpen {
 		return
 	}
-	confirmed := kit.Dialog(c, &e.bulkKeysOpen, kit.DialogOptions{
+	confirmed := kit.Dialog(&e.bulkKeysOpen, kit.DialogOptions{
 		Title: i18n.T("aiSync.pasteKeys"), Confirm: i18n.T("aiSync.addKeys"), Cancel: i18n.T("common.cancel"), Busy: e.bulkKeysBusy, Error: e.bulkKeysError,
 		ConfirmDisabled: busy || len(ai.SplitKeys(e.bulkKeysText)) == 0,
 		Body: func() {
-			kit.HelpHint(c, i18n.T("aiSync.pasteKeysHint"))
-			ui.TextArea(c, &e.bulkKeysText).FillWidth().Lines(4, 10).Label(i18n.T("aiSync.pasteKeys")).Disabled(busy)
+			kit.HelpHint(i18n.T("aiSync.pasteKeysHint"))
+
+			bindui.Area(&e.bulkKeysText).Lines(4, 10).Style(s.Width(s.Fill)).Label(i18n.T("aiSync.pasteKeys")).Disabled(busy)
 		},
 	})
 	if confirmed {

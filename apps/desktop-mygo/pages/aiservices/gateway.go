@@ -5,7 +5,9 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"winone/modules/nativeui/bindui"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"winone/desktopmygo/core"
@@ -60,7 +62,7 @@ type gatewayPanel struct {
 	err                                              string
 	key                                              string
 	query                                            string
-	list                                             ui.ListState
+	list                                             *ui.ScrollState
 	height                                           float32
 	read                                             int
 	viewer, runtimeURL, runtimeError                 string
@@ -203,7 +205,7 @@ func (g *gatewayPanel) edit() gatewayEdit {
 }
 
 // accessKey shows the access key, or copies it.
-func (g *gatewayPanel) accessKey(services ui.Services, copy bool) {
+func (g *gatewayPanel) accessKey(services *ui.Context, copy bool) {
 	g.working, g.err = true, ""
 	core.Go(g.env, func() (string, error) {
 		var result struct {
@@ -231,15 +233,15 @@ func (g *gatewayPanel) accessKey(services ui.Services, copy bool) {
 
 // View is the gateway's settings, connection and models. providers are
 // the saved ones: the gateway offers only saved models.
-func (g *gatewayPanel) View(c *ui.Context, providers []widgets.AIProvider, owners ...*page) {
+func (g *gatewayPanel) View(providers []widgets.AIProvider, owners ...*page) {
 	g.Report()
 	g.ensureRuntime()
 	if g.runtimeError != "" {
-		kit.Notice(c, kit.Failure, "", g.runtimeError, func() {
-			if kit.Button(c, i18n.T("common.retry"), icons.RefreshCw, false).Clicked() {
+		kit.Notice(kit.Failure, "", g.runtimeError, func() {
+			kit.Button(i18n.T("common.retry"), icons.RefreshCw, false).OnClick(bindui.Action(func() {
 				g.releaseRuntime()
 				g.ensureRuntime()
-			}
+			}))
 		})
 	}
 	busy := g.working || g.loading
@@ -247,15 +249,18 @@ func (g *gatewayPanel) View(c *ui.Context, providers []widgets.AIProvider, owner
 		g.load()
 	}
 	if g.err != "" {
-		kit.Notice(c, kit.Failure, "", g.err, func() {
-			if g.saved == nil && kit.Button(c, i18n.T("common.retry"), icons.RefreshCw, false).Disabled(busy).Clicked() {
-				g.load()
+		kit.Notice(kit.Failure, "", g.err, func() {
+
+			if g.saved == nil {
+				kit.Button(i18n.T("common.retry"), icons.RefreshCw, false).Disabled(busy).OnClick(bindui.Action(func() {
+					g.load()
+				}))
 			}
 		})
 	}
 	if g.saved == nil {
 		if g.err == "" {
-			kit.Status(c, i18n.T("gateway.loading"))
+			kit.Status(i18n.T("gateway.loading"))
 		}
 		return
 	}
@@ -270,66 +275,66 @@ func (g *gatewayPanel) View(c *ui.Context, providers []widgets.AIProvider, owner
 		core.Action{Disabled: busy || !dirty, Run: func() { g.accept(*s) }},
 	)
 	if s.Error != "" {
-		kit.Notice(c, kit.Failure, "", s.Error, func() {
-			if kit.Button(c, i18n.T("common.retry"), icons.RefreshCw, g.working).Disabled(busy || dirty).Clicked() {
+		kit.Notice(kit.Failure, "", s.Error, func() {
+			kit.Button(i18n.T("common.retry"), icons.RefreshCw, g.working).Disabled(busy || dirty).OnClick(bindui.Action(func() {
 				g.save(false)
-			}
+			}))
 		})
 	}
 
 	// The order follows a first setup: turn the gateway on, choose what it
 	// offers, then connect a client. Keys, network rules and records are
 	// for later and stay folded or below.
-	ui.Column(c).FillWidth().Gap(kit.GroupGap).Disabled(g.loading || g.working && !g.saving).Children(func() {
-		kit.Group(c, icons.Server, i18n.T("settingsDesign.gatewayRun"), i18n.T("gateway.hint"), func() {
-			kit.Toggle(c, &g.enabled, i18n.T("gateway.enable"), "")
-			kit.Row(c, i18n.T("gateway.port"), kit.Visible(completeT("gatewayListenHint")), func() {
-				kit.TextInput(c, &g.port).Width(160).Label(i18n.T("gateway.port"))
+	ui.Column().Style(style.Width(style.Fill), style.Gap(kit.GroupGap)).Disabled(g.loading || g.working && !g.saving).Children(func() {
+		kit.Group(icons.Server, i18n.T("settingsDesign.gatewayRun"), i18n.T("gateway.hint"), func() {
+			kit.Toggle(&g.enabled, i18n.T("gateway.enable"), "")
+			kit.Row(i18n.T("gateway.port"), kit.Visible(completeT("gatewayListenHint")), func() {
+				kit.TextInput(&g.port).Style(style.Width(160)).Label(i18n.T("gateway.port"))
 			})
-			kit.Row(c, i18n.T("gateway.status"), "", func() {
+			kit.Row(i18n.T("gateway.status"), "", func() {
 				if s.Running {
-					kit.SuccessBadge(c, i18n.T("gateway.running"))
+					kit.SuccessBadge(i18n.T("gateway.running"))
 				} else {
-					kit.Badge(c, i18n.T("gateway.stopped"), kit.Info)
+					kit.Badge(i18n.T("gateway.stopped"), kit.Info)
 				}
-				if kit.Button(c, i18n.T("common.refresh"), icons.RefreshCw, g.loading).Disabled(dirty).Clicked() {
+				kit.Button(i18n.T("common.refresh"), icons.RefreshCw, g.loading).Disabled(dirty).OnClick(bindui.Action(func() {
 					g.load()
-				}
+				}))
 				// A stopped worker may have no error text. Keep an explicit
 				// restart/stop retry without silently reapplying saved settings.
 				if s.Running != s.Enabled && s.Error == "" {
-					if kit.Button(c, i18n.T("common.retry"), icons.RefreshCw, g.working).Disabled(busy || dirty).Clicked() {
+					kit.Button(i18n.T("common.retry"), icons.RefreshCw, g.working).Disabled(busy || dirty).OnClick(bindui.Action(func() {
 						g.save(false)
-					}
+					}))
 				}
 			})
 		})
-		g.modelsView(c, providers, g.loading || g.working && !g.saving)
-		ui.Column(c).FillWidth().Gap(12).Children(func() {
-			g.connectView(c, providers, busy)
-			kit.Disclosure(c, accessT("networkTab"), "", &g.networkOpen, func() {
-				kit.Stack(c, i18n.T("aiSync.bareModelIDs"), i18n.T("aiSync.bareModelIDsHint"), func() {
-					kit.Segmented(c, &g.bareMode, options("off", i18n.T("aiSync.bareOff"), "on", i18n.T("aiSync.bareAlongside"), "only", i18n.T("aiSync.bareOnly")), i18n.T("aiSync.bareModelIDs"))
+		g.modelsView(providers, g.loading || g.working && !g.saving)
+		ui.Column().Style(style.Width(style.Fill), style.Gap(12)).Children(func() {
+			g.connectView(providers, busy)
+			kit.Disclosure(accessT("networkTab"), "", &g.networkOpen, func() {
+				kit.Stack(i18n.T("aiSync.bareModelIDs"), i18n.T("aiSync.bareModelIDsHint"), func() {
+					kit.Segmented(&g.bareMode, options("off", i18n.T("aiSync.bareOff"), "on", i18n.T("aiSync.bareAlongside"), "only", i18n.T("aiSync.bareOnly")), i18n.T("aiSync.bareModelIDs"))
 				})
-				kit.Toggle(c, &g.network.LAN, completeT("gatewayLAN"), kit.Visible(completeT("gatewayLANHint"))).Disabled(g.loading || g.working && !g.saving)
+				kit.Toggle(&g.network.LAN, completeT("gatewayLAN"), kit.Visible(completeT("gatewayLANHint"))).Disabled(g.loading || g.working && !g.saving)
 				if g.network.LAN {
-					kit.Stack(c, "", "", func() {
-						nativeList(c, g.fields, "gatewayIPs", completeT("gatewayIPs"), &g.network.AllowIPs, g.loading || g.working && !g.saving)
-						kit.HelpHint(c, completeT("gatewayIPsHint"))
+					kit.Stack("", "", func() {
+						nativeList(g.fields, "gatewayIPs", completeT("gatewayIPs"), &g.network.AllowIPs, g.loading || g.working && !g.saving)
+						kit.HelpHint(completeT("gatewayIPsHint"))
 					})
 				}
-				kit.Stack(c, "", "", func() {
-					nativeList(c, g.fields, "gatewayOrigins", completeT("gatewayOrigins"), &g.network.CORSOrigins, g.loading || g.working && !g.saving)
-					kit.Help(c, completeT("gatewayOriginsHint"))
+				kit.Stack("", "", func() {
+					nativeList(g.fields, "gatewayOrigins", completeT("gatewayOrigins"), &g.network.CORSOrigins, g.loading || g.working && !g.saving)
+					kit.Help(completeT("gatewayOriginsHint"))
 				})
-				kit.Toggle(c, &g.native, accessT("native"), kit.Visible(accessT("nativeHint"))).Disabled(g.loading || g.working && !g.saving)
+				kit.Toggle(&g.native, accessT("native"), kit.Visible(accessT("nativeHint"))).Disabled(g.loading || g.working && !g.saving)
 			})
 		})
 		if len(owners) > 0 {
-			g.access.View(c, owners[0])
-			g.recentCallsView(c, owners[0])
-			kit.Disclosure(c, accessT("historyTab"), "", &g.historyOpen, func() {
-				g.history.View(c, owners[0])
+			g.access.View(owners[0])
+			g.recentCallsView(owners[0])
+			kit.Disclosure(accessT("historyTab"), "", &g.historyOpen, func() {
+				g.history.View(owners[0])
 			})
 		}
 	})
@@ -348,8 +353,7 @@ func route(s widgets.AISelection) string { return s.Provider + "/" + s.Model }
 // modelsView chooses the models the gateway offers, apart from the models
 // features use: grouped by provider, with names and marks, never route
 // IDs. Saving none offers none.
-func (g *gatewayPanel) modelsView(c *ui.Context, providers []widgets.AIProvider, disabled bool) {
-	t := c.Theme()
+func (g *gatewayPanel) modelsView(providers []widgets.AIProvider, disabled bool) {
 	var all []widgets.AISelection
 	for _, pr := range providers {
 		if pr.Off {
@@ -422,38 +426,41 @@ func (g *gatewayPanel) modelsView(c *ui.Context, providers []widgets.AIProvider,
 			entries = append(entries, gatewayEntry{provider: pr, model: model})
 		}
 	}
-	kit.Section(c, icons.ListChecks, i18n.T("gateway.models"), "", func() {
+	kit.Section(icons.ListChecks, i18n.T("gateway.models"), "", func() {
 		if len(all) == 0 {
-			kit.Help(c, i18n.T("gateway.empty"))
+			kit.Help(i18n.T("gateway.empty"))
 			return
 		}
-		ui.Column(c).FillWidth().Children(func() {
-			kit.Panel(c, func() {
+		ui.Column().Style(style.Width(style.Fill)).Children(func() {
+			kit.Panel(func() {
 				// Search, then the count with the bulk actions, as a provider's
 				// model list lays them out.
-				ui.Row(c).FillWidth().Padding(12, kit.RowPadX).AlignItems(ui.Center).Children(func() {
-					kit.TextInput(c, &g.query).FillWidth().MinWidth(0).Placeholder(i18n.T("gateway.searchModels")).Label(i18n.T("gateway.searchModels"))
+				ui.Row().Style(style.Width(style.Fill), style.Padding(12, kit.RowPadX), style.Align(style.Center)).Children(func() {
+					kit.TextInput(&g.query).Style(style.Width(style.Fill), style.MinWidth(0)).Placeholder(i18n.T("gateway.searchModels")).Label(i18n.T("gateway.searchModels"))
 				})
-				ui.Row(c).FillWidth().Padding(8, kit.RowPadX).Gap(8).Wrap().AlignItems(ui.Center).Justify(ui.SpaceBetween).
-					Background(t.Background.Alpha(0.45)).Children(func() {
-					kit.Caption(c, i18n.T("gateway.enabledModels", "count", count, "total", len(all)))
-					ui.Row(c).Gap(4).Role(ui.RoleGroup).Label(i18n.T("ai.modelBulkActions")).Children(func() {
-						if kit.GhostButton(c, i18n.T("ai.selectAll"), nil, false).MinHeight(28).Padding(4, 8).Radius(kit.ItemRadius).
+
+				ui.Row().Style(style.Width(style.Fill), style.Padding(8, kit.RowPadX), style.Gap(8), style.Wrap(true), style.Align(style.Center), style.Justify(style.SpaceBetween), style.Background(style.Palette.Background.Alpha(0.45))).Children(func() {
+					kit.Caption(i18n.T("gateway.enabledModels", "count", count, "total", len(all)))
+					ui.Row().Style(style.Gap(4)).Role(ui.RoleGroup).Label(i18n.T("ai.modelBulkActions")).Children(func() {
+
+						kit.GhostButton(i18n.T("ai.selectAll"), nil, false).Style(style.MinHeight(28), style.Padding(4, 8), style.Radius(kit.ItemRadius)).
 							Description(i18n.T("ai.modelBulkScope")).
-							Disabled(disabled || count == len(all)).Clicked() {
+							Disabled(disabled || count == len(all)).OnClick(bindui.Action(func() {
 							everything := append([]widgets.AISelection{}, all...)
 							g.models = &everything
-						}
-						if kit.GhostButton(c, i18n.T("ai.selectNone"), nil, false).MinHeight(28).Padding(4, 8).Radius(kit.ItemRadius).
+						}))
+						kit.GhostButton(i18n.T("ai.selectNone"), nil, false).Style(style.MinHeight(28), style.Padding(4, 8), style.Radius(kit.ItemRadius)).
 							Description(i18n.T("ai.modelBulkScope")).
-							Disabled(disabled || count == 0).Clicked() {
+							Disabled(disabled || count == 0).OnClick(bindui.Action(func() {
 							g.models = &[]widgets.AISelection{}
-						}
+						}))
 					})
 				})
-				g.list.Key = func(i int) any { return entries[i].provider.ID + "\x00" + entries[i].model }
-				list := ui.List(c, &g.list, len(entries), func(i int) {
-					entry := entries[i]
+				if g.list == nil {
+					g.list = ui.NewScrollState()
+				}
+
+				list := ui.List(entries, func(v gatewayEntry) string { return v.provider.ID + "\x00" + v.model }, func(entry gatewayEntry, _ ui.ListRow) {
 					pr := entry.provider
 					if entry.model == "" {
 						chosen := 0
@@ -466,51 +473,56 @@ func (g *gatewayPanel) modelsView(c *ui.Context, providers []widgets.AIProvider,
 							}
 						}
 						on := chosen == len(pr.Models)
-						box := ui.CheckboxBase(c, &on).FillWidth().Padding(8, 12).Gap(12).AlignItems(ui.Center).Radius(kit.ItemRadius).
-							Background(t.Surface).Label(i18n.T("gateway.enableProvider", "provider", pr.Name)).Disabled(disabled)
-						if box.Changed() {
+
+						box := bindui.CheckBase(&on).Style(style.Width(style.Fill), style.Padding(8, 12), style.Gap(12), style.Align(style.Center), style.Radius(kit.ItemRadius), style.Background(style.Palette.Surface)).Label(i18n.T("gateway.enableProvider", "provider", pr.Name)).Disabled(disabled)
+
+						box.OnChange(bindui.Action(func() {
 							toggle(refs, on)
-						}
+						}))
 						box.Children(func() {
 							if chosen > 0 && chosen < len(pr.Models) {
-								kit.PartialMark(c)
+								kit.PartialMark()
 							} else {
-								kit.CheckMark(c, on, box.Hovered())
+
+								kit.CheckMark(on, box)
 							}
-							widgets.ProviderIcon(c, g.env, providerMark(pr), 16)
-							ui.Text(c, pr.Name).FontWeight(500).Grow(1).Shrink(1).MinWidth(0)
-							kit.Caption(c, kit.Itoa(chosen)+" / "+kit.Itoa(len(pr.Models))).Shrink(0)
+							widgets.ProviderIcon(g.env, providerMark(pr), 16)
+							ui.Text(pr.Name).Style(style.FontWeight(500), style.Grow(1), style.Shrink(1), style.MinWidth(0))
+							kit.Caption(kit.Itoa(chosen) + " / " + kit.Itoa(len(pr.Models))).Style(style.NoShrink(true))
 						})
 						return
 					}
 					ref := widgets.AISelection{Provider: pr.ID, Model: entry.model}
 					on := enabled[route(ref)]
 					name := widgets.ModelLabel(pr, entry.model)
-					box := ui.CheckboxBase(c, &on).FillWidth().Padding(8, 12, 8, 36).Gap(8).AlignItems(ui.Center).Radius(kit.ItemRadius).
+
+					box := bindui.CheckBase(&on).Style(style.Width(style.Fill), style.Padding(8, 12, 8, 36), style.Gap(8), style.Align(style.Center), style.Radius(kit.ItemRadius)).
 						Label(pr.Name + " · " + name).Disabled(disabled)
-					if box.Hovered() {
-						box.Background(t.SurfaceHover)
-					}
-					if box.Changed() {
+
+					box.Style(style.Hover(style.Background(style.Palette.SurfaceHover)))
+
+					box.OnChange(bindui.Action(func() {
 						toggle([]widgets.AISelection{ref}, on)
-					}
+					}))
 					box.Children(func() {
-						kit.CheckMark(c, on, box.Hovered())
-						widgets.ModelIcon(c, g.env, entry.model, pr.ModelNames[entry.model], 16)
-						ui.Text(c, name).Shrink(1).MinWidth(0)
+
+						kit.CheckMark(on, box)
+						widgets.ModelIcon(g.env, entry.model, pr.ModelNames[entry.model], 16)
+						ui.Text(name).Style(style.Shrink(1), style.MinWidth(0))
 						if badges := widgets.ModelBadges(pr, entry.model); badges != nil {
-							badges(c)
+							badges()
 						}
 					})
-				}).FillWidth().Height(g.height).Padding(8).Gap(4).
+				}).TrackScroll(g.list).Style(style.Width(style.Fill), style.Height(g.height), style.Padding(8), style.Gap(4)).
 					Label(i18n.T("gateway.models")).Description(i18n.T("ai.resizeModelList"))
 				list.Children(func() {
 					if len(entries) == 0 {
-						kit.Help(c, i18n.T("gateway.noMatchingModels")).Padding(12)
+						kit.Help(i18n.T("gateway.noMatchingModels")).Style(style.Padding(12))
 					}
 				})
 			})
-			g.height = resizeGrip(c, g.height, 160, 1200, func(height float32) {
+			g.height = resizeGrip(g.height, 160, 1200, func(height float32) {
+				g.height = height
 				writeUIState(g.env.Directory, func(s *uiState) { s.GatewayHeight = height })
 			})
 		})
@@ -525,42 +537,47 @@ func providerMark(p *widgets.AIProvider) string {
 }
 
 // Credentials stay inside Connect and use the original native key actions.
-func (g *gatewayPanel) credentialsView(c *ui.Context, busy bool) {
+func (g *gatewayPanel) credentialsView(busy bool) {
+	c := ui.Current()
 	s := g.saved
 	dirty := g.dirty()
-	services := c.Services()
-	kit.Stack(c, i18n.T("gateway.address"), "", func() {
+
+	services := c
+	kit.Stack(i18n.T("gateway.address"), "", func() {
 		address := s.BaseURL
-		kit.TextInput(c, &address).FillWidth().ReadOnly(true).Label(i18n.T("gateway.address"))
+		kit.TextInput(&address).Style(style.Width(style.Fill)).ReadOnly(true).Label(i18n.T("gateway.address"))
 	})
 	for _, address := range s.LANURLs {
-		kit.Stack(c, completeT("gatewayLANAddress"), "", func() { kit.TextInput(c, &address).FillWidth().ReadOnly(true).Label(completeT("gatewayLANAddress")) })
+		kit.Stack(completeT("gatewayLANAddress"), "", func() {
+			kit.TextInput(&address).Style(style.Width(style.Fill)).ReadOnly(true).Label(completeT("gatewayLANAddress"))
+		})
 	}
-	kit.Stack(c, i18n.T("gateway.key"), kit.Visible(i18n.T("gateway.keyHint")), func() {
+	kit.Stack(i18n.T("gateway.key"), kit.Visible(i18n.T("gateway.keyHint")), func() {
 		placeholder := ""
 		if s.HasKey {
 			placeholder = "••••••••"
 		}
 		key := g.key
-		kit.TextInput(c, &key).FillWidth().ReadOnly(true).Placeholder(placeholder).Label(i18n.T("gateway.key"))
-		ui.Row(c).FillWidth().Gap(8).Wrap().Children(func() {
+		kit.TextInput(&key).Style(style.Width(style.Fill)).ReadOnly(true).Placeholder(placeholder).Label(i18n.T("gateway.key"))
+		ui.Row().Style(style.Width(style.Fill), style.Gap(8), style.Wrap(true)).Children(func() {
 			label, icon := "gateway.showKey", icons.Eye
 			if g.key != "" {
 				label, icon = "gateway.hideKey", icons.EyeOff
 			}
-			if kit.Button(c, i18n.T(label), icon, false).Disabled(!s.HasKey).Clicked() {
+
+			kit.Button(i18n.T(label), icon, false).Disabled(!s.HasKey).OnClick(bindui.Action(func() {
 				if g.key != "" {
 					g.key = ""
 				} else {
 					g.accessKey(services, false)
 				}
-			}
-			if kit.Button(c, i18n.T("gateway.copyKey"), icons.Copy, false).Disabled(!s.HasKey).Clicked() {
+			}))
+			kit.Button(i18n.T("gateway.copyKey"), icons.Copy, false).Disabled(!s.HasKey).OnClick(bindui.Action(func() {
 				g.accessKey(services, true)
-			}
-			if kit.Button(c, i18n.T("gateway.resetKey"), icons.RotateCcw, false).Disabled(dirty).Clicked() {
+			}))
+			kit.Button(i18n.T("gateway.resetKey"), icons.RotateCcw, false).Disabled(dirty).OnClick(bindui.Action(func() {
 				g.save(true)
-			}
+			}))
 		})
 	})
 }

@@ -1,6 +1,7 @@
 package resultui
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"winone/modules/nativeui/design"
 )
@@ -26,15 +27,15 @@ const (
 type tones struct {
 	// region is the common background of the initial OCR/translation
 	// result, which separates the task result from the conversation.
-	region ui.Color
+	region s.Color
 	// composer lifts the message input box cleanly off the window canvas.
-	composer ui.Color
+	composer s.Color
 	// bubble is the face of the user's own messages.
-	bubble ui.Color
+	bubble s.Color
 	// hover and pressed tint ghost buttons over any of the faces above.
-	hover, pressed ui.Color
+	hover, pressed s.Color
 	// free colors Magpie's Free model badge, a data color.
-	free, freeBackground ui.Color
+	free, freeBackground s.Color
 }
 
 func toneFor(t *ui.Theme, highContrast bool) tones {
@@ -42,9 +43,9 @@ func toneFor(t *ui.Theme, highContrast bool) tones {
 	case highContrast:
 		return tones{region: t.Surface, composer: t.Surface, bubble: t.Surface, hover: t.SurfaceHover, pressed: t.SurfacePressed, free: t.Text, freeBackground: t.SurfaceHover}
 	case t.Dark:
-		return tones{region: design.Colors(true).Panel, composer: design.Colors(true).Panel, bubble: t.Surface, hover: t.Text.Alpha(0.09), pressed: t.Text.Alpha(0.14), free: ui.Hex("#86efac"), freeBackground: ui.Hex("#143322")}
+		return tones{region: design.Colors(true).Panel, composer: design.Colors(true).Panel, bubble: t.Surface, hover: t.Text.Alpha(0.09), pressed: t.Text.Alpha(0.14), free: s.Hex("#86efac"), freeBackground: s.Hex("#143322")}
 	}
-	return tones{region: t.Surface, composer: design.Colors(false).Panel, bubble: t.SurfaceHover, hover: t.Text.Alpha(0.08), pressed: t.Text.Alpha(0.13), free: ui.Hex("#166534"), freeBackground: ui.Hex("#dcfce7")}
+	return tones{region: t.Surface, composer: design.Colors(false).Panel, bubble: t.SurfaceHover, hover: t.Text.Alpha(0.08), pressed: t.Text.Alpha(0.13), free: s.Hex("#166534"), freeBackground: s.Hex("#dcfce7")}
 }
 
 // Type roles in DIPs at 100% text size; em scales them with the system

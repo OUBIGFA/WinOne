@@ -135,6 +135,7 @@ func (c *Controller) startStudy(action resultwindow.SelectionAction, text string
 	s := newStudy(action, text)
 	c.Panel.Study = s
 	c.activeStudy = s
+	c.Panel.replacingReply = quick && retry && c.hasLastReply()
 	go func() {
 		var entries []learning.Entry
 		var states learning.TermStates
@@ -219,6 +220,7 @@ func (c *Controller) startStudy(action resultwindow.SelectionAction, text string
 				return
 			}
 			s.States = states
+			c.growthPending = true
 			s.acceptEntries(entries)
 			if stateErr != nil {
 				s.Error = c.Panel.T("学习状态读取失败：", "Could not load learning preferences: ") + stateErr.Error()

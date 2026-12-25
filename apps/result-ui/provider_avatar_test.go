@@ -4,12 +4,14 @@ import (
 	"bytes"
 	"encoding/binary"
 	"errors"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"image"
 	"image/color"
 	"image/png"
 	"testing"
 	"winone/internal/ai"
+	"winone/modules/nativeui/bindui"
 )
 
 func avatarPNG(t *testing.T) []byte {
@@ -49,11 +51,13 @@ func TestCustomSVGUsesOriginalCurrentColorInBothThemes(t *testing.T) {
 	for _, theme := range []string{"light", "dark"} {
 		p := NewPanel("ocr", "zh-CN", theme)
 		p.avatars = map[string]*providerAvatar{"file:0123456789abcdef.svg": avatar}
-		tt := ui.NewTester(func(c *ui.Context) {
-			palette := p.palette(c)
+		tt := bindui.NewTester(func() {
+			c := ui.Current()
+			palette := p.palette()
 			c.SetTheme(palette)
-			ui.Column(c).Fill().Background(palette.Background).Center().Children(func() { p.providerImage(c, palette, "file:0123456789abcdef.svg", 32) })
-		}, 48, 48)
+
+			ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(palette.Background), s.Align(s.Center), s.Justify(s.Center)).Children(func() { p.providerImage(palette, "file:0123456789abcdef.svg", 32) })
+		}, float32(48), float32(48))
 		r, g, b, _ := tt.Image().At(24, 24).RGBA()
 		if r != 0 || g != 0 || b != 0 {
 			t.Fatalf("custom SVG changed color in %s: %d %d %d", theme, r, g, b)
@@ -74,7 +78,9 @@ func TestRefreshingServicesRetriesFailedCustomAvatar(t *testing.T) {
 		value, err := decodeProviderAvatar(avatarPNG(t))
 		done(value, err)
 	}
-	render := func() { ui.NewTester(func(c *ui.Context) { p.providerImage(c, p.palette(c), name, 32) }, 48, 48) }
+	render := func() {
+		bindui.NewTester(func() { p.providerImage(p.palette(), name, 32) }, float32(48), float32(48))
+	}
 	render()
 	p.retryProviderAvatars()
 	render()
@@ -147,9 +153,9 @@ func TestProviderAvatarKeepsOpaquePixelsIn256PixelBitmapICO(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	tester := ui.NewTester(func(c *ui.Context) {
-		ui.Column(c).Fill().Background(ui.Hex("#ffffff")).Children(func() { ui.Image(c, avatar.bitmap).Size(32, 32) })
-	}, 32, 32)
+	tester := bindui.NewTester(func() {
+		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(s.Hex("#ffffff"))).Children(func() { ui.Image(avatar.bitmap).Style(s.Width(32), s.Height(32)) })
+	}, float32(32), float32(32))
 	r, g, b, _ := tester.Image().At(16, 16).RGBA()
 	if r>>8 != 190 || g>>8 != 70 || b>>8 != 40 {
 		t.Fatalf("ICO lost pixels/alpha: %d %d %d", r>>8, g>>8, b>>8)

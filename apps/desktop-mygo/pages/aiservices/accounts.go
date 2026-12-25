@@ -5,7 +5,9 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"winone/modules/nativeui/bindui"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"winone/desktopmygo/core"
@@ -459,7 +461,7 @@ func (a *accountPanel) prepare(pr *provider) accountRequest {
 }
 
 // View is the account connection: its type, accounts, sign-in and check-in.
-func (a *accountPanel) View(c *ui.Context, pr *provider, old *provider) {
+func (a *accountPanel) View(pr *provider, old *provider) {
 	p := a.p
 	r := a.prepare(pr)
 	disabled := p.saving || p.loading || p.modelBusy || p.connectionBusy || a.importBusy || a.warmup.busy
@@ -470,49 +472,51 @@ func (a *accountPanel) View(c *ui.Context, pr *provider, old *provider) {
 	if accountType != nil {
 		name, icon = accountType.Name, accountType.Icon
 	}
-	t := c.Theme()
-	section := ui.Column(c).FillWidth().Gap(12).Role(ui.RoleGroup).Label(i18n.T("ai.accountConnection"))
+
+	section := ui.Column().Style(style.Width(style.Fill), style.Gap(12)).Role(ui.RoleGroup).Label(i18n.T("ai.accountConnection"))
 	if p.focusAccount {
 		p.focusAccount = false
-		section.ScrollIntoView()
+
+		section.ScrollIntoView(ui.ScrollIntoViewOptions{})
 	}
 	section.Children(func() {
 		// The type was chosen when the connection was added: changing it
 		// here could pair another agent with the connection's models.
-		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-			widgets.ProviderIcon(c, p.env, icon, 20)
-			kit.Heading(c, name)
+		ui.Row().Style(style.Gap(8), style.Align(style.Center)).Children(func() {
+			widgets.ProviderIcon(p.env, icon, 20)
+			kit.Heading(name)
 		})
 		if a.err != "" {
-			kit.Notice(c, kit.Failure, "", a.err, nil)
+			kit.Notice(kit.Failure, "", a.err, nil)
 		}
-		a.migrationView(c, pr, disabled || active || a.loading)
-		kit.Panel(c, func() {
+		a.migrationView(pr, disabled || active || a.loading)
+		kit.Panel(func() {
 			if len(a.methods) > 1 {
-				kit.Row(c, i18n.T("ai.signInMethod"), "", func() {
+				kit.Row(i18n.T("ai.signInMethod"), "", func() {
 					var options []kit.SelectOption
 					for i, m := range a.methods {
 						options = append(options, kit.SelectOption{Value: kit.Itoa(i), Label: m.Label})
 					}
-					_, trigger := kit.Select(c, &a.method, options)
+					_, trigger := kit.Select(&a.method, options)
 					trigger.Label(i18n.T("ai.signInMethod")).Disabled(disabled || active || a.loading || a.checkingIn)
 				})
 			}
-			kit.Stack(c, "", "", func() {
+			kit.Stack("", "", func() {
+
 				if len(a.accounts) > 0 {
-					ui.Column(c).FillWidth().Gap(8).Children(func() {
+					ui.Column().Style(style.Width(style.Fill), style.Gap(8)).Children(func() {
 						for i, acct := range a.accounts {
-							ui.Column(c.Key(acct.Agent + acct.User)).Gap(4).MinWidth(0).Children(func() {
+							ui.Column().Key(acct.Agent+acct.User).Style(style.Gap(4), style.MinWidth(0)).Children(func() {
 								user := acct.User
 								if hidden {
 									user = i18n.T("aiShared.maskedAccount", "number", i+1)
 								}
-								ui.Text(c, user).MinWidth(0)
+								ui.Text(user).Style(style.MinWidth(0))
 								if acct.Plan != "" {
-									kit.Help(c, acct.Plan)
+									kit.Help(acct.Plan)
 								}
 								if acct.Lapsed != "" {
-									ui.Text(c, i18n.T("ai.signInAgain")).FontSize(kit.HelpSize(c)).TextColor(t.Warning)
+									ui.Text(i18n.T("ai.signInAgain")).Style(style.FontSize(kit.HelpSize()), style.TextColor(style.Palette.Warning))
 								}
 							})
 						}
@@ -525,9 +529,9 @@ func (a *accountPanel) View(c *ui.Context, pr *provider, old *provider) {
 					case a.err != "":
 						status = "ai.accountStatusUnknown"
 					}
-					kit.Status(c, i18n.T(status))
+					kit.Status(i18n.T(status))
 				}
-				ui.Row(c).FillWidth().Gap(8).Wrap().Children(func() {
+				ui.Row().Style(style.Width(style.Fill), style.Gap(8), style.Wrap(true)).Children(func() {
 					lapsed := slices.ContainsFunc(a.accounts, func(x account) bool { return x.Lapsed != "" })
 					label := "ai.signIn"
 					if len(a.accounts) > 0 {
@@ -535,57 +539,61 @@ func (a *accountPanel) View(c *ui.Context, pr *provider, old *provider) {
 					}
 					var b ui.Element
 					if len(a.accounts) == 0 || lapsed {
-						b = kit.PrimaryButton(c, i18n.T(label), icons.LogIn, false)
+						b = kit.PrimaryButton(i18n.T(label), icons.LogIn, false)
 					} else {
-						b = kit.Button(c, i18n.T(label), icons.LogIn, false)
+						b = kit.Button(i18n.T(label), icons.LogIn, false)
 					}
-					if b.Disabled(disabled || active || a.loading || a.checkingIn || r.Agent == "").Clicked() {
+					b.Disabled(disabled || active || a.loading || a.checkingIn || r.Agent == "").OnClick(bindui.Action(func() {
 						a.start(r)
-					}
-					if kit.GhostButton(c, i18n.T("ai.refreshAccounts"), icons.RefreshCw, false).Disabled(disabled || active || a.loading || a.checkingIn).Clicked() {
+					}))
+					kit.GhostButton(i18n.T("ai.refreshAccounts"), icons.RefreshCw, false).Disabled(disabled || active || a.loading || a.checkingIn).OnClick(bindui.Action(func() {
 						a.load(r, true)
-					}
-					if a.checkinAvailable && kit.GhostButton(c, i18n.T("ai.checkInNow"), icons.Check, a.checkingIn).
-						Disabled(disabled || active || a.loading || a.checkingIn || r.Draft != nil).Clicked() {
-						a.checkIn(r)
+					}))
+
+					if a.checkinAvailable {
+						kit.GhostButton(i18n.T("ai.checkInNow"), icons.Check, a.checkingIn).
+							Disabled(disabled || active || a.loading || a.checkingIn || r.Draft != nil).OnClick(bindui.Action(func() {
+							a.checkIn(r)
+						}))
 					}
 				})
 			})
 		})
 		if a.checkedIn {
-			a.checkinView(c, hidden)
+			a.checkinView(hidden)
 		}
 		if a.job != nil {
-			a.jobView(c)
+			a.jobView()
 		}
-		kit.Help(c, i18n.T("ai.accountScope"))
+		kit.Help(i18n.T("ai.accountScope"))
 	})
 }
 
 // Account maintenance belongs with provider policies. Keep loading and
 // activity reporting here too so Settings cannot hide pending imports.
-func (a *accountPanel) maintenanceView(c *ui.Context, pr *provider, disabled bool) {
+func (a *accountPanel) maintenanceView(pr *provider, disabled bool) {
 	r := a.prepare(pr)
 	disabled = disabled || a.job.running() || a.loading || a.checkingIn
-	kit.InlineError(c, a.err)
-	a.warmupView(c, r, disabled)
+	kit.InlineError(a.err)
+	a.warmupView(r, disabled)
 	if a.importable {
-		a.importView(c, r, disabled)
+		a.importView(r, disabled)
 	}
 	if (r.Agent == "codex" || r.Agent == "claude") && len(a.accounts) > 0 {
-		a.exportView(c, r, disabled)
+		a.exportView(r, disabled)
 	}
 }
 
 var checkinOutcomes = map[string]string{"done": "ai.checkinDone", "inactive": "ai.checkinInactive", "ineligible": "ai.checkinIneligible",
 	"own-app": "ai.checkinOwnApp", "captcha": "ai.checkinCaptcha", "failed": "ai.checkinFailed"}
 
-func (a *accountPanel) checkinView(c *ui.Context, hidden bool) {
-	ui.Column(c).FillWidth().Gap(4).Role(ui.RoleStatus).Children(func() {
+func (a *accountPanel) checkinView(hidden bool) {
+	ui.Column().Style(style.Width(style.Fill), style.Gap(4)).Role(ui.RoleStatus).Children(func() {
 		if len(a.checkins) == 0 {
-			kit.Help(c, i18n.T("ai.checkinEmpty"))
+			kit.Help(i18n.T("ai.checkinEmpty"))
 			return
 		}
+
 		for i, item := range a.checkins {
 			user := item.User
 			if hidden {
@@ -607,26 +615,28 @@ func (a *accountPanel) checkinView(c *ui.Context, hidden bool) {
 			if item.Streak != 0 {
 				line += " · " + i18n.T("ai.checkinStreak", "count", formatNumber(item.Streak))
 			}
-			ui.Text(c.Key(i), line).FontSize(kit.HelpSize(c))
+			ui.Text(line).Key(i).Style(style.FontSize(kit.HelpSize()))
 		}
 	})
 }
 
 // jobView is a sign-in in progress or ended: what to do next, the
 // device code, the login link, what to paste back.
-func (a *accountPanel) jobView(c *ui.Context) {
+func (a *accountPanel) jobView() {
+	c := ui.Current()
 	job := a.job
 	s := &job.Status
 	active := job.running()
 	prompt := s.Prompt
 	busy := a.inputBusy()
-	services := c.Services()
+
+	services := c
 	copy := func(text, kind string) {
 		services.WriteClipboard(text)
 		a.copied = kind
 	}
-	kit.Panel(c, func() {
-		kit.Stack(c, "", "", func() {
+	kit.Panel(func() {
+		kit.Stack("", "", func() {
 			if active && prompt == nil {
 				hint := "ai.signInWaiting"
 				switch {
@@ -645,36 +655,37 @@ func (a *accountPanel) jobView(c *ui.Context) {
 				case s.URL != "":
 					hint = "ai.signInBrowser"
 				}
-				kit.Status(c, i18n.T(hint))
+				kit.Status(i18n.T(hint))
 			}
 			switch s.State {
 			case "done":
-				kit.Status(c, i18n.T("ai.signedIn"))
+				kit.Status(i18n.T("ai.signedIn"))
 			case "canceled":
-				kit.Status(c, i18n.T("ai.signInCanceled"))
+				kit.Status(i18n.T("ai.signInCanceled"))
 			case "failed":
 				if s.Error == "" {
-					kit.Notice(c, kit.Failure, "", i18n.T("ai.signInFailed"), nil)
+					kit.Notice(kit.Failure, "", i18n.T("ai.signInFailed"), nil)
 				}
 			}
 			if s.Error != "" {
-				kit.Notice(c, kit.Failure, "", i18n.T("ai.signInFailureDetails", "detail", s.Error), nil)
+				kit.Notice(kit.Failure, "", i18n.T("ai.signInFailureDetails", "detail", s.Error), nil)
 			}
 			if active && s.Instructions != "" {
-				kit.Help(c, s.Instructions)
+				kit.Help(s.Instructions)
 			}
 			if job.InputError != "" {
-				kit.Notice(c, kit.Failure, "", job.InputError, nil)
+				kit.Notice(kit.Failure, "", job.InputError, nil)
 			}
 			if active && prompt != nil {
-				a.promptView(c, prompt, busy)
+				a.promptView(prompt, busy)
 			}
 			if active && s.Code != "" {
-				readonlyCopy(c, i18n.T("ai.deviceCode"), s.Code, i18n.T("ai.copyDeviceCode"), a.copied == "device", true, func() { copy(s.Code, "device") })
+				readonlyCopy(i18n.T("ai.deviceCode"), s.Code, i18n.T("ai.copyDeviceCode"), a.copied == "device", true, func() { copy(s.Code, "device") })
 			}
 			if active && s.URL != "" {
-				readonlyCopy(c, i18n.T("ai.loginLink"), s.URL, i18n.T("ai.copyLoginLink"), a.copied == "link", false, func() { copy(s.URL, "link") })
+				readonlyCopy(i18n.T("ai.loginLink"), s.URL, i18n.T("ai.copyLoginLink"), a.copied == "link", false, func() { copy(s.URL, "link") })
 			}
+
 			if active && prompt == nil && (s.PasteCallback || s.PasteCode || s.PasteKey) {
 				label := "ai.callback"
 				switch {
@@ -683,33 +694,41 @@ func (a *accountPanel) jobView(c *ui.Context) {
 				case s.PasteCode:
 					label = "ai.authorizationCode"
 				}
-				ui.Field(c, i18n.T(label), func() {
-					ui.Row(c).FillWidth().Gap(8).AlignItems(ui.Center).Children(func() {
-						input := kit.TextInput(c, &a.callback).Grow(1).MinWidth(0).Label(i18n.T(label)).Disabled(busy)
+				ui.Field(i18n.T(label), func() {
+					ui.Row().Style(style.Width(style.Fill), style.Gap(8), style.Align(style.Center)).Children(func() {
+						input := kit.TextInput(&a.callback)
+						input.Style(style.Grow(1), style.MinWidth(0)).Label(i18n.T(label)).Disabled(busy)
 						if s.PasteKey {
-							input.Password()
+							input.Password(true)
 						}
-						if input.Submitted() {
+						input.OnSubmit(bindui.Action(func() {
 							a.submit()
-						}
-						if kit.Button(c, i18n.T("ai.submitCode"), icons.Check, busy).Disabled(!a.canSubmit()).Clicked() {
+						}))
+						kit.Button(i18n.T("ai.submitCode"), icons.Check, busy).Disabled(!a.canSubmit()).OnClick(bindui.Action(func() {
 							a.submit()
-						}
+						}))
 					})
 				})
 			}
+
 			if active {
 				id := job.ID
-				ui.Row(c).FillWidth().Gap(8).Wrap().Children(func() {
-					if s.KeysURL != "" && kit.Button(c, i18n.T("ai.openKeys"), icons.ExternalLink, false).Clicked() {
-						a.open(id, true)
+				ui.Row().Style(style.Width(style.Fill), style.Gap(8), style.Wrap(true)).Children(func() {
+
+					if s.KeysURL != "" {
+						kit.Button(i18n.T("ai.openKeys"), icons.ExternalLink, false).OnClick(bindui.Action(func() {
+							a.open(id, true)
+						}))
 					}
-					if s.URL != "" && kit.Button(c, i18n.T("ai.openLogin"), icons.ExternalLink, false).Clicked() {
-						a.open(id, false)
+
+					if s.URL != "" {
+						kit.Button(i18n.T("ai.openLogin"), icons.ExternalLink, false).OnClick(bindui.Action(func() {
+							a.open(id, false)
+						}))
 					}
-					if kit.Button(c, i18n.T("ai.cancelLogin"), icons.X, a.action == "cancel").Clicked() {
+					kit.Button(i18n.T("ai.cancelLogin"), icons.X, a.action == "cancel").OnClick(bindui.Action(func() {
 						a.cancel()
-					}
+					}))
 				})
 			}
 		})
@@ -739,14 +758,14 @@ func (a *accountPanel) open(id string, keys bool) {
 }
 
 // promptView answers a plugin's question: a choice, or text.
-func (a *accountPanel) promptView(c *ui.Context, prompt *signInPrompt, busy bool) {
+func (a *accountPanel) promptView(prompt *signInPrompt, busy bool) {
 	if a.plan && prompt.Key == "plan-session" {
 		local := *prompt
 		local.Message = planT("session")
 		prompt = &local
 	}
-	ui.Field(c, prompt.Message, func() {
-		ui.Column(c).FillWidth().Gap(8).Children(func() {
+	ui.Field(prompt.Message, func() {
+		ui.Column().Style(style.Width(style.Fill), style.Gap(8)).Children(func() {
 			if prompt.Type == "select" {
 				var options []kit.SelectOption
 				hint := ""
@@ -756,27 +775,28 @@ func (a *accountPanel) promptView(c *ui.Context, prompt *signInPrompt, busy bool
 						hint = o.Hint
 					}
 				}
-				changed, trigger := kit.Select(c, &a.callback, options)
+				changed, trigger := kit.Select(&a.callback, options)
 				trigger.Label(prompt.Message).Disabled(busy)
 				if changed {
 					a.choice = true
 				}
 				if hint != "" {
-					kit.Help(c, hint)
+					kit.Help(hint)
 				}
 			} else {
-				input := kit.TextInput(c, &a.callback).FillWidth().Label(prompt.Message).Placeholder(prompt.Placeholder).Disabled(busy)
+				input := kit.TextInput(&a.callback)
+				input.Style(style.Width(style.Fill)).Label(prompt.Message).Placeholder(prompt.Placeholder).Disabled(busy)
 				if prompt.Type == "password" {
-					input.Password()
+					input.Password(true)
 				}
-				if input.Submitted() {
+				input.OnSubmit(bindui.Action(func() {
 					a.submit()
-				}
+				}))
 			}
-			ui.Row(c).Children(func() {
-				if kit.Button(c, i18n.T("ai.continueSignIn"), icons.Check, busy).Disabled(!a.canSubmit()).Clicked() {
+			ui.Row().Children(func() {
+				kit.Button(i18n.T("ai.continueSignIn"), icons.Check, busy).Disabled(!a.canSubmit()).OnClick(bindui.Action(func() {
 					a.submit()
-				}
+				}))
 			})
 		})
 	})
@@ -784,21 +804,23 @@ func (a *accountPanel) promptView(c *ui.Context, prompt *signInPrompt, busy bool
 
 // readonlyCopy shows a value to copy: selectable, with a copy button that
 // shows a check once used.
-func readonlyCopy(c *ui.Context, label, text, copyLabel string, copied, mono bool, copy func()) {
-	ui.Field(c, label, func() {
-		ui.Row(c).FillWidth().Gap(8).AlignItems(ui.Center).Children(func() {
+func readonlyCopy(label, text, copyLabel string, copied, mono bool, copy func()) {
+	ui.Field(label, func() {
+		ui.Row().Style(style.Width(style.Fill), style.Gap(8), style.Align(style.Center)).Children(func() {
 			value := text
-			input := kit.TextInput(c, &value).Grow(1).MinWidth(0).ReadOnly(true).Label(label)
+			input := kit.TextInput(&value)
+			input.Style(style.Grow(1), style.MinWidth(0)).ReadOnly(true).Label(label)
 			if mono {
-				input.Font(kit.MonoFont)
+
+				input.Style(style.Font(kit.MonoFont))
 			}
 			icon := icons.Copy
 			if copied {
 				icon = icons.Check
 			}
-			if kit.IconButton(c, icon, copyLabel).Clicked() {
+			kit.IconButton(icon, copyLabel).OnClick(bindui.Action(func() {
 				copy()
-			}
+			}))
 		})
 	})
 }

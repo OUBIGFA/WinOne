@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"winone/modules/nativeui/bindui"
 
 	"github.com/egoist/mygo/ui"
 	"winone/internal/resultwindow"
@@ -24,7 +25,7 @@ func TestConversationActionsStayInComposerWithoutCoveringReading(t *testing.T) {
 						p := controller.Panel
 						p.Busy, p.Prompt = false, "draft"
 						p.Result = "Earlier result remains available while entering another message."
-						tt := ui.NewTester(p.View, width, height)
+						tt := bindui.NewTester(p.View, float32(width), float32(height))
 						inputLabel := p.T("继续提问", "Ask a follow-up")
 						if source == "quick-assistant" {
 							inputLabel = p.T("输入消息", "Message")
@@ -38,7 +39,7 @@ func TestConversationActionsStayInComposerWithoutCoveringReading(t *testing.T) {
 							if !clearOK || !restartOK || math.Abs(float64(clear.Y-restart.Y)) > 1 || restart.X+restart.W > clear.X || input.Y+input.H > restart.Y {
 								t.Fatalf("actions must share a row below the input: input=%+v clear=%+v restart=%+v", input, clear, restart)
 							}
-							divider, ok := tt.Find("Divider")
+							divider, ok := tt.Find(p.T("调整输入框高度", "Resize message input"))
 							if !ok || restart.Y < divider.Y+divider.H {
 								t.Fatalf("conversation actions cover reading: divider=%+v restart=%+v", divider, restart)
 							}

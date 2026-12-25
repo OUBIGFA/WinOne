@@ -9,8 +9,10 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"winone/modules/nativeui/bindui"
 
 	"github.com/egoist/mygo"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"winone/desktopmygo/i18n"
 	"winone/desktopmygo/kit"
@@ -50,23 +52,24 @@ func TestRealNativeAIWindowsNeedNoWebViewForBuiltInPages(t *testing.T) {
 	var window *mygo.Window
 	dark := false
 	webviews, frames := 0, 0
-	var section func(*ui.Context)
+	var section func()
 	mygo.RunOnMain(func() {
-		window = mygo.NewWindow(mygo.WindowOptions{Title: "WinOne AI native verification", Width: 1000, Height: 900, Hidden: true, Content: ui.View(func(c *ui.Context) {
+		window = mygo.NewWindow(mygo.WindowOptions{Title: "WinOne AI native verification", Width: 1000, Height: 900, Hidden: true, Content: ui.View(bindui.View(func() {
+			c := ui.Current()
 			c.SetTheme(kit.Theme(c.Preferences(), dark))
-			ui.Scroll(c).Fill().Padding(20).Children(func() {
+			ui.ScrollView().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(20)).Children(func() {
 				if section != nil {
-					section(c)
+					section()
 				} else {
-					p.View(c)
+					p.View()
 				}
 			})
 			frames++
-		})})
+		}))})
 		h.Env.Post = func(fn func()) {
 			mygo.RunOnMain(func() {
 				if !window.IsDestroyed() {
-					window.Update(fn)
+					window.Update(bindui.Action(fn))
 				}
 			})
 		}
@@ -109,17 +112,18 @@ func TestRealNativeAIWindowsNeedNoWebViewForBuiltInPages(t *testing.T) {
 							pr := &p.draft.Value.Providers[0].Value
 							ed := newEditor(p, pr, pr.ID)
 							ed.preferenceTab = scene - 4
-							section = func(c *ui.Context) { ed.preferences(c, pr, false) }
+							section = func() { ed.preferences(pr, false) }
 						}
 						if scene >= 10 {
 							pr := &p.draft.Value.Providers[0].Value
 							ed := newEditor(p, pr, pr.ID)
 							ed.models.editing = pr.Models[0]
 							ed.models.settingsTab = scene - 10
-							section = func(c *ui.Context) { ed.models.settings(c, pr, false) }
+							section = func() { ed.models.settings(pr, false) }
 						}
 						before = frames
-						window.Invalidate()
+
+						window.Update(bindui.Refresh)
 					})
 					await(func() bool {
 						return frames > before && !p.gateway.runtimeLoading && !p.gateway.loading && !p.gateway.access.api.busy && !p.gateway.history.api.busy
@@ -157,15 +161,16 @@ func TestRealNativeAIExperienceWindows(t *testing.T) {
 	var window *mygo.Window
 	dark, frames := false, 0
 	mygo.RunOnMain(func() {
-		window = mygo.NewWindow(mygo.WindowOptions{Title: "WinOne AI experience checks", Width: 1000, Height: 900, Hidden: true, Content: ui.View(func(c *ui.Context) {
+		window = mygo.NewWindow(mygo.WindowOptions{Title: "WinOne AI experience checks", Width: 1000, Height: 900, Hidden: true, Content: ui.View(bindui.View(func() {
+			c := ui.Current()
 			c.SetTheme(kit.Theme(c.Preferences(), dark))
-			ui.Scroll(c).Fill().Padding(20).Children(func() { p.View(c) })
+			ui.ScrollView().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(20)).Children(func() { p.View() })
 			frames++
-		})})
+		}))})
 		h.Env.Post = func(fn func()) {
 			mygo.RunOnMain(func() {
 				if !window.IsDestroyed() {
-					window.Update(fn)
+					window.Update(bindui.Action(fn))
 				}
 			})
 		}
@@ -202,7 +207,8 @@ func TestRealNativeAIExperienceWindows(t *testing.T) {
 							p.switchTab(tabPlugins)
 						}
 						before = frames
-						window.Invalidate()
+
+						window.Update(bindui.Refresh)
 					})
 					ready := false
 					until := time.Now().Add(10 * time.Second)
@@ -214,7 +220,7 @@ func TestRealNativeAIExperienceWindows(t *testing.T) {
 						time.Sleep(20 * time.Millisecond)
 					}
 					if !ready {
-						t.Fatal("native experience scene did not render")
+						t.Fatalf("native scene %d did not render (%s, dark=%v, width=%d)", scene, locale, night, width)
 					}
 					frame, err := window.CapturePage()
 					if err != nil || len(frame) < 10000 {

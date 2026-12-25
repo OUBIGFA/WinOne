@@ -2,11 +2,13 @@ package aiservices
 
 import (
 	"encoding/json"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"strings"
 	"winone/desktopmygo/i18n"
 	"winone/desktopmygo/kit"
 	"winone/desktopmygo/kit/icons"
+	"winone/modules/nativeui/bindui"
 )
 
 type gatewayHistoryState struct {
@@ -37,7 +39,8 @@ func (g *gatewayHistoryPanel) load(p *page) {
 
 // This page lists only calls recorded by WinOne's gateway. Recording consent
 // is an explicit local operation, independent of external-client history.
-func (g *gatewayHistoryPanel) View(c *ui.Context, p *page) {
+func (g *gatewayHistoryPanel) View(p *page) {
+	c := ui.Current()
 	if p.gateway.runtimeURL == "" {
 		return
 	}
@@ -54,42 +57,43 @@ func (g *gatewayHistoryPanel) View(c *ui.Context, p *page) {
 	// The view is the rows of a Disclosure: controls and notices share one
 	// padded stack, and each session is a row of its own.
 	ready := g.state != nil
-	kit.Stack(c, "", accessT("historyHint"), func() {
-		g.api.notice(c, func() { g.load(p) })
+	kit.Stack("", accessT("historyHint"), func() {
+		g.api.notice(func() { g.load(p) })
 		if !ready {
 			return
 		}
-		ui.Row(c).FillWidth().Gap(8).Wrap().Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Wrap(true)).Children(func() {
 			label := accessT("startRecording")
 			if g.state.Recording {
 				label = accessT("stopRecording")
 			}
-			if kit.Button(c, label, icons.Activity, false).Disabled(g.api.busy).Clicked() {
+			kit.Button(label, icons.Activity, false).Disabled(g.api.busy).OnClick(bindui.Action(func() {
 				g.api.request(p, "POST", "/api/winone/gateway/conversations/recording", map[string]bool{"on": !g.state.Recording}, g.accept)
-			}
-			if kit.IconButton(c, icons.RefreshCw, i18n.T("common.refresh")).Disabled(g.api.busy).Clicked() {
+			}))
+			kit.IconButton(icons.RefreshCw, i18n.T("common.refresh")).Disabled(g.api.busy).OnClick(bindui.Action(func() {
 				g.load(p)
-			}
-			if kit.GhostButton(c, accessT("clearRecording"), icons.Trash2, false).Disabled(g.api.busy || !g.state.Recorded).Clicked() {
+			}))
+
+			kit.GhostButton(accessT("clearRecording"), icons.Trash2, false).Disabled(g.api.busy || !g.state.Recorded).OnClick(bindui.Action(func() {
 				g.confirm = true
-			}
+			}))
 		})
 		if g.confirm {
-			kit.Notice(c, kit.Caution, "", accessT("clearRecordingHint"), func() {
-				if kit.Button(c, accessT("confirm"), icons.Check, false).Disabled(g.api.busy).Clicked() {
+			kit.Notice(kit.Caution, "", accessT("clearRecordingHint"), func() {
+				kit.Button(accessT("confirm"), icons.Check, false).Disabled(g.api.busy).OnClick(bindui.Action(func() {
 					g.api.request(p, "POST", "/api/winone/gateway/conversations/recording", map[string]bool{"clear": true}, func(raw json.RawMessage) {
 						g.accept(raw)
 						if g.api.err == "" {
 							g.text = ""
 						}
 					})
-				}
-				if kit.GhostButton(c, i18n.T("common.cancel"), nil, false).Clicked() {
+				}))
+				kit.GhostButton(i18n.T("common.cancel"), nil, false).OnClick(bindui.Action(func() {
 					g.confirm = false
-				}
+				}))
 			})
 		}
-		kit.TextInput(c, &g.query).FillWidth().Label(accessT("findSession")).Placeholder(accessT("findSession"))
+		kit.TextInput(&g.query).Style(s.Width(s.Fill)).Label(accessT("findSession")).Placeholder(accessT("findSession"))
 	})
 	if !ready {
 		return
@@ -104,8 +108,8 @@ func (g *gatewayHistoryPanel) View(c *ui.Context, p *page) {
 		if index < g.page*20 || index >= (g.page+1)*20 {
 			continue
 		}
-		kit.Row(c.Key(session.Agent+session.ID), session.Agent+" / "+session.ID, kit.Visible(session.Last), func() {
-			if kit.Button(c, accessT("readSession"), icons.BookOpen, false).Disabled(g.api.busy).Clicked() {
+		kit.Row(session.Agent+" / "+session.ID, kit.Visible(session.Last), func() {
+			kit.Button(accessT("readSession"), icons.BookOpen, false).Disabled(g.api.busy).OnClick(bindui.Action(func() {
 				g.api.request(p, "POST", "/api/winone/gateway/conversations/read", map[string]string{"agent": session.Agent, "id": session.ID}, func(raw json.RawMessage) {
 					var out struct {
 						Text string
@@ -115,32 +119,36 @@ func (g *gatewayHistoryPanel) View(c *ui.Context, p *page) {
 						g.text, g.cut = out.Text, out.Cut
 					}
 				})
-			}
-		})
+			}))
+		}).Key(session.Agent + session.ID)
+
 	}
 	if g.page > 0 && g.page*20 >= count {
 		g.page = 0
 	}
-	kit.Stack(c, "", "", func() {
-		ui.Row(c).Gap(8).Children(func() {
-			if kit.IconButton(c, icons.ChevronLeft, accessT("previousSessions")).Disabled(g.page == 0).Clicked() {
+	kit.Stack("", "", func() {
+		ui.Row().Style(s.Gap(8)).Children(func() {
+
+			kit.IconButton(icons.ChevronLeft, accessT("previousSessions")).Disabled(g.page == 0).OnClick(bindui.Action(func() {
 				g.page--
-			}
-			if kit.IconButton(c, icons.ChevronRight, accessT("nextSessions")).Disabled((g.page+1)*20 >= count).Clicked() {
+			}))
+			kit.IconButton(icons.ChevronRight, accessT("nextSessions")).Disabled((g.page+1)*20 >= count).OnClick(bindui.Action(func() {
 				g.page++
-			}
+			}))
 		})
 		if count == 0 {
-			kit.Help(c, accessT("noSessions"))
+			kit.Help(accessT("noSessions"))
 		}
+
 		if g.text != "" {
 			if g.cut {
-				kit.Help(c, accessT("sessionCut"))
+				kit.Help(accessT("sessionCut"))
 			}
-			if kit.Button(c, accessT("copySession"), icons.Copy, false).Clicked() {
-				c.Services().WriteClipboard(g.text)
-			}
-			ui.Text(c, g.text).FillWidth().Wrap()
+			kit.Button(accessT("copySession"), icons.Copy, false).OnClick(bindui.Action(func() {
+
+				c.WriteClipboard(g.text)
+			}))
+			ui.Text(g.text).Style(s.Width(s.Fill))
 		}
 	})
 }

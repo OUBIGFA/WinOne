@@ -12,7 +12,9 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"winone/modules/nativeui/bindui"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"winone/desktopmygo/core"
@@ -35,27 +37,30 @@ import (
 //   - anything else is a generic service: Layers.
 //
 // The marks are decorations; the name beside them is the label.
-func ProviderIcon(c *ui.Context, env *core.Env, icon string, size float32) ui.Element {
+func ProviderIcon(env *core.Env, icon string, size float32) ui.Element {
+	c := ui.Current()
 	t := c.Theme()
 	generic := func(svg *ui.SVG) ui.Element {
-		return ui.Icon(c, svg).Size(size, size).Shrink(0).TextColor(t.TextMuted).Role(ui.RoleNone)
+		return ui.Icon(svg).Style(style.Width(size), style.Height(size), style.NoShrink(true), style.TextColor(style.Palette.TextMuted)).Role(ui.RoleNone)
 	}
 	if ai.IsStoredAvatar(icon) {
-		holder := ui.Box(c).Size(size, size).Shrink(0).Role(ui.RoleNone)
+		holder := ui.Box().Style(style.Width(size), style.Height(size), style.NoShrink(true)).Role(ui.RoleNone)
 		// A live control retains its image even if a large catalog exceeds the
 		// shared recent-image cache. Evicting a visible entry must not reload it
 		// on every frame and evict the next visible entry in turn.
-		visible := ui.Local(holder, "avatar", func() visibleAvatar { return visibleAvatar{} })
+
+		visible := bindui.Draft("avatar", func() visibleAvatar { return visibleAvatar{} })
 		if visible.entry == nil || visible.icon != icon || visible.entry.failed && visible.retry != avatars.revision {
 			visible.entry, visible.icon, visible.retry = avatars.get(env, icon), icon, avatars.revision
 		}
 		entry := visible.entry
 		holder.Children(func() {
+
 			switch {
 			case entry.svg != nil:
-				ui.Image(c, entry.svg).Fill().Fit(ui.Contain).Role(ui.RoleNone)
+				ui.Image(entry.svg).Fit(ui.Contain).Style(style.Width(style.Fill), style.Height(style.Fill)).Role(ui.RoleNone)
 			case entry.bitmap != nil:
-				ui.Image(c, entry.bitmap).Fill().Fit(ui.Contain).Role(ui.RoleNone)
+				ui.Image(entry.bitmap).Fit(ui.Contain).Style(style.Width(style.Fill), style.Height(style.Fill)).Role(ui.RoleNone)
 			default:
 				generic(icons.Layers)
 			}
@@ -68,20 +73,21 @@ func ProviderIcon(c *ui.Context, env *core.Env, icon string, size float32) ui.El
 	if icon == "model" {
 		return generic(icons.Sparkle)
 	}
+
 	if bitmap := builtInProviderBitmap(icon, t); bitmap != nil {
-		return ui.Image(c, bitmap).Size(size, size).Fit(ui.Contain).Shrink(0).Role(ui.RoleNone)
+		return ui.Image(bitmap).Fit(ui.Contain).Style(style.Width(size), style.Height(size), style.NoShrink(true)).Role(ui.RoleNone)
 	}
 	return generic(icons.Layers)
 }
 
 // ModelIcon shows a model's family mark, as React's AIModelIcon did: by
 // its ID, or by its display name when the ID matches no family.
-func ModelIcon(c *ui.Context, env *core.Env, model, name string, size float32) ui.Element {
+func ModelIcon(env *core.Env, model, name string, size float32) ui.Element {
 	icon := ai.ModelIcon(model)
 	if icon == "model" && name != "" {
 		icon = ai.ModelIcon(name)
 	}
-	return ProviderIcon(c, env, icon, size)
+	return ProviderIcon(env, icon, size)
 }
 
 // BuiltInProviderIcons lists the built-in marks a provider can use, by
@@ -152,11 +158,11 @@ func builtInProviderBitmap(name string, t *ui.Theme) *ui.Bitmap {
 	return bitmap.(*ui.Bitmap)
 }
 
-func colorKey(c ui.Color) string { return fmt.Sprintf("%02x%02x%02x%02x", c.R, c.G, c.B, c.A) }
+func colorKey(c style.Color) string { return fmt.Sprintf("%02x%02x%02x%02x", c.R, c.G, c.B, c.A) }
 
 // tint keeps a sample's coverage in one color, as a CSS mask in the text
 // color did.
-func tint(source image.Image, ink ui.Color) image.Image {
+func tint(source image.Image, ink style.Color) image.Image {
 	bounds := source.Bounds()
 	out := image.NewNRGBA(bounds)
 	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {

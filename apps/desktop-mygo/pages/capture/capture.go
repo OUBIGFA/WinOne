@@ -15,7 +15,9 @@ import (
 	"maps"
 	"reflect"
 	"strconv"
+	"winone/modules/nativeui/bindui"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"winone/desktopmygo/core"
@@ -97,7 +99,8 @@ type page struct {
 	err       string
 	canvasErr string
 
-	scrollField     ui.Handle
+	scrollField     ui.Element
+	focusScroll     bool
 	name            fileName
 	ai              *aiSection
 	shortcuts       *widgets.Shortcuts
@@ -241,7 +244,7 @@ func (p *page) browse() {
 	})
 }
 
-func (p *page) View(c *ui.Context) {
+func (p *page) View() {
 	if p.tab != tabShortcuts {
 		for _, recorder := range p.canvasRecorders {
 			if recorder.Recording() {
@@ -263,8 +266,8 @@ func (p *page) View(c *ui.Context) {
 		// Its draft lives on while another tab shows.
 		p.shortcuts.Report()
 	}
-	kit.Page(c, func() {
-		kit.Tabs(c, &p.tab, []kit.Tab{
+	kit.Page(func() {
+		kit.Tabs(&p.tab, []kit.Tab{
 			{Label: i18n.T("capture.after"), Icon: icons.ScanLine},
 			{Label: i18n.T("settingsDesign.captureNaming"), Icon: icons.FileType},
 			{Label: i18n.T("settingsDesign.captureScrolling"), Icon: icons.ScrollText},
@@ -273,10 +276,10 @@ func (p *page) View(c *ui.Context) {
 			{Label: i18n.T("shortcuts.title"), Icon: icons.SendHorizontal},
 		}, p.env.RequestChange)
 		if p.err != "" && p.draft != nil {
-			kit.Notice(c, kit.Failure, "", p.err, func() {
-				if kit.Button(c, i18n.T("capture.discard"), icons.RefreshCw, false).Disabled(p.busy()).Clicked() {
+			kit.Notice(kit.Failure, "", p.err, func() {
+				kit.Button(i18n.T("capture.discard"), icons.RefreshCw, false).Disabled(p.busy()).OnClick(bindui.Action(func() {
 					p.reload()
-				}
+				}))
 			})
 		}
 		switch p.tab {
@@ -285,18 +288,18 @@ func (p *page) View(c *ui.Context) {
 			if p.ai == nil {
 				p.ai = newAISection(p.env)
 			}
-			p.ai.view(c)
+			p.ai.view()
 		case tabShortcuts:
 			if p.shortcuts == nil {
 				p.shortcuts = widgets.NewShortcuts(p.env, "capture")
 				p.shortcuts.OwnTab = true
 			}
 			p.shortcuts.Title = captureText("全局快捷键", "Global shortcuts")
-			p.shortcuts.View(c)
-			p.canvasShortcuts(c)
-			p.shortcutsRail(c)
+			p.shortcuts.View()
+			p.canvasShortcuts()
+			p.shortcutsRail()
 		default:
-			p.settingsTab(c)
+			p.settingsTab()
 		}
 	})
 	if p.tab != tabFileName {
@@ -306,9 +309,9 @@ func (p *page) View(c *ui.Context) {
 
 // settingsTab shows one of the three tabs that edit the capture settings,
 // and their Save and Undo.
-func (p *page) settingsTab(c *ui.Context) {
+func (p *page) settingsTab() {
 	if p.draft == nil {
-		p.unavailable(c)
+		p.unavailable()
 		return
 	}
 	p.env.Persistence.Bind(
@@ -317,53 +320,54 @@ func (p *page) settingsTab(c *ui.Context) {
 		}, Run: p.save},
 		core.Action{Disabled: p.busy() || !p.dirty(), Run: p.discard},
 	)
-	ui.Column(c).FillWidth().Gap(kit.GroupGap).Disabled(p.choosing).Children(func() {
+	ui.Column().Style(style.Width(style.Fill), style.Gap(kit.GroupGap)).Disabled(p.choosing).Children(func() {
 		switch p.tab {
 		case tabGeneral:
-			p.general(c)
+			p.general()
 		case tabFileName:
-			p.name.view(c)
+			p.name.view()
 		case tabScroll:
-			p.scrolling(c)
+			p.scrolling()
 		case tabRecording:
-			p.recordingSettings(c)
+			p.recordingSettings()
 		}
 	})
 	if !p.validScroll() && p.tab != tabScroll {
-		kit.Notice(c, kit.Failure, "", i18n.T("capture.invalidScrollDelay"), func() {
-			if kit.Button(c, i18n.T("capture.checkScrollDelay"), nil, false).Clicked() {
+		kit.Notice(kit.Failure, "", i18n.T("capture.invalidScrollDelay"), func() {
+
+			kit.Button(i18n.T("capture.checkScrollDelay"), nil, false).OnClick(bindui.Action(func() {
 				// The draft stays; only the view changes, so no guard.
 				p.tab = tabScroll
-				p.scrollField.Focus(c)
-			}
+				p.focusScroll = true
+			}))
 		})
 	}
 }
 
 // unavailable stands for the settings until they are read.
-func (p *page) unavailable(c *ui.Context) {
+func (p *page) unavailable() {
 	if p.err != "" {
-		kit.Notice(c, kit.Failure, "", p.err, func() {
-			if kit.Button(c, i18n.T("common.retry"), icons.RefreshCw, p.loading).Disabled(p.busy()).Clicked() {
+		kit.Notice(kit.Failure, "", p.err, func() {
+			kit.Button(i18n.T("common.retry"), icons.RefreshCw, p.loading).Disabled(p.busy()).OnClick(bindui.Action(func() {
 				p.reload()
-			}
+			}))
 		})
 		return
 	}
-	ui.Column(c).FillWidth().Gap(16).Children(func() {
-		kit.Status(c, i18n.T("capture.loading"))
-		kit.Skeleton(c, 5)
+	ui.Column().Style(style.Width(style.Fill), style.Gap(16)).Children(func() {
+		kit.Status(i18n.T("capture.loading"))
+		kit.Skeleton(5)
 	})
 }
 
-func (p *page) general(c *ui.Context) {
+func (p *page) general() {
 	d := &p.draft.Value
-	kit.Section(c, icons.Workflow, i18n.T("settingsDesign.captureWorkflow"), "", func() {
+	kit.Section(icons.Workflow, i18n.T("settingsDesign.captureWorkflow"), "", func() {
 		chosen := 1
 		if d.OpenEditor {
 			chosen = 0
 		}
-		if kit.Choices(c, &chosen, []kit.Option{
+		if kit.Choices(&chosen, []kit.Option{
 			{Label: i18n.T("capture.editFirst"), Help: i18n.T("settingsDesign.captureEditHint")},
 			{Label: i18n.T("capture.quickSave"), Help: i18n.T("settingsDesign.captureSaveHint")},
 		}) {
@@ -374,16 +378,16 @@ func (p *page) general(c *ui.Context) {
 			}
 		}
 	})
-	kit.Group(c, icons.ListChecks, i18n.T("capture.outputOptions"), "", func() {
-		kit.Toggle(c, &d.CopyToClipboard, i18n.T("capture.clipboard"), "")
-		kit.Toggle(c, &d.PinAfterCapture, i18n.T("capture.pin"), "")
+	kit.Group(icons.ListChecks, i18n.T("capture.outputOptions"), "", func() {
+		kit.Toggle(&d.CopyToClipboard, i18n.T("capture.clipboard"), "")
+		kit.Toggle(&d.PinAfterCapture, i18n.T("capture.pin"), "")
 	})
-	p.captureDestinations(c)
-	kit.Group(c, icons.ListChecks, captureText("快速保存反馈", "Quick-save feedback"), "", func() {
-		kit.Toggle(c, &d.SilentFeedback, captureText("快速保存后显示提示", "Show a quick-save notification"), "")
-		kit.Toggle(c, &d.ShutterSound, captureText("快速保存后播放提示音", "Play a quick-save sound"), "")
+	p.captureDestinations()
+	kit.Group(icons.ListChecks, captureText("快速保存反馈", "Quick-save feedback"), "", func() {
+		kit.Toggle(&d.SilentFeedback, captureText("快速保存后显示提示", "Show a quick-save notification"), "")
+		kit.Toggle(&d.ShutterSound, captureText("快速保存后播放提示音", "Play a quick-save sound"), "")
 	})
-	kit.Group(c, icons.Image, captureText("截图回溯", "Capture history"), "", func() {
+	kit.Group(icons.Image, captureText("截图回溯", "Capture history"), "", func() {
 		depths := []int{0, 5, 10, 30}
 		choice := 0
 		for index, depth := range depths {
@@ -391,37 +395,37 @@ func (p *page) general(c *ui.Context) {
 				choice = index
 			}
 		}
-		if kit.Choices(c, &choice, []kit.Option{
+		if kit.Choices(&choice, []kit.Option{
 			{Label: captureText("关闭", "Off")}, {Label: captureText("5 张", "5 images")},
 			{Label: captureText("10 张", "10 images")}, {Label: captureText("30 张", "30 images")},
 		}) {
 			d.HistoryDepth = depths[choice]
 		}
-		kit.Toggle(c, &d.HistoryIndex, captureText("本地识别历史截图文字", "Index history text locally"),
+		kit.Toggle(&d.HistoryIndex, captureText("本地识别历史截图文字", "Index history text locally"),
 			captureText("回溯在内存中保留遮盖前的选区原图，退出程序后清除", "History keeps unredacted selections in memory until exit"))
 	})
 }
 
-func (p *page) captureDestinations(c *ui.Context) {
+func (p *page) captureDestinations() {
 	d := &p.draft.Value
-	kit.Group(c, icons.Image, i18n.T("capture.pinnedImages"), "", func() {
-		kit.Toggle(c, &d.PinTranslation, i18n.T("capture.pinTranslation"), i18n.T("capture.pinTranslationHint"))
+	kit.Group(icons.Image, i18n.T("capture.pinnedImages"), "", func() {
+		kit.Toggle(&d.PinTranslation, i18n.T("capture.pinTranslation"), i18n.T("capture.pinTranslationHint"))
 	})
-	kit.Group(c, icons.Image, i18n.T("capture.collection"), "", func() {
-		kit.Toggle(c, &d.MultiRegionSelection, i18n.T("capture.multiRegionSelection"), i18n.T("capture.multiRegionSelectionHint"))
+	kit.Group(icons.Image, i18n.T("capture.collection"), "", func() {
+		kit.Toggle(&d.MultiRegionSelection, i18n.T("capture.multiRegionSelection"), i18n.T("capture.multiRegionSelectionHint"))
 	})
-	kit.Group(c, icons.FolderOpen, i18n.T("capture.saveLocation"), "", func() {
+	kit.Group(icons.FolderOpen, i18n.T("capture.saveLocation"), "", func() {
 		if d.OpenEditor {
-			kit.Toggle(c, &d.AskWhereToSave, i18n.T("capture.chooseEveryTime"), "")
+			kit.Toggle(&d.AskWhereToSave, i18n.T("capture.chooseEveryTime"), "")
 		}
 		var choose ui.Element
-		zone := kit.Stack(c, i18n.T("capture.directory"), "", func() {
-			choose = kit.PathField(c, d.OutputDirectory, "", i18n.T("capture.chooseDirectory"), p.choosing)
+		zone := kit.Stack(i18n.T("capture.directory"), "", func() {
+			choose = kit.PathField(d.OutputDirectory, "", i18n.T("capture.chooseDirectory"), p.choosing)
 		})
-		if choose.Clicked() {
+		choose.OnClick(bindui.Action(func() {
 			p.browse()
-		}
-		widgets.DropArea(c, p.env, zone, widgets.DropFolders, false, p.choosing || p.draft == nil, func(paths []string, err error) {
+		}))
+		widgets.DropArea(p.env, zone, widgets.DropFolders, false, p.choosing || p.draft == nil, func(paths []string, err error) {
 			switch {
 			case err != nil:
 				p.err = err.Error()
@@ -433,12 +437,12 @@ func (p *page) captureDestinations(c *ui.Context) {
 	})
 }
 
-func (p *page) scrolling(c *ui.Context) {
+func (p *page) scrolling() {
 	d := &p.draft.Value
 	// The tab is named 滚动截图 already; its only group needs no heading.
-	kit.Group(c, icons.ScrollText, "", "", func() {
-		kit.Toggle(c, &d.ScrollFromTop, i18n.T("capture.fromTop"), "")
-		p.scrollDelayRow(c)
+	kit.Group(icons.ScrollText, "", "", func() {
+		kit.Toggle(&d.ScrollFromTop, i18n.T("capture.fromTop"), "")
+		p.scrollDelayRow()
 	})
 }
 

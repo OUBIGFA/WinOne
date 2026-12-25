@@ -3,10 +3,10 @@ package aiservices
 import (
 	"encoding/json"
 	"fmt"
-	"github.com/egoist/mygo/ui"
 	"testing"
 	"winone/desktopmygo/i18n"
 	"winone/desktopmygo/testhost"
+	"winone/modules/nativeui/bindui"
 )
 
 func TestPluginsSearchInstallAndAddAccount(t *testing.T) {
@@ -43,7 +43,7 @@ func TestPluginsSearchInstallAndAddAccount(t *testing.T) {
 	t.Cleanup(p.Close)
 	p.tab = tabPlugins
 	p.plugins.tab = pluginSearchTab
-	tt := ui.NewTester(p.View, 1000, 900)
+	tt := bindui.NewTester(p.View, float32(1000), float32(900))
 	settle(h, tt)
 	p.plugins.query = "opencode-fixture-auth"
 	p.plugins.search(p)
@@ -91,7 +91,7 @@ func TestPluginDiscoveryLoadsWithoutQueryAndInstallsOriginalSpec(t *testing.T) {
 	p := newPage(h.Env)
 	t.Cleanup(p.Close)
 	p.tab = tabPlugins
-	tt := ui.NewTester(p.View, 1000, 1100)
+	tt := bindui.NewTester(p.View, float32(1000), float32(1100))
 	settle(h, tt)
 	if discoveries != 1 || searches != 0 || len(p.plugins.discovered) != 2 {
 		t.Fatalf("opening Discover must browse directly: discover=%d search=%d rows=%d", discoveries, searches, len(p.plugins.discovered))
@@ -146,7 +146,7 @@ func TestPluginNavigationPrecedesGateway(t *testing.T) {
 	h := testhost.New(t, f.handle)
 	p := newPage(h.Env)
 	t.Cleanup(p.Close)
-	tt := ui.NewTester(p.upstreamNavigation, 1000, 400)
+	tt := bindui.NewTester(p.upstreamNavigation, float32(1000), float32(400))
 	settle(h, tt)
 	if !tt.HasText(i18n.T("aiPlugins.title")) {
 		t.Fatal("plugin tab absent")

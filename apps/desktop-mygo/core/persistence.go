@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"time"
+	"winone/modules/nativeui/bindui"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -29,7 +30,8 @@ type saveTransaction struct {
 // actual outcome; a dirty returned document is never mistaken for a failed
 // request merely because no frame saw the intervening edit. All settings
 // transactions share this scheduler, including navigation and explicit retry.
-func (r *Persistence) Tick(c *ui.Context, flush bool) {
+func (r *Persistence) Tick(flush bool) {
+	c := ui.Current()
 	r.waiting, r.failed, r.changed = false, false, false
 	if r.states == nil {
 		r.states = map[string]*saveTransaction{}
@@ -53,7 +55,8 @@ func (r *Persistence) Tick(c *ui.Context, flush bool) {
 			r.changed = r.changed || a.observed != "" && state.Dirty
 			a.observed = state.Key
 			a.due = c.Now().Add(300 * time.Millisecond)
-			c.After(0)
+
+			bindui.After(0)
 		}
 		if state.Saving {
 			a.running, inFlight = true, true
@@ -101,13 +104,15 @@ func (r *Persistence) Tick(c *ui.Context, flush bool) {
 			continue
 		}
 		if delay := a.due.Sub(c.Now()); !flush && !save.Immediate && delay > 0 {
-			c.After(delay)
+
+			bindui.After(delay)
 			continue
 		}
 		a.running, inFlight = true, true
 		a.submitted = state.Key
 		save.Run()
-		c.After(0)
+
+		bindui.After(0)
 	}
 }
 

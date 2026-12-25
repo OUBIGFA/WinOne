@@ -4,12 +4,13 @@ import (
 	"github.com/egoist/mygo/ui"
 	"testing"
 	"winone/internal/resultwindow"
+	"winone/modules/nativeui/bindui"
 )
 
 func TestReasoningIsCollapsedAndUserCanExpandIt(t *testing.T) {
 	p := NewPanel("ocr", "zh-CN", "light")
 	p.Messages = []Message{{Role: "assistant", Text: "正式回答", Reasoning: "模型提供的思考", ProviderName: "服务", Model: "模型"}}
-	tt := ui.NewTester(p.View, 420, 550)
+	tt := bindui.NewTester(p.View, float32(420), float32(550))
 	tt.SetPreferences(ui.Preferences{ReduceMotion: true, TextScale: 1})
 	if tt.HasText("模型提供的思考") || !tt.HasText("正式回答") {
 		t.Fatal("reasoning was expanded by default or replaced answer")
@@ -17,13 +18,13 @@ func TestReasoningIsCollapsedAndUserCanExpandIt(t *testing.T) {
 	if err := tt.Click("思考过程"); err != nil {
 		t.Fatal(err)
 	}
-	tt.Frame()
+	tt.Update()
 	if !tt.HasText("模型提供的思考") {
 		t.Fatal("user could not expand reasoning")
 	}
 	visible := false
 	p.Configuration.ShowReasoning = &visible
-	tt.Frame()
+	tt.Update()
 	if tt.HasText("思考过程") || tt.HasText("模型提供的思考") || !tt.HasText("正式回答") {
 		t.Fatal("global visibility switch did not hide reasoning independently")
 	}

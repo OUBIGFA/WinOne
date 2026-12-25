@@ -16,8 +16,10 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+	"winone/modules/nativeui/bindui"
 
 	"github.com/egoist/mygo"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"winone/desktopmygo/core"
@@ -156,12 +158,13 @@ func runProbe(args []string) error {
 			defer workers.Done()
 			fn()
 			work.Add(-1)
-			w.win.Invalidate()
+
+			w.win.Update(bindui.Refresh)
 		}()
 	}
 	env.Post = func(fn func()) {
 		posted.Add(1)
-		w.win.Update(func() { defer posted.Add(-1); fn() })
+		w.win.Update(bindui.Action(func() { defer posted.Add(-1); fn() }))
 	}
 	w.shell = shell.New(env, w, shell.Options{Directory: directory, EnsureHost: func() (internalhost.Snapshot, error) {
 		var snapshot internalhost.Snapshot
@@ -173,8 +176,9 @@ func runProbe(args []string) error {
 	var painted, queued, completed bool
 	var probeErr error
 	mygo.App.WhenReady(func() {
-		content := ui.View(func(c *ui.Context) {
-			ui.Column(c).Fill().Children(func() { w.shell.View(c) }).Draw(func(_ *ui.Painter, r ui.Rect) {
+		content := ui.View(bindui.View(func() {
+
+			ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() { w.shell.View() }).Draw(func(_ *ui.Painter, r ui.Rect) {
 				painted = r.W > 0 && r.H > 0
 			})
 			select {
@@ -203,9 +207,10 @@ func runProbe(args []string) error {
 					w.win.Close()
 				})
 			} else if !queued {
-				c.After(10 * time.Millisecond)
+
+				bindui.After(10 * time.Millisecond)
 			}
-		})
+		}))
 		opts := settingsWindowOptions(content)
 		opts.SkipTaskbar = true
 		w.win = mygo.NewWindow(opts)

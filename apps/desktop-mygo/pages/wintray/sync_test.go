@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"winone/modules/nativeui/bindui"
 
 	"github.com/egoist/mygo/ui"
 	"winone/desktopmygo/i18n"
@@ -110,10 +111,11 @@ func TestInstalledAppIconsPaintBesideSingleLineNames(t *testing.T) {
 		t.Cleanup(func() { enumerateInstalledApps = previous; f.page.Close() })
 		// Match the real settings host's metrics; MyGo's default theme is a
 		// different type/spacing scale from WinOne's shared theme.
-		f.tt = ui.NewTester(func(c *ui.Context) {
+		f.tt = bindui.NewTester(func() {
+			c := ui.Current()
 			c.SetTheme(kit.Theme(c.Preferences(), dark))
-			f.page.View(c)
-		}, 1300, 900)
+			f.page.View()
+		}, float32(1300), float32(900))
 		f.h.Settle(f.tt)
 		f.click(t, i18n.T("wintray.addInstalled"))
 		f.h.Shots(t, "wintray-installed-picker", f.page.View, 900, nil)
@@ -136,7 +138,7 @@ func TestInstalledAppIconsPaintBesideSingleLineNames(t *testing.T) {
 	}
 }
 
-func assertApplicationIconPixels(t *testing.T, tester *ui.Tester, name string, want color.NRGBA) {
+func assertApplicationIconPixels(t *testing.T, tester *bindui.Tester, name string, want color.NRGBA) {
 	t.Helper()
 	row, found := tester.Find(name)
 	// Use WinOne's shared one-line row limit, rather than the standalone
@@ -166,7 +168,7 @@ func TestProgramLocationDropRejectsUnsupportedFileWithoutChangingDraft(t *testin
 		t.Fatal(err)
 	}
 	button, found := f.tt.Find(i18n.T("wintray.openLocation"))
-	if !found || !f.tt.DropFiles(button.X+button.W/2, button.Y+button.H/2, path) {
+	if !found || !f.tt.DropFiles(ui.Point{X: button.X + button.W/2, Y: button.Y + button.H/2}, path) {
 		t.Fatal("the location icon has no replacement drop target")
 	}
 	f.h.Settle(f.tt)

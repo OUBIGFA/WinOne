@@ -4,7 +4,9 @@ import (
 	"math"
 	"strconv"
 	"strings"
+	"winone/modules/nativeui/bindui"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"winone/desktopmygo/kit"
@@ -17,7 +19,8 @@ import (
 // field is marked, the setting keeps its value, and leaving the field
 // shows that value again. It returns the
 // new value, nil for an empty field, and whether it changed this frame.
-func numberText(c *ui.Context, value *float64, low, high float64, whole bool, placeholder, label string) (*float64, bool) {
+func numberText(value *float64, low, high float64, whole bool, placeholder, label string) (*float64, bool) {
+	c := ui.Current()
 	t := c.Theme()
 	format := func(v *float64) string {
 		if v == nil {
@@ -25,10 +28,10 @@ func numberText(c *ui.Context, value *float64, low, high float64, whole bool, pl
 		}
 		return strconv.FormatFloat(*v, 'f', -1, 64)
 	}
-	box := ui.Row(c).MinHeight(kit.ControlHeight).Padding(0, 12).Radius(t.Radius).Background(t.Surface).
-		Border(1, t.Border).AlignItems(ui.Center).MinWidth(0).Width(160)
-	text := ui.Local(box, "text", func() string { return format(value) })
-	lastValue := ui.Local(box, "value", func() string { return format(value) })
+	box := ui.Row().Style(style.MinHeight(kit.ControlHeight), style.Padding(0, 12), style.Radius(t.Radius), style.Background(style.Palette.Surface), style.BorderWidth(1), style.BorderColor(style.Palette.Border), style.Align(style.Center), style.MinWidth(0), style.Width(160))
+
+	text := bindui.Draft("text", func() string { return format(value) })
+	lastValue := bindui.Draft("value", func() string { return format(value) })
 	// Match the shared number control: a restored setting replaces its text
 	// before TextInputBase builds the visible field, without replacing typing.
 	if current := format(value); current != *lastValue {
@@ -37,29 +40,29 @@ func numberText(c *ui.Context, value *float64, low, high float64, whole bool, pl
 	var next *float64
 	changed := false
 	box.Children(func() {
-		in := ui.TextInputBase(c, text).Grow(1).MinWidth(24).Label(label).Placeholder(placeholder)
+		sig, edited := bindui.Choice("optional-number", text)
+		in := ui.TextInputBase(sig).Placeholder(placeholder)
+		in.Style(style.Grow(1), style.MinWidth(24)).Label(label)
+		bindui.Track(text, in.Element, in.TextSelection, func(a, b int) { in.SetTextSelection(a, b) })
 		typed := strings.TrimSpace(*text)
 		v, err := strconv.ParseFloat(typed, 64)
 		valid := typed == "" || (err == nil && v >= low && v <= high && !math.IsNaN(v) && (!whole || v == math.Trunc(v)))
-		if in.Changed() && valid {
+		if edited && valid {
 			if typed != "" {
 				next = &v
 			}
 			changed = true
 		}
-		switch {
-		case !in.Focused():
-			// Not being edited, the field follows the setting: text left
-			// invalid goes back to the value in force.
-			if current := format(value); *text != current {
-				*text = current
-				c.Invalidate()
-			}
-		case !valid:
-			box.Border(1, t.Danger)
-		default:
-			box.Border(1, t.Accent)
+		if !valid {
+			box.Style(style.BorderWidth(1), style.BorderColor(style.Palette.Danger))
 		}
+		box.Style(style.FocusWithin(style.BorderColor(style.Palette.Accent)))
+		in.OnFocus(func(on bool) {
+			if !on && !valid {
+				*text = format(value)
+				sig.Set(*text)
+			}
+		})
 	})
 	*lastValue = format(value)
 	return next, changed

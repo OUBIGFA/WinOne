@@ -1,53 +1,17 @@
 {
   "module": "github.com/egoist/mygo",
-  "version": "v0.10.0",
+  "version": "v1.0.0-beta.16.0.20261225143737-7e1257add19d",
   "repository": "https://github.com/egoist/mygo",
-  "commit": "ebde9399baf2734b3361856a53f4036859973d1d",
-  "moduleSum": "h1:HpLUrlh6WES+4VYbz5K0TvUSw/v8PSdjT/ttiUYrBFM=",
+  "commit": "7e1257add19d08ec8858834c1f75cb982c9c81cc",
+  "moduleSum": "h1:rxZzwPSVwUiIPQZIWX65t1W4UadglIcjw0ADRCEYYBU=",
   "license": "MIT",
-  "notice": "licenses/desktop-go-github.com-egoist-mygo-v0.10.0-LICENSE.txt",
+  "notice": "licenses/desktop-go-github.com-egoist-mygo-v1.0.0-beta.16.0.20261225143737-7e1257add19d-LICENSE.txt",
   "licenseSHA256": "f0b56f4ab53beb6e18c5e155219c2e2b6000b5475c0ae3ddb3af3894fd9349b4",
-  "scope": "Windows Shell cross-integrity file-drop receiver adapted from WinOne's component_file_drop.rs. Native UI, OLE, hit testing and file dispatch stay upstream. Markdown tables wrap within the reading column. Opaque Windows native surfaces paint the complete interactive scene with the existing CPU renderer while D3D11 initializes asynchronously, preserving input and UI state on GPU handoff. Shared editors accept standard Windows Ctrl+Insert through their existing copy command, preserving selection and password checks. Prepared from the verified pinned module into a repository source cache; never modifies the Go module cache.",
+  "scope": "Windows Shell cross-integrity file drop, wrapping Markdown tables within the reading column and Windows Ctrl+Insert in selectable paragraphs. MyGo supplies the retained signal engine, asynchronous D3D11 initialization and text input shortcuts.",
   "patches": [
     {
-      "path": "ui/input.go",
-      "sha256": "9d2bd9fbac0d01ef71c5454229f9d44f5b6f23a6dad8be586525d7c5f8e7ce9f",
-      "edits": [
-        {
-          "oldText": "\tif s := rt.states[rt.focused]; s != nil && s.editor != nil && s.flags&(flagEditable|flagSelectable) != 0 && s.editor.wants(k) {\n\t\tif rt.textSelectionKey(s, k) {",
-          "newText": "\teditorKey := k\n\teditorKey.key = windowsCopyKey(key, mods)\n\tif s := rt.states[rt.focused]; s != nil && s.editor != nil && s.flags&(flagEditable|flagSelectable) != 0 && s.editor.wants(editorKey) {\n\t\tif rt.textSelectionKey(s, editorKey) {"
-        },
-        {
-          "oldText": "\t\ts.editor.queue = append(s.editor.queue, editEvent{kind: editKey, mods: mods, key: key})",
-          "newText": "\t\ts.editor.queue = append(s.editor.queue, editEvent{kind: editKey, mods: mods, key: editorKey.key})"
-        }
-      ]
-    },
-    {
-      "path": "ui/markdown/table.go",
-      "sha256": "ea28125598bc67e08fd9380fd363ec8d01b0c611addb93568af9161058203aeb",
-      "edits": [
-        {
-          "oldText": "scroll := ui.ScrollHorizontal(c).AlignSelf(ui.Stretch)",
-          "newText": "// WinOne keeps every table cell in the finite reading column.\n\t// Columns share available width and wrap instead of making a hidden\n\t// horizontal viewport; upstream parsing, rows and selection stay intact.\n\tscroll := ui.Column(c).FillWidth().MinWidth(0).AlignSelf(ui.Stretch)"
-        },
-        {
-          "oldText": "grid := ui.Column(c).Border(1, th.TableBorder)",
-          "newText": "grid := ui.Column(c).FillWidth().MinWidth(0).Border(1, th.TableBorder)"
-        },
-        {
-          "oldText": "rowEl := ui.Row(c).Role(ui.RoleRow).AlignItems(ui.Stretch)",
-          "newText": "rowEl := ui.Row(c).FillWidth().MinWidth(0).Role(ui.RoleRow).AlignItems(ui.Stretch)"
-        },
-        {
-          "oldText": "box := ui.Column(c).Width(widths[k]).Padding(padY, padX).Role(role)",
-          "newText": "box := ui.Column(c).Width(widths[k]).MinWidth(0).Shrink(1).Padding(padY, padX).Role(role)"
-        }
-      ]
-    },
-    {
       "path": "internal/windows/surface_drop.go",
-      "sha256": "5c9b10202b11855fa234e2cbbfa8aaade106c18f260c6fca469b374da0eaceb5",
+      "sha256": "3494eb5f6b7a60f6df17d15f16c9c5944388c1424d935555c654fe4b7d10c91d",
       "edits": [
         {
           "oldText": "func (s *surface) acceptFileDrops() {\n\tdropOnce.Do(initDropTarget)",
@@ -60,42 +24,40 @@
       ]
     },
     {
-      "path": "internal/gpu/d3d11/d3d11.go",
-      "sha256": "0bdd9f3088c5944a4db9476005bf8cec9e83e5aacf691781b539ace73b37e4f3",
+      "path": "ui/textselect.go",
+      "sha256": "7a22f27c1c6c96f7cf7e5c3950a5c87b51696aaccd137cc6d5eebbd78fe7def5",
       "edits": [
         {
-          "oldText": "\tif err := r.init(); err != nil {\n\t\tr.Release()\n\t\treturn nil, err\n\t}\n\treturn r, nil",
-          "newText": "\treturn initializeRenderer(r)"
+          "oldText": "case k.Key == KeyC && k.Mods == Cmd:",
+          "newText": "case windowsCopyKey(k.Key, k.Mods) == KeyC && k.Mods == Cmd:"
         }
       ]
     },
     {
-      "path": "ui/window.go",
-      "sha256": "ab21c3700c7680a84a8893504ce4fe6d6e1f9dafb3585356db034fa5a7bd956f",
+      "path": "ui/richtext.go",
+      "sha256": "04db28cee01decdcc0be27edb9438fc74f8b5515b6779897e9f248be82b8f8b7",
       "edits": [
         {
-          "oldText": "\th.uiFont()\n\th.textLanguage()",
-          "newText": "\th.prepareGraphics()\n\th.uiFont()\n\th.textLanguage()"
+          "oldText": "case k.Key == KeyC && k.Mods == Cmd:",
+          "newText": "case windowsCopyKey(k.Key, k.Mods) == KeyC && k.Mods == Cmd:"
+        }
+      ]
+    },
+    {
+      "path": "ui/markdown/table.go",
+      "sha256": "dfa9cabc9d3ea99b53197dee7cc2ac48b2adb0af9f86fc820cf0fefefb7ea193",
+      "edits": [
+        {
+          "oldText": "style.Overflow(style.ScrollX), style.Align(style.Start)",
+          "newText": "style.Width(style.Percent(100)), style.MinWidth(0), style.Align(style.Stretch)"
         },
         {
-          "oldText": "\tgpu  gpuRenderer\n",
-          "newText": "\tgpu  gpuRenderer\n\tpreparing *gpuPreparation\n"
+          "oldText": "style.Overflow(style.Clip), style.NoShrink(true)",
+          "newText": "style.Overflow(style.Clip), style.MinWidth(0), style.NoShrink(true)"
         },
         {
-          "oldText": "func (h *windowHost) makeGPU() {\n",
-          "newText": "func (h *windowHost) makeGPU() {\n\tif p := h.preparing; p != nil {\n\t\tselect {\n\t\tcase <-p.ready:\n\t\tdefault:\n\t\t\treturn // The complete scene and input continue on the CPU.\n\t\t}\n\t}\n"
-        },
-        {
-          "oldText": "\tr, err := newGPU(n)",
-          "newText": "\tconstruct := func() (gpuRenderer, error) { return newGPU(n) }\n\tif p := h.preparing; p != nil {\n\t\th.preparing = nil\n\t\tconstruct = func() (gpuRenderer, error) { return p.finish(n) }\n\t}\n\tr, err := construct()"
-        },
-        {
-          "oldText": "\th.gpu, h.gpuSince = r, time.Now()",
-          "newText": "\th.soft.Release() // The GPU owns the next frame; free the CPU buffer now.\n\th.gpu, h.gpuSince = r, time.Now()"
-        },
-        {
-          "oldText": "func (h *windowHost) detach() {\n\th.detached = true",
-          "newText": "func (h *windowHost) detach() {\n\th.detached = true\n\th.cancelGraphics()"
+          "oldText": "style.Padding(padY, padX), style.NoShrink(true)",
+          "newText": "style.Padding(padY, padX), style.MinWidth(0), style.Shrink(1)"
         }
       ]
     }
@@ -112,26 +74,6 @@
     {
       "path": "internal/windows/surface_file_drop_winone.go",
       "source": "surface_file_drop_windows.go"
-    },
-    {
-      "path": "internal/gpu/d3d11/winone_async_device_windows.go",
-      "source": "async_device_windows.go"
-    },
-    {
-      "path": "internal/gpu/d3d11/winone_async_device_test.go",
-      "source": "async_device_test.go"
-    },
-    {
-      "path": "ui/winone_async_gpu_windows.go",
-      "source": "async_gpu_windows.go"
-    },
-    {
-      "path": "ui/winone_async_gpu.go",
-      "source": "async_gpu.go"
-    },
-    {
-      "path": "ui/winone_async_gpu_test.go",
-      "source": "async_gpu_test.go"
     }
   ]
 }

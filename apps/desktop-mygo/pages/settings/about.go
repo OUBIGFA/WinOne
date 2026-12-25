@@ -6,7 +6,9 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"winone/modules/nativeui/bindui"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"winone/desktopmygo/core"
@@ -21,22 +23,22 @@ import (
 // handler; tests replace it.
 var shellOpen = desktop.ShellOpen
 
-func (p *page) about(c *ui.Context) {
-	p.updates.view(c)
+func (p *page) about() {
+	p.updates.view()
 	connected := "shell.disconnected"
 	if p.loaded && p.err == "" {
 		connected = "shell.connected"
 	}
-	kit.Group(c, icons.Activity, i18n.T("shell.background"), "", func() {
-		kit.Row(c, i18n.T("shell.connection"), i18n.T("shell.backgroundHint"), func() {
+	kit.Group(icons.Activity, i18n.T("shell.background"), "", func() {
+		kit.Row(i18n.T("shell.connection"), i18n.T("shell.backgroundHint"), func() {
 			if connected == "shell.connected" {
-				kit.SuccessBadge(c, i18n.T(connected))
+				kit.SuccessBadge(i18n.T(connected))
 			} else {
-				kit.Badge(c, i18n.T(connected), kit.Caution)
+				kit.Badge(i18n.T(connected), kit.Caution)
 			}
 		})
 	})
-	p.logs.view(c)
+	p.logs.view()
 }
 
 // updateInfo is the build's version and whether it has an update source.
@@ -230,13 +232,13 @@ func releaseURL(address string) bool {
 		tag != "" && only(tag, ".-")
 }
 
-func (u *updater) view(c *ui.Context) {
+func (u *updater) view() {
 	if u.online != nil {
-		u.viewOnline(c)
+		u.viewOnline()
 		return
 	}
-	kit.Section(c, icons.RefreshCw, i18n.T("updates.title"), "", func() {
-		kit.Panel(c, func() {
+	kit.Section(icons.RefreshCw, i18n.T("updates.title"), "", func() {
+		kit.Panel(func() {
 			label := i18n.T("updates.loading")
 			if u.info != nil {
 				label = i18n.T("updates.version", "version", u.info.Version)
@@ -245,28 +247,31 @@ func (u *updater) view(c *ui.Context) {
 			if u.info != nil && !u.info.Configured || u.result != nil && u.result.State == "not_configured" {
 				help = kit.Visible(i18n.T("updates.notConfigured"))
 			}
-			kit.Row(c, label, help, func() {
-				if kit.Button(c, i18n.T("updates.check"), icons.RefreshCw, u.checking).Disabled(u.info == nil || !u.info.Configured).Clicked() {
+			kit.Row(label, help, func() {
+				kit.Button(i18n.T("updates.check"), icons.RefreshCw, u.checking).Disabled(u.info == nil || !u.info.Configured).OnClick(bindui.Action(func() {
 					u.check()
-				}
-				if u.checking && kit.Button(c, i18n.T("updates.cancel"), icons.X, false).Clicked() {
-					u.cancel()
+				}))
+
+				if u.checking {
+					kit.Button(i18n.T("updates.cancel"), icons.X, false).OnClick(bindui.Action(func() {
+						u.cancel()
+					}))
 				}
 			})
 			switch {
 			case u.result != nil && u.result.State == "available":
-				kit.Row(c, i18n.T("updates.available", "version", u.result.LatestVersion), "", func() {
-					if kit.Button(c, i18n.T("updates.release"), icons.ExternalLink, u.opening).Clicked() {
+				kit.Row(i18n.T("updates.available", "version", u.result.LatestVersion), "", func() {
+					kit.Button(i18n.T("updates.release"), icons.ExternalLink, u.opening).OnClick(bindui.Action(func() {
 						u.open()
-					}
+					}))
 				}).Role(ui.RoleStatus)
 			case u.result != nil && u.result.State == "up_to_date":
-				kit.Row(c, i18n.T("updates.current"), "", nil).Role(ui.RoleStatus)
+				kit.Row(i18n.T("updates.current"), "", nil).Role(ui.RoleStatus)
 			}
 		})
 		switch {
 		case u.err == "cancelled":
-			kit.Status(c, i18n.T("updates.cancelled"))
+			kit.Status(i18n.T("updates.cancelled"))
 		case u.err != "":
 			key := u.err
 			if !slices.Contains(updateErrors, key) {
@@ -277,12 +282,12 @@ func (u *updater) view(c *ui.Context) {
 			var retry func()
 			if u.info == nil {
 				retry = func() {
-					if kit.Button(c, i18n.T("common.retry"), icons.RefreshCw, false).Clicked() {
+					kit.Button(i18n.T("common.retry"), icons.RefreshCw, false).OnClick(bindui.Action(func() {
 						u.load()
-					}
+					}))
 				}
 			}
-			kit.Notice(c, kit.Failure, "", i18n.T("updates."+key), retry)
+			kit.Notice(kit.Failure, "", i18n.T("updates."+key), retry)
 		}
 	})
 }
@@ -342,30 +347,31 @@ func (l *logs) open() {
 	})
 }
 
-func (l *logs) view(c *ui.Context) {
-	kit.Section(c, icons.FileText, i18n.T("diagnostics.title"), "", func() {
+func (l *logs) view() {
+	kit.Section(icons.FileText, i18n.T("diagnostics.title"), "", func() {
 		if l.err != "" {
-			kit.Notice(c, kit.Failure, "", l.err, nil)
+			kit.Notice(kit.Failure, "", l.err, nil)
 		}
 		if l.openErr != "" {
-			kit.Notice(c, kit.Failure, "", l.openErr, nil)
+			kit.Notice(kit.Failure, "", l.openErr, nil)
 		}
 		// One panel: the actions, then a row for each log, as the groups
 		// above it are laid out.
-		kit.Panel(c, func() {
-			kit.Stack(c, "", "", func() {
-				ui.Row(c).Gap(8).Wrap().AlignItems(ui.Center).Children(func() {
-					if kit.Button(c, i18n.T("diagnostics.refresh"), icons.RefreshCw, false).Disabled(l.loading).Clicked() {
+		kit.Panel(func() {
+			kit.Stack("", "", func() {
+				ui.Row().Style(style.Gap(8), style.Wrap(true), style.Align(style.Center)).Children(func() {
+					kit.Button(i18n.T("diagnostics.refresh"), icons.RefreshCw, false).Disabled(l.loading).OnClick(bindui.Action(func() {
 						l.read()
-					}
+					}))
 					available := l.data != nil && l.data.FolderAvailable
-					if kit.Button(c, i18n.T("diagnostics.openFolder"), icons.FolderOpen, false).Disabled(l.opening || !available).Clicked() {
+					kit.Button(i18n.T("diagnostics.openFolder"), icons.FolderOpen, false).Disabled(l.opening || !available).OnClick(bindui.Action(func() {
 						l.open()
-					}
+					}))
+
 					if l.loading {
-						ui.Row(c).Gap(8).AlignItems(ui.Center).Role(ui.RoleStatus).Children(func() {
-							kit.Loader(c)
-							kit.Help(c, i18n.T("diagnostics.loading"))
+						ui.Row().Style(style.Gap(8), style.Align(style.Center)).Role(ui.RoleStatus).Children(func() {
+							kit.Loader()
+							kit.Help(i18n.T("diagnostics.loading"))
 						})
 					}
 				})
@@ -374,24 +380,23 @@ func (l *logs) view(c *ui.Context) {
 				return
 			}
 			if len(l.data.Entries) == 0 {
-				kit.Stack(c, "", kit.Visible(i18n.T("diagnostics.empty")), func() {})
+				kit.Stack("", kit.Visible(i18n.T("diagnostics.empty")), func() {})
 			}
-			t := c.Theme()
+
 			for _, entry := range l.data.Entries {
 				title := i18n.T("diagnostics." + entry.Name)
-				ui.Column(c.Key(entry.Name)).FillWidth().Padding(12, kit.RowPadX).Gap(8).Children(func() {
-					kit.Label(c, title).Role(ui.RoleHeading).Level(3)
+				ui.Column().Key(entry.Name).Style(style.Width(style.Fill), style.Padding(12, kit.RowPadX), style.Gap(8)).Children(func() {
+					kit.Label(title).Role(ui.RoleHeading).Level(3)
 					if entry.Truncated {
-						kit.Help(c, i18n.T("diagnostics.truncated"))
+						kit.Help(i18n.T("diagnostics.truncated"))
 					}
 					if !entry.Available || entry.Text == "" {
-						kit.Help(c, kit.Visible(i18n.T("diagnostics.empty")))
+						kit.Help(kit.Visible(i18n.T("diagnostics.empty")))
 						return
 					}
 					// A read-only text area lays out only the lines in view and
 					// lets the log be selected and copied with the keyboard.
-					ui.TextArea(c, l.texts[entry.Name]).ReadOnly(true).Label(title).Height(260).FillWidth().
-						Font(kit.MonoFont).FontSize(kit.HelpSize(c)).Background(t.Surface)
+					bindui.Area(l.texts[entry.Name]).ReadOnly(true).Label(title).Style(style.Height(260), style.Width(style.Fill), style.Font(kit.MonoFont), style.FontSize(kit.HelpSize()), style.Background(style.Palette.Surface))
 				})
 			}
 		})

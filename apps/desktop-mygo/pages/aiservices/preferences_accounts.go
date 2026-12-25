@@ -5,7 +5,9 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"winone/modules/nativeui/bindui"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"winone/desktopmygo/i18n"
 	"winone/desktopmygo/kit"
@@ -43,61 +45,62 @@ func (e *editor) preferenceAccounts(pr *provider) []string {
 	return unique(ids)
 }
 
-func (e *editor) accountPreferences(c *ui.Context, pr *provider, locked bool) {
+func (e *editor) accountPreferences(pr *provider, locked bool) {
 	s := &pr.ProviderPreferences
-	kit.Panel(c, func() {
-		kit.Stack(c, "", "", func() {
-			nativeSelect(c, i18n.T("ai.keyStrategy"), &s.Routing, options(
+	kit.Panel(func() {
+		kit.Stack("", "", func() {
+			nativeSelect(i18n.T("ai.keyStrategy"), &s.Routing, options(
 				"", i18n.T("ai.routingSmart"), "order", i18n.T("ai.orderedKeys"),
 				"rotate", i18n.T("ai.roundRobinKeys"), "usage", i18n.T("ai.routingUsage"),
 				"pace", i18n.T("ai.routingPace"), "weight", i18n.T("ai.routingWeight"),
 				"free", i18n.T("ai.routingFree"), "fast", i18n.T("ai.routingFast"),
 				"drain", i18n.T("ai.routingDrain"), "pace-drain", upstreamT("Before expiry, one by one")), locked)
-			nativeSelect(c, i18n.T("ai.affinity"), &s.Affinity, options(
+			nativeSelect(i18n.T("ai.affinity"), &s.Affinity, options(
 				"", i18n.T("ai.automatic"), "session", i18n.T("ai.affinitySession"),
 				"turn", i18n.T("ai.affinityTurn"), "off", i18n.T("ai.affinityOff"),
 				"strict", i18n.T("ai.affinityStrict")), locked)
 		})
-		kit.Toggle(c, &s.Sink, i18n.T("ai.routingSink"), "").Disabled(locked)
+		kit.Toggle(&s.Sink, i18n.T("ai.routingSink"), "").Disabled(locked)
 	})
 	ids := e.preferenceAccounts(pr)
 	if !slices.Contains(ids, e.preferenceAccount) && len(ids) > 0 {
 		e.preferenceAccount = ids[0]
 	}
-	ui.Column(c).FillWidth().Gap(12).Children(func() {
-		kit.Help(c, i18n.T("ai.accountMapHint"))
+	ui.Column().Style(style.Width(style.Fill), style.Gap(12)).Children(func() {
+		kit.Help(i18n.T("ai.accountMapHint"))
 		if len(ids) > 0 {
-			nativeSelect(c, i18n.T("aiOptions.account"), &e.preferenceAccount, stringChoices(ids), locked)
+			nativeSelect(i18n.T("aiOptions.account"), &e.preferenceAccount, stringChoices(ids), locked)
 		}
-		ui.Row(c).FillWidth().Gap(8).Wrap().Children(func() {
-			kit.TextInput(c, &e.newPreferenceAccount).Grow(1).MinWidth(160).Placeholder(i18n.T("aiOptions.accountID")).Label(i18n.T("aiOptions.accountID")).Disabled(locked)
-			if kit.Button(c, i18n.T("aiOptions.addAccount"), icons.Plus, false).Disabled(locked || strings.TrimSpace(e.newPreferenceAccount) == "").Clicked() {
+		ui.Row().Style(style.Width(style.Fill), style.Gap(8), style.Wrap(true)).Children(func() {
+			kit.TextInput(&e.newPreferenceAccount).Style(style.Grow(1), style.MinWidth(160)).Placeholder(i18n.T("aiOptions.accountID")).Label(i18n.T("aiOptions.accountID")).Disabled(locked)
+
+			kit.Button(i18n.T("aiOptions.addAccount"), icons.Plus, false).Disabled(locked || strings.TrimSpace(e.newPreferenceAccount) == "").OnClick(bindui.Action(func() {
 				e.preferenceAccount = strings.TrimSpace(e.newPreferenceAccount)
 				if pr.AuthMode == "account" {
 					e.preferenceAccount = strings.ToLower(e.preferenceAccount)
 				}
 				e.newPreferenceAccount = ""
-			}
+			}))
 		})
 	})
-	e.callerAccountPreferences(c, pr, locked)
+	e.callerAccountPreferences(pr, locked)
 	id := e.preferenceAccount
 	if id == "" {
-		kit.Empty(c, icons.Users, i18n.T("aiOptions.noAccounts"), i18n.T("aiOptions.noAccountsHint"), nil)
+		kit.Empty(icons.Users, i18n.T("aiOptions.noAccounts"), i18n.T("aiOptions.noAccountsHint"), nil)
 		return
 	}
 	// Key the form by identity so a control's text cannot leak to another account.
-	ui.Column(c.Key(id)).FillWidth().Gap(kit.GroupGap).Children(func() {
+	ui.Column().Key(id).Style(style.Width(style.Fill), style.Gap(kit.GroupGap)).Children(func() {
 		if pr.AuthMode == "api-key" {
-			e.keyOptions(c, pr, id, locked)
-			e.keySpending(c, pr, id, locked)
+			e.keyOptions(pr, id, locked)
+			e.keySpending(pr, id, locked)
 			return
 		}
-		kit.Group(c, nil, id, "", func() {
+		kit.Group(nil, id, "", func() {
 			if pr.Agent == "codex" {
 				global := e.p.draft.Value.settings()
 				enabled := slices.Contains(global.CodexAutoReset, id)
-				kit.Toggle(c, &enabled, i18n.T("aiUpdate.autoReset"), i18n.T("aiUpdate.autoResetHint")).Disabled(locked)
+				kit.Toggle(&enabled, i18n.T("aiUpdate.autoReset"), i18n.T("aiUpdate.autoResetHint")).Disabled(locked)
 				if enabled && !slices.Contains(global.CodexAutoReset, id) {
 					global.CodexAutoReset = append(global.CodexAutoReset, id)
 				}
@@ -105,7 +108,7 @@ func (e *editor) accountPreferences(c *ui.Context, pr *provider, locked bool) {
 					global.CodexAutoReset = slices.DeleteFunc(global.CodexAutoReset, func(v string) bool { return v == id })
 				}
 			}
-			kit.Stack(c, i18n.T("ai.accountNames"), "", func() {
+			kit.Stack(i18n.T("ai.accountNames"), "", func() {
 				f := e.fields.get(id + ":name")
 				if text, changed := f.sync(s.AccountNames[id]); changed {
 					if s.AccountNames == nil {
@@ -117,14 +120,14 @@ func (e *editor) accountPreferences(c *ui.Context, pr *provider, locked bool) {
 						s.AccountNames[id] = text
 					}
 				}
-				kit.TextInput(c, &f.text).FillWidth().Label(i18n.T("ai.accountNames")).Disabled(locked)
+				kit.TextInput(&f.text).Style(style.Width(style.Fill)).Label(i18n.T("ai.accountNames")).Disabled(locked)
 			})
-			accountNumber(c, i18n.T("ai.accountWeights"), &s.AccountWeights, id, 1, 1000, locked)
-			accountNumber(c, i18n.T("ai.accountConcurrency"), &s.AccountConcurrency, id, 0, 1024, locked)
-			accountNumber(c, i18n.T("ai.accountCaps"), &s.AccountCaps, id, 1, 99, locked)
-			kit.Stack(c, "", "", func() {
+			accountNumber(i18n.T("ai.accountWeights"), &s.AccountWeights, id, 1, 1000, locked)
+			accountNumber(i18n.T("ai.accountConcurrency"), &s.AccountConcurrency, id, 0, 1024, locked)
+			accountNumber(i18n.T("ai.accountCaps"), &s.AccountCaps, id, 1, 99, locked)
+			kit.Stack("", "", func() {
 				proxy := s.AccountProxies[id]
-				e.proxyPreference(c, id, &proxy, locked)
+				e.proxyPreference(id, &proxy, locked)
 				if proxy != s.AccountProxies[id] {
 					if s.AccountProxies == nil {
 						s.AccountProxies = map[string]string{}
@@ -137,9 +140,10 @@ func (e *editor) accountPreferences(c *ui.Context, pr *provider, locked bool) {
 				}
 			})
 		})
-		kit.Group(c, nil, i18n.T("ai.accountModels"), i18n.T("aiOptions.modelsHint"), func() {
+		kit.Group(nil, i18n.T("ai.accountModels"), i18n.T("aiOptions.modelsHint"), func() {
 			all := s.AccountModelsAll[id]
-			if kit.Toggle(c, &all, nativeT("accountModelsAll"), nativeT("accountModelsAllHint")).Disabled(locked).Changed() {
+
+			kit.Toggle(&all, nativeT("accountModelsAll"), nativeT("accountModelsAllHint")).Disabled(locked).OnChange(bindui.Action(func() {
 				if s.AccountModelsAll == nil {
 					s.AccountModelsAll = map[string]bool{}
 				}
@@ -148,10 +152,10 @@ func (e *editor) accountPreferences(c *ui.Context, pr *provider, locked bool) {
 				} else {
 					delete(s.AccountModelsAll, id)
 				}
-			}
-			kit.Stack(c, "", "", func() {
+			}))
+			kit.Stack("", "", func() {
 				models := s.AccountModels[id]
-				e.preferenceList(c, id+":models", i18n.T("ai.accountModels"), &models, locked)
+				e.preferenceList(id+":models", i18n.T("ai.accountModels"), &models, locked)
 				if !slices.Equal(models, s.AccountModels[id]) {
 					if s.AccountModels == nil {
 						s.AccountModels = map[string][]string{}
@@ -164,11 +168,11 @@ func (e *editor) accountPreferences(c *ui.Context, pr *provider, locked bool) {
 				}
 			})
 		})
-		e.accountWindowCaps(c, pr, id, locked)
+		e.accountWindowCaps(pr, id, locked)
 		if pr.AuthMode == "api-key" {
-			e.keySpending(c, pr, id, locked)
+			e.keySpending(pr, id, locked)
 		}
-		if kit.GhostButton(c, i18n.T("aiOptions.removeAccount"), icons.RotateCcw, false).Disabled(locked).Clicked() {
+		kit.GhostButton(i18n.T("aiOptions.removeAccount"), icons.RotateCcw, false).Disabled(locked).OnClick(bindui.Action(func() {
 			delete(s.AccountNames, id)
 			delete(s.AccountWeights, id)
 			delete(s.AccountConcurrency, id)
@@ -188,17 +192,17 @@ func (e *editor) accountPreferences(c *ui.Context, pr *provider, locked bool) {
 					delete(e.fields, key)
 				}
 			}
-		}
+		}))
 	})
 }
 
-func accountNumber(c *ui.Context, label string, values *map[string]int, id string, low, high float64, locked bool) {
+func accountNumber(label string, values *map[string]int, id string, low, high float64, locked bool) {
 	var current *float64
 	if v, ok := (*values)[id]; ok {
 		n := float64(v)
 		current = &n
 	}
-	numberRow(c, label, current, low, high, true, i18n.T("aiOptions.default"), locked, func(v *float64) {
+	numberRow(label, current, low, high, true, i18n.T("aiOptions.default"), locked, func(v *float64) {
 		if *values == nil {
 			*values = map[string]int{}
 		}
@@ -210,21 +214,21 @@ func accountNumber(c *ui.Context, label string, values *map[string]int, id strin
 	})
 }
 
-func (e *editor) accountWindowCaps(c *ui.Context, pr *provider, id string, locked bool) {
+func (e *editor) accountWindowCaps(pr *provider, id string, locked bool) {
 	s := &pr.ProviderPreferences
-	kit.Group(c, nil, i18n.T("ai.accountWindowCaps"), i18n.T("ai.windowCapsHint"), func() {
+	kit.Group(nil, i18n.T("ai.accountWindowCaps"), i18n.T("ai.windowCapsHint"), func() {
 		caps := s.AccountWindowCaps[id]
 		amounts := s.AccountWindowAmounts[id]
 		if len(caps)+len(amounts) == 0 {
-			kit.Stack(c, "", i18n.T("aiOptions.noWindowCaps"), func() {})
+			kit.Stack("", i18n.T("aiOptions.noWindowCaps"), func() {})
 		}
 		for _, name := range unique(append(sortedKeys(caps), sortedKeys(amounts)...)) {
-			kit.Stack(c.Key(name), name, nativeT("windowAmountHint"), func() {
+			kit.Stack(name, nativeT("windowAmountHint"), func() {
 				mode := "share"
 				if _, fixed := amounts[name]; fixed {
 					mode = "amount"
 				}
-				if nativeSelect(c, nativeT("windowCapMode"), &mode, options("share", nativeT("windowShare"), "amount", nativeT("windowAmount")), locked) {
+				if nativeSelect(nativeT("windowCapMode"), &mode, options("share", nativeT("windowShare"), "amount", nativeT("windowAmount")), locked) {
 					if mode == "amount" {
 						if amounts == nil {
 							amounts = map[string]float64{}
@@ -240,10 +244,12 @@ func (e *editor) accountWindowCaps(c *ui.Context, pr *provider, id string, locke
 					}
 				}
 				if mode == "share" {
-					accountNumber(c.Key(mode), nativeT("windowShare"), &caps, name, 1, 100, locked)
+
+					accountNumber(nativeT("windowShare"), &caps, name, 1, 100, locked)
 				} else {
 					current := amounts[name]
-					numberRow(c.Key(mode), nativeT("windowAmount"), &current, .001, math.MaxFloat64, false, "", locked, func(v *float64) {
+
+					numberRow(nativeT("windowAmount"), &current, .001, math.MaxFloat64, false, "", locked, func(v *float64) {
 						if v == nil {
 							delete(amounts, name)
 						} else {
@@ -251,18 +257,20 @@ func (e *editor) accountWindowCaps(c *ui.Context, pr *provider, id string, locke
 						}
 					})
 				}
-			})
+			}).Key(name)
+
 		}
-		kit.Stack(c, "", "", func() {
-			ui.Row(c).FillWidth().Gap(8).Wrap().Children(func() {
-				kit.TextInput(c, &e.newCapWindow).Grow(1).MinWidth(140).Label(i18n.T("aiOptions.windowName")).Placeholder(i18n.T("aiOptions.windowName")).Disabled(locked)
-				if kit.Button(c, i18n.T("aiOptions.addCap"), icons.Plus, false).Disabled(locked || strings.TrimSpace(e.newCapWindow) == "").Clicked() {
+		kit.Stack("", "", func() {
+			ui.Row().Style(style.Width(style.Fill), style.Gap(8), style.Wrap(true)).Children(func() {
+				kit.TextInput(&e.newCapWindow).Style(style.Grow(1), style.MinWidth(140)).Label(i18n.T("aiOptions.windowName")).Placeholder(i18n.T("aiOptions.windowName")).Disabled(locked)
+
+				kit.Button(i18n.T("aiOptions.addCap"), icons.Plus, false).Disabled(locked || strings.TrimSpace(e.newCapWindow) == "").OnClick(bindui.Action(func() {
 					if caps == nil {
 						caps = map[string]int{}
 					}
 					caps[strings.TrimSpace(e.newCapWindow)] = 100
 					e.newCapWindow = ""
-				}
+				}))
 			})
 		})
 		if len(caps) > 0 {
@@ -284,15 +292,15 @@ func (e *editor) accountWindowCaps(c *ui.Context, pr *provider, id string, locke
 	})
 }
 
-func (e *editor) keySpending(c *ui.Context, pr *provider, id string, locked bool) {
+func (e *editor) keySpending(pr *provider, id string, locked bool) {
 	s := &pr.ProviderPreferences
-	kit.Group(c, nil, nativeT("ownBalance"), nativeT("ownBalanceHint"), func() {
+	kit.Group(nil, nativeT("ownBalance"), nativeT("ownBalanceHint"), func() {
 		balance, has := s.KeyOwnBalances[id]
 		currency := "usd"
 		if balance.CNY != nil {
 			currency = "cny"
 		}
-		changed := choiceRow(c, i18n.T("aiComplete.balanceCurrency"), i18n.T("aiComplete.balanceCurrencyHint"), &currency, options("usd", "USD", "cny", "CNY"), locked)
+		changed := choiceRow(i18n.T("aiComplete.balanceCurrency"), i18n.T("aiComplete.balanceCurrencyHint"), &currency, options("usd", "USD", "cny", "CNY"), locked)
 		if changed {
 			amount := balance.USD
 			if balance.CNY != nil {
@@ -314,7 +322,7 @@ func (e *editor) keySpending(c *ui.Context, pr *provider, id string, locked bool
 				amount = balance.CNY
 			}
 		}
-		numberRow(c, i18n.T("aiComplete.balanceAmount"), amount, 0, 1000000, false, i18n.T("aiOptions.default"), locked, func(v *float64) {
+		numberRow(i18n.T("aiComplete.balanceAmount"), amount, 0, 1000000, false, i18n.T("aiOptions.default"), locked, func(v *float64) {
 			changed = true
 			if v == nil {
 				has = false
@@ -331,7 +339,7 @@ func (e *editor) keySpending(c *ui.Context, pr *provider, id string, locked bool
 			if balance.Refill != nil {
 				every = balance.Refill.Every
 			}
-			if choiceRow(c, i18n.T("aiComplete.balanceRefill"), "", &every, options("", i18n.T("aiComplete.noRefill"), "week", i18n.T("aiComplete.weekly"), "month", i18n.T("aiComplete.monthly")), locked) {
+			if choiceRow(i18n.T("aiComplete.balanceRefill"), "", &every, options("", i18n.T("aiComplete.noRefill"), "week", i18n.T("aiComplete.weekly"), "month", i18n.T("aiComplete.monthly")), locked) {
 				changed = true
 				balance.Refill = nil
 				if every != "" {
@@ -344,7 +352,7 @@ func (e *editor) keySpending(c *ui.Context, pr *provider, id string, locked bool
 				if every == "week" {
 					max, label = 7, i18n.T("aiComplete.weekDay")
 				}
-				numberRow(c, label, &day, 1, max, true, "1", locked, func(v *float64) {
+				numberRow(label, &day, 1, max, true, "1", locked, func(v *float64) {
 					if v != nil {
 						balance.Refill.Day = int(*v)
 						changed = true
@@ -352,9 +360,12 @@ func (e *editor) keySpending(c *ui.Context, pr *provider, id string, locked bool
 				})
 			}
 		}
-		if has && kit.Button(c, nativeT("resetBalanceTime"), icons.RefreshCw, false).Disabled(locked).Clicked() {
-			balance.At = time.Now().UTC()
-			changed = true
+
+		if has {
+			kit.Button(nativeT("resetBalanceTime"), icons.RefreshCw, false).Disabled(locked).OnClick(bindui.Action(func() {
+				balance.At = time.Now().UTC()
+				changed = true
+			}))
 		}
 		if changed {
 			if has {
@@ -367,17 +378,17 @@ func (e *editor) keySpending(c *ui.Context, pr *provider, id string, locked bool
 			}
 		}
 	})
-	kit.Group(c, nil, i18n.T("ai.keySpendCaps"), i18n.T("ai.keySpendCapsHint"), func() {
+	kit.Group(nil, i18n.T("ai.keySpendCaps"), i18n.T("ai.keySpendCapsHint"), func() {
 		cap := s.KeySpendCaps[id]
 		var amount *float64
 		if cap.USD > 0 {
 			amount = &cap.USD
 		}
-		numberRow(c, i18n.T("ai.keySpendCaps"), amount, .001, 1000000, false, i18n.T("aiOptions.default"), locked, func(v *float64) { cap.USD = value(v) })
+		numberRow(i18n.T("ai.keySpendCaps"), amount, .001, 1000000, false, i18n.T("aiOptions.default"), locked, func(v *float64) { cap.USD = value(v) })
 		if cap.Period == "" {
 			cap.Period = "month"
 		}
-		choiceRow(c, i18n.T("aiOptions.period"), "", &cap.Period, options("day", i18n.T("aiOptions.day"), "month", i18n.T("aiOptions.month"), "total", i18n.T("aiOptions.total")), locked)
+		choiceRow(i18n.T("aiOptions.period"), "", &cap.Period, options("day", i18n.T("aiOptions.day"), "month", i18n.T("aiOptions.month"), "total", i18n.T("aiOptions.total")), locked)
 		if cap.USD > 0 {
 			if s.KeySpendCaps == nil {
 				s.KeySpendCaps = map[string]ai.SpendCap{}

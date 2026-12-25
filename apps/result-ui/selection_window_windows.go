@@ -2,7 +2,9 @@ package resultui
 
 import (
 	"errors"
+	"math"
 	"unsafe"
+	"winone/modules/nativeui/bindui"
 )
 
 type selectionRect struct{ Left, Top, Right, Bottom int32 }
@@ -16,6 +18,51 @@ type selectionMonitor struct {
 // here are physical pixels, matching Win32; MyGo receives the normal resize
 // notification and lays out the same shared content at its logical DPI size.
 func fitResultWindow(window, monitor uintptr) error {
+	return sizeResultWindow(window, monitor, 0)
+}
+
+// Measure the laid-out reading surface, including wrapped text and tables.
+// Post the native resize outside the frame, and coalesce streamed updates.
+func (c *Controller) scheduleGrowth() {
+	if !c.growthPending || c.growthScheduled || c.Window == nil || c.Toolbar || c.Panel.vocabulary != nil && c.Panel.vocabulary.open {
+		return
+	}
+	c.growthPending = false
+	if !c.Panel.Configuration.AutoGrowResults {
+		return
+	}
+	c.growthScheduled = true
+	epoch := c.sequence
+	c.Window.Update(func() {
+		c.growthScheduled = false
+		if c.ctx.Err() != nil || epoch != c.sequence || !c.Panel.Configuration.AutoGrowResults || c.Panel.vocabulary != nil && c.Panel.vocabulary.open {
+			return
+		}
+		// MyGo publishes TrackScroll after running all AfterFrame hooks.
+		// Reading here sees this frame, including a non-streaming single reply.
+		overflow := c.Panel.scroll.MaxY()
+		if overflow <= 0 {
+			return
+		}
+		if err := sizeResultWindow(c.Window.NativeHandle(), 0, overflow); err != nil {
+			c.Panel.Error = err.Error()
+			bindui.Refresh()
+		}
+	})
+}
+
+func grownBounds(rect, work selectionRect, overflow float32, dpi uintptr) selectionRect {
+	extra := int32(math.Ceil(float64(overflow) * float64(dpi) / 96))
+	height := min(rect.Bottom-rect.Top+extra, work.Bottom-work.Top)
+	if height <= rect.Bottom-rect.Top {
+		return rect
+	}
+	rect.Top = max(work.Top, min(rect.Top, work.Bottom-height))
+	rect.Bottom = rect.Top + height
+	return rect
+}
+
+func sizeResultWindow(window, monitor uintptr, overflow float32) error {
 	if monitor == 0 {
 		monitor, _, _ = frameUser.NewProc("MonitorFromWindow").Call(window, 2)
 	}
@@ -31,6 +78,16 @@ func fitResultWindow(window, monitor uintptr) error {
 	dpi, _, _ := frameDPI.Call(window)
 	if dpi == 0 {
 		dpi = 96
+	}
+	if overflow > 0 {
+		target := grownBounds(rect, info.Work, overflow, dpi)
+		if target == rect {
+			return nil
+		}
+		if ok, _, _ := frameUser.NewProc("SetWindowPos").Call(window, 0, uintptr(target.Left), uintptr(target.Top), uintptr(target.Right-target.Left), uintptr(target.Bottom-target.Top), 0x14); ok == 0 {
+			return errors.New("无法增高结果窗口")
+		}
+		return nil
 	}
 	margin := int32(12 * dpi / 96)
 	width := min(rect.Right-rect.Left, max(1, info.Work.Right-info.Work.Left-2*margin))

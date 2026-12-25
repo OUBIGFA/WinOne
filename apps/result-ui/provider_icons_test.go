@@ -2,12 +2,14 @@ package resultui
 
 import (
 	"bytes"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"image/png"
 	"math"
 	"os"
 	"strings"
 	"testing"
+	"winone/modules/nativeui/bindui"
 	"winone/modules/nativeui/design"
 )
 
@@ -22,13 +24,16 @@ func TestBundledProviderArtworkRenders(t *testing.T) {
 			names = append(names, strings.TrimSuffix(entry.Name(), ".svg"))
 		}
 	}
-	tt := ui.NewTester(func(c *ui.Context) {
-		ui.Row(c).Fill().Wrap().Gap(12).Padding(12).Background(ui.Hex("#ffffff")).Children(func() {
+	tt := bindui.NewTester(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Height(s.Fill), s.Wrap(true), s.Gap(12), s.Padding(12), s.Background(s.Hex("#ffffff"))).Children(func() {
 			for _, name := range names {
-				ui.Column(c).Width(120).Height(86).Center().Children(func() { ui.Image(c, providerSVG(name)).Size(36, 36); ui.Text(c, name).FontSize(12) })
+				ui.Column().Style(s.Width(120), s.Height(86), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+					ui.Image(providerSVG(name)).Style(s.Width(36), s.Height(36))
+					ui.Text(name).Style(s.FontSize(12))
+				})
 			}
 		})
-	}, 816, 330)
+	}, float32(816), float32(330))
 	if path := os.Getenv("WINONE_PROVIDER_ICON_PREVIEW"); path != "" {
 		file, err := os.Create(path)
 		if err != nil {
@@ -73,11 +78,13 @@ func TestKimiLightArtworkKeepsVisibleBodyAndBlueAccent(t *testing.T) {
 func TestProviderArtworkUsesColorOnlyInLightTheme(t *testing.T) {
 	for _, theme := range []string{"light", "dark"} {
 		p := NewPanel("ocr", "zh-CN", theme)
-		tt := ui.NewTester(func(c *ui.Context) {
-			palette := p.palette(c)
+		tt := bindui.NewTester(func() {
+			c := ui.Current()
+			palette := p.palette()
 			c.SetTheme(palette)
-			ui.Column(c).Fill().Background(palette.Background).Center().Children(func() { providerImage(c, palette, "deepseek-color", 40) })
-		}, 80, 80)
+
+			ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(palette.Background), s.Align(s.Center), s.Justify(s.Center)).Children(func() { providerImage(palette, "deepseek-color", 40) })
+		}, float32(80), float32(80))
 		colored, visible := 0, 0
 		pixels := tt.Image()
 		palette := design.Base(theme == "dark")

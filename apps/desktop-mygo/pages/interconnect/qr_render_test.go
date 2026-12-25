@@ -2,11 +2,11 @@ package interconnect
 
 import (
 	"encoding/json"
-	"github.com/egoist/mygo/ui"
 	"image/png"
 	"os"
 	"path/filepath"
 	"testing"
+	"winone/modules/nativeui/bindui"
 )
 
 // The phone probe supplies real worker output and decodes these rendered pixels.
@@ -25,10 +25,10 @@ func TestPhoneQRRendering(t *testing.T) {
 	}
 	task := &peerTask{route: "lan"}
 	var copied string
-	tt := ui.NewTester(func(c *ui.Context) {
-		task.routes(c, "probe", taskState{}, nil, nil, info.URL, false, nil, func(value string) { copied = value })
-	}, 480, 420)
-	tt.Frame()
+	tt := bindui.NewTester(func() {
+		task.routes("probe", taskState{}, nil, nil, info.URL, false, nil, func(value string) { copied = value })
+	}, float32(480), float32(420))
+	tt.Update()
 	if err = tt.Click(tr("copyPhoneLink")); err != nil || copied != info.URL {
 		t.Fatalf("copy link mismatch: %v", err)
 	}

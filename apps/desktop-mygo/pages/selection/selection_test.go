@@ -10,6 +10,7 @@ import (
 	"sync"
 	"testing"
 	"time"
+	"winone/modules/nativeui/bindui"
 
 	"github.com/egoist/mygo/ui"
 
@@ -90,7 +91,7 @@ func (f *fakeHost) handle(method string, params json.RawMessage) (any, error) {
 	return nil, errors.New("unexpected")
 }
 
-func setup(t *testing.T, module, state string, settings map[string]any) (*fakeHost, *testhost.Harness, *page, *ui.Tester) {
+func setup(t *testing.T, module, state string, settings map[string]any) (*fakeHost, *testhost.Harness, *page, *bindui.Tester) {
 	t.Helper()
 	i18n.SetLocale(i18n.Chinese)
 	fake := &fakeHost{t: t, module: module, settings: settings}
@@ -99,12 +100,12 @@ func setup(t *testing.T, module, state string, settings map[string]any) (*fakeHo
 		return internalhost.Snapshot{Modules: []internalhost.Module{{ID: module, State: state}}}
 	}
 	p := newPage(h.Env, module)
-	tt := ui.NewTester(p.View, 1000, 1800)
+	tt := bindui.NewTester(p.View, float32(1000), float32(1800))
 	h.Settle(tt)
 	return fake, h, p, tt
 }
 
-func click(t *testing.T, tt *ui.Tester, label string) {
+func click(t *testing.T, tt *bindui.Tester, label string) {
 	t.Helper()
 	if err := tt.Click(label); err != nil {
 		t.Fatalf("%v; texts %q", err, tt.Texts())
@@ -113,7 +114,7 @@ func click(t *testing.T, tt *ui.Tester, label string) {
 
 // edit opens or closes an action's editor and lets it finish growing or
 // shrinking: the tester's clock stands still until advanced.
-func edit(t *testing.T, tt *ui.Tester, name string) {
+func edit(t *testing.T, tt *bindui.Tester, name string) {
 	t.Helper()
 	click(t, tt, "编辑 "+name)
 	tt.Advance(300 * time.Millisecond)
@@ -121,7 +122,7 @@ func edit(t *testing.T, tt *ui.Tester, name string) {
 
 // shows reports whether a text of the last frame is exactly s; HasText
 // also matches s inside longer texts, as the toolbar's hint.
-func shows(tt *ui.Tester, s string) bool {
+func shows(tt *bindui.Tester, s string) bool {
 	for _, text := range tt.Texts() {
 		if text == s {
 			return true
@@ -143,7 +144,7 @@ func TestLoadFailureShowsRetry(t *testing.T) {
 	fake := &fakeHost{t: t, module: "selection", settings: selectionDocument(), failGet: testhost.Error{Code: "configuration", Message: "settings unavailable"}}
 	h := testhost.New(t, fake.handle)
 	p := newPage(h.Env, "selection")
-	tt := ui.NewTester(p.View, 1000, 900)
+	tt := bindui.NewTester(p.View, float32(1000), float32(900))
 	h.Settle(tt)
 	if !tt.HasText("settings unavailable") || tt.HasText("功能与顺序") {
 		t.Fatalf("texts %q", tt.Texts())
@@ -162,7 +163,7 @@ func TestSaveSendsParsedExclusions(t *testing.T) {
 	fake, h, p, tt := setup(t, "selection", "running", selectionDocument())
 	click(t, tt, "常规")
 	p.excludedField.Focus()
-	tt.Frame()
+	tt.Update()
 	tt.Type("notepad.exe\n Code.exe ")
 	click(t, tt, "划词后显示工具栏")
 	if dirty, _ := h.Env.Activity.State(); !dirty {
@@ -287,13 +288,13 @@ func TestDragReordersActions(t *testing.T) {
 	from, _ := tt.Find("编辑 复制")
 	to, _ := tt.Find("编辑 翻译")
 	x := from.X + from.W/2
-	tt.Press(x, from.Y+from.H/2)
+	tt.PressButton(ui.Point{X: x, Y: from.Y + from.H/2}, 0, 1)
 	for y := from.Y + from.H/2; y > to.Y+to.H/2; y -= 8 {
-		tt.Move(x, y)
+		tt.MoveTo(ui.Point{X: x, Y: y})
 	}
-	tt.Move(x, to.Y+to.H/2)
-	tt.Release(x, to.Y+to.H/2)
-	tt.Frame()
+	tt.MoveTo(ui.Point{X: x, Y: to.Y + to.H/2})
+	tt.ReleaseButton(ui.Point{X: x, Y: to.Y + to.H/2}, 0)
+	tt.Update()
 	if got := strings.Join(names(p), ","); got != "copy,translate,explain" {
 		t.Fatalf("order after drag %s", got)
 	}
@@ -400,7 +401,7 @@ func TestDropFilesAppendsNames(t *testing.T) {
 	drop := func(paths ...string) {
 		t.Helper()
 		field, ok := tt.AccessByRole(ui.RoleTextField, i18n.T("selection.excluded"))
-		if !ok || !tt.DropFiles(field.Bounds.X+field.Bounds.W/2, field.Bounds.Y+field.Bounds.H/2, paths...) {
+		if !ok || !tt.DropFiles(ui.Point{X: field.Bounds.X + field.Bounds.W/2, Y: field.Bounds.Y + field.Bounds.H/2}, paths...) {
 			t.Fatal("the exclusion list takes dropped files")
 		}
 		h.Settle(tt)
@@ -501,7 +502,7 @@ func TestHeadingsAndEditingDuringBackgroundSave(t *testing.T) {
 	}
 	click(t, tt, "显示 解释")
 	h.Env.Persistence.Save.Run()
-	tt.Frame()
+	tt.Update()
 	click(t, tt, "显示 翻译")
 	if p.draft.Value.Actions[0].Value.Enabled {
 		t.Fatal("background saving blocked the next action edit")
@@ -516,7 +517,7 @@ func TestEnglishWindowEditsTheEnglishName(t *testing.T) {
 	_, _, p, tt := setup(t, "selection", "running", selectionDocument())
 	i18n.SetLocale(i18n.English)
 	t.Cleanup(func() { i18n.SetLocale(i18n.Chinese) })
-	tt.Frame()
+	tt.Update()
 	click(t, tt, "Edit Explain")
 	tt.Advance(300 * time.Millisecond)
 	click(t, tt, "Action name")

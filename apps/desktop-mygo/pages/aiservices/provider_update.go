@@ -1,6 +1,7 @@
 package aiservices
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"slices"
 	"strings"
@@ -8,9 +9,10 @@ import (
 	"winone/desktopmygo/kit"
 	"winone/desktopmygo/kit/icons"
 	"winone/internal/ai"
+	"winone/modules/nativeui/bindui"
 )
 
-func (e *editor) callerAccountPreferences(c *ui.Context, pr *provider, locked bool) {
+func (e *editor) callerAccountPreferences(pr *provider, locked bool) {
 	callers := []string{"magpie", "claude", "codex", "opencode", "gemini", "copilot"}
 	for _, name := range sortedKeys(pr.AgentAccounts) {
 		if !slices.Contains(callers, name) {
@@ -30,14 +32,14 @@ func (e *editor) callerAccountPreferences(c *ui.Context, pr *provider, locked bo
 		}
 		choices = append(choices, kit.SelectOption{Value: id, Label: label})
 	}
-	kit.Group(c, nil, i18n.T("aiUpdate.agentAccounts"), i18n.T("aiUpdate.agentAccountsHint"), func() {
+	kit.Group(nil, i18n.T("aiUpdate.agentAccounts"), i18n.T("aiUpdate.agentAccountsHint"), func() {
 		for _, name := range callers {
 			current := pr.AgentAccounts[name]
 			label := name
 			if name == "magpie" {
 				label = "WinOne"
 			}
-			kit.Stack(c.Key(name), "", "", func() { nativeSelect(c, label, &current, choices, locked) })
+			kit.Stack("", "", func() { nativeSelect(label, &current, choices, locked) }).Key(name)
 			if current != pr.AgentAccounts[name] {
 				if pr.AgentAccounts == nil {
 					pr.AgentAccounts = map[string]string{}
@@ -49,26 +51,27 @@ func (e *editor) callerAccountPreferences(c *ui.Context, pr *provider, locked bo
 				}
 			}
 		}
-		kit.Stack(c, "", "", func() {
+		kit.Stack("", "", func() {
 			f := e.fields.get("newCaller")
-			ui.Row(c).FillWidth().Gap(8).Children(func() {
-				kit.TextInput(c, &f.text).Grow(1).MinWidth(0).Label(i18n.T("aiUpdate.addCaller")).Placeholder(i18n.T("aiUpdate.addCaller")).Disabled(locked)
-				if kit.IconButton(c, icons.Plus, i18n.T("aiUpdate.addCaller")).Disabled(locked || strings.TrimSpace(f.text) == "").Clicked() {
+			ui.Row().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
+				kit.TextInput(&f.text).Style(s.Grow(1), s.MinWidth(0)).Label(i18n.T("aiUpdate.addCaller")).Placeholder(i18n.T("aiUpdate.addCaller")).Disabled(locked)
+
+				kit.IconButton(icons.Plus, i18n.T("aiUpdate.addCaller")).Disabled(locked || strings.TrimSpace(f.text) == "").OnClick(bindui.Action(func() {
 					if pr.AgentAccounts == nil {
 						pr.AgentAccounts = map[string]string{}
 					}
 					pr.AgentAccounts[strings.ToLower(strings.TrimSpace(f.text))] = ""
 					f.text, f.shown = "", ""
-				}
+				}))
 			})
 		})
 	})
 }
 
-func (e *editor) keyBalancePreferences(c *ui.Context, pr *provider, id string, locked bool) {
+func (e *editor) keyBalancePreferences(pr *provider, id string, locked bool) {
 	auth := pr.KeyBalanceAuth[id]
-	kit.Group(c, nil, i18n.T("aiUpdate.balanceAuth"), i18n.T("aiUpdate.balanceAuthHint"), func() {
-		kit.Stack(c, i18n.T("aiUpdate.balanceToken"), "", func() {
+	kit.Group(nil, i18n.T("aiUpdate.balanceAuth"), i18n.T("aiUpdate.balanceAuthHint"), func() {
+		kit.Stack(i18n.T("aiUpdate.balanceToken"), "", func() {
 			f := e.fields.get("balanceToken:" + id)
 			current := ""
 			if auth.Token != nil {
@@ -81,14 +84,15 @@ func (e *editor) keyBalancePreferences(c *ui.Context, pr *provider, id string, l
 			if auth.HasToken {
 				placeholder = "ai.keySaved"
 			}
-			kit.TextInput(c, &f.text).FillWidth().Label(i18n.T("aiUpdate.balanceToken")).Password().Placeholder(i18n.T(placeholder)).Disabled(locked)
-			nativeText(c, i18n.T("aiUpdate.balanceUser"), &auth.User, locked)
+			kit.TextInput(&f.text).Password(true).Style(s.Width(s.Fill)).Label(i18n.T("aiUpdate.balanceToken")).Placeholder(i18n.T(placeholder)).Disabled(locked)
+			nativeText(i18n.T("aiUpdate.balanceUser"), &auth.User, locked)
 		})
-		if kit.GhostButton(c, i18n.T("aiUpdate.clearBalance"), icons.RotateCcw, false).Disabled(locked).Clicked() {
+
+		kit.GhostButton(i18n.T("aiUpdate.clearBalance"), icons.RotateCcw, false).Disabled(locked).OnClick(bindui.Action(func() {
 			auth = ai.KeyBalanceAuth{Token: new("")}
 			f := e.fields.get("balanceToken:" + id)
 			f.text, f.shown = "", ""
-		}
+		}))
 	})
 	if auth.Token != nil || auth.HasToken || auth.User != "" {
 		if pr.KeyBalanceAuth == nil {

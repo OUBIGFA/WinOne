@@ -4,7 +4,9 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
+	"winone/modules/nativeui/bindui"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"winone/desktopmygo/i18n"
 )
@@ -15,9 +17,9 @@ func TestCodexClientNativeChoiceSavesAndReopens(t *testing.T) {
 	pr.AuthMode, pr.Agent = "account", "codex"
 	e := p.editor
 	e.optionsOpen, e.preferenceTab = true, 1
-	tester := ui.NewTester(func(c *ui.Context) {
-		ui.Column(c).FillWidth().Children(func() { e.View(c, pr, pr) })
-	}, 900, 1600)
+	tester := bindui.NewTester(func() {
+		ui.Column().Style(s.Width(s.Fill)).Children(func() { e.View(pr, pr) })
+	}, float32(900), float32(1600))
 	settle(h, tester)
 	for _, label := range []string{"Codex CLI", i18n.T("aiSync.codexDesktop")} {
 		if err := tester.Click(label); err != nil {
@@ -47,7 +49,7 @@ func TestGatewayBareModelModesSaveAndReopen(t *testing.T) {
 	f, h, p, _ := setup(t)
 	g := p.gateway
 	g.networkOpen = true
-	tester := ui.NewTester(func(c *ui.Context) { g.View(c, nil, p) }, 900, 2000)
+	tester := bindui.NewTester(func() { g.View(nil, p) }, float32(900), float32(2000))
 	settle(h, tester)
 	for _, mode := range []struct {
 		label    string
@@ -84,9 +86,9 @@ func TestAccountWarmupNativeActionKeepsPerAccountResults(t *testing.T) {
 	old.AuthMode, old.Agent = "account", "codex"
 	f.accounts = []map[string]any{{"agent": "codex", "user": "ready@example.invalid"}}
 	a := newAccountPanel(p, pr)
-	tester := ui.NewTester(func(c *ui.Context) {
-		ui.Column(c).FillWidth().Children(func() { a.maintenanceView(c, pr, false) })
-	}, 900, 1800)
+	tester := bindui.NewTester(func() {
+		ui.Column().Style(s.Width(s.Fill)).Children(func() { a.maintenanceView(pr, false) })
+	}, float32(900), float32(1800))
 	settle(h, tester)
 	if err := tester.Click(i18n.T("aiSync.warmNow")); err != nil {
 		t.Fatal(err)
@@ -109,9 +111,9 @@ func TestInlineProxyNativeTestUsesDraftAndShowsExit(t *testing.T) {
 	f, h, p, _ := setup(t)
 	e := p.editor
 	proxy := "http://user:fixture-password@127.0.0.1:7890"
-	tester := ui.NewTester(func(c *ui.Context) {
-		ui.Column(c).FillWidth().Children(func() { e.proxyPreference(c, "provider", &proxy, false) })
-	}, 900, 700)
+	tester := bindui.NewTester(func() {
+		ui.Column().Style(s.Width(s.Fill)).Children(func() { e.proxyPreference("provider", &proxy, false) })
+	}, float32(900), float32(700))
 	settle(h, tester)
 	if err := tester.Click(i18n.T("aiSync.proxyTest")); err != nil {
 		t.Fatal(err)

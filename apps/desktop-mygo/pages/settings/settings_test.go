@@ -11,6 +11,7 @@ import (
 	"sync"
 	"testing"
 	"time"
+	"winone/modules/nativeui/bindui"
 
 	"github.com/egoist/mygo/ui"
 
@@ -107,7 +108,7 @@ type fixture struct {
 	fake      *fakeHost
 	h         *testhost.Harness
 	page      *page
-	tt        *ui.Tester
+	tt        *bindui.Tester
 	refreshed int
 }
 
@@ -126,11 +127,11 @@ func setup(t *testing.T) *fixture {
 	}
 	f.h.Env.Refresh = func() { f.refreshed++ }
 	f.page = newPage(f.h.Env)
-	f.tt = ui.NewTester(func(c *ui.Context) {
+	f.tt = bindui.NewTester(func() {
 		f.h.Env.Persistence.BeginFrame()
-		f.page.View(c)
-		f.h.Env.Persistence.Tick(c, false)
-	}, 1000, 900)
+		f.page.View()
+		f.h.Env.Persistence.Tick(false)
+	}, float32(1000), float32(900))
 	f.h.Settle(f.tt)
 	return f
 }
@@ -217,7 +218,7 @@ func TestSavingKeepsPreferencesInteractiveAndQueuesTheLatestChoice(t *testing.T)
 		t.Fatal(err)
 	}
 	<-entered
-	f.tt.Frame()
+	f.tt.Update()
 	if f.tt.HasText("正在保存") {
 		t.Fatalf("saving %q", f.tt.Texts())
 	}
@@ -228,7 +229,7 @@ func TestSavingKeepsPreferencesInteractiveAndQueuesTheLatestChoice(t *testing.T)
 	if err := f.tt.Click("English"); err != nil {
 		t.Fatal(err)
 	}
-	f.tt.Frame()
+	f.tt.Update()
 	if f.page.settings.Language != "en-US" {
 		t.Error("pending save blocked the next choice")
 	}
@@ -379,7 +380,7 @@ func TestPermissionTextsFollowTheCurrentRights(t *testing.T) {
 	// Before the Host's settings are read, the rights are unknown.
 	f.h.Env.Snapshot = func() internalhost.Snapshot { return internalhost.Snapshot{} }
 	f.page = newPage(f.h.Env)
-	f.tt = ui.NewTester(f.page.View, 1000, 900)
+	f.tt = bindui.NewTester(f.page.View, float32(1000), float32(900))
 	f.h.Settle(f.tt)
 	f.tab(t, "运行权限")
 	if !f.tt.HasText("正在读取权限") {
@@ -388,7 +389,7 @@ func TestPermissionTextsFollowTheCurrentRights(t *testing.T) {
 	// An administrator who does not keep the preference runs with
 	// standard rights after exiting, and has nothing to restart.
 	f.h.Env.Snapshot = func() internalhost.Snapshot { s := read(); s.Administrator = true; return s }
-	f.tt.Frame()
+	f.tt.Update()
 	help := strings.Join(f.tt.Texts(), "\n")
 	if !f.tt.HasText("当前以管理员身份运行") || !strings.Contains(help, "从托盘退出后，下次启动将使用普通权限") {
 		t.Fatalf("administrator %q", f.tt.Texts())
@@ -590,12 +591,12 @@ func TestDroppedArchiveIsReviewedAndFoldersAreRefused(t *testing.T) {
 		t.Fatal(err)
 	}
 	at, _ := f.tt.Find("选择配置文件")
-	f.tt.DropFiles(at.X+at.W/2, at.Y+at.H/2, directory)
+	f.tt.DropFiles(ui.Point{X: at.X + at.W/2, Y: at.Y + at.H/2}, directory)
 	f.h.Settle(f.tt)
 	if len(f.h.Called("profiles.import.preview.start")) != 0 || !f.tt.HasText("此处只接收文件，原内容已保留") {
 		t.Fatalf("folder %q", f.tt.Texts())
 	}
-	f.tt.DropFiles(at.X+at.W/2, at.Y+at.H/2, archive)
+	f.tt.DropFiles(ui.Point{X: at.X + at.W/2, Y: at.Y + at.H/2}, archive)
 	f.h.Settle(f.tt)
 	starts := f.h.Called("profiles.import.preview.start")
 	if len(starts) != 1 || !strings.Contains(string(starts[0].Params), "Home.winone") || !f.tt.HasText("家用配置") {

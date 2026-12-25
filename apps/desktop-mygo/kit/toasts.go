@@ -1,6 +1,7 @@
 package kit
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"winone/desktopmygo/i18n"
 	"winone/desktopmygo/kit/icons"
@@ -9,26 +10,30 @@ import (
 
 // Toasts keeps MyGo's existing timing, hover/focus pause, action and Escape
 // lifecycle, adding only the explicit native close control required by WinOne.
-func Toasts(c *ui.Context) {
-	ui.ToastViewportBase(c, func(viewport ui.Element, toasts []ui.Toast) {
-		viewport.Padding(16).AlignItems(ui.End).Gap(8)
-		for _, toast := range toasts {
-			parts := ui.ToastBase(c, toast)
-			parts.Root.Row().AlignItems(ui.Center).Gap(12).Padding(12, 16).MaxWidth(440).MaxWidthPercent(92).Radius(PanelRadius).Border(1, Colors(c).Hairline).Background(Colors(c).Panel)
-			parts.Root.Children(func() {
-				ui.Column(c).Grow(1).MinWidth(0).Gap(4).Children(func() {
-					if toast.Title != "" {
-						ui.Text(c, toast.Title).MinWidth(0)
-					}
-					if toast.Description != "" {
-						Help(c, toast.Description).MinWidth(0)
-					}
-				})
-				if toast.Action != "" {
-					parts.ActionButton().Padding(4, 8).Label(toast.Action).Children(func() { ui.Text(c, toast.Action) })
+func Toasts() {
+	ui.ToastViewportBase(func(viewport ui.Element) {
+
+		viewport.Style(s.Padding(16)).Style(s.Align(s.End), s.Gap(8))
+	}, func(parts ui.ToastParts) {
+
+		toast := parts.Toast
+
+		parts.Root.Style(s.Direction(s.Horizontal)).Style(s.Align(s.Center), s.Gap(12), s.Padding(12, 16), s.MaxWidth(s.Percent(92)), s.Radius(PanelRadius), s.BorderWidth(1), s.BorderColor(Colors().Hairline), s.Background(Colors().Panel))
+		parts.Root.Children(func() {
+			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(4)).Children(func() {
+				if toast.Title != "" {
+					ui.Text(toast.Title).Style(s.MinWidth(0))
 				}
-				hint.Attach(c, parts.CloseButton().Size(24, 24).Label(i18n.T("notices.closeToast")), i18n.T("notices.closeToast")).Children(func() { ui.Icon(c, icons.X).FontSize(14) })
+				if toast.Description != "" {
+					Help(toast.Description).Style(s.MinWidth(0))
+				}
 			})
-		}
+			if toast.Action != "" {
+
+				parts.ActionButton().Style(s.Padding(4, 8)).Label(toast.Action).Children(func() { ui.Text(toast.Action) })
+			}
+
+			hint.Attach(parts.CloseButton().Style(s.Width(24), s.Height(24)).Label(i18n.T("notices.closeToast")), i18n.T("notices.closeToast")).Children(func() { ui.Icon(icons.X).Style(s.FontSize(14)) })
+		})
 	})
 }

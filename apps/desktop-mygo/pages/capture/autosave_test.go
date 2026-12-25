@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 	"time"
+	"winone/modules/nativeui/bindui"
 
 	"github.com/egoist/mygo/ui"
 	"winone/desktopmygo/i18n"
@@ -16,11 +17,11 @@ import (
 // invoking Save: automatic submission must keep unknown fields and revisions.
 func TestAutoSaveCaptureEditsPreserveFieldsAndRevision(t *testing.T) {
 	fake, h, p, _ := setup(t, true)
-	tt := ui.NewTester(func(c *ui.Context) {
+	tt := bindui.NewTester(func() {
 		h.Env.Persistence.BeginFrame()
-		p.View(c)
-		h.Env.Persistence.Tick(c, false)
-	}, 1000, 1200)
+		p.View()
+		h.Env.Persistence.Tick(false)
+	}, float32(1000), float32(1200))
 	click(t, tt, "复制到剪贴板")
 	tt.Advance(time.Second)
 	h.Settle(tt)
@@ -52,11 +53,11 @@ func TestAutoSaveCanvasShortcutWaitsForRecording(t *testing.T) {
 			return fake.handle(method, params)
 		}
 	})
-	tt := ui.NewTester(func(c *ui.Context) {
+	tt := bindui.NewTester(func() {
 		h.Env.Persistence.BeginFrame()
-		p.View(c)
-		h.Env.Persistence.Tick(c, false)
-	}, 1000, 1600)
+		p.View()
+		h.Env.Persistence.Tick(false)
+	}, float32(1000), float32(1600))
 	click(t, tt, "快捷键")
 	h.Settle(tt)
 	click(t, tt, "R")
@@ -77,17 +78,17 @@ func TestAutoSaveCanvasShortcutWaitsForRecording(t *testing.T) {
 func TestAutoSaveKeepsTextFocusAfterSave(t *testing.T) {
 	_, h, p, _ := setup(t, true)
 	p.tab = tabFileName
-	tt := ui.NewTester(func(c *ui.Context) {
+	tt := bindui.NewTester(func() {
 		h.Env.Persistence.BeginFrame()
-		p.View(c)
-		h.Env.Persistence.Tick(c, false)
-	}, 1000, 1200)
+		p.View()
+		h.Env.Persistence.Tick(false)
+	}, float32(1000), float32(1200))
 	h.Settle(tt)
 	field, ok := tt.AccessByRole(ui.RoleTextField, i18n.T("capture.fileNameTemplate"))
 	if !ok {
 		t.Fatal("filename input missing")
 	}
-	tt.ClickAt(field.Bounds.X+field.Bounds.W/2, field.Bounds.Y+field.Bounds.H/2)
+	tt.ClickAt(ui.Point{X: field.Bounds.X + field.Bounds.W/2, Y: field.Bounds.Y + field.Bounds.H/2})
 	tt.Type("first")
 	tt.Advance(time.Second)
 	h.Settle(tt)
@@ -115,11 +116,11 @@ func TestAutoSaveAllowsEditingWhileAReplyIsPending(t *testing.T) {
 		}
 		return fake.handle(method, params)
 	})
-	tt := ui.NewTester(func(c *ui.Context) {
+	tt := bindui.NewTester(func() {
 		h.Env.Persistence.BeginFrame()
-		p.View(c)
-		h.Env.Persistence.Tick(c, false)
-	}, 1000, 1200)
+		p.View()
+		h.Env.Persistence.Tick(false)
+	}, float32(1000), float32(1200))
 	click(t, tt, "复制到剪贴板")
 	tt.Advance(time.Second)
 	select {
@@ -134,7 +135,7 @@ func TestAutoSaveAllowsEditingWhileAReplyIsPending(t *testing.T) {
 			h.Settle(tt)
 		}
 	}()
-	field, ok := tt.Access("截图置顶")
+	field, ok := tt.AccessNamed("截图置顶")
 	if !ok || field.Disabled {
 		t.Fatal("background saving disabled an unrelated setting")
 	}
@@ -175,11 +176,11 @@ func TestAutoSaveInProductionShell(t *testing.T) {
 		return internalhost.Snapshot{Modules: []internalhost.Module{{ID: "capture", State: "disabled"}}}, nil
 	}})
 	t.Cleanup(s.Discarded)
-	tt := ui.NewTester(s.View, 1000, 900)
+	tt := bindui.NewTester(s.View, float32(1000), float32(900))
 	s.Start()
 	h.Settle(tt)
 	h.Env.Navigate("capture", nil)
-	tt.Frame()
+	tt.Update()
 	h.Settle(tt)
 	click(t, tt, "复制到剪贴板")
 	tt.Advance(time.Second)
@@ -187,7 +188,7 @@ func TestAutoSaveInProductionShell(t *testing.T) {
 	if len(h.Called("capture.settings.save")) != 1 {
 		t.Fatal("production shell did not submit the edited page")
 	}
-	if _, ok := tt.Access("保存截图设置"); ok {
+	if _, ok := tt.AccessNamed("保存截图设置"); ok {
 		t.Fatal("production shell still exposes manual save")
 	}
 	if dirty, busy := s.Activity(); dirty || busy {

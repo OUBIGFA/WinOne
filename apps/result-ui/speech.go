@@ -6,7 +6,9 @@ import (
 	"strings"
 	"sync"
 	"unicode"
+	"winone/modules/nativeui/bindui"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown/parser"
 	"winone/modules/nativeui/hint"
@@ -28,7 +30,7 @@ func ShutdownSpeech() {
 	speechWorkers.Wait()
 }
 
-func (p *Panel) speechButton(c *ui.Context, key, text, label string, markdown, working bool) {
+func (p *Panel) speechButton(key, text, label string, markdown, working bool) {
 	icon, tip := "speak", p.T("在线朗读，将这段文字发送给微软", "Read online; This text is sent to Microsoft")
 	active := p.SpeechKey == key
 	if active {
@@ -38,22 +40,28 @@ func (p *Panel) speechButton(c *ui.Context, key, text, label string, markdown, w
 		}
 	}
 	disabled := !active && (working || strings.TrimSpace(text) == "")
-	button := hint.Attach(c, contentIconButton(c.Key("speech-"+key), label, disabled, func() {
+
+	button := hint.Attach(contentIconButton(label, disabled, func() {
+
 		if active && p.SpeechLoading {
-			ui.Spinner(c).Size(16, 16).Label(p.T("正在准备语音", "Preparing speech"))
+			ui.Spinner().Style(s.Width(16), s.Height(16)).Label(p.T("正在准备语音", "Preparing speech"))
 		} else {
-			ui.Icon(c, svg(icon)).Size(18, 18)
+			ui.Icon(svg(icon)).Style(s.Width(18), s.Height(18))
 		}
 	}), tip)
-	if button.Clicked() && p.Actions.Speak != nil {
-		p.Actions.Speak(key, text, markdown)
-	}
+	button.OnClick(bindui.Action(func() {
+		if p.Actions.Speak != nil {
+			p.Actions.Speak(key, text, markdown)
+		}
+	}))
 }
 
-func (p *Panel) speechFeedback(c *ui.Context, t *ui.Theme, key string) {
+func (p *Panel) speechFeedback(t *ui.Theme, key string) {
+
 	if p.SpeechErrorKey == key && p.SpeechError != "" && !p.speechVisibility.dismissed {
-		ui.Row(c.Key("speech-error-" + key)).FillWidth().Gap(8).AlignItems(ui.Start).Role(ui.RoleStatus).Children(func() {
-			ui.Text(c, p.SpeechError).Grow(1).MinWidth(0).FontSize(em(t, sizeLabel)).LineHeight(1.5).TextColor(t.Danger)
+		ui.Row().Key("speech-error-"+key).Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Start)).Role(ui.RoleStatus).Children(func() {
+
+			ui.Text(p.SpeechError).Style(s.Grow(1), s.MinWidth(0), s.FontSize(em(t, sizeLabel)), s.LineHeight(1.5), s.TextColor(t.Danger))
 		})
 	}
 }
@@ -63,7 +71,7 @@ func (c *Controller) beginSpeech(key string) (context.Context, uint64) {
 		previous := speakingController
 		previous.stopSpeech()
 		if previous != c && previous.Window != nil {
-			previous.Window.Update(func() {})
+			previous.RefreshView()
 		}
 	}
 	c.stopSpeech()
@@ -123,6 +131,7 @@ func (c *Controller) toggleSpeech(key, raw string, markdown bool) {
 	go func() {
 		defer speechWorkers.Done()
 		err := readSpeech(ctx, text, func(loading bool) {
+
 			c.update(func() {
 				if c.speechEpoch == epoch {
 					c.Panel.SpeechLoading = loading

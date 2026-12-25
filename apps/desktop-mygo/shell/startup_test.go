@@ -5,8 +5,8 @@ import (
 	"errors"
 	"sync/atomic"
 	"testing"
+	"winone/modules/nativeui/bindui"
 
-	"github.com/egoist/mygo/ui"
 	"winone/desktopmygo/i18n"
 	"winone/desktopmygo/testhost"
 	internalhost "winone/internal/host"
@@ -27,7 +27,7 @@ func TestPageRequestsWaitForInitialHostSnapshot(t *testing.T) {
 		return internalhost.Snapshot{}, nil
 	}})
 	t.Cleanup(s.Discarded)
-	tt := ui.NewTester(s.View, 1000, 800)
+	tt := bindui.NewTester(s.View, float32(1000), float32(800))
 	h.Settle(tt)
 	if calls := h.Calls(); early.Load() || len(calls) != 0 {
 		t.Fatalf("the root requested the Host before its initial snapshot: %+v", calls)
@@ -49,7 +49,7 @@ func TestInitialHostFailureStillOffersReconnect(t *testing.T) {
 		return internalhost.Snapshot{}, errors.New("Host could not start")
 	}})
 	t.Cleanup(s.Discarded)
-	tt := ui.NewTester(s.View, 1000, 800)
+	tt := bindui.NewTester(s.View, float32(1000), float32(800))
 	s.Start()
 	h.Settle(tt)
 	if !tt.HasText("Host could not start") || !tt.HasText(i18n.T("common.reconnect")) {

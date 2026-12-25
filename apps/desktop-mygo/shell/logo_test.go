@@ -3,6 +3,7 @@ package shell
 import (
 	"encoding/json"
 	"testing"
+	"winone/modules/nativeui/bindui"
 
 	"github.com/egoist/mygo/ui"
 	"winone/desktopmygo/testhost"
@@ -15,15 +16,16 @@ func TestTitleLogoFollowsTheme(t *testing.T) {
 	t.Cleanup(s.Discarded)
 	for _, width := range []int{560, 1000} {
 		dark := false
-		tt := ui.NewTester(func(c *ui.Context) {
-			c.SetTheme(kitTheme(c, dark))
-			s.titleBar(c)
-		}, width, titleBarHeight)
+		tt := bindui.NewTester(func() {
+			c := ui.Current()
+			c.SetTheme(kitTheme(dark))
+			s.titleBar()
+		}, float32(width), titleBarHeight)
 		for _, scale := range []float32{1, 1.5, 2, 3} {
 			tt.SetScale(scale)
 			for _, value := range []bool{false, true, false} {
 				dark = value
-				tt.Frame()
+				tt.Update()
 				frame := tt.Image()
 				centerY := int(22 * scale)
 				// The dark mark has a white rim; the light mark has transparent

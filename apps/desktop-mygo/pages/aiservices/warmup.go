@@ -1,7 +1,6 @@
 package aiservices
 
 import (
-	"github.com/egoist/mygo/ui"
 	"winone/desktopmygo/core"
 	"winone/desktopmygo/i18n"
 	"winone/desktopmygo/kit"
@@ -20,19 +19,20 @@ type warmupResult struct {
 	Error string `json:"error,omitempty"`
 }
 
-func (a *accountPanel) warmupView(c *ui.Context, r accountRequest, disabled bool) {
+func (a *accountPanel) warmupView(r accountRequest, disabled bool) {
 	if r.Agent != "codex" && r.Agent != "claude" || len(a.accounts) == 0 {
 		return
 	}
 	w := &a.warmup
-	kit.Group(c, icons.Activity, i18n.T("aiSync.warmup"), i18n.T("aiSync.warmupHint"), func() {
-		kit.Stack(c, "", "", func() {
+	kit.Group(icons.Activity, i18n.T("aiSync.warmup"), i18n.T("aiSync.warmupHint"), func() {
+		kit.Stack("", "", func() {
 			choices := options("", i18n.T("aiSync.warmAllAccounts"))
 			for _, account := range a.accounts {
 				choices = append(choices, kit.SelectOption{Value: account.User, Label: account.User})
 			}
-			nativeSelect(c, i18n.T("aiOptions.account"), &w.user, choices, disabled || w.busy || r.Draft != nil)
-			if kit.Button(c, i18n.T("aiSync.warmNow"), icons.Play, w.busy).Disabled(disabled || w.busy || r.Draft != nil).Clicked() {
+			nativeSelect(i18n.T("aiOptions.account"), &w.user, choices, disabled || w.busy || r.Draft != nil)
+
+			kit.Button(i18n.T("aiSync.warmNow"), icons.Play, w.busy).Disabled(disabled || w.busy || r.Draft != nil).OnClick(func() {
 				owner, user := a.owner, w.user
 				method := "capture.ai.accounts.warm-now"
 				if user == "" {
@@ -56,11 +56,11 @@ func (a *accountPanel) warmupView(c *ui.Context, r accountRequest, disabled bool
 					}
 					w.results = results
 				})
-			}
+			})
 			if r.Draft != nil {
-				kit.Help(c, i18n.T("aiSync.warmSaveFirst"))
+				kit.Help(i18n.T("aiSync.warmSaveFirst"))
 			}
-			kit.InlineError(c, w.err)
+			kit.InlineError(w.err)
 			for _, result := range w.results {
 				outcome := i18n.T("aiSync.warmed")
 				switch {
@@ -73,7 +73,7 @@ func (a *accountPanel) warmupView(c *ui.Context, r accountRequest, disabled bool
 				case result.Skip != "":
 					outcome = result.Skip
 				}
-				kit.Help(c, result.User+" · "+outcome)
+				kit.Help(result.User + " · " + outcome)
 			}
 		})
 	})

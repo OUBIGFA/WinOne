@@ -8,6 +8,7 @@ import (
 	"strings"
 	"sync"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	qrcode "github.com/skip2/go-qrcode"
 
@@ -72,15 +73,16 @@ func qrSource(value string) ui.ImageSource {
 }
 
 // qrImage shows a QR code on white, as scanners need, at a fixed size.
-func qrImage(c *ui.Context, value, label string) {
+func qrImage(value, label string) {
 	source := qrSource(value)
 	if source == nil {
 		return
 	}
-	pal := kit.Colors(c)
-	ui.Box(c).Size(208, 208).Padding(8).Radius(kit.PanelRadius).Background(ui.RGB(255, 255, 255)).Border(1, pal.Hairline).
+	pal := kit.Colors()
+
+	ui.Box().Style(s.Width(208), s.Height(208), s.Padding(8), s.Radius(kit.PanelRadius), s.Background(s.RGB(255, 255, 255)), s.BorderWidth(1), s.BorderColor(pal.Hairline)).
 		Children(func() {
-			ui.Image(c, source).Fill().Fit(ui.Contain).Label(label).Role(ui.RoleImage)
+			ui.Image(func() ui.ImageSource { return source }).Fit(ui.Contain).Style(s.Width(s.Fill), s.Height(s.Fill)).Label(label).Role(ui.RoleImage)
 		})
 }
 

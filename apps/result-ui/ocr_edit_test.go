@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"winone/modules/nativeui/bindui"
 )
 
 // The correction must reach copy and subsequent actions without changing the
@@ -16,7 +17,7 @@ func TestOCREditSaveAndCancel(t *testing.T) {
 	p.Original, p.Result, p.Prompt = "型号 O01", "型号 O01", "未发送的问题"
 	var copied string
 	p.Actions.Copy = func(s string) { copied = s }
-	tt := ui.NewTester(p.View, 520, 700)
+	tt := bindui.NewTester(p.View, float32(520), float32(700))
 	if err := tt.Click("编辑识别文字"); err != nil {
 		t.Fatal(err)
 	}
@@ -56,7 +57,7 @@ func TestOCREditKeepsEnterLocalAndCanEditAfterClearing(t *testing.T) {
 	p.Result = p.Original
 	var sent string
 	p.Actions.Send = func(s string) { sent = s }
-	tt := ui.NewTester(p.View, 420, 700)
+	tt := bindui.NewTester(p.View, float32(420), float32(700))
 	if err := tt.Click("编辑识别文字"); err != nil {
 		t.Fatal(err)
 	}
@@ -86,7 +87,7 @@ func TestOCREditLayouts(t *testing.T) {
 				p := NewPanel("ocr", lang, theme)
 				p.Original = "订单 001\nA multiline recognized fragment."
 				p.Result = p.Original
-				tt := ui.NewTester(p.View, width, 720)
+				tt := bindui.NewTester(p.View, float32(width), float32(720))
 				if err := tt.Click(p.T("编辑识别文字", "Edit recognized text")); err != nil {
 					t.Fatal(err)
 				}

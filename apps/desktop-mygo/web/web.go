@@ -10,6 +10,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"github.com/egoist/mygo/protocol"
 	"io"
 	"net/http"
 	"net/url"
@@ -18,6 +19,7 @@ import (
 	"sync"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"winone/desktopmygo/core"
@@ -32,7 +34,7 @@ const scheme = "winone-web"
 // Register installs the scheme that carries the pages' messages. Call it
 // before the window is made: a window handles the schemes registered when
 // it opens.
-func Register() error { return mygo.Protocol.HandleFunc(scheme, serve) }
+func Register() error { return protocol.HandleFunc(scheme, serve) }
 
 // entry is a surface by the secret only the script in its page knows, and
 // the page allowed to post with it. Frames inside the page (a plugin's own
@@ -128,7 +130,7 @@ type Surface struct {
 	loaded bool
 	// sent is the language and theme last told to the page.
 	sent     string
-	services ui.Services
+	services *ui.Context
 	outbox   chan string
 	offs     []func()
 	closed   bool
@@ -142,11 +144,13 @@ func New(env *core.Env, o Options) *Surface {
 // View shows the page, as high as it reports itself, and returns its
 // element for the caller to round or border. disabled keeps the pointer
 // from the page while the window works, as React's inert did.
-func (s *Surface) View(c *ui.Context, disabled bool) ui.Element {
-	s.services = c.Services()
+func (s *Surface) View(disabled bool) ui.Element {
+	c := ui.Current()
+
+	s.services = c
 	s.open()
 	if s.err != "" {
-		return kit.Notice(c, kit.Failure, "", s.err, nil)
+		return kit.Notice(kit.Failure, "", s.err, nil)
 	}
 	theme := "light"
 	if c.Theme().Dark {
@@ -156,10 +160,12 @@ func (s *Surface) View(c *ui.Context, disabled bool) ui.Element {
 		s.sent = state
 		s.Post(map[string]any{"type": s.o.Theme, "language": i18n.Locale(), "theme": theme})
 	}
-	return ui.WebView(c, s.view).FillWidth().Height(s.height).Label(s.o.Label).Children(func() {
+
+	return ui.WebView(s.view).Style(style.Width(style.Fill), style.Height(s.height)).Label(s.o.Label).Children(func() {
 		if disabled {
 			// Painted over the page, it takes the pointer from it.
-			ui.Box(c).Absolute().Top(0).Left(0).Right(0).Bottom(0).Background(c.Theme().Background.Alpha(0.4))
+
+			ui.Box().Style(style.Position(style.Absolute), style.Top(0), style.Left(0), style.Right(0), style.Bottom(0), style.Background(style.Palette.Background.Alpha(0.4)))
 		}
 	})
 }

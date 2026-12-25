@@ -6,7 +6,9 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"winone/modules/nativeui/bindui"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"winone/desktopmygo/core"
@@ -118,21 +120,23 @@ func (p *peerPanel) Close() {
 	p.env.Activity.Report("interconnect-"+p.kind, false, false, nil)
 }
 
-func (p *peerPanel) View(c *ui.Context, active bool) {
+func (p *peerPanel) View(active bool) {
+	c := ui.Current()
 	if active && !p.polling && time.Since(p.polled) >= time.Second {
 		p.refresh()
 	}
 	if active {
-		c.After(time.Second)
+
+		bindui.After(time.Second)
 	}
 	f := &p.form
 	// The form and the services list are two headed groups.
-	ui.Column(c).FillWidth().Gap(kit.GroupGap).Children(func() {
+	ui.Column().Style(style.Width(style.Fill), style.Gap(kit.GroupGap)).Children(func() {
 		if p.err != "" {
-			kit.Notice(c, kit.Failure, "", p.err, nil)
+			kit.Notice(kit.Failure, "", p.err, nil)
 		}
 		if p.message != "" {
-			kit.Status(c, p.message)
+			kit.Status(p.message)
 		}
 		title, hint, icon := "tunnel", "tunnelHint", icons.Network
 		server, client := "exposePort", "mapPort"
@@ -145,49 +149,50 @@ func (p *peerPanel) View(c *ui.Context, active bool) {
 			// The port forwarding tab is named for this group already.
 			heading = ""
 		}
-		kit.Group(c, icon, heading, tr(hint), func() {
-			kit.Row(c, tr("direction"), "", func() {
-				kit.Segmented(c, &p.direction, []kit.SelectOption{{Value: "server", Label: tr(server)}, {Value: "client", Label: tr(client)}}, tr("direction"))
+		kit.Group(icon, heading, tr(hint), func() {
+			kit.Row(tr("direction"), "", func() {
+				kit.Segmented(&p.direction, []kit.SelectOption{{Value: "server", Label: tr(server)}, {Value: "client", Label: tr(client)}}, tr("direction"))
 			})
-			kit.Stack(c, "", "", func() {
+			kit.Stack("", "", func() {
 				if p.direction == "server" {
-					kit.Label(c, tr("targetPort"))
-					kit.TextInput(c, &f.Target).FillWidth().Label(tr("targetPort")).Disabled(p.busy)
+					kit.Label(tr("targetPort"))
+					kit.TextInput(&f.Target).Style(style.Width(style.Fill)).Label(tr("targetPort")).Disabled(p.busy)
 				} else {
-					kit.Label(c, tr("tailcatCode"))
-					kit.TextInput(c, &f.Code).FillWidth().Label(tr("tailcatCode")).Disabled(p.busy)
+					kit.Label(tr("tailcatCode"))
+					kit.TextInput(&f.Code).Style(style.Width(style.Fill)).Label(tr("tailcatCode")).Disabled(p.busy)
 				}
-				ui.Collapsible(c, tr("networkOptions"), &p.networkOn, func() {
-					ui.Column(c).FillWidth().Gap(12).Padding(8, 0).Children(func() {
-						kit.Label(c, tr("derpMap"))
-						kit.TextInput(c, &f.DerpMapURL).FillWidth().Label(tr("derpMap")).Disabled(p.busy)
+
+				ui.Collapsible(tr("networkOptions"), bindui.Value(&p.networkOn), func() {
+					ui.Column().Style(style.Width(style.Fill), style.Gap(12), style.Padding(8, 0)).Children(func() {
+						kit.Label(tr("derpMap"))
+						kit.TextInput(&f.DerpMapURL).Style(style.Width(style.Fill)).Label(tr("derpMap")).Disabled(p.busy)
 						if p.direction == "client" {
-							kit.Label(c, tr("listenPort"))
-							kit.TextInput(c, &f.Listen).FillWidth().Label(tr("listenPort")).Disabled(p.busy)
+							kit.Label(tr("listenPort"))
+							kit.TextInput(&f.Listen).Style(style.Width(style.Fill)).Label(tr("listenPort")).Disabled(p.busy)
 						}
 						if p.kind == "tunnel" {
-							kit.Label(c, tr("remotePort"))
-							kit.NumberField(c, &f.RemotePort, 1, 65535, 1, "", tr("remotePort"))
+							kit.Label(tr("remotePort"))
+							kit.NumberField(&f.RemotePort, 1, 65535, 1, "", tr("remotePort"))
 						}
 						if p.kind == "share" && p.direction == "server" {
-							kit.Toggle(c, &f.AllowWrites, tr("allowWrites"), "")
+							kit.Toggle(&f.AllowWrites, tr("allowWrites"), "")
 						}
 					})
-				}).FontSize(kit.HelpSize(c))
+				}).Style(style.FontSize(kit.HelpSize()))
 				label := "startService"
 				if p.direction == "client" {
 					label = "connectService"
 				}
 				empty := p.direction == "client" && strings.TrimSpace(f.Code) == "" || p.kind == "share" && p.direction == "server" && len(f.Paths) == 0
-				ui.Row(c).Children(func() {
-					if kit.PrimaryButton(c, tr(label), icons.Play, p.busy).Disabled(empty).Clicked() {
+				ui.Row().Children(func() {
+					kit.PrimaryButton(tr(label), icons.Play, p.busy).Disabled(empty).OnClick(bindui.Action(func() {
 						form := *f
 						params := map[string]any{"mode": p.kind + "_" + p.direction, "paths": form.Paths, "code": form.Code, "target": form.Target,
 							"listen": form.Listen, "remotePort": form.RemotePort, "derpMapURL": form.DerpMapURL, "allowWrites": form.AllowWrites}
 						p.action(func() error {
 							return p.env.Host.CallCompletingInto("interconnect.transfer_start", params, nil)
 						}, func() { p.saved = form.key() })
-					}
+					}))
 				})
 			})
 		})
@@ -202,19 +207,20 @@ func (p *peerPanel) View(c *ui.Context, active bool) {
 		if len(records) == 0 {
 			empty = tr("noServices")
 		}
-		kit.Section(c, icons.Network, tr("services"), kit.Visible(empty), func() {
+		kit.Section(icons.Network, tr("services"), kit.Visible(empty), func() {
 			if len(records) == 0 {
 				return
 			}
-			kit.Panel(c, func() {
+			kit.Panel(func() {
 				for _, item := range records {
 					task := p.tasks[item.ID]
 					if task == nil {
 						task = &peerTask{env: p.env}
 						p.tasks[item.ID] = task
 					}
-					task.View(c, item, p.kind, p.busy, p.action, func(v string) {
-						c.Services().WriteClipboard(v)
+					task.View(item, p.kind, p.busy, p.action, func(v string) {
+
+						c.WriteClipboard(v)
 						p.message = tr("copied")
 					}, false, nil)
 				}
@@ -260,7 +266,7 @@ type shareSave struct {
 	replace bool
 }
 
-func (t *peerTask) View(c *ui.Context, item taskRecord, kind string, busy bool, action func(func() error, func()), copy func(string), reveal bool, revealed func()) {
+func (t *peerTask) View(item taskRecord, kind string, busy bool, action func(func() error, func()), copy func(string), reveal bool, revealed func()) {
 	s := item.State
 	server := strings.HasSuffix(item.Spec.Mode, "server")
 	published := kind == "share" && server
@@ -288,9 +294,10 @@ func (t *peerTask) View(c *ui.Context, item taskRecord, kind string, busy bool, 
 		action(func() error { return t.env.Host.CallCompletingInto("interconnect."+method, params, nil) }, nil)
 	}
 	id := item.ID
-	article := ui.Column(c.Key(item.ID)).FillWidth().Padding(kit.RowPadY, kit.RowPadX).Gap(12)
+	article := ui.Column().Key(item.ID).Style(style.Width(style.Fill), style.Padding(kit.RowPadY, kit.RowPadX), style.Gap(12))
 	if reveal && (s.Ready || s.Status != "running") {
-		article.ScrollIntoView()
+
+		article.ScrollIntoView(ui.ScrollIntoViewOptions{})
 		revealed()
 	}
 	article.Children(func() {
@@ -323,17 +330,18 @@ func (t *peerTask) View(c *ui.Context, item taskRecord, kind string, busy bool, 
 		case s.Status == "failed":
 			state = "failedTask"
 		}
-		ui.Row(c).FillWidth().Gap(8).Wrap().Justify(ui.SpaceBetween).Children(func() {
-			kit.Strong(c, title).Grow(1).MinWidth(0)
-			kit.Caption(c, tr(state))
+		ui.Row().Style(style.Width(style.Fill), style.Gap(8), style.Wrap(true), style.Justify(style.SpaceBetween)).Children(func() {
+			kit.Strong(title).Style(style.Grow(1), style.MinWidth(0))
+			kit.Caption(tr(state))
 		})
 		if published && s.Ready {
-			t.routes(c, id, s, addresses, selected, phoneURL, busy, action, copy)
+			t.routes(id, s, addresses, selected, phoneURL, busy, action, copy)
 		}
 		if published {
-			ui.Collapsible(c, tr("winoneLiveShare"), &t.nativeOn, func() {
-				ui.Column(c).FillWidth().Gap(8).Padding(8, 0).Children(func() {
-					kit.Help(c, tr("nativeShareSteps"))
+
+			ui.Collapsible(tr("winoneLiveShare"), bindui.Value(&t.nativeOn), func() {
+				ui.Column().Style(style.Width(style.Fill), style.Gap(8), style.Padding(8, 0)).Children(func() {
+					kit.Help(tr("nativeShareSteps"))
 					relay := "crossNetworkConnecting"
 					switch {
 					case s.Status != "running":
@@ -343,84 +351,90 @@ func (t *peerTask) View(c *ui.Context, item taskRecord, kind string, busy bool, 
 					case s.RelayError != "":
 						relay = "crossNetworkFailed"
 					}
-					kit.Help(c, tr(relay))
+					kit.Help(tr(relay))
 					if s.Code != "" {
-						ui.Text(c, s.Code).FontSize(kit.HelpSize(c)).Selectable().MinWidth(0)
-						ui.Row(c).Children(func() {
-							if kit.Button(c, tr("copyNativeAddress"), icons.Copy, false).Clicked() {
+						ui.Text(s.Code).Style(style.FontSize(kit.HelpSize()), style.MinWidth(0)).Selectable()
+						ui.Row().Children(func() {
+							kit.Button(tr("copyNativeAddress"), icons.Copy, false).OnClick(bindui.Action(func() {
 								copy(s.Code)
-							}
+							}))
 						})
 					}
 					if s.RelayError != "" && s.Status == "running" {
-						kit.Notice(c, kit.Failure, "", tr("relayFailureHint")+"\n"+tr("errorDetails")+"："+s.RelayError, nil)
+						kit.Notice(kit.Failure, "", tr("relayFailureHint")+"\n"+tr("errorDetails")+"："+s.RelayError, nil)
 					}
 				})
-			}).FontSize(kit.HelpSize(c))
+			}).Style(style.FontSize(kit.HelpSize()))
 		}
 		if !published && s.Code != "" {
-			ui.Text(c, s.Code).FontSize(kit.HelpSize(c)).Selectable().MinWidth(0)
+			ui.Text(s.Code).Style(style.FontSize(kit.HelpSize()), style.MinWidth(0)).Selectable()
 		}
 		if s.Address != "" {
-			ui.Text(c, tr("localAddress")+" "+s.Address).Selectable().MinWidth(0)
+			ui.Text(tr("localAddress") + " " + s.Address).Selectable().Style(style.MinWidth(0))
 		}
 		for _, warning := range []string{s.Error, s.PersistenceError, s.CleanupError} {
 			if warning != "" {
-				kit.Notice(c, kit.Failure, "", warning, nil)
+				kit.Notice(kit.Failure, "", warning, nil)
 			}
 		}
 		if s.Detail != "" {
-			kit.Help(c, s.Detail)
+			kit.Help(s.Detail)
 		}
 		if kind == "tunnel" && s.Ready {
-			kit.Help(c, tr("activeConnections")+" "+kit.Itoa(s.Active)+" · ↑ "+formatBytes(s.Sent)+" B · ↓ "+formatBytes(s.Received)+" B")
+			kit.Help(tr("activeConnections") + " " + kit.Itoa(s.Active) + " · ↑ " + formatBytes(s.Sent) + " B · ↓ " + formatBytes(s.Received) + " B")
 		}
 		for _, peer := range s.Peers {
 			path := "relayPath"
 			if peer.Direct {
 				path = "directPath"
 			}
-			kit.Help(c, tr(path)+" · ↑ "+formatBytes(peer.Sent)+" B · ↓ "+formatBytes(peer.Received)+" B")
+			kit.Help(tr(path) + " · ↑ " + formatBytes(peer.Sent) + " B · ↓ " + formatBytes(peer.Received) + " B")
 		}
 		if s.Share != nil {
-			t.manage(c, id, s, published, phoneURL, busy, action, copy)
+			t.manage(id, s, published, phoneURL, busy, action, copy)
 		}
-		ui.Row(c).Gap(8).Wrap().Children(func() {
-			if !published && s.Code != "" && kit.Button(c, tr("copyAddress"), icons.Copy, false).Clicked() {
-				copy(s.Code)
+		ui.Row().Style(style.Gap(8), style.Wrap(true)).Children(func() {
+
+			if !published && s.Code != "" {
+				kit.Button(tr("copyAddress"), icons.Copy, false).OnClick(bindui.Action(func() {
+					copy(s.Code)
+				}))
 			}
 			if !published && s.Code != "" && s.QR != "" {
 				label := "qr"
 				if t.qrOn {
 					label = "hideQR"
 				}
-				if kit.Button(c, tr(label), icons.QrCode, false).Clicked() {
+
+				kit.Button(tr(label), icons.QrCode, false).OnClick(bindui.Action(func() {
 					t.qrOn = !t.qrOn
-				}
+				}))
 			}
 			if s.Ready && kind == "share" && !server {
-				if kit.Button(c, tr("browseShare"), icons.FolderOpen, false).Checked(t.browsing).Clicked() {
+
+				kit.Button(tr("browseShare"), icons.FolderOpen, false).Checked(t.browsing).OnClick(bindui.Action(func() {
 					t.browsing = !t.browsing
-				}
-				if kit.Button(c, tr("link"), icons.Copy, false).Clicked() {
+				}))
+				kit.Button(tr("link"), icons.Copy, false).OnClick(bindui.Action(func() {
 					copy("http://" + s.Address)
-				}
+				}))
 			}
 			if s.Status == "running" {
-				if kit.Button(c, tr("stopService"), icons.Square, false).Disabled(busy).Clicked() {
+				kit.Button(tr("stopService"), icons.Square, false).Disabled(busy).OnClick(bindui.Action(func() {
 					call("transfer_stop", map[string]any{"id": id})
-				}
+				}))
 				return
 			}
-			if kit.Button(c, tr("resumeService"), icons.Play, false).Disabled(busy).Clicked() {
+			kit.Button(tr("resumeService"), icons.Play, false).Disabled(busy).OnClick(bindui.Action(func() {
 				call("transfer_restart", map[string]any{"id": id})
-			}
-			if kit.GhostButton(c, tr("forget"), icons.Trash2, false).Disabled(busy).Clicked() {
+			}))
+			kit.GhostButton(tr("forget"), icons.Trash2, false).Disabled(busy).OnClick(bindui.Action(func() {
 				call("transfer_remove", map[string]any{"id": id})
-			}
+			}))
 		})
+
 		if !published && t.qrOn && s.QR != "" {
-			ui.Column(c).FillWidth().AlignItems(ui.Center).Children(func() { qrImage(c, s.QR, tr("qr")) })
+			ui.Column().Style(style.Width(style.Fill), style.Align(style.Center)).Children(func() { qrImage(s.QR, tr("qr")) })
 		}
 		if t.browsing && s.Ready && s.Address != "" && kind == "share" && !server {
 			address := "http://" + s.Address
@@ -433,15 +447,15 @@ func (t *peerTask) View(c *ui.Context, item taskRecord, kind string, busy bool, 
 				t.browse = web.New(t.env, web.Options{URL: address, Label: tr("browseShare"), Height: 480, Downloads: true})
 				t.browseURL = address
 			}
-			t.browse.View(c, false).Radius(kit.PanelRadius).Border(1, c.Theme().Border)
+			t.browse.View(false).Style(style.Radius(kit.PanelRadius), style.BorderWidth(1), style.BorderColor(style.Palette.Border))
 		}
 	})
-	t.saveDialog(c, id, busy, action)
+	t.saveDialog(id, busy, action)
 }
 
 // routes are the ways to receive a published share: across networks by
 // its code sender, or directly on the LAN.
-func (t *peerTask) routes(c *ui.Context, id string, s taskState, addresses []shareAddress, selected *shareAddress, phoneURL string, busy bool, action func(func() error, func()), copy func(string)) {
+func (t *peerTask) routes(id string, s taskState, addresses []shareAddress, selected *shareAddress, phoneURL string, busy bool, action func(func() error, func()), copy func(string)) {
 	if t.route == "" {
 		t.route = "lan"
 		if s.Transfer != nil {
@@ -454,23 +468,26 @@ func (t *peerTask) routes(c *ui.Context, id string, s taskState, addresses []sha
 	}
 	options = append(options, kit.SelectOption{Value: "lan", Label: tr("lanDirect")})
 	if len(options) > 1 {
-		kit.Segmented(c, &t.route, options, tr("receiveMethod"))
+		kit.Segmented(&t.route, options, tr("receiveMethod"))
 	}
 	if t.route == "internet" && s.Transfer != nil {
-		t.codeTransfer(c, id, *s.Transfer, busy, action, copy)
+		t.codeTransfer(id, *s.Transfer, busy, action, copy)
 		return
 	}
-	ui.Column(c).FillWidth().Gap(8).Role(ui.RoleGroup).Label(tr("lanReceive")).Children(func() {
-		kit.Strong(c, tr("lanReceive"))
-		kit.HelpHint(c, tr("lanReceiveHint"))
+	ui.Column().Style(style.Width(style.Fill), style.Gap(8)).Role(ui.RoleGroup).Label(tr("lanReceive")).Children(func() {
+		kit.Strong(tr("lanReceive"))
+		kit.HelpHint(tr("lanReceiveHint"))
 		if phoneURL != "" {
 			if t.phoneLink != phoneURL {
 				t.phoneLink, t.phoneQR = phoneURL, linkQRCode(phoneURL)
 			}
-			ui.Column(c).FillWidth().Gap(8).AlignItems(ui.Center).Children(func() {
-				qrImage(c, t.phoneQR, tr("lanQR"))
-				if phoneURL != "" && kit.Button(c, tr("copyPhoneLink"), icons.Copy, false).Clicked() {
-					copy(phoneURL)
+			ui.Column().Style(style.Width(style.Fill), style.Gap(8), style.Align(style.Center)).Children(func() {
+				qrImage(t.phoneQR, tr("lanQR"))
+
+				if phoneURL != "" {
+					kit.Button(tr("copyPhoneLink"), icons.Copy, false).OnClick(bindui.Action(func() {
+						copy(phoneURL)
+					}))
 				}
 			})
 		}
@@ -483,25 +500,26 @@ func (t *peerTask) routes(c *ui.Context, id string, s taskState, addresses []sha
 			if selected != nil {
 				value = selected.IP
 			}
-			changed, trigger := kit.Select(c, &value, options)
-			trigger.Label(tr("chooseAddress")).FillWidth()
+			changed, trigger := kit.Select(&value, options)
+			trigger.Label(tr("chooseAddress")).Style(style.Width(style.Fill))
 			if changed {
 				t.address = value
 			}
 		}
-		kit.Help(c, tr("accessHint"))
+		kit.Help(tr("accessHint"))
 	})
 }
 
 // codeTransfer is a share's croc code sender: browser and native routes,
 // progress, questions and controls.
-func (t *peerTask) codeTransfer(c *ui.Context, id string, state codeTransfer, busy bool, action func(func() error, func()), copy func(string)) {
+func (t *peerTask) codeTransfer(id string, state codeTransfer, busy bool, action func(func() error, func()), copy func(string)) {
+	c := ui.Current()
 	theme := c.Theme()
 	call := func(method string, params map[string]any) {
 		action(func() error { return t.env.Host.CallCompletingInto("interconnect."+method, params, nil) }, nil)
 	}
-	ui.Column(c).FillWidth().Gap(8).Role(ui.RoleGroup).Label(tr("internetReceive")).Children(func() {
-		kit.Strong(c, tr("internetReceive"))
+	ui.Column().Style(style.Width(style.Fill), style.Gap(8)).Role(ui.RoleGroup).Label(tr("internetReceive")).Children(func() {
+		kit.Strong(tr("internetReceive"))
 		hint := "cancelledTask"
 		switch state.Status {
 		case "completed":
@@ -511,95 +529,105 @@ func (t *peerTask) codeTransfer(c *ui.Context, id string, state codeTransfer, bu
 		case "running":
 			hint = "internetReceiveHint"
 		}
-		kit.Help(c, tr(hint))
+		kit.Help(tr(hint))
 		if state.Status == "running" && state.BrowserURL != "" {
-			ui.Column(c).FillWidth().Gap(8).AlignItems(ui.Center).Children(func() {
+			ui.Column().Style(style.Width(style.Fill), style.Gap(8), style.Align(style.Center)).Children(func() {
 				if state.QR != "" {
-					qrImage(c, state.QR, tr("internetQR"))
+					qrImage(state.QR, tr("internetQR"))
 				}
-				if kit.Button(c, tr("copyInternetLink"), icons.Copy, false).Clicked() {
+				kit.Button(tr("copyInternetLink"), icons.Copy, false).OnClick(bindui.Action(func() {
 					copy(state.BrowserURL)
-				}
-				kit.Help(c, tr("browserReceiveSteps")).TextAlign(ui.Center)
+				}))
+				kit.Help(tr("browserReceiveSteps")).Style(style.TextAlign(style.Center))
 			})
 		}
 		if state.Status == "running" && state.Code != "" && state.BrowserURL == "" {
-			kit.Help(c, tr("nativeCodeOnly"))
+			kit.Help(tr("nativeCodeOnly"))
 		}
 		if state.Code != "" {
-			ui.Text(c, state.Code).Font(kit.MonoFont).FontSize(theme.Rem(1.25)).Selectable().MinWidth(0)
+
+			ui.Text(state.Code).Style(style.Font(kit.MonoFont), style.FontSize(theme.Rem(1.25)), style.MinWidth(0)).Selectable()
 		}
 		if state.Progress != nil && state.Progress.Progress != nil && state.Progress.Progress.Max > 0 {
 			bar := state.Progress.Progress
-			kit.Help(c, bar.Description+" · "+size(bar.CurrentNum)+" / "+size(bar.Max)+" · "+size(bar.KBsPerSecond*1024)+"/s")
-			ui.Progress(c, min(1, bar.CurrentNum/bar.Max)).FillWidth().Label(tr("fileProgress"))
+			kit.Help(bar.Description + " · " + size(bar.CurrentNum) + " / " + size(bar.Max) + " · " + size(bar.KBsPerSecond*1024) + "/s")
+			ui.ProgressBar(min(1, bar.CurrentNum/bar.Max)).Style(style.Width(style.Fill)).Label(tr("fileProgress"))
 		}
 		if state.Error != "" {
-			kit.Notice(c, kit.Failure, "", state.Error, nil)
+			kit.Notice(kit.Failure, "", state.Error, nil)
 		}
 		if state.Prompt != nil {
 			output := state.Output
 			if len(output) > 4096 {
 				output = output[len(output)-4096:]
 			}
-			ui.Text(c, output+state.Prompt.Text).Selectable().MinWidth(0)
+			ui.Text(output + state.Prompt.Text).Selectable().Style(style.MinWidth(0))
 			promptID := state.Prompt.ID
-			ui.Row(c).FillWidth().Gap(8).Wrap().AlignItems(ui.Center).Children(func() {
+			ui.Row().Style(style.Width(style.Fill), style.Gap(8), style.Wrap(true), style.Align(style.Center)).Children(func() {
 				for _, value := range []string{"yes", "no"} {
-					if kit.Button(c, tr(value), nil, false).Disabled(busy).Clicked() {
+					kit.Button(tr(value), nil, false).Disabled(busy).OnClick(bindui.Action(func() {
 						call("share_code_answer", map[string]any{"id": id, "promptId": promptID, "answer": value})
-					}
+					}))
 				}
-				kit.TextInput(c, &t.answer).Grow(1).MinWidth(120).Label(tr("answer"))
-				if kit.Button(c, tr("reply"), nil, false).Disabled(busy || t.answer == "").Clicked() {
+				kit.TextInput(&t.answer).Style(style.Grow(1), style.MinWidth(120)).Label(tr("answer"))
+				kit.Button(tr("reply"), nil, false).Disabled(busy || t.answer == "").OnClick(bindui.Action(func() {
 					call("share_code_answer", map[string]any{"id": id, "promptId": promptID, "answer": t.answer})
-				}
+				}))
 			})
 		}
-		ui.Row(c).Gap(8).Wrap().Children(func() {
-			if state.Code != "" && kit.Button(c, tr("codeCopy"), icons.Copy, false).Clicked() {
-				copy(state.Code)
+		ui.Row().Style(style.Gap(8), style.Wrap(true)).Children(func() {
+
+			if state.Code != "" {
+				kit.Button(tr("codeCopy"), icons.Copy, false).OnClick(bindui.Action(func() {
+					copy(state.Code)
+				}))
 			}
+
 			if state.Status == "running" {
-				if kit.Button(c, tr("stopCodeTransfer"), icons.Square, false).Disabled(busy).Clicked() {
+				kit.Button(tr("stopCodeTransfer"), icons.Square, false).Disabled(busy).OnClick(bindui.Action(func() {
 					call("share_code_stop", map[string]any{"id": id})
-				}
-			} else if kit.Button(c, tr("sendCodeAgain"), icons.Play, false).Disabled(busy).Clicked() {
-				call("share_code_restart", map[string]any{"id": id})
+				}))
+			} else {
+				kit.Button(tr("sendCodeAgain"), icons.Play, false).Disabled(busy).OnClick(bindui.Action(func() {
+					call("share_code_restart", map[string]any{"id": id})
+				}))
 			}
 		})
 		if state.Output != "" || state.Detail != "" {
-			ui.Collapsible(c, tr("details"), &t.detailsOn, func() {
-				ui.Text(c, state.Detail+state.Output).Font(kit.MonoFont).FontSize(kit.HelpSize(c)).Selectable().MinWidth(0)
-			}).FontSize(kit.HelpSize(c))
+
+			ui.Collapsible(tr("details"), bindui.Value(&t.detailsOn), func() {
+				ui.Text(state.Detail+state.Output).Style(style.Font(kit.MonoFont), style.FontSize(kit.HelpSize()), style.MinWidth(0)).Selectable()
+			}).Style(style.FontSize(kit.HelpSize()))
 		}
 	})
 }
 
 // manage lists and edits a share's content.
-func (t *peerTask) manage(c *ui.Context, id string, s taskState, published bool, phoneURL string, busy bool, action func(func() error, func()), copy func(string)) {
+func (t *peerTask) manage(id string, s taskState, published bool, phoneURL string, busy bool, action func(func() error, func()), copy func(string)) {
 	share := s.Share
-	ui.Collapsible(c, tr("manageShare")+" · "+kit.Itoa(len(share.Items)), &t.manageOn, func() {
-		ui.Column(c).FillWidth().Gap(12).Padding(8, 0).Children(func() {
+
+	ui.Collapsible(tr("manageShare")+" · "+kit.Itoa(len(share.Items)), bindui.Value(&t.manageOn), func() {
+		ui.Column().Style(style.Width(style.Fill), style.Gap(12), style.Padding(8, 0)).Children(func() {
 			if published && s.Ready {
-				ui.TextArea(c, &t.text).FillWidth().MinHeight(72).Placeholder(tr("textPlaceholder")).Label(tr("text")).Disabled(busy || s.Updating)
-				ui.Row(c).Children(func() {
-					if kit.Button(c, tr("publish"), nil, false).Disabled(busy || s.Updating || strings.TrimSpace(t.text) == "").Clicked() {
+
+				bindui.Area(&t.text).Placeholder(tr("textPlaceholder")).Style(style.Width(style.Fill), style.MinHeight(72)).Label(tr("text")).Disabled(busy || s.Updating)
+				ui.Row().Children(func() {
+					kit.Button(tr("publish"), nil, false).Disabled(busy || s.Updating || strings.TrimSpace(t.text) == "").OnClick(bindui.Action(func() {
 						text := t.text
 						action(func() error {
 							return t.env.Host.CallCompletingInto("interconnect.share_add_text", map[string]any{"id": id, "text": text}, nil)
 						}, func() { t.text = "" })
-					}
+					}))
 				})
 			}
 			for _, file := range share.Items {
 				file := file
-				ui.Row(c.Key(file.ID)).FillWidth().Gap(8).Wrap().AlignItems(ui.Center).Children(func() {
+				ui.Row().Key(file.ID).Style(style.Width(style.Fill), style.Gap(8), style.Wrap(true), style.Align(style.Center)).Children(func() {
 					if file.Content != "" {
-						ui.Text(c, file.Content).Grow(1).MinWidth(0).Selectable()
-						if kit.GhostButton(c, tr("copy"), icons.Copy, false).Disabled(busy).Clicked() {
+						ui.Text(file.Content).Style(style.Grow(1), style.MinWidth(0)).Selectable()
+						kit.GhostButton(tr("copy"), icons.Copy, false).Disabled(busy).OnClick(bindui.Action(func() {
 							copy(file.Content)
-						}
+						}))
 					} else {
 						line := file.Title + " (" + formatBytes(file.Size) + " B"
 						if !file.Exists {
@@ -610,16 +638,16 @@ func (t *peerTask) manage(c *ui.Context, id string, s taskState, published bool,
 								line += " " + i18n.T("interconnect.receivers", "count", download.ActiveCount)
 							}
 						}
-						ui.Text(c, line+")").Grow(1).MinWidth(0)
+						ui.Text(line+")").Style(style.Grow(1), style.MinWidth(0))
 						if published && s.Ready && phoneURL != "" {
-							if kit.GhostButton(c, tr("downloadLink"), icons.Copy, false).Disabled(busy || !file.Exists).Clicked() {
+							kit.GhostButton(tr("downloadLink"), icons.Copy, false).Disabled(busy || !file.Exists).OnClick(bindui.Action(func() {
 								if link, err := url.Parse(phoneURL); err == nil {
 									link.Path = "/api/items/" + file.ID + "/download"
 									copy(link.String())
 								}
-							}
+							}))
 						}
-						if kit.GhostButton(c, tr("save"), icons.Download, false).Disabled(busy || !file.Exists).Clicked() {
+						kit.GhostButton(tr("save"), icons.Download, false).Disabled(busy || !file.Exists).OnClick(bindui.Action(func() {
 							var general struct {
 								DownloadDir string `json:"downloadDir"`
 							}
@@ -632,19 +660,19 @@ func (t *peerTask) manage(c *ui.Context, id string, s taskState, published bool,
 								}
 								t.save, t.saveOpen = &shareSave{itemID: file.ID, path: path}, true
 							})
-						}
+						}))
 					}
-					if kit.GhostButton(c, tr("remove"), icons.Trash2, false).Disabled(busy || s.Updating).Clicked() {
+					kit.GhostButton(tr("remove"), icons.Trash2, false).Disabled(busy || s.Updating).OnClick(bindui.Action(func() {
 						action(func() error {
 							return t.env.Host.CallCompletingInto("interconnect.share_remove", map[string]any{"id": id, "itemId": file.ID}, nil)
 						}, nil)
-					}
+					}))
 				})
 			}
 			if s.Ready && published {
 				// Files and folders dragged here join the share, as chosen.
-				add := ui.Row(c).FillWidth().Gap(8).Wrap()
-				widgets.DropArea(c, t.env, add, widgets.DropAny, true, busy || s.Updating, func(paths []string, err error) {
+				add := ui.Row().Style(style.Width(style.Fill), style.Gap(8), style.Wrap(true))
+				widgets.DropArea(t.env, add, widgets.DropAny, true, busy || s.Updating, func(paths []string, err error) {
 					action(func() error {
 						if err != nil {
 							return err
@@ -653,7 +681,7 @@ func (t *peerTask) manage(c *ui.Context, id string, s taskState, published bool,
 					}, nil)
 				})
 				add.Children(func() {
-					if kit.Button(c, tr("files"), icons.FilePlus, false).Disabled(busy || s.Updating).Clicked() {
+					kit.Button(tr("files"), icons.FilePlus, false).Disabled(busy || s.Updating).OnClick(bindui.Action(func() {
 						action(func() error {
 							paths, err := t.env.Dialogs.PickFiles(tr("files"), core.Filter{})
 							if err != nil || len(paths) == 0 {
@@ -661,8 +689,8 @@ func (t *peerTask) manage(c *ui.Context, id string, s taskState, published bool,
 							}
 							return t.env.Host.CallCompletingInto("interconnect.share_add", map[string]any{"id": id, "paths": paths}, nil)
 						}, nil)
-					}
-					if kit.Button(c, tr("chooseFolder"), icons.FolderPlus, false).Disabled(busy || s.Updating).Clicked() {
+					}))
+					kit.Button(tr("chooseFolder"), icons.FolderPlus, false).Disabled(busy || s.Updating).OnClick(bindui.Action(func() {
 						action(func() error {
 							path, err := t.env.Dialogs.PickFolder(tr("chooseFolder"))
 							if err != nil || path == "" {
@@ -670,25 +698,26 @@ func (t *peerTask) manage(c *ui.Context, id string, s taskState, published bool,
 							}
 							return t.env.Host.CallCompletingInto("interconnect.share_add", map[string]any{"id": id, "paths": []string{path}}, nil)
 						}, nil)
-					}
+					}))
 				})
 			}
 		})
-	}).FontSize(kit.HelpSize(c))
+	}).Style(style.FontSize(kit.HelpSize()))
 }
 
 // saveDialog saves a shared file where the user chooses.
-func (t *peerTask) saveDialog(c *ui.Context, id string, busy bool, action func(func() error, func())) {
+func (t *peerTask) saveDialog(id string, busy bool, action func(func() error, func())) {
 	if t.save == nil {
 		return
 	}
 	save := t.save
-	if kit.Dialog(c, &t.saveOpen, kit.DialogOptions{
+
+	if kit.Dialog(&t.saveOpen, kit.DialogOptions{
 		Title: tr("save"), Cancel: i18n.T("common.close"), Confirm: tr("save"), Busy: busy, ConfirmDisabled: save.path == "",
 		Body: func() {
-			kit.Label(c, tr("savePath"))
-			field := ui.Column(c).FillWidth().Gap(8)
-			dropFolder(c, t.env, field, busy, func(folder string) {
+			kit.Label(tr("savePath"))
+			field := ui.Column().Style(style.Width(style.Fill), style.Gap(8))
+			dropFolder(t.env, field, busy, func(folder string) {
 				name := save.path
 				if i := strings.LastIndexAny(name, `\/`); i >= 0 {
 					name = name[i+1:]
@@ -696,10 +725,10 @@ func (t *peerTask) saveDialog(c *ui.Context, id string, busy bool, action func(f
 				save.path = folder + `\` + name
 			}, func(err error) { action(func() error { return err }, nil) })
 			field.Children(func() {
-				kit.TextInput(c, &save.path).FillWidth().Label(tr("savePath")).Disabled(busy)
+				kit.TextInput(&save.path).Style(style.Width(style.Fill)).Label(tr("savePath")).Disabled(busy)
 			})
-			ui.Row(c).Children(func() {
-				if kit.Button(c, tr("choose"), icons.FolderOpen, false).Disabled(busy).Clicked() {
+			ui.Row().Children(func() {
+				kit.Button(tr("choose"), icons.FolderOpen, false).Disabled(busy).OnClick(bindui.Action(func() {
 					folder := ""
 					action(func() (err error) { folder, err = t.env.Dialogs.PickFolder(tr("choose")); return err }, func() {
 						if folder != "" {
@@ -710,9 +739,10 @@ func (t *peerTask) saveDialog(c *ui.Context, id string, busy bool, action func(f
 							save.path = folder + `\` + name
 						}
 					})
-				}
+				}))
 			})
-			ui.Checkbox(c, &save.replace, tr("replaceExisting")).Disabled(busy)
+
+			bindui.Checkbox(&save.replace, tr("replaceExisting")).Disabled(busy)
 		},
 	}) {
 		params := map[string]any{"id": id, "itemId": save.itemID, "path": save.path, "replace": save.replace}

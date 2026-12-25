@@ -2,7 +2,9 @@ package overview
 
 import (
 	"time"
+	"winone/modules/nativeui/bindui"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"winone/desktopmygo/core"
@@ -20,10 +22,10 @@ type identity struct {
 // packageMetadata is a module or a runtime package; legacy module metadata
 // omits kind.
 type packageMetadata struct {
-	Kind         string             `json:"kind,omitempty"`
-	Version      string             `json:"version"`
-	Module       *identity          `json:"module,omitempty"`
-	Runtime      *identity          `json:"runtime,omitempty"`
+	Kind         string                     `json:"kind,omitempty"`
+	Version      string                     `json:"version"`
+	Module       *identity                  `json:"module,omitempty"`
+	Runtime      *identity                  `json:"runtime,omitempty"`
 	Dependencies []widgets.PackageReference `json:"dependencies,omitempty"`
 }
 
@@ -74,25 +76,22 @@ type installer struct {
 	details    struct{ signature, dependencies, migration bool }
 }
 
-func (in *installer) button(c *ui.Context, disabled bool) {
-	t := c.Theme()
-	b := kit.Button(c, i18n.T("module.installPackage"), icons.Plus, in.choosing).Disabled(disabled || in.busy)
+func (in *installer) button(disabled bool) {
+	b := kit.Button(i18n.T("module.installPackage"), icons.Plus, in.choosing).Disabled(disabled || in.busy)
 	// A package dropped on the button is checked as if chosen.
 	if !disabled && !in.busy && !in.open {
-		if b.FileDragOver() {
-			b.Border(1, t.Accent)
-		}
-		if files := b.DroppedFiles(); files != nil {
+
+		bindui.Files(b, false, func(files []string) {
 			if len(files) == 1 {
 				in.inspect(files[0])
 			} else {
 				in.page.Err = i18n.T("fileDrop.single")
 			}
-		}
+		})
 	}
-	if b.Clicked() {
+	b.OnClick(bindui.Action(func() {
 		in.choose()
-	}
+	}))
 }
 
 func (in *installer) choose() {
@@ -182,7 +181,7 @@ func (in *installer) cancel() {
 	in.preview, in.open = nil, false
 }
 
-func (in *installer) install(c *ui.Context) {
+func (in *installer) install() {
 	if in.preview == nil || !in.preview.CanInstall || in.busy {
 		return
 	}
@@ -238,7 +237,7 @@ func (in *installer) install(c *ui.Context) {
 	})
 }
 
-func (in *installer) dialog(c *ui.Context) {
+func (in *installer) dialog() {
 	if !in.open {
 		return
 	}
@@ -250,80 +249,87 @@ func (in *installer) dialog(c *ui.Context) {
 	}
 	checking := p == nil && in.err == "" || p != nil && p.State == "checking"
 	open := in.open
-	confirmed := kit.Dialog(c, &open, kit.DialogOptions{
+	confirmed := kit.Dialog(&open, kit.DialogOptions{
 		Title: i18n.T(title), Message: i18n.T(description), Confirm: i18n.T(confirm), Cancel: i18n.T("module.cancelInstall"),
 		Busy: in.busy, ConfirmDisabled: p == nil || !p.CanInstall || checking, Width: 480,
-		Body: func() { in.body(c, checking) },
+		Body: func() { in.body(checking) },
 		Actions: func() {
 			failed := in.err != "" || p != nil && p.Error != ""
-			if failed && in.file != "" && kit.Button(c, i18n.T("module.inspectAgain"), icons.RefreshCw, false).Disabled(in.busy).Clicked() {
-				in.inspect(in.file)
+
+			if failed && in.file != "" {
+				kit.Button(i18n.T("module.inspectAgain"), icons.RefreshCw, false).Disabled(in.busy).OnClick(bindui.Action(func() {
+					in.inspect(in.file)
+				}))
 			}
 		},
 	})
 	if confirmed {
-		in.install(c)
+		in.install()
 	}
 	if !open {
 		in.cancel()
 	}
 }
 
-func (in *installer) body(c *ui.Context, checking bool) {
-	t := c.Theme()
+func (in *installer) body(checking bool) {
 	p := in.preview
 	if checking {
-		ui.Row(c).Gap(8).AlignItems(ui.Center).Role(ui.RoleStatus).Children(func() {
-			kit.Loader(c)
-			kit.Help(c, i18n.T("module.inspectPackage"))
+		ui.Row().Style(s.Gap(8), s.Align(s.Center)).Role(ui.RoleStatus).Children(func() {
+			kit.Loader()
+			kit.Help(i18n.T("module.inspectPackage"))
 		})
 	}
 	if message := in.err; message != "" || p != nil && p.Error != "" {
 		if message == "" {
 			message = p.Error
 		}
-		kit.Notice(c, kit.Failure, "", message, nil)
+		kit.Notice(kit.Failure, "", message, nil)
 	}
 	if p == nil || p.Metadata == nil {
 		return
 	}
-	kit.Heading(c, p.Metadata.name())
+	kit.Heading(p.Metadata.name())
 	version := p.Metadata.Version
 	if p.Operation == "update" {
 		version = p.PreviousVersion + " → " + p.Metadata.Version
 	}
-	kit.Facts(c, []kit.Fact{
+	kit.Facts([]kit.Fact{
 		{Label: i18n.T("module.packageVersion"), Value: version},
 		{Label: i18n.T("module.packagePublisher"), Value: p.Publisher},
 		{Label: i18n.T("module.packageFile"), Value: p.FileName},
 	})
-	ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-		ui.Icon(c, icons.Check).FontSize(kit.HelpSize(c)).TextColor(t.Success)
-		kit.Help(c, i18n.T("module.signatureVerified"))
+	ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+		ui.Icon(icons.Check).Style(s.FontSize(kit.HelpSize()), s.TextColor(s.Palette.Success))
+		kit.Help(i18n.T("module.signatureVerified"))
 	})
-	ui.Collapsible(c, i18n.T("module.signatureDetails"), &in.details.signature, func() {
-		kit.Mono(c, p.KeyFingerprint).Selectable().TextColor(t.TextMuted)
-		kit.Mono(c, p.ManifestSHA256).Selectable().TextColor(t.TextMuted)
-	}).FontSize(kit.HelpSize(c))
+
+	ui.Collapsible(i18n.T("module.signatureDetails"), bindui.Value(&in.details.signature), func() {
+		kit.Mono(p.KeyFingerprint).Selectable().Style(s.TextColor(s.Palette.TextMuted))
+		kit.Mono(p.ManifestSHA256).Selectable().Style(s.TextColor(s.Palette.TextMuted))
+	}).Style(s.FontSize(kit.HelpSize()))
+
 	if p.DependencyLock != nil && len(p.DependencyLock.Packages) > 0 {
-		ui.Collapsible(c, i18n.T("sharedPackages.dependencies")+" · "+itoa(len(p.DependencyLock.Packages)), &in.details.dependencies, func() {
-			ui.Scroll(c).MaxHeight(144).Gap(4).Children(func() {
+
+		ui.Collapsible(i18n.T("sharedPackages.dependencies")+" · "+itoa(len(p.DependencyLock.Packages)), bindui.Value(&in.details.dependencies), func() {
+			ui.ScrollView().Style(s.MaxHeight(144), s.Gap(4)).Children(func() {
 				for _, dependency := range p.DependencyLock.Packages {
-					kit.Help(c, dependency.ID+" · "+dependency.Version).Selectable()
+					kit.Help(dependency.ID + " · " + dependency.Version).Selectable()
 				}
 			})
-		}).FontSize(kit.HelpSize(c))
+		}).Style(s.FontSize(kit.HelpSize()))
 	}
+
 	if p.MigrationFrom > 0 {
-		kit.Help(c, i18n.T("module.migrationDescription", "from", p.MigrationFrom, "to", p.MigrationTo))
+		kit.Help(i18n.T("module.migrationDescription", "from", p.MigrationFrom, "to", p.MigrationTo))
 		if len(p.MigrationPaths) > 0 {
-			ui.Collapsible(c, i18n.T("module.migrationFields"), &in.details.migration, func() {
-				ui.Scroll(c).MaxHeight(128).Gap(4).Children(func() {
+
+			ui.Collapsible(i18n.T("module.migrationFields"), bindui.Value(&in.details.migration), func() {
+				ui.ScrollView().Style(s.MaxHeight(128), s.Gap(4)).Children(func() {
 					for _, path := range p.MigrationPaths {
-						kit.Mono(c, path).Selectable().TextColor(t.TextMuted)
+						kit.Mono(path).Selectable().Style(s.TextColor(s.Palette.TextMuted))
 					}
 				})
-			}).FontSize(kit.HelpSize(c))
+			}).Style(s.FontSize(kit.HelpSize()))
 		}
 	}
 	consequence := "module.installDisabled"
@@ -339,7 +345,7 @@ func (in *installer) body(c *ui.Context, checking bool) {
 	case p.RestoresSettings:
 		consequence = "module.installRetained"
 	}
-	kit.Help(c, i18n.T(consequence))
+	kit.Help(i18n.T(consequence))
 }
 
 // removal removes an optional module's files (its settings stay) or an
@@ -401,7 +407,7 @@ func (r *removal) cancel() {
 	r.open, r.preview = false, nil
 }
 
-func (r *removal) remove(c *ui.Context) {
+func (r *removal) remove() {
 	if r.preview == nil || r.busy {
 		return
 	}
@@ -441,7 +447,7 @@ func (r *removal) remove(c *ui.Context) {
 	})
 }
 
-func (r *removal) dialog(c *ui.Context) {
+func (r *removal) dialog() {
 	if !r.open {
 		return
 	}
@@ -450,20 +456,20 @@ func (r *removal) dialog(c *ui.Context) {
 		title, description = "sharedPackages.remove", "sharedPackages.removeDescription"
 	}
 	open := r.open
-	confirmed := kit.Dialog(c, &open, kit.DialogOptions{
+	confirmed := kit.Dialog(&open, kit.DialogOptions{
 		Title: i18n.T(title), Message: i18n.T(description), Confirm: i18n.T("module.confirmRemove"),
 		Cancel: i18n.T("module.cancelInstall"), Danger: true, Busy: r.busy, ConfirmDisabled: r.preview == nil,
 		Body: func() {
 			if r.err != "" {
-				kit.Notice(c, kit.Failure, "", r.err, nil)
+				kit.Notice(kit.Failure, "", r.err, nil)
 			}
 			if r.preview != nil {
-				kit.Label(c, r.preview.Metadata.name()+" · "+r.preview.Metadata.Version)
+				kit.Label(r.preview.Metadata.name() + " · " + r.preview.Metadata.Version)
 			}
 		},
 	})
 	if confirmed {
-		r.remove(c)
+		r.remove()
 	}
 	if !open {
 		r.cancel()

@@ -3,6 +3,7 @@ package resultui
 import (
 	"fmt"
 	"testing"
+	"winone/modules/nativeui/bindui"
 
 	"github.com/egoist/mygo/ui"
 	"winone/internal/resultwindow"
@@ -22,7 +23,7 @@ func TestAssistantComposerUsesSharedTemplate(t *testing.T) {
 							controller := NewController(nil, resultwindow.Initial{Source: source, Mode: scenario.mode, Language: language, Theme: theme})
 							p := controller.Panel
 							p.Busy, p.Prompt, p.ShowComposerHint = false, "draft", hint
-							tt := ui.NewTester(p.View, size[0], size[1])
+							tt := bindui.NewTester(p.View, float32(size[0]), float32(size[1]))
 							inputLabel := p.T("继续提问", "Ask a follow-up")
 							if source == "quick-assistant" {
 								inputLabel = p.T("输入消息", "Message")

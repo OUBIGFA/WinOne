@@ -5,7 +5,9 @@ import (
 	"encoding/hex"
 	"strconv"
 	"strings"
+	"winone/modules/nativeui/bindui"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"winone/desktopmygo/core"
@@ -122,21 +124,21 @@ func (p *page) remove(id string) {
 	p.expanded = ""
 }
 
-func (p *page) toolbar(c *ui.Context) {
-	ui.Column(c).FillWidth().Gap(kit.HeadingGap).Children(func() {
-		kit.SectionHeading(c, nil, i18n.T("settingsDesign.toolbarActions"), i18n.T("selection.toolbarHint"))
+func (p *page) toolbar() {
+	ui.Column().Style(style.Width(style.Fill), style.Gap(kit.HeadingGap)).Children(func() {
+		kit.SectionHeading(nil, i18n.T("settingsDesign.toolbarActions"), i18n.T("selection.toolbarHint"))
 		if p.aiErr != "" {
-			kit.Notice(c, kit.Failure, "", p.aiErr, func() {
-				if kit.Button(c, i18n.T("common.retry"), icons.RefreshCw, false).Clicked() {
+			kit.Notice(kit.Failure, "", p.aiErr, func() {
+				kit.Button(i18n.T("common.retry"), icons.RefreshCw, false).OnClick(bindui.Action(func() {
 					p.loadAI()
-				}
+				}))
 			})
 		}
-		kit.Panel(c, func() {
-			p.columnHeadings(c)
+		kit.Panel(func() {
+			p.columnHeadings()
 			actions := p.actions()
 			for i := range actions {
-				p.actionRow(c, i, len(actions))
+				p.actionRow(i, len(actions))
 			}
 			// Rows change the list only once all are built, so no row is
 			// built twice or skipped in this frame.
@@ -145,22 +147,23 @@ func (p *page) toolbar(c *ui.Context) {
 				change()
 			}
 		}).Role(ui.RoleList)
-		ui.Row(c).Children(func() {
-			if kit.Button(c, i18n.T("selection.add"), icons.Plus, false).Disabled(len(p.actions()) >= maxActions).Clicked() {
+		ui.Row().Children(func() {
+			kit.Button(i18n.T("selection.add"), icons.Plus, false).Disabled(len(p.actions()) >= maxActions).OnClick(bindui.Action(func() {
 				p.add()
-			}
+			}))
 		})
 	})
+
 	if p.quick {
 		title := i18n.T("settingsDesign.quickToolbarHelp")
 		// A heading of the page's own role, so this group reads as a peer
 		// of the toolbar above rather than as smaller bold text.
-		kit.Section(c, nil, title, "", func() {
-			ui.Column(c).FillWidth().Gap(8).Role(ui.RoleGroup).Label(title).Children(func() {
+		kit.Section(nil, title, "", func() {
+			ui.Column().Style(style.Width(style.Fill), style.Gap(8)).Role(ui.RoleGroup).Label(title).Children(func() {
 				for _, key := range []string{"settingsDesign.quickToolbarUse", "settingsDesign.quickToolbarDetails"} {
-					ui.Row(c).Gap(8).AlignItems(ui.Start).Children(func() {
-						kit.Help(c, "•").Shrink(0)
-						kit.Help(c, i18n.T(key)).Shrink(1).MinWidth(0)
+					ui.Row().Style(style.Gap(8), style.Align(style.Start)).Children(func() {
+						kit.Help("•").Style(style.NoShrink(true))
+						kit.Help(i18n.T(key)).Style(style.Shrink(1), style.MinWidth(0))
 					})
 				}
 			})
@@ -170,20 +173,19 @@ func (p *page) toolbar(c *ui.Context) {
 
 // columnHeadings names the columns of the action rows; the controls in
 // each row carry their own names for assistive technology.
-func (p *page) columnHeadings(c *ui.Context) {
-	ui.Row(c).FillWidth().Padding(8, kit.RowPadX, 8, 8).Gap(12).AlignItems(ui.Center).
-		Background(c.Theme().Background.Alpha(0.45)).Children(func() {
-		ui.Box(c).Width(16).Shrink(0)
-		kit.Caption(c, i18n.T("settingsDesign.action")).Grow(1).MinWidth(0).SingleLine().Padding(0, 8).Role(ui.RoleNone)
-		kit.Caption(c, i18n.T("selection.position")).Width(positionWidth).Shrink(0).SingleLine().TextAlign(ui.Center).Role(ui.RoleNone)
-		kit.Caption(c, i18n.T("selection.show")).Width(showWidth).Shrink(0).SingleLine().TextAlign(ui.Center).Role(ui.RoleNone)
+func (p *page) columnHeadings() {
+
+	ui.Row().Style(style.Width(style.Fill), style.Padding(8, kit.RowPadX, 8, 8), style.Gap(12), style.Align(style.Center), style.Background(style.Palette.Background.Alpha(0.45))).Children(func() {
+		ui.Box().Style(style.Width(16), style.NoShrink(true))
+		kit.Caption(i18n.T("settingsDesign.action")).Style(style.Grow(1), style.MinWidth(0), style.SingleLine(true), style.Padding(0, 8)).Role(ui.RoleNone)
+		kit.Caption(i18n.T("selection.position")).Style(style.Width(positionWidth), style.NoShrink(true), style.SingleLine(true), style.TextAlign(style.Center)).Role(ui.RoleNone)
+		kit.Caption(i18n.T("selection.show")).Style(style.Width(showWidth), style.NoShrink(true), style.SingleLine(true), style.TextAlign(style.Center)).Role(ui.RoleNone)
 	})
 }
 
 // actionRow is one action: a handle to drag it, its name that opens its
 // editor, its position and whether it shows, and the editor while open.
-func (p *page) actionRow(c *ui.Context, index, count int) {
-	t := c.Theme()
+func (p *page) actionRow(index, count int) {
 	a := &p.draft.Value.Actions[index].Value
 	id := a.ID
 	name := displayName(a)
@@ -191,81 +193,96 @@ func (p *page) actionRow(c *ui.Context, index, count int) {
 	if shown == "" {
 		shown = i18n.T("selection.newAction")
 	}
-	item := ui.Column(c.Key(id)).FillWidth().Role(ui.RoleListItem)
-	dragged, over := ui.DragOver[draggedAction](item)
-	if dropped, ok := ui.Drop[draggedAction](item); ok && dropped.id != id {
-		from := p.index(dropped.id)
-		p.change = func() { p.move(from, index) }
-	}
-	from := -1
-	if over && dragged.id != id {
-		from = p.index(dragged.id)
-	}
+	item := ui.Column().Key(id).Style(style.Width(style.Fill)).Role(ui.RoleListItem)
+
+	from := ui.NewSignal(-1)
+	item.OnDragOver(func(d draggedAction, in bool) {
+		if in && d.id != id {
+			from.Set(p.index(d.id))
+		} else {
+			from.Set(-1)
+		}
+	})
+	item.OnDrop(func(d draggedAction, _ ui.Point) {
+		if d.id != id {
+			p.move(p.index(d.id), index)
+			bindui.Refresh()
+		}
+	})
 	if p.focus == id {
-		item.ScrollIntoView()
+
+		item.ScrollIntoView(ui.ScrollIntoViewOptions{})
 	}
 	item.Children(func() {
-		if from >= 0 {
-			// Where the dragged action would go: above this one when it
-			// comes from below, under it when it comes from above.
-			line := ui.Box(c).Absolute().Left(8).Right(8).Height(2).Radius(1).Background(t.Accent)
-			if from > index {
-				line.Top(-1)
-			} else {
-				line.Bottom(-1)
-			}
-		}
-		open := p.expanded == id
-		header := ui.Row(c).FillWidth().Padding(8, kit.RowPadX, 8, 8).Gap(12).AlignItems(ui.Center).Drag(draggedAction{id})
-		if header.Dragging() {
-			header.Opacity(0.4)
-		}
-		var parts ui.CollapsibleParts
-		header.Children(func() {
-			ui.Icon(c, icons.GripVertical).FontSize(16).TextColor(t.TextMuted).Shrink(0).Cursor(ui.CursorGrab).
-				Description(i18n.T("selection.dragToReorder"))
-			parts = ui.CollapsibleBase(c, &open)
-			trigger := parts.Trigger.Grow(1).Shrink(1).MinWidth(0).MinHeight(36).Padding(8, 8).Gap(12).Radius(kit.ItemRadius).
-				AlignItems(ui.Center).Label(i18n.T("selection.editAction", "name", shown))
-			if trigger.Hovered() {
-				trigger.Background(t.SurfaceHover)
-			}
-			trigger.Children(func() {
-				ui.Icon(c, actionIcon(a.Icon)).FontSize(16).Shrink(0)
-				label := ui.Text(c, shown).SingleLine().Grow(1).Shrink(1).MinWidth(0).Description(shown)
-				if open {
-					label.FontWeight(600)
+		ui.Dynamic(func() {
+			if i := from.Get(); i >= 0 {
+				line := ui.Box().Style(style.Position(style.Absolute), style.Left(8), style.Right(8), style.Height(2), style.Radius(1), style.Background(style.Palette.Accent))
+				if i > index {
+					line.Style(style.Top(-1))
+				} else {
+					line.Style(style.Bottom(-1))
 				}
-				ui.Icon(c, icons.ChevronDown).FontSize(16).TextColor(t.TextMuted).Shrink(0).Rotate(180 * parts.Progress())
+			}
+		})
+		open := p.expanded == id
+		header := ui.Row().Style(style.Width(style.Fill), style.Padding(8, kit.RowPadX, 8, 8), style.Gap(12), style.Align(style.Center)).Drag(draggedAction{id})
+
+		dragging := ui.NewSignal(false)
+		header.OnDragging(dragging.Set).Style(style.When(dragging, style.Opacity(.4)))
+		var parts *ui.CollapsibleParts
+		header.Children(func() {
+			ui.Icon(icons.GripVertical).Style(style.FontSize(16), style.TextColor(style.Palette.TextMuted), style.NoShrink(true), style.Cursor(style.CursorGrab)).
+				Description(i18n.T("selection.dragToReorder"))
+
+			sig := ui.NewSignal(open)
+			parts = ui.CollapsibleBase(sig)
+			parts.Trigger.OnChange(bindui.Action(func() {
+				if sig.Peek() {
+					p.expanded = id
+				} else {
+					p.expanded = ""
+				}
+			}))
+
+			trigger := parts.Trigger.Style(style.Grow(1)).Style(style.Shrink(1)).Style(style.MinWidth(0)).Style(style.MinHeight(36)).Style(style.Padding(8, 8)).Style(style.Gap(12), style.Radius(kit.ItemRadius)).
+				Style(style.Align(style.Center)).Label(i18n.T("selection.editAction", "name", shown))
+			trigger.Style(style.Hover(style.Background(style.Palette.SurfaceHover)))
+			trigger.Children(func() {
+				ui.Icon(actionIcon(a.Icon)).Style(style.FontSize(16), style.NoShrink(true))
+				label := ui.Text(shown).Style(style.SingleLine(true), style.Grow(1), style.Shrink(1), style.MinWidth(0)).Description(shown)
+				if open {
+
+					label.Style(style.FontWeight(600))
+				}
+
+				angle := 0
+				if open {
+					angle = 180
+				}
+				ui.Icon(icons.ChevronDown).Style(style.FontSize(16), style.TextColor(style.Palette.TextMuted), style.NoShrink(true), style.Rotate(angle))
 			})
 			position := strconv.Itoa(index)
 			options := make([]kit.SelectOption, count)
 			for i := range options {
 				options[i] = kit.SelectOption{Value: strconv.Itoa(i), Label: strconv.Itoa(i + 1)}
 			}
-			ui.Row(c).Width(positionWidth).Shrink(0).Children(func() {
-				changed, trigger := kit.Select(c, &position, options)
-				trigger.MinWidth(0).FillWidth().Label(shown + " · " + i18n.T("selection.position"))
+			ui.Row().Style(style.Width(positionWidth), style.NoShrink(true)).Children(func() {
+				changed, trigger := kit.Select(&position, options)
+				trigger.Style(style.MinWidth(0), style.Width(style.Fill)).Label(shown + " · " + i18n.T("selection.position"))
 				if changed {
 					if to, err := strconv.Atoi(position); err == nil {
 						p.change = func() { p.move(index, to) }
 					}
 				}
 			})
-			ui.Row(c).Width(showWidth).Shrink(0).Justify(ui.Center).Children(func() {
-				kit.Switch(c, &a.Enabled).Label(i18n.T("selection.showAction", "name", name))
+			ui.Row().Style(style.Width(showWidth), style.NoShrink(true), style.Justify(style.Center)).Children(func() {
+				kit.Switch(&a.Enabled).Label(i18n.T("selection.showAction", "name", name))
 			})
 		})
-		if open != (p.expanded == id) {
-			if open {
-				p.expanded = id
-			} else {
-				p.expanded = ""
-			}
-		}
-		if panel := parts.Panel(func() { p.editor(c, a, name) }); panel.Valid() {
-			panel.Padding(4, kit.RowPadX, 20, 44).Gap(16)
-		}
+		parts.Panel(func(panel ui.Element) {
+			panel.Style(style.Padding(4, kit.RowPadX, 20, 44), style.Gap(16))
+			p.editor(a, name)
+		})
 	})
 	if p.focus == id {
 		p.focus = ""
@@ -275,24 +292,26 @@ func (p *page) actionRow(c *ui.Context, index, count int) {
 // editor edits an action: its name in the window's language, its icon,
 // and for AI actions the model and the instruction; custom actions can
 // be deleted.
-func (p *page) editor(c *ui.Context, a *action, name string) {
+func (p *page) editor(a *action, name string) {
 	english := i18n.Locale() == i18n.English
-	ui.Row(c).FillWidth().GapX(16).GapY(12).Wrap().AlignItems(ui.Start).Children(func() {
-		field(c, i18n.T("selection.actionName"), func() {
+	ui.Row().Style(style.Width(style.Fill), style.GapX(16), style.GapY(12), style.Wrap(true), style.Align(style.Start)).Children(func() {
+		field(i18n.T("selection.actionName"), func() {
 			value := name
-			in := kit.TextInput(c, &value)
+			in := kit.TextInput(&value)
 			if p.focus == a.ID {
-				in.AutoFocus().SetTextSelection(0, len([]rune(value)))
+				in.AutoFocus()
+				in.SetTextSelection(0, len([]rune(value)))
 			}
-			if in.Changed() {
+
+			in.OnChange(bindui.Action(func() {
 				if english {
 					a.EnglishName = value
 				} else {
 					a.Name = value
 				}
-			}
+			}))
 		})
-		field(c, i18n.T("selection.icon"), func() {
+		field(i18n.T("selection.icon"), func() {
 			var options []kit.SelectOption
 			for _, entry := range actionIcons {
 				if p.quick && entry.name == "copy" {
@@ -300,8 +319,8 @@ func (p *page) editor(c *ui.Context, a *action, name string) {
 				}
 				options = append(options, kit.SelectOption{Value: entry.name, Label: i18n.T("selection.icons." + entry.name), Icon: entry.icon})
 			}
-			_, trigger := kit.Select(c, &a.Icon, options)
-			trigger.MinWidth(0).FillWidth()
+			_, trigger := kit.Select(&a.Icon, options)
+			trigger.Style(style.MinWidth(0), style.Width(style.Fill))
 		})
 	})
 	if a.Kind != "copy" && p.aiLoaded {
@@ -309,24 +328,28 @@ func (p *page) editor(c *ui.Context, a *action, name string) {
 		if a.Selection != nil && a.Selection.Provider != "" {
 			value = a.Selection
 		}
-		if next, changed := widgets.AIModelSelect(c, widgets.AIModelSelectOptions{
+		if next, changed := widgets.AIModelSelect(widgets.AIModelSelectOptions{
 			Env: p.env, Providers: p.providers, Value: value, Label: name,
 			InheritLabel: i18n.T("ai.followDefaultService"), Disabled: p.loading,
 		}); changed {
 			a.Selection = next
 		}
 	}
+
 	if a.Kind != "copy" {
-		ui.Field(c, i18n.T("selection.prompt"), func() {
-			ui.TextArea(c, &a.Prompt).Lines(3, 12)
-		}).FillWidth()
+		ui.Field(i18n.T("selection.prompt"), func() {
+
+			bindui.Area(&a.Prompt).Lines(3, 12)
+		}).Style(style.Width(style.Fill))
 	}
+
 	if strings.HasPrefix(a.ID, "custom-") {
-		ui.Row(c).Children(func() {
-			if kit.Button(c, i18n.T("selection.remove"), icons.Trash2, false).Clicked() {
+		ui.Row().Children(func() {
+
+			kit.Button(i18n.T("selection.remove"), icons.Trash2, false).OnClick(bindui.Action(func() {
 				id := a.ID
 				p.change = func() { p.remove(id) }
-			}
+			}))
 		})
 	}
 }
@@ -334,6 +357,6 @@ func (p *page) editor(c *ui.Context, a *action, name string) {
 // field is a control with its name above it, which a click on the name
 // focuses, in a column that shares a row with another and wraps below it
 // when narrow.
-func field(c *ui.Context, label string, control func()) {
-	ui.Field(c, label, control).Basis(220).Grow(1).Shrink(1).MinWidth(0)
+func field(label string, control func()) {
+	ui.Field(label, control).Style(style.Basis(220), style.Grow(1), style.Shrink(1), style.MinWidth(0))
 }

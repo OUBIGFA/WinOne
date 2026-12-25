@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"winone/desktopmygo/i18n"
@@ -113,8 +114,8 @@ func (v value) text() string {
 // nested settings, local path references resolved to the chosen location,
 // and action scripts as written, never interpreted. Identifiers and
 // revisions are left out. nested lays the fields out one under another.
-func reviewSettings(c *ui.Context, values value, paths []profilePath, nested bool) {
-	ui.Column(c).FillWidth().Gap(8).Children(func() {
+func reviewSettings(values value, paths []profilePath, nested bool) {
+	ui.Column().Style(style.Width(style.Fill), style.Gap(8)).Children(func() {
 		for i, m := range values.members {
 			if slices.Contains([]string{"id", "version", "revision", "schemaVersion"}, m.key) {
 				continue
@@ -123,28 +124,32 @@ func reviewSettings(c *ui.Context, values value, paths []profilePath, nested boo
 			if key := "profileFields." + m.key; i18n.Has(key) {
 				name = i18n.T(key)
 			}
-			entry := ui.Row(c.Key(i)).FillWidth().GapX(16).GapY(4).Wrap().AlignItems(ui.Start)
+			entry := ui.Row().Key(i).Style(style.Width(style.Fill), style.GapX(16), style.GapY(4), style.Wrap(true), style.Align(style.Start))
 			if nested {
-				entry = ui.Column(c.Key(i)).FillWidth().Gap(4)
+				entry = ui.Column().Key(i).Style(style.Width(style.Fill), style.Gap(4))
 			}
 			entry.Children(func() {
-				label := kit.Help(c, name)
+				label := kit.Help(name)
 				if !nested {
-					label.Basis(130).Grow(1).Shrink(1).MinWidth(0)
+
+					label.Style(style.Basis(130)).Style(style.Grow(1)).Style(style.Shrink(1), style.MinWidth(0))
 				}
-				body := ui.Column(c).MinWidth(0).Gap(4)
+				body := ui.Column().Style(style.MinWidth(0), style.Gap(4))
 				if !nested {
-					body.Basis(260).Grow(2).Shrink(1)
+
+					body.Style(style.Basis(260)).Style(style.Grow(2), style.Shrink(1))
 				}
-				body.Children(func() { showField(c, m.key, m.value, paths) })
+				body.Children(func() { showField(m.key, m.value, paths) })
 			})
 		}
 	})
 }
 
-func showField(c *ui.Context, key string, v value, paths []profilePath) {
+func showField(key string, v value, paths []profilePath) {
+	c := ui.Current()
 	t := c.Theme()
-	plain := func(s string) { kit.Body(c, s).Selectable() }
+	plain := func(s string) { kit.Body(s).Selectable() }
+
 	switch {
 	case key == "openEditor" && v.kind == scalarValue && isBool(v):
 		if v.scalar.(bool) {
@@ -179,11 +184,11 @@ func showField(c *ui.Context, key string, v value, paths []profilePath) {
 		if location == "" {
 			location = i18n.T("profiles.pendingLocation")
 		}
-		kit.Mono(c, location).Selectable()
+		kit.Mono(location).Selectable()
 	case key == "code":
 		// An action script is shown as text, never run or rendered.
-		ui.Scroll(c).FillWidth().MaxHeight(240).Padding(8, 12).Radius(t.Radius).Background(t.Surface).Children(func() {
-			kit.Mono(c, v.text()).Selectable()
+		ui.ScrollView().Style(style.Width(style.Fill), style.MaxHeight(240), style.Padding(8, 12), style.Radius(t.Radius), style.Background(style.Palette.Surface)).Children(func() {
+			kit.Mono(v.text()).Selectable()
 		})
 	case v.kind == scalarValue && isBool(v):
 		if v.scalar.(bool) {
@@ -197,13 +202,13 @@ func showField(c *ui.Context, key string, v value, paths []profilePath) {
 			return
 		}
 		for i, item := range v.items {
-			ui.Row(c.Key(i)).FillWidth().Gap(8).AlignItems(ui.Start).Children(func() {
-				kit.Help(c, "•").Shrink(0)
-				ui.Column(c).Grow(1).Shrink(1).MinWidth(0).Children(func() { showField(c, "", item, paths) })
+			ui.Row().Key(i).Style(style.Width(style.Fill), style.Gap(8), style.Align(style.Start)).Children(func() {
+				kit.Help("•").Style(style.NoShrink(true))
+				ui.Column().Style(style.Grow(1), style.Shrink(1), style.MinWidth(0)).Children(func() { showField("", item, paths) })
 			})
 		}
 	case v.kind == objectValue:
-		reviewSettings(c, v, paths, true)
+		reviewSettings(v, paths, true)
 	default:
 		text := v.text()
 		if text == "" {

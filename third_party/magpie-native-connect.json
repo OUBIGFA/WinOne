@@ -1,10 +1,10 @@
 {
   "repository": "https://github.com/yetone/magpie",
-  "revision": "35325438a252b143e7ff6084e7532afdacfa1fe7",
+  "revision": "b1623bb44948fb85f0f71183df6efdd46fe45637",
   "license": "MIT",
-  "notice": "licenses/upstream-magpie-35325438a252b143e7ff6084e7532afdacfa1fe7-0-LICENSE.txt",
+  "notice": "licenses/upstream-magpie-b1623bb44948fb85f0f71183df6efdd46fe45637-0-LICENSE.txt",
   "source": "internal/gui/assets/plugins/gateway/client.js",
-  "sourceSHA256": "cdb3c7ebb63d40f9cf5c5c19e65499ade89144b57faa2620419921d36b3384c2",
+  "sourceSHA256": "73bf513fbb781fb60abc1303d0231d12f6c0aebeef2b6aeb536ae4e9669827b2",
   "output": "apps/desktop-mygo/pages/aiservices/gateway_examples.json",
   "adaptations": [
     "Replace root/model/key placeholders at render time; WinOne requires its own gateway key; remove the unavailable Agents-page direction"

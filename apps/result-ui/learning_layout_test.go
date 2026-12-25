@@ -10,6 +10,7 @@ import (
 	"testing"
 	"winone/internal/learning"
 	"winone/internal/resultwindow"
+	"winone/modules/nativeui/bindui"
 )
 
 func TestLearningLayoutWithoutVocabularyBook(t *testing.T) {
@@ -23,7 +24,7 @@ func TestLearningLayoutWithoutVocabularyBook(t *testing.T) {
 			p.Result = "## 核心释义\n能够持续维持，不耗尽资源。\n## 例句\nWe need sustainable solutions. 我们需要可持续的解决方案。"
 			if folder := os.Getenv("WINONE_LEARNING_SHOTS"); folder != "" {
 				for _, width := range []int{320, 420, 800} {
-					tt := ui.NewTester(p.View, width, 900)
+					tt := bindui.NewTester(p.View, float32(width), 900)
 					if err := os.MkdirAll(folder, 0700); err != nil {
 						t.Fatal(err)
 					}
@@ -37,7 +38,7 @@ func TestLearningLayoutWithoutVocabularyBook(t *testing.T) {
 					file.Close()
 				}
 			}
-			tt := ui.NewTester(p.View, 420, 900)
+			tt := bindui.NewTester(p.View, 420, 900)
 			tt.SetPreferences(ui.Preferences{ReduceMotion: true, TextScale: 1})
 			for _, label := range []string{p.T("加入生词本", "Add to vocabulary"), p.T("生词本与学习工具", "Vocabulary and study tools")} {
 				if tt.HasText(label) {
@@ -45,7 +46,7 @@ func TestLearningLayoutWithoutVocabularyBook(t *testing.T) {
 				}
 			}
 			for _, width := range []int{320, 420, 800} {
-				tt.SetSize(width, 900)
+				tt.Resize(float32(width), 900)
 				tt.Frame()
 				if box, ok := tt.Find(p.T("继续提问", "Ask a follow-up")); !ok || box.X < 0 || box.X+box.W > float32(width) {
 					t.Fatalf("composer inaccessible at %d: %+v", width, box)
@@ -76,7 +77,7 @@ func TestPassagePagingKeepsAllVocabularyAvailable(t *testing.T) {
 		entries = append(entries, learning.Entry{Word: fmt.Sprintf("entry-%d", i), Translation: "A useful meaning", Definition: "The full dictionary definition"})
 	}
 	s.acceptEntries(entries)
-	tt := ui.NewTester(func(c *ui.Context) { p.studyView(c, c.Theme(), s) }, 420, 5000)
+	tt := bindui.NewTester(func() { c := ui.Current(); p.studyView(c.Theme(), s) }, 420, 5000)
 	if !tt.HasText("entry-0") || tt.HasText("entry-12") {
 		t.Fatal("first page is incorrect")
 	}
@@ -123,7 +124,7 @@ func TestSentenceLearningScreensAndStateActions(t *testing.T) {
 			for _, width := range []int{320, 420, 800} {
 				for _, manage := range []bool{false, true} {
 					s.StatesOpen = manage
-					tt := ui.NewTester(p.View, width, 1000)
+					tt := bindui.NewTester(p.View, float32(width), 1000)
 					tt.Advance(300000000)
 					for _, text := range tt.Texts() {
 						if r, ok := tt.Find(text); ok && (r.X < -.5 || r.X+r.W > float32(width)+.5) {

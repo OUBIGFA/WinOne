@@ -4,7 +4,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"testing"
+	"winone/modules/nativeui/bindui"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"winone/desktopmygo/i18n"
 	"winone/desktopmygo/kit"
@@ -15,7 +17,7 @@ func TestProviderOptionsUseNamedTaskSections(t *testing.T) {
 	_, h, p, _ := setup(t)
 	pr := p.current()
 	e := newEditor(p, pr, pr.ID)
-	tt := ui.NewTester(func(c *ui.Context) { e.preferences(c, pr, false) }, 800, 1200)
+	tt := bindui.NewTester(func() { e.preferences(pr, false) }, float32(800), float32(1200))
 	settle(h, tt)
 	for _, key := range []string{"aiOptions.requests", "aiOptions.accounts", "aiOptions.billing", "aiOptions.compatibility"} {
 		if _, ok := tt.Find(i18n.T(key)); !ok {
@@ -44,15 +46,16 @@ func TestRebuiltAISectionLayouts(t *testing.T) {
 				for _, area := range []struct {
 					name  string
 					count int
-					view  func(*ui.Context, int)
+					view  func(int)
 				}{
-					{"provider", 6, func(c *ui.Context, n int) { e.preferenceTab = n; e.preferences(c, pr, false) }},
+					{"provider", 6, func(n int) { e.preferenceTab = n; e.preferences(pr, false) }},
 				} {
 					for n := 0; n < area.count; n++ {
-						tt := ui.NewTester(func(c *ui.Context) {
+						tt := bindui.NewTester(func() {
+							c := ui.Current()
 							c.SetTheme(kit.Theme(c.Preferences(), dark))
-							ui.Column(c).FillWidth().Gap(20).Padding(20).Children(func() { area.view(c, n) })
-						}, int(width), 1600)
+							ui.Column().Style(s.Width(s.Fill), s.Gap(20), s.Padding(20)).Children(func() { area.view(n) })
+						}, float32(width), 1600)
 						settle(h, tt)
 						for _, label := range tt.Texts() {
 							if b, ok := tt.Find(label); ok && (b.X < -.5 || b.X+b.W > width+.5) {
@@ -84,7 +87,7 @@ func TestProviderSectionsKeepPoliciesOnSaveAndReopen(t *testing.T) {
 	before, _ := json.Marshal(pr.ProviderPreferences)
 	for n := 0; n < 6; n++ {
 		e.preferenceTab = n
-		view := ui.NewTester(func(c *ui.Context) { e.preferences(c, pr, false) }, 1000, 2400)
+		view := bindui.NewTester(func() { e.preferences(pr, false) }, float32(1000), float32(2400))
 		settle(h, view)
 	}
 	after, _ := json.Marshal(pr.ProviderPreferences)
@@ -111,10 +114,10 @@ func TestRelayBillingControlsPreserveFreeAndUnknownRates(t *testing.T) {
 		t.Fatalf("free and unread rates conflated: %+v", e.keyRests.groupRates)
 	}
 	before, _ := json.Marshal(pr.ProviderPreferences)
-	tt := ui.NewTester(func(c *ui.Context) {
-		e.billingPreferences(c, pr, false)
-		e.keyRestRow(c, pr, "primary", false)
-	}, 800, 1600)
+	tt := bindui.NewTester(func() {
+		e.billingPreferences(pr, false)
+		e.keyRestRow(pr, "primary", false)
+	}, float32(800), float32(1600))
 	settle(h, tt)
 	for _, label := range []string{upstreamT("Top-up rate"), upstreamT("Read from the relay: {rates}", "rates", "×0")} {
 		if _, ok := tt.Find(label); !ok {
@@ -132,7 +135,7 @@ func TestProviderProxyCanChangeFromDirectToCustom(t *testing.T) {
 	pr := p.current()
 	pr.Proxy = "direct"
 	e := newEditor(p, pr, pr.ID)
-	tt := ui.NewTester(func(c *ui.Context) { e.proxyPreference(c, "provider", &pr.Proxy, false) }, 800, 600)
+	tt := bindui.NewTester(func() { e.proxyPreference("provider", &pr.Proxy, false) }, float32(800), float32(600))
 	settle(h, tt)
 	if err := tt.Click(i18n.T("ai.providerProxy")); err != nil {
 		t.Fatal(err)

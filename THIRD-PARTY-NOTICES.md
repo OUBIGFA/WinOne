@@ -12,11 +12,12 @@
 | Go x/sys | Windows 系统调用 | BSD-3-Clause |
 | WinTray | 程序启动、窗口与托盘管理；跟进 89c246a 的已安装应用、商店应用启动与窗口/托盘识别、原图标、文件位置和启动方式迁移；追加 8747013 的管理员运行副本识别与托盘收纳修复；保留 WinOne Host/Worker 协调、统一页面与托盘适配。来源及摘要见 third_party/wintray-source.json，完整能力对照见 docs/wintray-sync-20261119.md | MIT，全文见 modules/wintray/LICENSE |
 | React / React DOM | 设置界面 | MIT |
-| MyGo v0.10.0 | 原生设置窗口与共享结果窗；保留窗口、组件、Markdown、表格换行、Windows 文件拖入、异步 GPU 初始化和标准复制键接入。来源与摘要见 `third_party/mygo-winone/source.json`，不修改用户的 Go 模块缓存 | MIT；依赖许可原文与 SHA-256 见 `third_party/desktop-mygo-notices.json` 和 `third_party/result-ui-notices.json`，构建核对实际链接模块 |
+| MyGo v1.0.0-beta.16.0.20261225143737-7e1257add19d | 原生设置窗口与共享结果窗；保留窗口、组件、Markdown、表格换行、Windows 文件拖入、异步 GPU 初始化和标准复制键接入。来源与摘要见 `third_party/mygo-winone/source.json`，不修改用户的 Go 模块缓存 | MIT；依赖许可原文与 SHA-256 见 `third_party/desktop-mygo-notices.json` 和 `third_party/result-ui-notices.json`，构建核对实际链接模块 |
 | Solar Icons Linear | MyGo 原生设置窗口、共享结果窗、截图工具栏及托盘菜单图标；按 `third_party/solar-icons.json` 的映射从锁定源码生成，不自绘替代 | MIT AND CC-BY-4.0；原文分别随图标资产保留，来源、版本、归属和 SHA-256 见 `third_party/solar-icons.json` 与 `third_party/sources.json` |
 | Lucide React 1.27.0 | 旧 React 前端仍使用的界面图标依赖；不作为 MyGo、结果窗、截图工具栏或托盘菜单的图标来源 | ISC，Feather 派生图标同时保留 MIT；原文 `third_party/licenses/lucide.txt`，依赖和 SHA-256 见 `third_party/runtime-notices.json` |
-| Magpie | 共享 AI 适配器与独立本地网关；锁定 `35325438a252b143e7ff6084e7532afdacfa1fe7`。账号认证适配器锁定 `d2d161b2e85b081dce0f8401b0b4255bea6b20cd`，随包保留 62 个固定账号适配器，包括已有 Antigravity 连接继续使用的旧适配器。对应连接、账号、请求头预设、完整模型与媒体目录、密钥及网关能力见 `docs/capture-ai-20261215.md` | MIT；适配归属见 `third_party/import-notices.json`，依赖和账号资源清单见 `third_party/ocr-ai-notices.json`、`third_party/ai-plugins.json` |
-| Magpie 代理字段 | 同一 `cff339b` 的地址校验与纯辅助函数；按原算法拒绝未配置的命名代理，沿用 WinOne 的供应商/账号独立代理 | MIT；原始许可和逐文件 SHA-256 见 `third_party/magpie-proxy-source.json` |
+| [HoverDict 0.4.0](https://github.com/IOputting/HoverDict) | 翻译生词本、复习队列、快捷键、历史与导出，按原始提交 `943df36` 移植到 Go 和 MyGo | GPL-3.0-only，文件与许可见 `third_party/import-notices.json` |
+| Magpie | 共享 AI 适配器与独立本地网关；锁定 `b1623bb44948fb85f0f71183df6efdd46fe45637`。账号认证适配器锁定 `eb2f1cd82795dbfb09ca730a53b62aab705b1be2`，随包保留 67 个固定账号适配器，包括已有 Antigravity 连接继续使用的旧适配器。对应连接、账号、请求头预设、完整模型与媒体目录、密钥及网关能力见 `docs/capture-ai-20261215.md` | MIT；适配归属见 `third_party/import-notices.json`，依赖和账号资源清单见 `third_party/ocr-ai-notices.json`、`third_party/ai-plugins.json` |
+| Magpie 代理字段 | 同一 `b1623bb` 的地址校验与纯辅助函数；按原算法拒绝未配置的命名代理，沿用 WinOne 的供应商/账号独立代理 | MIT；原始许可和逐文件 SHA-256 见 `third_party/magpie-proxy-source.json` |
 | Magpie 模型规则匹配 | 直接抽取同一版本的计划与模型规则解析，复用 regexp2 v1.11.5 的有时限后行/前行断言匹配 | Magpie MIT；regexp2 MIT，原文与 SHA-256 见 `third_party/runtime-notices.json`，两个原生宿主另有对应清单 |
 | Magpie 内置 JSON Schema | 使用该版本 `third_party/jsonschema` 的实际替代源码及原始许可，依赖锁保留其本地替代关系 | Apache-2.0；实际原文及 SHA-256 见 `third_party/ocr-ai-notices.json` 的 `github.com/santhosh-tekuri/jsonschema/v6` v6.0.3 记录 |
 | Cindy 共享字体与折叠动效 | 保留设置界面仍使用的字体准备、减少动效判断和折叠控件；源码已独立，不引用已移除模块 | Apache-2.0；独立保存原始 LICENSE 与 NOTICE，具体来源与文件摘要见 `third_party/import-notices.json` 的 `cindy-shared-fonts`、`cindy-shared-motion` |

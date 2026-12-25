@@ -44,7 +44,7 @@ func (p *Panel) chooseTranslationModel(selection *ai.Selection) {
 		p.Actions.RetryResult()
 	}
 }
-func (p *Panel) translationModelPicker(c *ui.Context, t *ui.Theme) { p.modelPickerFor(c, t, true) }
+func (p *Panel) translationModelPicker(t *ui.Theme) { p.modelPickerFor(t, true) }
 func (c *Controller) translationParameters(values map[string]any) map[string]any {
 	values["session"] = c.Initial.ID
 	if c.Panel.TranslationSelection != nil {

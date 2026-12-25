@@ -5,7 +5,9 @@ package widgets
 import (
 	"os"
 	"time"
+	"winone/modules/nativeui/bindui"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"winone/desktopmygo/core"
@@ -48,19 +50,21 @@ func (r *ShortcutRecorder) Recording() bool { return r.phase != "" }
 
 // View shows the field and its Clear button; it returns whether *value
 // changed. hint shows the idle explanation, which repeated fields share.
-func (r *ShortcutRecorder) View(c *ui.Context, label string, value *string, disabled, hint bool) bool {
+func (r *ShortcutRecorder) View(label string, value *string, disabled, hint bool) bool {
+	c := ui.Current()
 	t := c.Theme()
 	before := *value
-	ui.Column(c).Gap(8).Children(func() {
-		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-			field := ui.Box(c).Width(220).MinHeight(kit.ControlHeight).Padding(8, 12).Radius(t.Radius).Background(t.Surface).
-				Border(1, t.Border).Focusable().Label(label).Role(ui.RoleTextField).Cursor(ui.CursorText).Disabled(disabled)
-			focused := field.Focused()
+	ui.Column().Style(s.Gap(8)).Children(func() {
+		ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+			field := ui.Box().Style(s.Width(220), s.MinHeight(kit.ControlHeight), s.Padding(8, 12), s.Radius(t.Radius), s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Cursor(s.CursorText)).Focusable().Label(label).Role(ui.RoleTextField).Disabled(disabled)
+
 			switch {
 			case r.phase == "recording" || r.phase == "preparing":
-				field.Border(1, t.Accent)
-			case field.Hovered() && !disabled:
-				field.Background(t.SurfaceHover)
+
+				field.Style(s.BorderWidth(1), s.BorderColor(s.Palette.Accent))
+			case !disabled:
+
+				field.Style(s.Hover(s.Background(s.Palette.SurfaceHover)))
 			}
 			text, muted := *value, false
 			switch r.phase {
@@ -81,26 +85,46 @@ func (r *ShortcutRecorder) View(c *ui.Context, label string, value *string, disa
 					text = i18n.T("shortcuts.pressKeys")
 				}
 			}
-			field.HandleInput(func(ev ui.InputEvent) bool { return r.key(ev, value) }).Children(func() {
-				shown := ui.Text(c, text).SingleLine()
+
+			field.OnKey(func(k ui.KeyEvent) bool {
+				handled := r.key(ui.InputEvent{Kind: ui.InputKeyDown, Key: k.Key, Mods: k.Mods, Physical: k.Physical, Repeat: k.Repeat}, value)
+				if handled {
+					bindui.Refresh()
+				}
+				return handled
+			}).Children(func() {
+				shown := ui.Text(text).Style(s.SingleLine(true))
 				if muted {
-					shown.TextColor(t.TextMuted)
+
+					shown.Style(s.TextColor(s.Palette.TextMuted))
 				}
 			})
-			if !disabled && (focused && !r.focused || field.Clicked()) && r.phase == "" {
-				r.start()
+
+			start := func() {
+				if !disabled && r.phase == "" {
+					r.start()
+					bindui.Refresh()
+				}
 			}
-			if r.focused && !focused && r.phase != "" {
-				r.finish(nil, "")
+			if r.phase == "preparing" || r.phase == "recording" {
+				field.AutoFocus()
 			}
-			r.focused = focused
-			if kit.Button(c, i18n.T("shortcuts.clear"), nil, false).Disabled(disabled || *value == "").Clicked() {
+			field.OnFocus(func(focused bool) {
+				if focused && !r.focused {
+					start()
+				} else if !focused && r.focused && r.phase != "" {
+					r.finish(nil, "")
+					bindui.Refresh()
+				}
+				r.focused = focused
+			}).OnClick(start)
+			kit.Button(i18n.T("shortcuts.clear"), nil, false).Disabled(disabled || *value == "").OnClick(bindui.Action(func() {
 				r.clear = true
 				*value = ""
 				if r.phase != "" {
 					r.finish(nil, "")
 				}
-			}
+			}))
 		})
 		// All modifiers released after a chord: commit it, so the chord
 		// cannot run the action it now names while still held.
@@ -111,7 +135,8 @@ func (r *ShortcutRecorder) View(c *ui.Context, label string, value *string, disa
 		if r.phase == "recording" && time.Since(r.started) > 20*time.Second {
 			r.finish(nil, i18n.T("shortcuts.recordTimeout"))
 		} else if r.phase == "recording" {
-			c.After(time.Second)
+
+			bindui.After(time.Second)
 		}
 		message := ""
 		switch {
@@ -124,12 +149,13 @@ func (r *ShortcutRecorder) View(c *ui.Context, label string, value *string, disa
 		case hint:
 			message = i18n.T("shortcuts.recordHint")
 		}
-		kit.Status(c, message)
-		kit.InlineError(c, r.err)
+		kit.Status(message)
+		kit.InlineError(r.err)
 	})
 	if r.pendingValue != nil {
 		*value = *r.pendingValue
 		r.pendingValue = nil
+		bindui.Refresh()
 	}
 	return *value != before
 }
@@ -154,9 +180,9 @@ func (r *ShortcutRecorder) key(ev ui.InputEvent, value *string) bool {
 		r.finish(&empty, "")
 		return true
 	}
-	kind, text := RecordedShortcut(ev.Key, ev.PhysicalKey, ev.Mods, ev.Repeat)
+	kind, text := RecordedShortcut(ev.Key, ev.Physical, ev.Mods, ev.Repeat)
 	if r.Local && ev.Mods == 0 {
-		kind, text = RecordedShortcut(ev.Key, ev.PhysicalKey, ui.Ctrl, ev.Repeat)
+		kind, text = RecordedShortcut(ev.Key, ev.Physical, ui.Ctrl, ev.Repeat)
 		if kind == "shortcut" {
 			text = text[len("Ctrl+"):]
 		}

@@ -35,7 +35,7 @@ func (h *nativeResultHost) Handle(r host.Request) host.Response {
 	case "results.ready", "results.closed", "results.selected":
 		h.requests <- r
 	case "ai.configuration.get":
-		value = ai.Configuration{}
+		value = ai.Configuration{AutoGrowResults: true}
 	case "ai.generate.start":
 		h.requests <- r
 		return host.Response{ID: r.ID, Error: &host.RPCError{Code: "configuration", Message: "请先配置 AI 服务"}}
@@ -196,6 +196,34 @@ func TestNativeResultProcess(t *testing.T) {
 				if selected["request"] != "read-empty" || selected["text"] != "" {
 					t.Fatal("unexpected selection", selected)
 				}
+				// Long collection output exercises the same post-layout resize as a
+				// completed reply without contacting a provider or changing a real profile.
+				send(resultwindow.Command{Kind: "open", Initial: &resultwindow.Initial{ID: "growth", Token: "probe-token", Pipe: pipe, HostPID: uint32(os.Getpid()), Mode: "ocr", Source: "capture-collection", Text: strings.Repeat("Window growth · 自动增高\n", 150), Theme: theme, Language: language}})
+				ready := await("results.ready", "growth")
+				handle, err := strconv.ParseUint(ready["window"], 10, 64)
+				if err != nil {
+					t.Fatal(err)
+				}
+				monitor, _, _ := frameUser.NewProc("MonitorFromWindow").Call(uintptr(handle), 2)
+				info := selectionMonitor{}
+				info.Size = uint32(unsafe.Sizeof(info))
+				if ok, _, _ := frameUser.NewProc("GetMonitorInfoW").Call(monitor, uintptr(unsafe.Pointer(&info))); ok == 0 {
+					t.Fatal("missing work area")
+				}
+				var bounds selectionRect
+				deadline := time.Now().Add(3 * time.Second)
+				for {
+					frameRect.Call(uintptr(handle), uintptr(unsafe.Pointer(&bounds)))
+					if bounds.Top == info.Work.Top && bounds.Bottom == info.Work.Bottom {
+						break
+					}
+					if time.Now().After(deadline) {
+						t.Fatalf("result did not grow: bounds=%+v work=%+v", bounds, info.Work)
+					}
+					time.Sleep(20 * time.Millisecond)
+				}
+				send(resultwindow.Command{Kind: "close", ID: "growth"})
+				await("results.closed", "growth")
 				// Exercise the production learning route and real bundled dictionary
 				// for all four input classes without using any account or AI network.
 				for i, text := range []string{"went", "take care", "Sustainable development needs coordination.", strings.Repeat("Sustainable development needs coordination and investment. ", 15)} {

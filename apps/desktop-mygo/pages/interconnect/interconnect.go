@@ -12,7 +12,9 @@ import (
 	"encoding/json"
 	"regexp"
 	"strings"
+	"winone/modules/nativeui/bindui"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"winone/desktopmygo/core"
@@ -140,13 +142,15 @@ func (p *page) reload(reset bool) {
 // readClipboard looks for a transfer code on the clipboard, when the
 // setting allows, as the page opens or the window regains the focus. It
 // offers the code; nothing connects until the user chooses.
-func (p *page) readClipboard(c *ui.Context) {
+func (p *page) readClipboard() {
+	c := ui.Current()
 	focuses := p.env.Focuses()
 	if focuses == p.focuses {
 		return
 	}
 	p.focuses = focuses
-	text := c.Services().ReadClipboard()
+
+	text := c.Clipboard().Text()
 	core.Go(p.env, func() (general, error) {
 		var g general
 		err := p.env.Host.CallCompletingInto("interconnect.general.get", nil, &g)
@@ -243,8 +247,8 @@ func (p *page) Close() {
 	p.env.Activity.Report("interconnect-general", false, false, nil)
 }
 
-func (p *page) View(c *ui.Context) {
-	p.readClipboard(c)
+func (p *page) View() {
+	p.readClipboard()
 	preferencesDirty, generalDirty := p.dirty()
 	settingsDirty := preferencesDirty || generalDirty
 	// Sharing goes on across pages; only unfinished input and running
@@ -267,10 +271,11 @@ func (p *page) View(c *ui.Context) {
 		}, Run: p.save},
 		core.Action{Disabled: p.busy || !settingsDirty, Run: p.undo},
 	)
-	kit.Page(c, func() {
+	kit.Page(func() {
 		if p.clipboard != nil {
-			kit.Notice(c, kit.Info, "", tr("clipboardFound"), func() {
-				if kit.Button(c, tr("useClipboard"), nil, false).Clicked() {
+			kit.Notice(kit.Info, "", tr("clipboardFound"), func() {
+
+				kit.Button(tr("useClipboard"), nil, false).OnClick(bindui.Action(func() {
 					intent := core.Intent{Requested: true, Paths: []string{}, Receive: true, Code: p.clipboard.code}
 					if p.clipboard.kind == "store" {
 						p.tab = tabStore
@@ -280,47 +285,48 @@ func (p *page) View(c *ui.Context) {
 						p.files.Apply(intent)
 					}
 					p.clipboard = nil
-				}
+				}))
 			})
 		}
-		kit.Tabs(c, &p.tab, []kit.Tab{
+		kit.Tabs(&p.tab, []kit.Tab{
 			{Label: tr("fileTransfer"), Icon: icons.Send},
 			{Label: tr("store"), Icon: icons.Cloud},
 			{Label: tr("tunnel"), Icon: icons.Network},
 			{Label: tr("general"), Icon: icons.Settings},
 		}, p.env.RequestChange)
 		if p.err != "" {
-			kit.Notice(c, kit.Failure, "", p.err, func() {
-				if kit.Button(c, tr("retry"), nil, false).Disabled(p.busy).Clicked() {
+			kit.Notice(kit.Failure, "", p.err, func() {
+
+				kit.Button(tr("retry"), nil, false).Disabled(p.busy).OnClick(bindui.Action(func() {
 					p.err = ""
 					p.reload(false)
-				}
+				}))
 			})
 		}
 		switch p.tab {
 		case tabFiles:
-			p.files.View(c, true, settingsDirty)
+			p.files.View(true, settingsDirty)
 		case tabStore:
-			p.store.View(c, true, false)
+			p.store.View(true, false)
 		case tabTunnel:
-			p.tunnel.View(c, true)
+			p.tunnel.View(true)
 		default:
-			p.generalView(c)
+			p.generalView()
 		}
 	})
 }
 
 // generalView is the sharing configuration and the general settings,
 // saved together from the rail.
-func (p *page) generalView(c *ui.Context) {
+func (p *page) generalView() {
 	blocked := p.busy && !p.saving
-	kit.Group(c, icons.Network, tr("configuration"), tr("settingsForNextSend"), func() {
+	kit.Group(icons.Network, tr("configuration"), tr("settingsForNextSend"), func() {
 		if p.draft == nil {
-			kit.Stack(c, "", "", func() { kit.Status(c, tr("loading")) })
+			kit.Stack("", "", func() { kit.Status(tr("loading")) })
 			return
 		}
 		d := p.draft
-		kit.Row(c, tr("network"), "", func() {
+		kit.Row(tr("network"), "", func() {
 			options := []kit.SelectOption{{Value: "0.0.0.0", Label: tr("all")}, {Value: "127.0.0.1", Label: tr("local")}}
 			if p.state != nil {
 				for _, a := range p.state.Addresses {
@@ -329,23 +335,23 @@ func (p *page) generalView(c *ui.Context) {
 					}
 				}
 			}
-			_, trigger := kit.Select(c, &d.Bind, options)
+			_, trigger := kit.Select(&d.Bind, options)
 			trigger.Label(tr("network")).Disabled(blocked)
 		})
-		kit.Row(c, tr("port"), "", func() {
-			kit.NumberField(c, &d.Port, 0, 65535, 1, "", tr("port")).Disabled(blocked)
+		kit.Row(tr("port"), "", func() {
+			kit.NumberField(&d.Port, 0, 65535, 1, "", tr("port")).Disabled(blocked)
 		})
-		zone := kit.Stack(c, tr("directory"), tr("directoryHint"), func() {
-			ui.Row(c).FillWidth().Gap(8).AlignItems(ui.Center).Children(func() {
-				kit.TextInput(c, &d.DownloadDir).Grow(1).MinWidth(0).Label(tr("directory")).Disabled(blocked)
-				if kit.Button(c, tr("choose"), icons.FolderOpen, false).Disabled(p.busy).Clicked() {
+		zone := kit.Stack(tr("directory"), tr("directoryHint"), func() {
+			ui.Row().Style(style.Width(style.Fill), style.Gap(8), style.Align(style.Center)).Children(func() {
+				kit.TextInput(&d.DownloadDir).Style(style.Grow(1), style.MinWidth(0)).Label(tr("directory")).Disabled(blocked)
+				kit.Button(tr("choose"), icons.FolderOpen, false).Disabled(p.busy).OnClick(bindui.Action(func() {
 					p.pickFolder(func(path string) { p.draft.DownloadDir = path })
-				}
+				}))
 			})
 		})
-		dropFolder(c, p.env, zone, p.busy, func(path string) { p.draft.DownloadDir = path }, func(err error) { p.err = err.Error() })
+		dropFolder(p.env, zone, p.busy, func(path string) { p.draft.DownloadDir = path }, func(err error) { p.err = err.Error() })
 	})
-	p.settings.View(c, p.draftGen, blocked, p.pickFolder)
+	p.settings.View(p.draftGen, blocked, p.pickFolder)
 }
 
 func (p *page) pickFolder(set func(string)) {
@@ -362,8 +368,8 @@ func (p *page) pickFolder(set func(string)) {
 
 // dropFolder lets a folder field take a folder dragged from File Explorer,
 // as choosing it would; fail reports a drop it refused.
-func dropFolder(c *ui.Context, env *core.Env, zone ui.Element, disabled bool, set func(string), fail func(error)) {
-	widgets.DropArea(c, env, zone, widgets.DropFolders, false, disabled, func(paths []string, err error) {
+func dropFolder(env *core.Env, zone ui.Element, disabled bool, set func(string), fail func(error)) {
+	widgets.DropArea(env, zone, widgets.DropFolders, false, disabled, func(paths []string, err error) {
 		if err != nil {
 			fail(err)
 			return
@@ -438,31 +444,33 @@ func (g *generalPanel) run(method string, params any, done func(json.RawMessage)
 	})
 }
 
-func (g *generalPanel) View(c *ui.Context, draft *general, disabled bool, pick func(func(string))) {
+func (g *generalPanel) View(draft *general, disabled bool, pick func(func(string))) {
 	if !g.read {
 		g.load()
 	}
 	if g.err != "" {
-		kit.Notice(c, kit.Failure, "", g.err, nil)
+		kit.Notice(kit.Failure, "", g.err, nil)
 	}
-	kit.Group(c, icons.Settings, tr("transfersAndEntries"), "", func() {
+	kit.Group(icons.Settings, tr("transfersAndEntries"), "", func() {
+
 		if draft != nil {
-			zone := kit.Stack(c, tr("defaultDownload"), tr("defaultDownloadHint"), func() {
-				ui.Row(c).FillWidth().Gap(8).AlignItems(ui.Center).Children(func() {
+			zone := kit.Stack(tr("defaultDownload"), tr("defaultDownloadHint"), func() {
+				ui.Row().Style(style.Width(style.Fill), style.Gap(8), style.Align(style.Center)).Children(func() {
 					value := draft.DownloadDir
-					kit.TextInput(c, &value).Grow(1).MinWidth(0).ReadOnly(true).Label(tr("defaultDownload"))
-					if kit.Button(c, tr("choose"), icons.FolderOpen, false).Disabled(g.busy || disabled).Clicked() {
+					kit.TextInput(&value).Style(style.Grow(1), style.MinWidth(0)).ReadOnly(true).Label(tr("defaultDownload"))
+					kit.Button(tr("choose"), icons.FolderOpen, false).Disabled(g.busy || disabled).OnClick(bindui.Action(func() {
 						pick(func(path string) { draft.DownloadDir = path })
-					}
+					}))
 				})
 			})
-			dropFolder(c, g.env, zone, g.busy || disabled, func(path string) { draft.DownloadDir = path }, func(err error) { g.err = err.Error() })
-			kit.Toggle(c, &draft.Notify, tr("completionNotice"), "").Disabled(g.busy || disabled)
-			kit.Toggle(c, &draft.Clipboard, tr("clipboardRecognition"), tr("clipboardHint")).Disabled(g.busy || disabled)
+			dropFolder(g.env, zone, g.busy || disabled, func(path string) { draft.DownloadDir = path }, func(err error) { g.err = err.Error() })
+			kit.Toggle(&draft.Notify, tr("completionNotice"), "").Disabled(g.busy || disabled)
+			kit.Toggle(&draft.Clipboard, tr("clipboardRecognition"), tr("clipboardHint")).Disabled(g.busy || disabled)
 		}
 		if g.entry != nil {
 			visible := g.entry.Visible
-			if kit.Toggle(c, &visible, tr("floatingEntry"), tr("floatingHint")).Disabled(g.busy).Changed() {
+
+			kit.Toggle(&visible, tr("floatingEntry"), tr("floatingHint")).Disabled(g.busy).OnChange(bindui.Action(func() {
 				method := "entry.hide"
 				if visible {
 					method = "entry.show"
@@ -473,28 +481,29 @@ func (g *generalPanel) View(c *ui.Context, draft *general, disabled bool, pick f
 						g.entry = &state
 					}
 				})
-			}
+			}))
 			if g.entry.Error != "" {
-				kit.Stack(c, "", "", func() { kit.InlineError(c, g.entry.Error) })
+				kit.Stack("", "", func() { kit.InlineError(g.entry.Error) })
 			}
 		}
 		if g.menu != nil {
 			enabled := g.menu.Enabled
-			if kit.Toggle(c, &enabled, tr("explorerEntry"), tr("explorerHint")).Disabled(g.busy || g.menu.Conflict != "").Changed() {
+
+			kit.Toggle(&enabled, tr("explorerEntry"), tr("explorerHint")).Disabled(g.busy || g.menu.Conflict != "").OnChange(bindui.Action(func() {
 				g.run("menu.set", map[string]any{"enabled": enabled}, func(raw json.RawMessage) {
 					var state menuState
 					if json.Unmarshal(raw, &state) == nil {
 						g.menu = &state
 					}
 				})
-			}
+			}))
 			if g.menu.Conflict != "" {
-				kit.Stack(c, "", "", func() { kit.InlineError(c, g.menu.Conflict) })
+				kit.Stack("", "", func() { kit.InlineError(g.menu.Conflict) })
 			}
 			if g.menu.Partial {
-				kit.Stack(c, "", "", func() { kit.InlineError(c, tr("menuPartial")) })
+				kit.Stack("", "", func() { kit.InlineError(tr("menuPartial")) })
 			}
 		}
-		kit.Stack(c, "", kit.Visible(tr("backgroundHint")), func() {})
+		kit.Stack("", kit.Visible(tr("backgroundHint")), func() {})
 	})
 }

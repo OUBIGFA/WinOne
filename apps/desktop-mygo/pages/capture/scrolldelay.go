@@ -4,7 +4,9 @@ import (
 	"math"
 	"strconv"
 	"strings"
+	"winone/modules/nativeui/bindui"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"winone/desktopmygo/i18n"
@@ -53,7 +55,7 @@ func stepScrollDelay(text string, up bool) string {
 // an interval that is not a whole number from 100 to 2000 is marked, and
 // the page cannot be saved until it is corrected. Up and Down, and the
 // buttons beside the field, step it by one millisecond.
-func (p *page) scrollDelayRow(c *ui.Context) {
+func (p *page) scrollDelayRow() {
 	label := i18n.T("capture.delay")
 	value, valid := scrollDelay(p.scrollText)
 	if valid {
@@ -63,28 +65,37 @@ func (p *page) scrollDelayRow(c *ui.Context) {
 	if !valid {
 		message = i18n.T("common.numberRange", "min", minScrollDelay, "max", maxScrollDelay)
 	}
-	ui.Row(c).FillWidth().MinHeight(kit.RowMinHeight).Padding(kit.RowPadY, kit.RowPadX).GapX(16).GapY(8).AlignItems(ui.Center).Wrap().Children(func() {
-		ui.Column(c).Basis(220).Grow(1).Shrink(1).MinWidth(0).Gap(4).Children(func() {
-			kit.Label(c, label)
-			kit.InlineError(c, message)
+	ui.Row().Style(s.Width(s.Fill), s.MinHeight(kit.RowMinHeight), s.Padding(kit.RowPadY, kit.RowPadX), s.GapX(16), s.GapY(8), s.Align(s.Center), s.Wrap(true)).Children(func() {
+		ui.Column().Style(s.Basis(220), s.Grow(1), s.Shrink(1), s.MinWidth(0), s.Gap(4)).Children(func() {
+			kit.Label(label)
+			kit.InlineError(message)
 		})
-		ui.Row(c).Shrink(0).Gap(4).AlignItems(ui.Center).Children(func() {
-			in := kit.TextInput(c, &p.scrollText).Width(96).Label(label).Bind(&p.scrollField).
-				OnTextKey(func(k ui.TextKey) bool {
-					if k.Mods != 0 || k.Key != ui.KeyUp && k.Key != ui.KeyDown {
-						return false
-					}
-					k.SetText(stepScrollDelay(k.Text(), k.Key == ui.KeyUp))
-					return true
-				})
+		ui.Row().Style(s.NoShrink(true), s.Gap(4), s.Align(s.Center)).Children(func() {
+
+			in := kit.TextInput(&p.scrollText)
+
+			in.Style(s.Width(96)).Label(label).Ref(&p.scrollField)
+			if p.focusScroll {
+				in.AutoFocus()
+				p.focusScroll = false
+			}
+			in.OnTextKey(func(k ui.TextKey) bool {
+				if k.Mods != 0 || k.Key != ui.KeyUp && k.Key != ui.KeyDown {
+					return false
+				}
+				p.scrollText = stepScrollDelay(k.Text(), k.Key == ui.KeyUp)
+				bindui.Refresh()
+				return true
+			})
 			in.Error(message)
 			current, _ := parseNumber(p.scrollText)
-			if kit.IconButton(c, icons.Minus, i18n.T("capture.scrollDelayDown")).Disabled(valid && current <= minScrollDelay).Clicked() {
+
+			kit.IconButton(icons.Minus, i18n.T("capture.scrollDelayDown")).Disabled(valid && current <= minScrollDelay).OnClick(bindui.Action(func() {
 				p.scrollText = stepScrollDelay(p.scrollText, false)
-			}
-			if kit.IconButton(c, icons.Plus, i18n.T("capture.scrollDelayUp")).Disabled(valid && current >= maxScrollDelay).Clicked() {
+			}))
+			kit.IconButton(icons.Plus, i18n.T("capture.scrollDelayUp")).Disabled(valid && current >= maxScrollDelay).OnClick(bindui.Action(func() {
 				p.scrollText = stepScrollDelay(p.scrollText, true)
-			}
+			}))
 		})
 	})
 }

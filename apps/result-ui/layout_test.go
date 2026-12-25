@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 	"winone/internal/ai"
+	"winone/modules/nativeui/bindui"
 )
 
 // Optional artifacts render the real component with deterministic public text.
@@ -33,7 +34,7 @@ func TestResultReadingAndComposerLayout(t *testing.T) {
 					p.Result = p.Original
 				}
 				p.Configuration = ai.Configuration{Providers: []ai.Provider{{ID: "demo", Name: "示例服务", Icon: "openai", Models: []string{"示例模型"}}}, Tasks: map[string]ai.Selection{"default": {Provider: "demo", Model: "示例模型"}}}
-				tt := ui.NewTester(p.View, 420, 420)
+				tt := bindui.NewTester(p.View, 420, 420)
 				tt.SetPreferences(ui.Preferences{ReduceMotion: true, TextScale: 1})
 				save := func(name string) {
 					if output == "" {
@@ -54,17 +55,17 @@ func TestResultReadingAndComposerLayout(t *testing.T) {
 				p.FollowEnd()
 				tt.Frame()
 				save("conversation")
-				tt.SetSize(1200, 700)
+				tt.Resize(1200, 700)
 				save("wide-conversation")
 				p.Messages[1].Reasoning = "先根据上下文检查语气，再保持原文含义并整理句子。"
-				tt.SetSize(520, 600)
+				tt.Resize(520, 600)
 				save("reasoning-collapsed")
 				p.Messages[1].ReasoningOpen = true
 				tt.Frame()
 				save("reasoning-expanded")
 				p.Messages[1].ReasoningOpen = false
 				for _, size := range [][2]int{{320, 300}, {420, 420}, {780, 600}} {
-					tt.SetSize(size[0], size[1])
+					tt.Resize(float32(size[0]), float32(size[1]))
 					p.FollowEnd()
 					tt.Frame()
 					for _, label := range []string{p.T("继续提问", "Ask a follow-up"), p.T("切换供应商和模型", "Change provider and model")} {

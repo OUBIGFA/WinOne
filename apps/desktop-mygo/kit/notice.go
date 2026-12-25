@@ -1,8 +1,10 @@
 package kit
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"time"
+	"winone/modules/nativeui/bindui"
 
 	"winone/desktopmygo/i18n"
 	"winone/desktopmygo/kit/icons"
@@ -34,8 +36,9 @@ type noticeContent struct {
 // Dismissal is temporary, scoped to this window. Keeping a warning hidden is
 // never evidence that its cause has been resolved. Content identity keeps a
 // disappearing sibling from immediately reopening another row's warning.
-func noticeState(c *ui.Context, content noticeContent) *noticeDismissal {
-	states := ui.Local(c.Root(), "notice-dismissals", func() map[noticeContent]*noticeDismissal { return map[noticeContent]*noticeDismissal{} })
+func noticeState(content noticeContent) *noticeDismissal {
+
+	states := bindui.Field("notice-dismissals", func() map[noticeContent]*noticeDismissal { return map[noticeContent]*noticeDismissal{} })
 	state := (*states)[content]
 	if state == nil {
 		state = &noticeDismissal{}
@@ -44,9 +47,11 @@ func noticeState(c *ui.Context, content noticeContent) *noticeDismissal {
 	return state
 }
 
-func (state *noticeDismissal) hidden(c *ui.Context) bool {
+func (state *noticeDismissal) hidden() bool {
+	c := ui.Current()
 	if delay := state.until.Sub(c.Now()); delay > 0 {
-		c.After(delay)
+
+		bindui.After(delay)
 		return true
 	}
 	return false
@@ -54,140 +59,151 @@ func (state *noticeDismissal) hidden(c *ui.Context) bool {
 
 // ReopenNotices reveals current problems when the user retries or navigates.
 // It changes presentation only; owners still decide whether a problem exists.
-func ReopenNotices(c *ui.Context) {
-	states := ui.Local(c.Root(), "notice-dismissals", func() map[noticeContent]*noticeDismissal { return map[noticeContent]*noticeDismissal{} })
+func ReopenNotices() {
+
+	states := bindui.Field("notice-dismissals", func() map[noticeContent]*noticeDismissal { return map[noticeContent]*noticeDismissal{} })
 	for _, state := range *states {
 		state.until = time.Time{}
 	}
 }
-func closeNotice(c *ui.Context, state *noticeDismissal) {
-	if IconButton(c, icons.X, i18n.T("notices.dismiss")).Size(24, 24).Radius(ItemRadius).Clicked() {
+func closeNotice(state *noticeDismissal) {
+	c := ui.Current()
+
+	IconButton(icons.X, i18n.T("notices.dismiss")).Style(s.Width(24), s.Height(24), s.Radius(ItemRadius)).OnClick(bindui.Action(func() {
 		state.until = c.Now().Add(5 * time.Second)
-		c.After(5 * time.Second)
-	}
+
+		bindui.After(5 * time.Second)
+	}))
 }
 
-func Notice(c *ui.Context, tone Tone, title, message string, actions func()) ui.Element {
-	n := ui.Row(c)
-	state := noticeState(c, noticeContent{kind: "notice", tone: tone, title: title, message: message})
-	if state.hidden(c) {
+func Notice(tone Tone, title, message string, actions func()) ui.Element {
+
+	n := ui.Row()
+	state := noticeState(noticeContent{kind: "notice", tone: tone, title: title, message: message})
+	if state.hidden() {
 		return n.Hidden(true)
 	}
-	t, p := c.Theme(), Colors(c)
-	background, border, icon, iconColor := p.InfoSoft, p.Hairline, icons.Info, t.TextMuted
+	p := Colors()
+	background, border, icon, iconColor := p.InfoSoft, p.Hairline, icons.Info, s.Palette.TextMuted
 	switch tone {
 	case Failure:
-		background, border, icon, iconColor = p.DangerSoft, p.DangerLine, icons.CircleAlert, t.Danger
+		background, border, icon, iconColor = p.DangerSoft, p.DangerLine, icons.CircleAlert, s.Palette.Danger
 	case Caution:
-		background, border, icon, iconColor = p.WarningSoft, t.Warning.Alpha(0.35), icons.TriangleAlert, t.Warning
+		background, border, icon, iconColor = p.WarningSoft, s.Palette.Warning.Alpha(0.35), icons.TriangleAlert, s.Palette.Warning
 	}
-	n.FillWidth().Padding(16, 20).Gap(12).AlignItems(ui.Start).Background(background).
-		Border(1, border).Radius(PanelRadius)
+
+	n.Style(s.Width(s.Fill)).Style(s.Padding(16, 20)).Style(s.Gap(12)).Style(s.Align(s.Start), s.Background(background)).
+		Style(s.BorderWidth(1), s.BorderColor(border)).Style(s.Radius(PanelRadius))
 	n.Role(ui.RoleStatus)
 	if tone == Failure {
 		n.Role(ui.RoleAlert)
 	}
 	return n.Children(func() {
 		// The box is one line of the message tall, so the icon centers on it.
-		ui.Row(c).Height(20).Shrink(0).AlignItems(ui.Center).Children(func() { ui.Icon(c, icon).FontSize(16).TextColor(iconColor) })
-		ui.Column(c).Grow(1).Shrink(1).MinWidth(0).Gap(4).Selectable().Children(func() {
+		ui.Row().Style(s.Height(20), s.NoShrink(true), s.Align(s.Center)).Children(func() { ui.Icon(icon).Style(s.FontSize(16), s.TextColor(iconColor)) })
+		ui.Column().Style(s.Grow(1), s.Shrink(1), s.MinWidth(0), s.Gap(4)).Selectable().Children(func() {
 			if title != "" {
-				Strong(c, title)
+				Strong(title)
 			}
 			if message != "" {
-				ui.Text(c, message).FontSize(HelpSize(c)).LineHeight(1.5)
+				ui.Text(message).Style(s.FontSize(HelpSize()), s.LineHeight(1.5))
 			}
+
 			if actions != nil {
-				ui.Row(c).Gap(8).Wrap().Margin(8, 0, 0, 0).Unselectable().Children(actions)
+				ui.Row().Style(s.Gap(8), s.Wrap(true), s.Margin(8, 0, 0, 0)).Unselectable().Children(actions)
 			}
 		})
-		closeNotice(c, state)
+		closeNotice(state)
 	})
 }
 
 // InlineError reports a failure next to the control or action it
 // concerns; empty message shows nothing.
-func InlineError(c *ui.Context, message string) ui.Element {
+func InlineError(message string) ui.Element {
 	if message == "" {
 		return ui.Element{}
 	}
-	n := ui.Row(c)
-	state := noticeState(c, noticeContent{kind: "error", message: message})
-	if state.hidden(c) {
+	n := ui.Row()
+	state := noticeState(noticeContent{kind: "error", message: message})
+	if state.hidden() {
 		return n.Hidden(true)
 	}
-	t := c.Theme()
-	return n.Gap(8).AlignItems(ui.Start).Role(ui.RoleAlert).Children(func() {
-		ui.Row(c).Height(20).Shrink(0).AlignItems(ui.Center).Children(func() {
-			ui.Icon(c, icons.CircleAlert).FontSize(HelpSize(c)).TextColor(t.Danger)
+
+	return n.Style(s.Gap(8), s.Align(s.Start)).Role(ui.RoleAlert).Children(func() {
+		ui.Row().Style(s.Height(20), s.NoShrink(true), s.Align(s.Center)).Children(func() {
+			ui.Icon(icons.CircleAlert).Style(s.FontSize(HelpSize()), s.TextColor(s.Palette.Danger))
 		})
-		ui.Text(c, message).FontSize(HelpSize(c)).LineHeight(1.45).TextColor(t.Danger).Selectable().Shrink(1).MinWidth(0)
-		closeNotice(c, state)
+		ui.Text(message).Style(s.FontSize(HelpSize()), s.LineHeight(1.45), s.TextColor(s.Palette.Danger), s.Shrink(1), s.MinWidth(0)).Selectable()
+		closeNotice(state)
 	})
 }
 
 // Status is a short state in the flow, as "已保存" beside an action.
-func Status(c *ui.Context, message string) ui.Element {
+func Status(message string) ui.Element {
 	if message == "" {
 		return ui.Element{}
 	}
-	n := ui.Row(c)
-	state := noticeState(c, noticeContent{kind: "status", message: message})
-	if state.hidden(c) {
+	n := ui.Row()
+	state := noticeState(noticeContent{kind: "status", message: message})
+	if state.hidden() {
 		return n.Hidden(true)
 	}
-	return n.Gap(8).MinWidth(0).AlignItems(ui.Center).Role(ui.RoleStatus).Children(func() {
-		Help(c, message).Shrink(1).MinWidth(0)
-		closeNotice(c, state)
+
+	return n.Style(s.Gap(8)).Style(s.MinWidth(0), s.Align(s.Center)).Role(ui.RoleStatus).Children(func() {
+		Help(message).Style(s.Shrink(1), s.MinWidth(0))
+		closeNotice(state)
 	})
 }
 
 // Empty is the state of a view with nothing to show yet: an icon, what
 // is missing, how to add it, and the action that does.
-func Empty(c *ui.Context, icon *ui.SVG, title, hint string, action func()) ui.Element {
-	t := c.Theme()
-	return ui.Column(c).FillWidth().Padding(48, 32).Gap(8).AlignItems(ui.Center).Children(func() {
+func Empty(icon *ui.SVG, title, hint string, action func()) ui.Element {
+	return ui.Column().Style(s.Width(s.Fill), s.Padding(48, 32), s.Gap(8), s.Align(s.Center)).Children(func() {
+
 		if icon != nil {
-			ui.Icon(c, icon).FontSize(28).TextColor(t.TextMuted).Margin(0, 0, 4, 0)
+			ui.Icon(icon).Style(s.FontSize(28), s.TextColor(s.Palette.TextMuted), s.Margin(0, 0, 4, 0))
 		}
-		Strong(c, title).TextAlign(ui.Center)
+		Strong(title).Style(s.TextAlign(s.Center))
 		if hint != "" {
-			Help(c, hint).TextAlign(ui.Center).MaxWidth(420)
+			Help(hint).Style(s.TextAlign(s.Center), s.MaxWidth(420))
 		}
+
 		if action != nil {
-			ui.Row(c).Gap(8).Margin(8, 0, 0, 0).Children(action)
+			ui.Row().Style(s.Gap(8), s.Margin(8, 0, 0, 0)).Children(action)
 		}
 	})
 }
 
 // Skeleton stands in for rows while their content loads.
-func Skeleton(c *ui.Context, rows int) ui.Element {
-	p := Colors(c)
-	return ui.Column(c).FillWidth().Gap(12).Role(ui.RoleStatus).Label("Loading").Children(func() {
+func Skeleton(rows int) ui.Element {
+	p := Colors()
+	return ui.Column().Style(s.Width(s.Fill), s.Gap(12)).Role(ui.RoleStatus).Label("Loading").Children(func() {
 		for i := range rows {
 			width := []float32{100, 72, 86, 64}[i%4]
-			ui.Box(c.Key(i)).Height(14).WidthPercent(width).Radius(MicroRadius).Background(p.Skeleton)
+
+			ui.Box().Key(i).Style(s.Height(14), s.Width(s.Percent(width)), s.Radius(MicroRadius), s.Background(p.Skeleton))
 		}
 	})
 }
 
 // Badge is a short state in a pill: neutral, or colored by its meaning.
-func Badge(c *ui.Context, text string, tone Tone) ui.Element {
-	t, p := c.Theme(), Colors(c)
-	background, color := t.Surface, t.TextMuted
+func Badge(text string, tone Tone) ui.Element {
+
+	p := Colors()
+	background, color := s.Palette.Surface, s.Palette.TextMuted
 	switch tone {
 	case Failure:
-		background, color = p.DangerSoft, t.Danger
+		background, color = p.DangerSoft, s.Palette.Danger
 	case Caution:
-		background, color = p.WarningSoft, t.Warning
+		background, color = p.WarningSoft, s.Palette.Warning
 	}
-	return ui.Text(c, text).FontSize(CaptionSize(c)).Padding(4, 12).Radius(PillRadius).Background(background).
-		TextColor(color).SingleLine()
+	return ui.Text(text).Style(s.FontSize(CaptionSize()), s.Padding(4, 12), s.Radius(PillRadius), s.Background(background), s.TextColor(color), s.SingleLine(true))
 }
 
 // SuccessBadge is a Badge for something that is on or went well.
-func SuccessBadge(c *ui.Context, text string) ui.Element {
-	t, p := c.Theme(), Colors(c)
-	return ui.Text(c, text).FontSize(CaptionSize(c)).Padding(4, 12).Radius(PillRadius).Background(p.SuccessSoft).
-		TextColor(t.Success).SingleLine()
+func SuccessBadge(text string) ui.Element {
+
+	p := Colors()
+
+	return ui.Text(text).Style(s.FontSize(CaptionSize()), s.Padding(4, 12), s.Radius(PillRadius), s.Background(p.SuccessSoft), s.TextColor(s.Palette.Success), s.SingleLine(true))
 }

@@ -3,11 +3,13 @@ package resultui
 import (
 	"net/url"
 	"strings"
+	"winone/modules/nativeui/bindui"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-	"github.com/egoist/mygo/ui/editor"
 	"github.com/egoist/mygo/ui/markdown"
 	"github.com/egoist/mygo/ui/markdown/parser"
+	"github.com/egoist/mygo/ui/syntax"
 	"winone/modules/nativeui/hint"
 )
 
@@ -38,10 +40,11 @@ type markdownThemeKey struct {
 	role         markdownRole
 	dark, strong bool
 	size         float32
-	text         ui.Color
+	text         s.Color
 }
 
-func (p *Panel) markdownOptions(c *ui.Context, role markdownRole, working bool) *markdown.Options {
+func (p *Panel) markdownOptions(role markdownRole, working bool) *markdown.Options {
+	c := ui.Current()
 	streaming := 0
 	if working {
 		streaming = 1
@@ -50,24 +53,25 @@ func (p *Panel) markdownOptions(c *ui.Context, role markdownRole, working bool) 
 	if o == nil {
 		o = &markdown.Options{
 			WrapCode:  true,
-			OnLink:    p.openLink,
+			OnLink:    func(url string) bool { p.openLink(url); return true },
 			Preview:   hint.LinkPreview,
 			CodeBlock: p.codeBlock,
 			Block:     p.markdownBlock,
 		}
 		p.markdown.options[role][streaming] = o
 	}
-	o.Theme = p.markdownTheme(c, role)
+	o.Theme = p.markdownTheme(role)
 	// Words come in at an even pace and fade in, as the chat apps show
 	// replies; with less motion asked of the desktop they show at once.
 	o.Reveal = nil
-	if c.Preferences().ReduceMotion {
+	if working || c.Preferences().ReduceMotion {
 		o.Reveal = &markdown.Reveal{Unit: markdown.AtOnce, Fade: -1}
 	}
 	return o
 }
 
-func (p *Panel) markdownTheme(c *ui.Context, role markdownRole) *markdown.Theme {
+func (p *Panel) markdownTheme(role markdownRole) *markdown.Theme {
+	c := ui.Current()
 	t := c.Theme()
 	size := em(t, sizeBody)
 	if role == markdownResult {
@@ -110,35 +114,36 @@ func (p *Panel) markdownTheme(c *ui.Context, role markdownRole) *markdown.Theme 
 // neutralCodeColors keeps code in the interface's grays: comments and
 // punctuation recede, everything else reads as text. Only changes of a
 // diff and invalid code keep their semantic colors.
-func neutralCodeColors(t *ui.Theme) *editor.Theme {
-	ct := editor.DefaultTheme(t)
+func neutralCodeColors(t *ui.Theme) *markdown.CodeColors {
+	ct := &markdown.CodeColors{Text: t.Text}
 	for k := range ct.Tokens {
-		ct.Tokens[k] = editor.TokenStyle{}
+		ct.Tokens[k] = markdown.TokenStyle{}
 	}
 	quiet := t.Text.Mix(t.TextMuted, 0.55)
-	ct.Tokens[editor.TokenComment] = editor.TokenStyle{Color: t.TextMuted, Italic: true}
-	ct.Tokens[editor.TokenMeta] = editor.TokenStyle{Color: t.TextMuted}
-	ct.Tokens[editor.TokenPunctuation] = editor.TokenStyle{Color: quiet}
-	ct.Tokens[editor.TokenOperator] = editor.TokenStyle{Color: quiet}
-	ct.Tokens[editor.TokenString] = editor.TokenStyle{Color: quiet}
-	ct.Tokens[editor.TokenInserted] = editor.TokenStyle{Color: t.Success}
-	ct.Tokens[editor.TokenDeleted] = editor.TokenStyle{Color: t.Danger}
-	ct.Tokens[editor.TokenInvalid] = editor.TokenStyle{Color: t.Danger}
+	ct.Tokens[syntax.TokenComment] = markdown.TokenStyle{Color: t.TextMuted, Italic: true}
+	ct.Tokens[syntax.TokenMeta] = markdown.TokenStyle{Color: t.TextMuted}
+	ct.Tokens[syntax.TokenPunctuation] = markdown.TokenStyle{Color: quiet}
+	ct.Tokens[syntax.TokenOperator] = markdown.TokenStyle{Color: quiet}
+	ct.Tokens[syntax.TokenString] = markdown.TokenStyle{Color: quiet}
+	ct.Tokens[syntax.TokenInserted] = markdown.TokenStyle{Color: t.Success}
+	ct.Tokens[syntax.TokenDeleted] = markdown.TokenStyle{Color: t.Danger}
+	ct.Tokens[syntax.TokenInvalid] = markdown.TokenStyle{Color: t.Danger}
 	return ct
 }
 
 // markdownView shows raw under key, streaming while working, and notes
 // its selection for the selection assistant.
-func (p *Panel) markdownView(c *ui.Context, key string, raw string, role markdownRole, working bool) {
-	ui.Column(c).Key(key).FillWidth().Children(func() {
-		o := p.markdownOptions(c, role, working)
+func (p *Panel) markdownView(key string, raw string, role markdownRole, working bool) {
+	ui.Column().Key(key).Style(s.Width(s.Fill)).Children(func() {
+		o := p.markdownOptions(role, working)
 		var root ui.Element
 		if working {
-			root = markdown.Stream(c, raw, o)
+			root = markdown.Stream(raw, false, o).Element
 		} else {
-			root = markdown.View(c, raw, o)
+			root = markdown.View(raw, o).Element
 		}
-		root.FillWidth()
+
+		root.Style(s.Width(s.Fill))
 		p.noteSelection(root)
 	})
 }
@@ -158,35 +163,43 @@ func safeMarkdownLink(value string) bool {
 
 // codeBlock shows its language and WinOne's copy button above the code,
 // which wraps rather than scrolling sideways (Options.WrapCode).
-func (p *Panel) codeBlock(c *ui.Context, b *markdown.CodeBlockView) {
+func (p *Panel) codeBlock(b *markdown.CodeBlockView) {
+	c := ui.Current()
 	t := c.Theme()
-	ui.Column(c).FillWidth().Border(1, t.Border).Radius(radiusMD).Background(t.Text.Alpha(0.035)).Clip().Role(ui.RoleGroup).Label(p.T("代码", "Code") + " " + b.Language).Children(func() {
-		ui.Row(c).FillWidth().AlignItems(ui.Center).Padding(4, 4, 0, 12).Children(func() {
-			ui.Text(c, b.Language).FontSize(em(t, sizeMeta)).TextColor(t.TextMuted).Grow(1).MinWidth(0).SingleLine().Unselectable()
-			if iconButton(c, "copy", p.T("复制代码", "Copy code"), false).Clicked() && p.Actions.Copy != nil {
-				p.Actions.Copy(b.Code())
-			}
+
+	ui.Column().Style(s.Width(s.Fill), s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Radius(radiusMD), s.Background(s.Palette.Text.Alpha(0.035)), s.Overflow(s.Clip)).Role(ui.RoleGroup).Label(p.T("代码", "Code") + " " + b.Language).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Padding(4, 4, 0, 12)).Children(func() {
+			ui.Text(b.Language).Style(s.FontSize(em(t, sizeMeta)), s.TextColor(s.Palette.TextMuted), s.Grow(1), s.MinWidth(0), s.SingleLine(true)).Unselectable()
+
+			iconButton("copy", p.T("复制代码", "Copy code"), false).OnClick(bindui.Action(func() {
+				if p.Actions.Copy != nil {
+					p.Actions.Copy(b.Code())
+				}
+			}))
 		})
-		b.Body(c)
+		b.Body()
 	})
 }
 
 // markdownBlock adapts blocks whose default presentation would scroll
 // horizontally, load pictures, or omit WinOne's local diagram renderer.
-func (p *Panel) markdownBlock(c *ui.Context, d *parser.Document, i int) bool {
+func (p *Panel) markdownBlock(d *parser.Document, i int) bool {
+	c := ui.Current()
+
 	switch b := d.Block(i); b.Kind {
 	case parser.CodeBlock:
 		if b.Language() != "mermaid" {
 			return false
 		}
-		root := ui.Column(c).FillWidth()
+		root := ui.Column().Style(s.Width(s.Fill))
 		ready := !d.Streaming() || !b.Open
 		if !ready {
 			// Stream intentionally withholds a final marker-only line until
 			// a newline arrives. A closed Mermaid fence is already usable:
 			// ask the same parser without tail healing, never guess the fence
 			// grammar. Cache per block so idle frames do not reparse it.
-			check := ui.Local(root, "fence", func() fenceCheck { return fenceCheck{} })
+
+			check := bindui.Draft("fence", func() fenceCheck { return fenceCheck{} })
 			if check.source != d.Source() {
 				check.source, check.closed = d.Source(), false
 				last := strings.TrimSpace(check.source[strings.LastIndex(check.source, "\n")+1:])
@@ -203,21 +216,21 @@ func (p *Panel) markdownBlock(c *ui.Context, d *parser.Document, i int) bool {
 			}
 			ready = check.closed
 		}
-		root.Children(func() { p.renderDiagram(c, c.Theme(), d.Lines(i), ready) })
+		root.Children(func() { p.renderDiagram(c.Theme(), d.Lines(i), ready) })
 		return true
 	case parser.MathBlock:
 		// MyGo has no formula renderer; preserve TeX as readable, selectable
 		// source, but replace its default horizontal scroller with wrapping.
-		ui.Text(c, strings.TrimRight(d.Lines(i), "\n")).FillWidth().Font(monoFont).TextColor(c.Theme().TextMuted)
+		ui.Text(strings.TrimRight(d.Lines(i), "\n")).Style(s.Width(s.Fill), s.Font(monoFont), s.TextColor(s.Palette.TextMuted))
 		return true
 	case parser.Table:
-		p.markdownTable(c, d, i)
+		p.markdownTable(d, i)
 		return true
 	case parser.Paragraph:
 		in := d.Inlines(i)
 		for k := range in {
 			if in[k].Kind == parser.Image {
-				p.inlineParagraph(c, d, i, false)
+				p.inlineParagraph(d, i, false)
 				return true
 			}
 		}
@@ -233,7 +246,8 @@ type fenceCheck struct {
 // markdownTable fits a table into the reading column: each column takes a
 // share of the width by its widest cell, cells wrap, and nothing scrolls
 // sideways (WinOne forbids horizontal scrolling).
-func (p *Panel) markdownTable(c *ui.Context, d *parser.Document, i int) {
+func (p *Panel) markdownTable(d *parser.Document, i int) {
+	c := ui.Current()
 	t := c.Theme()
 	table := d.Block(i)
 	columns := len(table.Align)
@@ -250,25 +264,29 @@ func (p *Panel) markdownTable(c *ui.Context, d *parser.Document, i int) {
 		line := row{header: d.Block(r).Header}
 		for cell := r + 1; cell < d.Block(r).Next && len(line.cells) < columns; cell = d.Block(cell).Next {
 			line.cells = append(line.cells, cell)
-			width, _ := c.MeasureText(0, ui.Span{Text: parser.PlainText(d.Inlines(cell))})
+
+			width := c.ShapeText(parser.PlainText(d.Inlines(cell)), s.FontSize(t.FontSize), 0).Width
 			widths[len(line.cells)-1] = max(widths[len(line.cells)-1], width)
 		}
 		rows = append(rows, line)
 	}
-	tracks := make([]ui.Track, columns)
+	tracks := make([]s.Track, columns)
 	natural := float32(0)
 	for k, width := range widths {
 		// A share by content, bounded so one long cell cannot starve the rest.
 		share := min(max(width, em(t, 40)), em(t, 320))
-		tracks[k] = ui.Fr(share)
+		tracks[k] = s.Fr(share)
 		natural += share + 2*em(t, 10)
 	}
-	ui.Grid(c).ColumnTracks(tracks...).MaxWidth(natural).Border(1, t.Border).Radius(radiusSM).Clip().Role(ui.RoleTable).Children(func() {
+
+	ui.Box().Style(s.Columns(s.Tracks(tracks...))).Style(s.MaxWidth(natural), s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Radius(radiusSM), s.Overflow(s.Clip)).Role(ui.RoleTable).Children(func() {
 		for index, line := range rows {
+
 			for k := 0; k < columns; k++ {
-				cell := ui.Column(c).MinWidth(0).Padding(8, 12)
+				cell := ui.Column().Style(s.MinWidth(0), s.Padding(8, 12))
 				if line.header {
-					cell.Background(t.Text.Alpha(0.04)).Role(ui.RoleColumnHeader)
+
+					cell.Style(s.Background(s.Palette.Text.Alpha(0.04))).Role(ui.RoleColumnHeader)
 				} else {
 					cell.Role(ui.RoleCell)
 				}
@@ -280,20 +298,21 @@ func (p *Panel) markdownTable(c *ui.Context, d *parser.Document, i int) {
 					if k > 0 {
 						left = 1
 					}
-					cell.BorderWidth(top, 0, 0, left).BorderColor(t.Border)
+
+					cell.Style(s.BorderWidth(top, 0, 0, left), s.BorderColor(s.Palette.Border))
 				}
 				cell.Children(func() {
 					if k >= len(line.cells) {
 						return
 					}
-					align := ui.Start
+					align := s.Start
 					switch table.Align[k] {
 					case parser.AlignCenter:
-						align = ui.Center
+						align = s.Center
 					case parser.AlignRight:
-						align = ui.End
+						align = s.End
 					}
-					p.inlineParagraph(c, d, line.cells[k], line.header).TextAlign(align)
+					p.inlineParagraph(d, line.cells[k], line.header).Style(s.TextAlign(align))
 				})
 			}
 		}
@@ -301,20 +320,20 @@ func (p *Panel) markdownTable(c *ui.Context, d *parser.Document, i int) {
 }
 
 // inlineParagraph builds the inline content of block i as one paragraph.
-func (p *Panel) inlineParagraph(c *ui.Context, d *parser.Document, i int, strong bool) ui.Element {
+func (p *Panel) inlineParagraph(d *parser.Document, i int, strong bool) ui.Element {
 	in := d.Inlines(i)
-	paragraph := ui.RichText(c).FillWidth()
+	paragraph := ui.RichText(func() {}).Style(s.Width(s.Fill))
 	if strong {
-		paragraph.FontWeight(600)
+
+		paragraph.Style(s.FontWeight(600))
 	}
-	return paragraph.Children(func() { p.inlines(c, in, 0, len(in)) })
+	return paragraph.Children(func() { p.inlines(in, 0, len(in)) })
 }
 
 // inlines builds in[from:to] as text elements of the paragraph being built:
 // emphasis, code, links and images become links only to the addresses
 // openLink accepts. Raw HTML stays text.
-func (p *Panel) inlines(c *ui.Context, in []parser.Inline, from, to int) {
-	t := c.Theme()
+func (p *Panel) inlines(in []parser.Inline, from, to int) {
 	for k := from; k < to; {
 		n := in[k]
 		next := max(n.Next, k+1)
@@ -322,27 +341,28 @@ func (p *Panel) inlines(c *ui.Context, in []parser.Inline, from, to int) {
 		case parser.Text, parser.Mention, parser.Reference:
 			// A result has no GitHub repository context to resolve these;
 			// preserve the author's spelling instead of inventing a link.
-			ui.Text(c, n.Text)
+			ui.Text(n.Text)
 		case parser.SoftBreak:
-			ui.Text(c, " ")
+			ui.Text(" ")
 		case parser.LineBreak:
-			ui.Text(c, "\n")
+			ui.Text("\n")
 		case parser.Code:
-			ui.Text(c, n.Text).Font(monoFont).Background(t.Text.Alpha(0.07))
+
+			ui.Text(n.Text).Style(s.Font(monoFont), s.Background(s.Palette.Text.Alpha(0.07)))
 		case parser.Math:
-			ui.Text(c, n.Text).Font(monoFont).TextColor(t.TextMuted)
+			ui.Text(n.Text).Style(s.Font(monoFont), s.TextColor(s.Palette.TextMuted))
 		case parser.HTML:
 			if tag := strings.ToLower(strings.TrimSpace(n.Text)); tag == "<br>" || tag == "<br/>" || tag == "<br />" {
-				ui.Text(c, "\n")
+				ui.Text("\n")
 			} else {
-				ui.Text(c, n.Text)
+				ui.Text(n.Text)
 			}
 		case parser.Emphasis:
-			ui.RichText(c).Italic().Children(func() { p.inlines(c, in, k+1, next) })
+			ui.RichText(func() { p.inlines(in, k+1, next) }).Style(s.Italic(true))
 		case parser.Strong:
-			ui.RichText(c).FontWeight(600).Children(func() { p.inlines(c, in, k+1, next) })
+			ui.RichText(func() { p.inlines(in, k+1, next) }).Style(s.FontWeight(600))
 		case parser.Strikethrough:
-			ui.RichText(c).Strikethrough().Children(func() { p.inlines(c, in, k+1, next) })
+			ui.RichText(func() { p.inlines(in, k+1, next) }).Style(s.Strikethrough(true))
 		case parser.Link, parser.Image:
 			// Pictures are never fetched: an image is a link to its address,
 			// named by its description.
@@ -350,13 +370,14 @@ func (p *Panel) inlines(c *ui.Context, in []parser.Inline, from, to int) {
 			if n.Kind == parser.Image && label == "" {
 				label = p.T("图片", "Image")
 			}
+
 			if !n.Pending && safeMarkdownLink(n.Dest) {
-				ui.Link(c, label, n.Dest).Description(n.Dest)
+				ui.Link(label, n.Dest).Description(n.Dest)
 			} else {
-				ui.Text(c, label)
+				ui.Text(label)
 			}
 		case parser.FootnoteRef:
-			ui.Text(c, "[^"+n.Text+"]")
+			ui.Text("[^" + n.Text + "]")
 		}
 		k = next
 	}

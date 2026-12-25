@@ -2,16 +2,25 @@
 
 package ui
 
-import "testing"
+import (
+	"github.com/egoist/mygo/style"
+	"testing"
+)
 
 func TestWinOneStandardCopyReadsSelectableParagraphs(t *testing.T) {
-	tt := coreNewTester(func(c *context) {
-		coreColumn(c).Selectable().Padding(12).Gap(8).Children(func() {
-			coreText(c, "Before selected")
-			coreText(c, "second after")
+	var start, end float32
+	tt := NewTester(func() {
+		// Use the actual caret positions: MyGo's Windows font metrics changed.
+		start, _, _ = Current().ShapeText("Before selected", style.Of(), 0).Caret(len("Before "))
+		end, _, _ = Current().ShapeText("second after", style.Of(), 0).Caret(len("second"))
+		Column().Selectable().Style(style.Padding(12), style.Gap(8)).Children(func() {
+			Text("Before selected")
+			Text("second after")
 		})
 	}, 320, 160)
-	selectBetween(t, tt, "Before selected", 7, "second after", 6)
+	a, _ := tt.Find("Before selected")
+	b, _ := tt.Find("second after")
+	tt.Drag(Point{X: a.X + start, Y: a.Y + a.H/2}, Point{X: b.X + end, Y: b.Y + b.H/2})
 	tt.SetClipboard("original clipboard")
 	tt.Key(Ctrl, KeyInsert)
 	if got := tt.Clipboard(); got != "selected\nsecond" {
@@ -27,10 +36,11 @@ func TestWinOneStandardCopyReadsSelectableParagraphs(t *testing.T) {
 func TestWinOneStandardCopyKeepsInputAndPasswordProtection(t *testing.T) {
 	for _, password := range []bool{false, true} {
 		text := "selection input"
-		tt := NewTester(func(c *Context) {
-			input := TextInput(c, &text).Label("Input")
+		tt := NewTester(func() {
+			input := TextInput(NewSignal(text))
+			input.Label("Input")
 			if password {
-				input.Password()
+				input.Password(true)
 			}
 		}, 320, 90)
 		if err := tt.Click("Input"); err != nil {

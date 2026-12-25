@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
+	"winone/modules/nativeui/bindui"
 
-	"github.com/egoist/mygo/ui"
 	"winone/desktopmygo/i18n"
 	"winone/desktopmygo/testhost"
 )
@@ -20,7 +20,7 @@ func TestHomeShowsTheActualProblemAndDoesNotInventAnUnknownCause(t *testing.T) {
 			s.Modules[0].Runtime.Detail = reason
 			h := testhost.New(t, func(method string, _ json.RawMessage) (any, error) { return s, nil })
 			p := newPage(h.Env)
-			tt := ui.NewTester(p.View, 560, 900)
+			tt := bindui.NewTester(p.View, float32(560), float32(900))
 			h.Settle(tt)
 			text := strings.Join(tt.Texts(), "\n")
 			if reason != "" && !strings.Contains(text, reason) {

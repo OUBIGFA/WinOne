@@ -2,12 +2,14 @@ package resultui
 
 import (
 	"fmt"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"math"
 	"strings"
 	"testing"
 	"time"
 	"winone/internal/ai"
+	"winone/modules/nativeui/bindui"
 )
 
 // A wide window should add balanced gutters, rather than leaving a narrow
@@ -18,9 +20,9 @@ func TestReadingColumnStaysCenteredAcrossResize(t *testing.T) {
 		p.Original = "Original text"
 		p.Result = "Readable result"
 		p.Messages = []Message{{Role: "user", Text: "Question"}, {Role: "assistant", Text: "Answer", Model: "Model"}}
-		tt := ui.NewTester(p.View, 420, 700)
+		tt := bindui.NewTester(p.View, 420, 700)
 		for _, width := range []int{420, 1200, 780, 320, 1200} {
-			tt.SetSize(width, 700)
+			tt.Resize(float32(width), 700)
 			result, ok := tt.Find(p.Result)
 			if !ok || math.Abs(float64(result.X+result.W/2-float32(width)/2)) > 1 {
 				t.Fatalf("%s at %d: reading area is not centered: %+v", mode, width, result)
@@ -49,7 +51,7 @@ func TestOnlyTranslationOriginalIsLimitedToTwoLines(t *testing.T) {
 	p := NewPanel("translate", "zh-CN", "light")
 	p.Original = strings.Repeat("Original text with several words. ", 20)
 	p.Result = strings.Repeat("Translated text continues completely. ", 20)
-	tt := ui.NewTester(p.View, 400, 800)
+	tt := bindui.NewTester(p.View, 400, 800)
 	box, ok := tt.Find(strings.Join(strings.Fields(p.Original), " "))
 	if !ok || box.H > 43 {
 		t.Fatalf("original preview: %+v %v", box, ok)
@@ -60,7 +62,7 @@ func TestOnlyTranslationOriginalIsLimitedToTwoLines(t *testing.T) {
 	}
 	p.Mode = "ocr"
 	p.Result = p.Original
-	tt.Frame()
+	tt.Update()
 	ocr, ok := tt.Find(strings.TrimSpace(p.Result))
 	if !ok || ocr.H <= 43 {
 		t.Fatal("OCR result was truncated")
@@ -72,7 +74,7 @@ func TestCopyActionsShareTheRightEdge(t *testing.T) {
 	p.Original = "Original"
 	p.Result = "Translation"
 	p.Messages = []Message{{Role: "user", Text: "Question"}, {Role: "assistant", Text: "Answer", Model: "model"}}
-	tt := ui.NewTester(p.View, 420, 650)
+	tt := bindui.NewTester(p.View, 420, 650)
 	source, ok := tt.Find("复制原文")
 	if !ok {
 		t.Fatal("original copy missing")
@@ -82,8 +84,8 @@ func TestCopyActionsShareTheRightEdge(t *testing.T) {
 		if !found || button.X+button.W != source.X+source.W {
 			t.Fatalf("%s is not aligned with source copy", name)
 		}
-		tt.Move(button.X+button.W/2, button.Y+button.H/2)
-		if tt.Cursor() != ui.CursorPointer {
+		tt.MoveTo(ui.Point{X: button.X + button.W/2, Y: button.Y + button.H/2})
+		if tt.Cursor() != s.CursorPointer {
 			t.Fatalf("%s has the wrong pointer", name)
 		}
 	}
@@ -92,7 +94,7 @@ func TestCopyActionsShareTheRightEdge(t *testing.T) {
 func TestLongProviderAndModelDoNotCoverReplyActions(t *testing.T) {
 	p := NewPanel("ocr", "zh-CN", "light")
 	p.Messages = []Message{{Role: "assistant", Text: "Answer", ProviderName: strings.Repeat("Long provider ", 10), Model: strings.Repeat("long-model-", 20)}}
-	tt := ui.NewTester(p.View, 320, 500)
+	tt := bindui.NewTester(p.View, 320, 500)
 	provider, providerOK := tt.Find(p.Messages[0].ProviderName)
 	model, modelOK := tt.Find(p.Messages[0].Model)
 	retry, retryOK := tt.Find("重试回复")
@@ -120,7 +122,7 @@ func TestEveryReplyCopiesItsOwnAnswerBelowTheBody(t *testing.T) {
 	p.Pending = &Message{Role: "assistant", Text: "Partial answer", Model: "third", State: "running"}
 	var copied string
 	p.Actions.Copy = func(value string) { copied = value }
-	tt := ui.NewTester(p.View, 520, 1000)
+	tt := bindui.NewTester(p.View, 520, 1000)
 	tt.Advance(500 * time.Millisecond)
 	first, _ := tt.Find("First complete answer")
 	button, ok := tt.Find("复制回复")
@@ -134,7 +136,7 @@ func TestEveryReplyCopiesItsOwnAnswerBelowTheBody(t *testing.T) {
 			t.Fatalf("answer not rendered: %s", answer)
 		}
 		copied = ""
-		tt.ClickAt(button.X+button.W/2, body.Y+body.H+gap+button.H/2)
+		tt.ClickAt(ui.Point{X: button.X + button.W/2, Y: body.Y + body.H + gap + button.H/2})
 		if copied != answer {
 			t.Fatalf("copy for %q returned %q", answer, copied)
 		}
@@ -145,13 +147,13 @@ func TestDragHandleRemainsAvailableWhileTranslating(t *testing.T) {
 	p := NewPanel("translate", "zh-CN", "light")
 	p.Busy = true
 	p.Original = "Waiting for translation"
-	tt := ui.NewTester(p.View, 420, 420)
+	tt := bindui.NewTester(p.View, 420, 420)
 	grip, ok := tt.Find("拖动结果窗")
 	if !ok {
 		t.Fatal("drag handle disappeared while translating")
 	}
-	tt.Move(grip.X+grip.W/2, grip.Y+grip.H/2)
-	if tt.Cursor() != ui.CursorGrab {
+	tt.MoveTo(ui.Point{X: grip.X + grip.W/2, Y: grip.Y + grip.H/2})
+	if tt.Cursor() != s.CursorGrab {
 		t.Fatal("busy state disabled the drag handle")
 	}
 }
@@ -163,7 +165,7 @@ func TestManyModelsCanBeFilteredAndSelected(t *testing.T) {
 		models = append(models, fmt.Sprintf("model-%03d", i))
 	}
 	p.Configuration = ai.Configuration{Providers: []ai.Provider{{ID: "one", Name: "服务", Models: models}}, Tasks: map[string]ai.Selection{"default": {Provider: "one", Model: models[0]}}}
-	tt := ui.NewTester(p.View, 420, 420)
+	tt := bindui.NewTester(p.View, 420, 420)
 	if err := tt.Click("切换供应商和模型"); err != nil {
 		t.Fatal(err)
 	}
@@ -181,7 +183,7 @@ func TestManyModelsCanBeFilteredAndSelected(t *testing.T) {
 func TestWindowSelectionChangesOnlyTheTemporaryRoute(t *testing.T) {
 	p := NewPanel("ocr", "zh-CN", "light")
 	p.Configuration = ai.Configuration{Providers: []ai.Provider{{ID: "first", Name: "服务一", Models: []string{"fast", "precise"}}, {ID: "second", Name: "服务二", Models: []string{"default"}}}, Tasks: map[string]ai.Selection{"default": {Provider: "second", Model: "default"}}}
-	tt := ui.NewTester(p.View, 500, 500)
+	tt := bindui.NewTester(p.View, 500, 500)
 	if err := tt.Click("切换供应商和模型"); err != nil {
 		t.Fatal(err)
 	}
@@ -199,7 +201,7 @@ func TestCopyOriginalRemainsIndependentFromChat(t *testing.T) {
 	p.Result = "Original text."
 	var copied string
 	p.Actions.Copy = func(text string) { copied = text }
-	tt := ui.NewTester(p.View, 400, 280)
+	tt := bindui.NewTester(p.View, 400, 280)
 	if err := tt.Click("复制原文"); err != nil {
 		t.Fatal(err)
 	}
@@ -207,7 +209,7 @@ func TestCopyOriginalRemainsIndependentFromChat(t *testing.T) {
 		t.Fatal("original copy changed")
 	}
 	p.Messages = append(p.Messages, Message{Role: "assistant", Text: "A new answer"})
-	tt.Frame()
+	tt.Update()
 	if err := tt.Click("复制原文"); err != nil {
 		t.Fatal(err)
 	}
@@ -230,7 +232,7 @@ func TestInitialResultCopyAndRetryStayIndependentOfConversation(t *testing.T) {
 			p.Actions.Copy = func(value string) { copied = value }
 			p.Actions.RetryResult = func() { resultRetries++ }
 			p.Actions.Retry = func() { answerRetries++ }
-			tt := ui.NewTester(p.View, 520, 750)
+			tt := bindui.NewTester(p.View, 520, 750)
 			if err := tt.Click("复制原文"); err != nil {
 				t.Fatal(err)
 			}
@@ -267,7 +269,7 @@ func TestDraftAndIMEArePreservedAcrossResize(t *testing.T) {
 	p.Result = p.Original
 	sent := ""
 	p.Actions.Send = func(text string) { sent = text }
-	tt := ui.NewTester(p.View, 400, 280)
+	tt := bindui.NewTester(p.View, 400, 280)
 	if err := tt.Click("继续提问"); err != nil {
 		t.Fatal(err)
 	}
@@ -279,7 +281,7 @@ func TestDraftAndIMEArePreservedAcrossResize(t *testing.T) {
 	}
 	tt.Type("这句话")
 	tt.Compose("", 0)
-	tt.SetSize(640, 480)
+	tt.Resize(640, 480)
 	if p.Prompt != "请解释这句话" {
 		t.Fatalf("draft changed: %q", p.Prompt)
 	}
@@ -290,7 +292,7 @@ func TestDraftAndIMEArePreservedAcrossResize(t *testing.T) {
 		t.Fatal("message was not submitted")
 	}
 	for _, size := range [][2]int{{320, 260}, {800, 600}, {400, 280}} {
-		tt.SetSize(size[0], size[1])
+		tt.Resize(float32(size[0]), float32(size[1]))
 		if _, ok := tt.Find("复制原文"); !ok {
 			t.Fatal("original-copy button disappeared")
 		}
@@ -301,9 +303,9 @@ func TestConversationRolesRemainVisuallySeparated(t *testing.T) {
 	p := NewPanel("ocr", "zh-CN", "light")
 	p.Original, p.Result = "Source", "Source"
 	p.Messages = []Message{{Role: "user", Text: "请解释"}, {Role: "assistant", Text: "这是回答"}}
-	tt := ui.NewTester(p.View, 420, 500)
+	tt := bindui.NewTester(p.View, 420, 500)
 	for _, width := range []int{420, 320, 700} {
-		tt.SetSize(width, 500)
+		tt.Resize(float32(width), 500)
 		user, userOK := tt.Find("请解释")
 		assistant, assistantOK := tt.Find("这是回答")
 		if !userOK || !assistantOK || user.X <= assistant.X+20 || user.Y >= assistant.Y {

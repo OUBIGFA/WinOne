@@ -11,7 +11,9 @@ import (
 	"image/png"
 	"slices"
 	"testing"
+	"winone/modules/nativeui/bindui"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"winone/desktopmygo/testhost"
 )
@@ -30,13 +32,14 @@ func TestVisibleProviderIconsSurviveSharedCacheEviction(t *testing.T) {
 		return map[string]any{"data": base64.StdEncoding.EncodeToString(data.Bytes()), "size": data.Len(), "mimeType": "image/png"}, nil
 	})
 	count := avatarEntries + 4
-	tt := ui.NewTester(func(c *ui.Context) {
-		ui.Row(c).Wrap().Children(func() {
+	tt := bindui.NewTester(func() {
+		ui.Row().Style(s.Wrap(true)).Children(func() {
 			for i := range count {
-				ProviderIcon(c.Key(i), h.Env, fmt.Sprintf("file:%016x.png", i), 18)
+
+				ProviderIcon(h.Env, fmt.Sprintf("file:%016x.png", i), 18)
 			}
 		})
-	}, 600, 300)
+	}, float32(600), float32(300))
 	for range 3 {
 		h.Settle(tt)
 	}
@@ -165,7 +168,8 @@ func TestBuiltInProviderIconsPairColorVariants(t *testing.T) {
 	if !slices.Contains(names, "zcode") || slices.Contains(names, "zcode.png") {
 		t.Fatal("pictures are listed by name")
 	}
-	light := &ui.Theme{Text: ui.Color{A: 255}}
+
+	light := &ui.Theme{Text: s.Color{A: 255}}
 	if builtInProviderBitmap("openai", light) == nil || builtInProviderBitmap("zcode", light) == nil {
 		t.Fatal("built-in marks have no picture")
 	}

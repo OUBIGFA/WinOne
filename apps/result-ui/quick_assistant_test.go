@@ -2,6 +2,7 @@ package resultui
 
 import (
 	"testing"
+	"winone/modules/nativeui/bindui"
 
 	"github.com/egoist/mygo/ui"
 	"golang.org/x/sys/windows"
@@ -14,7 +15,7 @@ func TestQuickAssistantStartsWithChatAndSharedActions(t *testing.T) {
 		t.Fatal("quick assistant must not start pinned by default")
 	}
 	c.Panel.Busy = false
-	tt := ui.NewTester(c.Panel.View, 520, 600)
+	tt := bindui.NewTester(c.Panel.View, float32(520), float32(600))
 	if _, ok := tt.Find("输入消息"); !ok {
 		t.Fatal("assistant must open as a chat composer")
 	}
@@ -48,7 +49,7 @@ func TestQuickActionsClearComposerInput(t *testing.T) {
 	// Cancel the controller context so background RPC calls exit without needing a native window.
 	c.close()
 	c.Panel.Busy = false
-	tt := ui.NewTester(c.Panel.View, 520, 600)
+	tt := bindui.NewTester(c.Panel.View, float32(520), float32(600))
 
 	cases := []struct {
 		label      string
@@ -69,7 +70,7 @@ func TestQuickActionsClearComposerInput(t *testing.T) {
 	for _, tc := range cases {
 		c.Panel.Busy = false
 		c.Panel.Prompt = tc.input
-		tt.Frame()
+		tt.Update()
 		if err := tt.Click(tc.label); err != nil {
 			t.Fatalf("click %s: %v", tc.label, err)
 		}

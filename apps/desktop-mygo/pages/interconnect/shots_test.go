@@ -4,8 +4,7 @@ import (
 	"fmt"
 	"os"
 	"testing"
-
-	"github.com/egoist/mygo/ui"
+	"winone/modules/nativeui/bindui"
 
 	"winone/desktopmygo/i18n"
 )
@@ -21,7 +20,7 @@ func TestShots(t *testing.T) {
 	h := interconnectHost(t, general{Notify: true, DownloadDir: `C:\Downloads`}, &calls)
 	p := newPage(h.Env)
 	for i, label := range []string{tr("fileTransfer"), tr("store"), tr("tunnel"), tr("general")} {
-		h.Shots(t, fmt.Sprintf("interconnect-%d", i), p.View, 1600, func(tt *ui.Tester) {
+		h.Shots(t, fmt.Sprintf("interconnect-%d", i), p.View, 1600, func(tt *bindui.Tester) {
 			if err := tt.Click(label); err != nil {
 				t.Logf("tab %q: %v", label, err)
 			}

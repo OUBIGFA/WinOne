@@ -2,7 +2,9 @@ package kit
 
 import (
 	"strconv"
+	"winone/modules/nativeui/bindui"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"winone/desktopmygo/kit/icons"
@@ -18,58 +20,62 @@ type SelectOption struct {
 
 // Select is a drop-down choosing a value by its label: MyGo's select base
 // with WinOne's field look. It returns whether the choice changed.
-func Select(c *ui.Context, selected *string, options []SelectOption) (changed bool, trigger ui.Element) {
-	t, p := c.Theme(), Colors(c)
-	before := *selected
-	sel := ui.SelectBase(c, selected)
+func Select(selected *string, options []SelectOption) (changed bool, trigger ui.Element) {
+	c := ui.Current()
+	t, p := c.Theme(), Colors()
+	sig, changed := bindui.Choice("select", selected)
+	sel := ui.SelectBase(sig)
 	current := SelectOption{Value: *selected, Label: *selected}
 	for _, option := range options {
 		if option.Value == *selected {
 			current = option
 		}
 	}
-	b := sel.Trigger.MinHeight(ControlHeight).Padding(8, 12).Gap(8).Radius(t.Radius).Background(t.Surface).
-		Border(1, t.Border).Justify(ui.SpaceBetween).AlignItems(ui.Center).MinWidth(160)
-	if b.Hovered() {
-		b.Background(t.SurfaceHover)
-	}
+
+	b := sel.Trigger.Style(s.MinHeight(ControlHeight)).Style(s.Padding(8, 12)).Style(s.Gap(8)).Style(s.Radius(t.Radius), s.Background(s.Palette.Surface)).
+		Style(s.BorderWidth(1), s.BorderColor(s.Palette.Border)).Style(s.Justify(s.SpaceBetween)).Style(s.Align(s.Center), s.MinWidth(160))
+	b.Style(s.Hover(s.Background(s.Palette.SurfaceHover)))
 	b.Children(func() {
-		ui.Row(c).Gap(8).AlignItems(ui.Center).Shrink(1).MinWidth(0).Children(func() {
+		ui.Row().Style(s.Gap(8), s.Align(s.Center), s.Shrink(1), s.MinWidth(0)).Children(func() {
+
 			if current.Icon != nil {
-				ui.Icon(c, current.Icon).FontSize(16).TextColor(t.TextMuted).Shrink(0)
+				ui.Icon(current.Icon).Style(s.FontSize(16), s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
 			}
-			ui.Text(c, current.Label).SingleLine().MinWidth(0)
+			ui.Text(current.Label).Style(s.SingleLine(true), s.MinWidth(0))
 		})
-		ui.Icon(c, icons.ChevronDown).FontSize(14).TextColor(t.TextMuted).Shrink(0)
+		ui.Icon(icons.ChevronDown).Style(s.FontSize(14), s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
 	})
 	sel.Popup(func(panel ui.Element) {
-		panel.Margin(4, 0, 0, 0).Padding(4).Radius(ControlRadius).Background(p.Panel).Border(1, t.Border).
-			Shadow(0, 8, 24, 0, ui.RGBA(0, 0, 0, 2*shadowAlpha(t))).MinWidth(80)
+
+		panel.Style(s.Margin(4, 0, 0, 0)).Style(s.Padding(4)).Style(s.Radius(ControlRadius)).Style(s.Background(p.Panel), s.BorderWidth(1), s.BorderColor(s.Palette.Border)).
+			Style(s.Shadow(s.BoxShadow{X: 0, Y: 8, Blur: 24, Spread: 0, Color: s.RGBA(0, 0, 0, 2*shadowAlpha(t))})).Style(s.MinWidth(80))
 		for _, option := range options {
-			item := sel.Item(option.Value).Padding(8, 12).Gap(8).Radius(ItemRadius).AlignItems(ui.Center)
+
+			item := sel.Item(option.Value).Style(s.Padding(8, 12)).Style(s.Gap(8)).Style(s.Radius(ItemRadius), s.Align(s.Center))
 			chosen := option.Value == *selected
-			if item.Highlighted() {
-				item.Background(t.SurfaceHover)
-			}
+			item.Style(s.Focused(s.Background(s.Palette.SurfaceHover)), s.Hover(s.Background(s.Palette.SurfaceHover)))
 			item.Children(func() {
 				if option.Icon != nil {
-					ui.Icon(c, option.Icon).FontSize(16).TextColor(t.TextMuted).Shrink(0)
+					ui.Icon(option.Icon).Style(s.FontSize(16), s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
 				}
-				label := ui.Text(c, option.Label).SingleLine().Grow(1).MinWidth(0)
+				label := ui.Text(option.Label).Style(s.SingleLine(true), s.Grow(1), s.MinWidth(0))
+
 				if chosen {
-					label.FontWeight(500)
-					ui.Icon(c, icons.Check).FontSize(14).Shrink(0)
+
+					label.Style(s.FontWeight(500))
+					ui.Icon(icons.Check).Style(s.FontSize(14), s.NoShrink(true))
 				}
 			})
 		}
 	})
-	return *selected != before, b
+	return changed, b
 }
 
 // Segmented chooses one of a few short options shown at once, as a theme
 // or a language. It returns whether the choice changed.
-func Segmented(c *ui.Context, selected *string, options []SelectOption, label string) bool {
-	t, p := c.Theme(), Colors(c)
+func Segmented(selected *string, options []SelectOption, label string) bool {
+	c := ui.Current()
+	t, p := c.Theme(), Colors()
 	index := 0
 	for i, option := range options {
 		if option.Value == *selected {
@@ -77,28 +83,34 @@ func Segmented(c *ui.Context, selected *string, options []SelectOption, label st
 		}
 	}
 	before := index
-	seg := ui.SegmentedBase(c, &index, len(options))
-	seg.Track.AlignSelf(ui.Start).Padding(4).Gap(4).Radius(ControlRadius).Background(t.Surface).Border(1, p.Hairline).Label(label).Wrap().
+	sig, _ := bindui.Choice("segmented", &index)
+
+	seg := ui.SegmentedBase(sig)
+
+	seg.Group.Style(s.AlignSelf(s.Start)).Style(s.Padding(4)).Style(s.Gap(4)).Style(s.Radius(ControlRadius)).Style(s.Background(s.Palette.Surface)).Style(s.BorderWidth(1), s.BorderColor(p.Hairline)).Label(label).Style(s.Wrap(true)).
 		Children(func() {
 			for i, option := range options {
-				item := seg.Segment(i).Padding(4, 12).MinHeight(28).Gap(8).Radius(ItemRadius).AlignItems(ui.Center).Label(option.Label)
+
+				item := seg.Segment().Style(s.Padding(4, 12)).Style(s.MinHeight(28)).Style(s.Gap(8)).Style(s.Radius(ItemRadius), s.Align(s.Center)).Label(option.Label)
 				if i == index {
-					item.Background(p.Panel)
+					item.Style(s.Background(p.Panel))
 					if t.Dark {
-						item.Background(t.SurfacePressed)
+						item.Style(s.Background(s.Palette.SurfacePressed))
 					}
-				} else if item.Hovered() {
-					item.Background(t.SurfaceHover)
+				} else {
+					item.Style(s.Hover(s.Background(s.Palette.SurfaceHover)))
 				}
 				item.Children(func() {
 					if option.Icon != nil {
-						ui.Icon(c, option.Icon).FontSize(15).Shrink(0)
+						ui.Icon(option.Icon).Style(s.FontSize(15), s.NoShrink(true))
 					}
-					text := ui.Text(c, option.Label).SingleLine()
+					text := ui.Text(option.Label).Style(s.SingleLine(true))
 					if i == index {
-						text.FontWeight(500)
+
+						text.Style(s.FontWeight(500))
 					} else {
-						text.TextColor(t.TextMuted)
+
+						text.Style(s.TextColor(s.Palette.TextMuted))
 					}
 				})
 			}
@@ -113,21 +125,20 @@ func Segmented(c *ui.Context, selected *string, options []SelectOption, label st
 // PathField shows a chosen path, shortened in the middle when it does not
 // fit, with the action that chooses another; its accessible description
 // retains the full path without a hover tooltip.
-func PathField(c *ui.Context, path, empty, action string, disabled bool) (choose ui.Element) {
-	t := c.Theme()
-	ui.Row(c).FillWidth().Gap(8).AlignItems(ui.Center).Wrap().Children(func() {
+func PathField(path, empty, action string, disabled bool) (choose ui.Element) {
+	ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center), s.Wrap(true)).Children(func() {
 		shown := path
 		if shown == "" {
 			shown = empty
 		}
-		text := ui.Text(c, shown).Font(MonoFont).FontSize(HelpSize(c)).SingleLine().Ellipsis("…").MinWidth(0).
-			Shrink(1).Basis(200).Grow(1).Selectable()
+		text := ui.Text(shown).Style(s.Font(MonoFont), s.FontSize(HelpSize()), s.SingleLine(true), s.Ellipsis("…"), s.MinWidth(0), s.Shrink(1), s.Basis(200), s.Grow(1)).Selectable()
 		if path == "" {
-			text.TextColor(t.TextMuted)
+
+			text.Style(s.TextColor(s.Palette.TextMuted))
 		} else {
 			text.Description(path)
 		}
-		choose = Button(c, action, icons.FolderOpen, false).Disabled(disabled)
+		choose = Button(action, icons.FolderOpen, false).Disabled(disabled)
 	})
 	return choose
 }
@@ -135,9 +146,13 @@ func PathField(c *ui.Context, path, empty, action string, disabled bool) (choose
 // TextInput is MyGo's single-line input at ControlHeight, so a field lines
 // up with the button or select beside it. A caller's own Height or Padding
 // still applies after it.
-func TextInput(c *ui.Context, value *string) ui.Element {
+func TextInput(value *string) *ui.TextInputElement {
+	c := ui.Current()
 	t := c.Theme()
-	return ui.TextInput(c, value).MinHeight(ControlHeight).Padding(t.Space(2), t.Space(3))
+
+	input := bindui.Input(value)
+	input.Style(s.MinHeight(ControlHeight), s.Padding(t.Space(2), t.Space(3)))
+	return input
 }
 
 // Itoa formats a count for text.

@@ -2,7 +2,9 @@ package convenience
 
 import (
 	"strings"
+	"winone/modules/nativeui/bindui"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"winone/desktopmygo/core"
@@ -18,24 +20,16 @@ import (
 
 // dropSources makes a pane take dropped files and folders as sources, as
 // the React window's page drop did with Explorer's paths.
-func dropSources(c *ui.Context, env *core.Env, pane ui.Element, disabled bool, add func([]string), fail func(string)) {
-	if pane.FileDragOver() && !disabled {
-		pane.Border(1, c.Theme().Accent)
-	}
-	if files := pane.DroppedFiles(); len(files) > 0 && !disabled {
-		add(append([]string(nil), files...))
-	}
+func dropSources(env *core.Env, pane ui.Element, disabled bool, add func([]string), fail func(string)) {
+
+	bindui.Files(pane, disabled, add)
 }
 
 // dropTarget makes the destination pane take a dropped folder as the
 // destination.
-func dropTarget(c *ui.Context, pane ui.Element, disabled bool, open func([]string)) {
-	if pane.FileDragOver() && !disabled {
-		pane.Border(1, c.Theme().Accent)
-	}
-	if files := pane.DroppedFiles(); len(files) > 0 && !disabled {
-		open(append([]string(nil), files...))
-	}
+func dropTarget(pane ui.Element, disabled bool, open func([]string)) {
+
+	bindui.Files(pane, disabled, open)
 }
 
 // linkScan registers the links an explicitly chosen folder holds.
@@ -73,18 +67,18 @@ func (s *linkScan) scan(changed func([]directorylinks.Record)) {
 	})
 }
 
-func (s *linkScan) View(c *ui.Context, disabled bool, changed func([]directorylinks.Record)) {
+func (s *linkScan) View(disabled bool, changed func([]directorylinks.Record)) {
 	locked := s.busy || disabled
-	ui.Column(c).FillWidth().Gap(12).Role(ui.RoleGroup).Label(i18n.T("links.findExisting")).Children(func() {
-		kit.Help(c, i18n.T("links.scanHint"))
+	ui.Column().Style(style.Width(style.Fill), style.Gap(12)).Role(ui.RoleGroup).Label(i18n.T("links.findExisting")).Children(func() {
+		kit.Help(i18n.T("links.scanHint"))
 		if s.err != "" {
-			kit.Notice(c, kit.Failure, "", s.err, nil)
+			kit.Notice(kit.Failure, "", s.err, nil)
 		}
-		kit.Label(c, i18n.T("links.scanDirectory"))
-		field := ui.Row(c).FillWidth().Gap(8).AlignItems(ui.Center)
+		kit.Label(i18n.T("links.scanDirectory"))
+		field := ui.Row().Style(style.Width(style.Fill), style.Gap(8), style.Align(style.Center))
 		field.Children(func() {
-			kit.TextInput(c, &s.directory).Grow(1).MinWidth(0).Label(i18n.T("links.scanDirectory")).Disabled(locked)
-			if kit.Button(c, i18n.T("links.folder"), icons.FolderOpen, false).Disabled(locked).Clicked() {
+			kit.TextInput(&s.directory).Style(style.Grow(1), style.MinWidth(0)).Label(i18n.T("links.scanDirectory")).Disabled(locked)
+			kit.Button(i18n.T("links.folder"), icons.FolderOpen, false).Disabled(locked).OnClick(bindui.Action(func() {
 				core.Go(s.env, func() (string, error) { return s.env.Dialogs.PickFolder(i18n.T("links.scanDirectory")) }, func(path string, err error) {
 					if err != nil {
 						s.err = err.Error()
@@ -92,28 +86,33 @@ func (s *linkScan) View(c *ui.Context, disabled bool, changed func([]directoryli
 						s.directory = path
 					}
 				})
-			}
+			}))
 		})
-		widgets.DropArea(c, s.env, field, widgets.DropFolders, false, locked, func(paths []string, err error) {
+		widgets.DropArea(s.env, field, widgets.DropFolders, false, locked, func(paths []string, err error) {
 			if err != nil {
 				s.err = err.Error()
 				return
 			}
 			s.directory, s.err = paths[0], ""
 		})
-		ui.Checkbox(c, &s.recursive, i18n.T("links.recursive")).Disabled(locked)
-		ui.Row(c).Gap(8).Children(func() {
-			if kit.Button(c, i18n.T("links.scan"), icons.Search, s.busy).Disabled(locked || s.directory == "").Clicked() {
+
+		bindui.Checkbox(&s.recursive, i18n.T("links.recursive")).Disabled(locked)
+		ui.Row().Style(style.Gap(8)).Children(func() {
+			kit.Button(i18n.T("links.scan"), icons.Search, s.busy).Disabled(locked || s.directory == "").OnClick(bindui.Action(func() {
 				s.scan(changed)
-			}
-			if s.busy && kit.Button(c, i18n.T("links.cancelScan"), nil, false).Clicked() {
-				go func() {
-					if err := s.env.Host.CallCompletingInto("directory-links.scan.cancel", nil, nil); err != nil {
-						s.env.Post(func() { s.err = err.Error() })
-					}
-				}()
+			}))
+
+			if s.busy {
+				kit.Button(i18n.T("links.cancelScan"), nil, false).OnClick(bindui.Action(func() {
+					go func() {
+						if err := s.env.Host.CallCompletingInto("directory-links.scan.cancel", nil, nil); err != nil {
+							s.env.Post(func() { s.err = err.Error() })
+						}
+					}()
+				}))
 			}
 		})
+
 		if r := s.result; r != nil {
 			message := i18n.T("links.scanResult", "count", len(r.Records), "scanned", r.Scanned)
 			if r.Truncated {
@@ -122,13 +121,14 @@ func (s *linkScan) View(c *ui.Context, disabled bool, changed func([]directoryli
 			if r.Cancelled {
 				message += "\n" + i18n.T("links.scanCancelled")
 			}
-			kit.Notice(c, kit.Info, "", message, nil)
+			kit.Notice(kit.Info, "", message, nil)
 			if len(r.Issues) > 0 {
-				ui.Collapsible(c, i18n.T("links.scanIssues", "count", len(r.Issues)), &s.issues, func() {
+
+				ui.Collapsible(i18n.T("links.scanIssues", "count", len(r.Issues)), bindui.Value(&s.issues), func() {
 					for _, issue := range r.Issues {
-						kit.InlineError(c, issue.Path+"："+issue.Error)
+						kit.InlineError(issue.Path + "：" + issue.Error)
 					}
-				}).FontSize(kit.HelpSize(c))
+				}).Style(style.FontSize(kit.HelpSize()))
 			}
 		}
 	})
@@ -228,19 +228,19 @@ func (a *linkArchive) importHistory(changed func([]directorylinks.Record)) {
 	})
 }
 
-func (a *linkArchive) View(c *ui.Context, ids []string, disabled bool, changed func([]directorylinks.Record)) {
+func (a *linkArchive) View(ids []string, disabled bool, changed func([]directorylinks.Record)) {
 	locked := a.busy || disabled
-	ui.Column(c).FillWidth().Gap(8).Role(ui.RoleGroup).Label(i18n.T("links.archiveTitle")).Children(func() {
-		ui.Row(c).Gap(8).Wrap().Children(func() {
-			if kit.Button(c, i18n.T("links.archiveExport"), icons.Download, false).Disabled(locked || len(ids) == 0).Clicked() {
+	ui.Column().Style(style.Width(style.Fill), style.Gap(8)).Role(ui.RoleGroup).Label(i18n.T("links.archiveTitle")).Children(func() {
+		ui.Row().Style(style.Gap(8), style.Wrap(true)).Children(func() {
+			kit.Button(i18n.T("links.archiveExport"), icons.Download, false).Disabled(locked || len(ids) == 0).OnClick(bindui.Action(func() {
 				a.exportHistory(ids)
-			}
+			}))
 			// An archive dragged onto Import is imported, as one chosen.
-			importButton := kit.Button(c, i18n.T("links.archiveImport"), icons.Upload, false).Disabled(locked)
-			if importButton.Clicked() {
+			importButton := kit.Button(i18n.T("links.archiveImport"), icons.Upload, false).Disabled(locked)
+			importButton.OnClick(bindui.Action(func() {
 				a.previewHistory("")
-			}
-			widgets.DropArea(c, a.env, importButton, widgets.DropFiles, false, locked, func(paths []string, err error) {
+			}))
+			widgets.DropArea(a.env, importButton, widgets.DropFiles, false, locked, func(paths []string, err error) {
 				if err != nil {
 					a.err = err.Error()
 					return
@@ -249,34 +249,36 @@ func (a *linkArchive) View(c *ui.Context, ids []string, disabled bool, changed f
 			})
 		})
 		if a.err != "" {
-			kit.Notice(c, kit.Failure, "", a.err, nil)
+			kit.Notice(kit.Failure, "", a.err, nil)
 		}
 		if a.notice != "" {
-			kit.Notice(c, kit.Info, "", a.notice, nil)
+			kit.Notice(kit.Info, "", a.notice, nil)
 		}
 	})
 	if a.preview == nil {
 		return
 	}
 	p := a.preview
-	if kit.Dialog(c, &a.open, kit.DialogOptions{
+
+	if kit.Dialog(&a.open, kit.DialogOptions{
 		Title: i18n.T("links.archivePreview"), Message: i18n.T("links.archiveHint"), Width: 560,
 		Cancel: i18n.T("links.cancel"), Confirm: i18n.T("links.archiveConfirm"), Busy: a.busy,
 		ConfirmDisabled: p.ID == "" || len(p.Records) == 0,
 		Body: func() {
-			kit.Label(c, i18n.T("links.archiveCounts", "count", len(p.Records), "issues", len(p.Issues)))
+			kit.Label(i18n.T("links.archiveCounts", "count", len(p.Records), "issues", len(p.Issues)))
 			for _, row := range p.Records {
-				ui.Column(c.Key(row.ID)).FillWidth().Gap(4).Children(func() {
-					ui.Text(c, row.Name+" · "+i18n.T("links.status."+row.Status)).MinWidth(0)
-					kit.Help(c, row.LinkPath+" → "+row.TargetPath).Selectable()
+				ui.Column().Key(row.ID).Style(style.Width(style.Fill), style.Gap(4)).Children(func() {
+					ui.Text(row.Name + " · " + i18n.T("links.status."+row.Status)).Style(style.MinWidth(0))
+					kit.Help(row.LinkPath + " → " + row.TargetPath).Selectable()
 				})
 			}
 			if len(p.Issues) > 0 {
-				ui.Collapsible(c, i18n.T("links.archiveSkipped"), &a.skippedOn, func() {
+
+				ui.Collapsible(i18n.T("links.archiveSkipped"), bindui.Value(&a.skippedOn), func() {
 					for _, issue := range p.Issues {
-						kit.Help(c, issue.Path+"："+issue.Error)
+						kit.Help(issue.Path + "：" + issue.Error)
 					}
-				}).FontSize(kit.HelpSize(c))
+				}).Style(style.FontSize(kit.HelpSize()))
 			}
 		},
 	}) {

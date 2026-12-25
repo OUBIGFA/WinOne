@@ -2,6 +2,7 @@ package shell
 
 import (
 	"github.com/egoist/mygo/ui"
+	"winone/modules/nativeui/bindui"
 
 	"winone/desktopmygo/core"
 	"winone/desktopmygo/i18n"
@@ -65,11 +66,11 @@ func spec(id string) pageSpec {
 
 // unavailable is the state of a page that has no view yet.
 func unavailable(env *core.Env, s pageSpec) core.Page {
-	return core.PageFunc(func(c *ui.Context) {
-		kit.Empty(c, s.icon, i18n.T("shell.unavailable"), i18n.T("shell.unavailableHint"), func() {
-			if kit.Button(c, i18n.T("common.back"), nil, false).Clicked() {
+	return core.PageFunc(func() {
+		kit.Empty(s.icon, i18n.T("shell.unavailable"), i18n.T("shell.unavailableHint"), func() {
+			kit.Button(i18n.T("common.back"), nil, false).OnClick(bindui.Action(func() {
 				env.Navigate("overview", nil)
-			}
+			}))
 		})
 	})
 }

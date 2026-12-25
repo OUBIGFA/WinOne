@@ -1,9 +1,9 @@
 package aiservices
 
 import (
-	"github.com/egoist/mygo/ui"
 	"testing"
 	"winone/desktopmygo/testhost"
+	"winone/modules/nativeui/bindui"
 )
 
 // An imported full-version configuration cannot add retired navigation or
@@ -15,7 +15,7 @@ func TestRemovedSettingsDoNotAddNavigation(t *testing.T) {
 	h := testhost.New(t, f.handle)
 	p := newPage(h.Env)
 	t.Cleanup(p.Close)
-	tt := ui.NewTester(p.upstreamNavigation, 1000, 400)
+	tt := bindui.NewTester(p.upstreamNavigation, float32(1000), float32(400))
 	settle(h, tt)
 	for _, label := range []string{"Sessions", "Library", "Routing", "Routing groups", "Usage", "Masking"} {
 		if tt.HasText(upstreamT(label)) {

@@ -8,6 +8,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"winone/modules/nativeui/bindui"
 
 	"github.com/egoist/mygo/ui"
 
@@ -107,7 +108,7 @@ type fixture struct {
 	fake      *fakeHost
 	h         *testhost.Harness
 	page      *page
-	tt        *ui.Tester
+	tt        *bindui.Tester
 	refreshed int
 	module    string
 }
@@ -129,7 +130,7 @@ func setup(t *testing.T, state string, apps ...map[string]any) *fixture {
 	}
 	f.h.Env.Refresh = func() { f.refreshed++ }
 	f.page = newPage(f.h.Env)
-	f.tt = ui.NewTester(f.page.View, 1300, 1200)
+	f.tt = bindui.NewTester(f.page.View, 1300, 1200)
 	f.h.Settle(f.tt)
 	return f
 }
@@ -162,7 +163,7 @@ func TestDisabledModuleReadsItsConfiguration(t *testing.T) {
 	}
 	// Turned on elsewhere: the worker's snapshot is read instead.
 	f.module = "running"
-	f.tt.Frame()
+	f.tt.Update()
 	f.h.Settle(f.tt)
 	if len(f.h.Called("wintray.snapshot")) != 1 || f.tt.HasText("模块已关闭，设置将在开启后生效") {
 		t.Fatalf("after enabling %+v", f.h.Calls())
@@ -299,11 +300,11 @@ func TestProgramsReorderByDraggingAndByPosition(t *testing.T) {
 	f := setup(t, "running", programDocument("1", "甲", `C:\Apps\1.exe`), programDocument("2", "乙", `C:\Apps\2.exe`), programDocument("3", "丙", `C:\Apps\3.exe`))
 	from, _ := f.tt.Find("丙")
 	to, _ := f.tt.Find("甲")
-	f.tt.Press(from.X+from.W/2, from.Y+from.H/2)
-	for step := float32(1); step <= 6; step++ {
-		f.tt.Move(from.X+from.W/2, from.Y+from.H/2+(to.Y-from.Y)*step/6)
+	f.tt.PressButton(ui.Point{X: from.X + from.W/2, Y: from.Y + from.H/2}, 0, 1)
+	for step := 1; step <= 6; step++ {
+		f.tt.MoveTo(ui.Point{X: from.X + from.W/2, Y: from.Y + from.H/2 + (to.Y-from.Y)*float32(step)/6})
 	}
-	f.tt.Release(to.X+to.W/2, to.Y+to.H/2)
+	f.tt.ReleaseButton(ui.Point{X: to.X + to.W/2, Y: to.Y + to.H/2}, 0)
 	f.h.Settle(f.tt)
 	if got := strings.Join(f.names(), ","); got != "丙,甲,乙" {
 		t.Fatalf("after dragging %s", got)
@@ -343,7 +344,7 @@ func TestRemovingSelectsTheFirstRemainingProgram(t *testing.T) {
 	// A row is chosen by a click on its name; its switch and buttons
 	// keep their own clicks.
 	row, _ := f.tt.Find("乙")
-	f.tt.ClickAt(row.X+48, row.Y+row.H/2)
+	f.tt.ClickAt(ui.Point{X: row.X + 48, Y: row.Y + row.H/2})
 	f.h.Settle(f.tt)
 	if f.page.selected != "2" {
 		t.Fatalf("selected %q", f.page.selected)
@@ -360,7 +361,7 @@ func TestRunningProgramIsClosedOnlyAfterConfirming(t *testing.T) {
 	f.fake.running = true
 	f.fake.mu.Unlock()
 	f.page.state.refresh()
-	f.tt.Frame()
+	f.tt.Update()
 	f.h.Settle(f.tt)
 	if !f.tt.HasText("关闭程序") || !f.tt.HasText("显示窗口") {
 		t.Fatalf("actions %q", f.tt.Texts())
@@ -502,12 +503,12 @@ func TestDroppedFilesAreAddedAndFoldersRefused(t *testing.T) {
 		t.Fatal(err)
 	}
 	at, _ := f.tt.Find("还没有程序，添加后可设置启动方式")
-	f.tt.DropFiles(at.X+at.W/2, at.Y+at.H/2, directory)
+	f.tt.DropFiles(ui.Point{X: at.X + at.W/2, Y: at.Y + at.H/2}, directory)
 	f.h.Settle(f.tt)
 	if len(f.page.apps()) != 0 || !f.tt.HasText("此处只接收文件，原内容已保留") {
 		t.Fatalf("folder %q", f.tt.Texts())
 	}
-	f.tt.DropFiles(at.X+at.W/2, at.Y+at.H/2, program)
+	f.tt.DropFiles(ui.Point{X: at.X + at.W/2, Y: at.Y + at.H/2}, program)
 	f.h.Settle(f.tt)
 	if len(f.page.apps()) != 1 || f.page.apps()[0].Value.ExePath != program {
 		t.Fatalf("dropped %+v", f.page.apps())
@@ -519,9 +520,9 @@ func TestNarrowWindowStacksTheListAboveTheDetails(t *testing.T) {
 	if _, ok := f.tt.Find("调整列表与设置宽度"); !ok {
 		t.Fatal("a wide window has no divider")
 	}
-	f.tt.SetSize(760, 800)
-	f.tt.Frame()
-	f.tt.Frame()
+	f.tt.Resize(760, 800)
+	f.tt.Update()
+	f.tt.Update()
 	if _, ok := f.tt.Find("调整列表与设置宽度"); ok {
 		t.Fatal("a narrow window kept the divider")
 	}
@@ -535,7 +536,7 @@ func TestNarrowWindowStacksTheListAboveTheDetails(t *testing.T) {
 func TestEmptyProgramListCentersItsMessageBelowHeaders(t *testing.T) {
 	f := setup(t, "running")
 	for _, height := range []int{640, 1000} {
-		tt := ui.NewTester(func(c *ui.Context) { f.page.programList(c) }, 600, height)
+		tt := bindui.NewTester(func() { f.page.programList() }, 600, float32(height))
 		message, ok := tt.Find(i18n.T("wintray.empty"))
 		header, headerOK := tt.Find(i18n.T("settingsDesign.programColumn"))
 		if !ok || !headerOK {
@@ -553,9 +554,9 @@ func TestStartupChoicesWrapInsideANarrowPanel(t *testing.T) {
 	i18n.SetLocale(i18n.English)
 	t.Cleanup(func() { i18n.SetLocale(i18n.Chinese) })
 	for _, width := range []int{1300, 600} {
-		f.tt.SetSize(width, 900)
-		f.tt.Frame()
-		f.tt.Frame()
+		f.tt.Resize(float32(width), 900)
+		f.tt.Update()
+		f.tt.Update()
 		row, ok := f.tt.Find("Startup behavior")
 		last, found := f.tt.Find("Start immediately at sign-in")
 		first, _ := f.tt.Find("Start normally")
@@ -591,7 +592,7 @@ func TestReadFailureOffersRetry(t *testing.T) {
 		return nil, testhost.Error{Code: "unavailable", Message: "模块未响应"}
 	})
 	f.page = newPage(f.h.Env)
-	f.tt = ui.NewTester(f.page.View, 1300, 1200)
+	f.tt = bindui.NewTester(f.page.View, 1300, 1200)
 	f.h.Settle(f.tt)
 	if !f.tt.HasText("模块未响应 (unavailable)") || f.tt.HasText("播放器") {
 		t.Fatalf("failure %q", f.tt.Texts())
@@ -632,7 +633,7 @@ func TestUnreadableStateOffersRetryAndTheWindowFollowsIt(t *testing.T) {
 		return map[string]any{"running": true, "hasWindow": true, "visible": true}, nil
 	})
 	f.page.state.refresh()
-	f.tt.Frame()
+	f.tt.Update()
 	f.h.Settle(f.tt)
 	if !f.tt.HasText("无法读取程序状态") {
 		t.Fatalf("state failure %q", f.tt.Texts())
@@ -667,7 +668,7 @@ func TestAProgramWithoutANameOpensOnItsInformation(t *testing.T) {
 	if !ok {
 		t.Fatalf("rows %q", f.tt.Texts())
 	}
-	f.tt.ClickAt(row.X+48, row.Y+row.H/2)
+	f.tt.ClickAt(ui.Point{X: row.X + 48, Y: row.Y + row.H/2})
 	f.h.Settle(f.tt)
 	if f.page.selected != "b" || f.page.detailTab != 1 || !f.tt.HasText("启动参数（可选）") {
 		t.Fatalf("unnamed program %q", f.tt.Texts())
@@ -716,8 +717,8 @@ func TestLoadingSaysTheModuleIsBeingReached(t *testing.T) {
 		return f.fake.snapshot(), nil
 	})
 	f.page = newPage(f.h.Env)
-	f.tt = ui.NewTester(f.page.View, 1300, 1200)
-	f.tt.Frame()
+	f.tt = bindui.NewTester(f.page.View, 1300, 1200)
+	f.tt.Update()
 	if !f.tt.HasText("正在连接程序管理模块") || f.tt.HasText("播放器") {
 		t.Fatalf("loading %q", f.tt.Texts())
 	}

@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 	"winone/desktopmygo/i18n"
+	"winone/modules/nativeui/bindui"
 )
 
 type keyStateTransport func(*http.Request) (*http.Response, error)
@@ -52,7 +53,7 @@ func TestNativeKeyRestReadAndRetryKeepTheProviderDraft(t *testing.T) {
 	e := newEditor(p, pr, "fixture")
 	defer e.Close()
 	before := clone(*p.draft)
-	tt = ui.NewTester(func(c *ui.Context) { e.keys(c, pr, false) }, 1100, 1600)
+	tt = bindui.NewTester(func() { e.keys(pr, false) }, float32(1100), float32(1600))
 	settle(h, tt)
 	if err := tt.Click(i18n.T("aiSync.readKeyState")); err != nil {
 		t.Fatal("key-state read is not available", err)
@@ -81,7 +82,7 @@ func TestGatewayBudgetDisplaysUnknownAndManualReset(t *testing.T) {
 	}
 	a.begin(p, k)
 	a.tab = 2
-	tt = ui.NewTester(func(c *ui.Context) { a.editorView(c, p) }, 1100, 1600)
+	tt = bindui.NewTester(func() { a.editorView(p) }, float32(1100), float32(1600))
 	settle(h, tt)
 	if _, ok := tt.Find(i18n.T("aiSync.accountResetUnknownSpent")); !ok {
 		t.Fatal("unknown account reset was not explained in the policy pane")
@@ -171,7 +172,7 @@ func TestNativeAccessKeysCreateEditScopesAndRecording(t *testing.T) {
 	tt.Advance(200 * time.Millisecond)
 	settle(h, tt)
 	if bounds, ok := tt.Find(accessT("startRecording")); ok && bounds.Y+bounds.H > 1600 {
-		tt.Scroll(550, 800, 0, bounds.Y-800)
+		tt.Scroll(ui.Point{X: 550, Y: 800}, 0, bounds.Y-800)
 		settle(h, tt)
 	}
 	if err := tt.Click(accessT("startRecording")); err != nil {
@@ -187,7 +188,7 @@ func TestNativeAccessKeysCreateEditScopesAndRecording(t *testing.T) {
 			i18n.SetLocale(locale)
 			for _, tab := range []int{1, 2, 3} {
 				p.gateway.tab = tab
-				h.Shots(t, fmt.Sprintf("gateway-detail-%s-%d", locale, tab), p.View, 1200, func(tt *ui.Tester) { settle(h, tt) })
+				h.Shots(t, fmt.Sprintf("gateway-detail-%s-%d", locale, tab), p.View, 1200, func(tt *bindui.Tester) { settle(h, tt) })
 			}
 			p.gateway.tab = 1
 			a.begin(p, a.state.Keys[0])

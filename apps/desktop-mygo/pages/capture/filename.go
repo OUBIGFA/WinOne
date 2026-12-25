@@ -4,6 +4,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"winone/modules/nativeui/bindui"
 
 	"github.com/egoist/mygo/ui"
 
@@ -29,7 +30,7 @@ type fileName struct {
 	generation int
 	example    string
 	err        string
-	input      ui.Handle
+	input      ui.Element
 }
 
 func (f *fileName) leave() {
@@ -39,30 +40,37 @@ func (f *fileName) leave() {
 	}
 }
 
-func (f *fileName) view(c *ui.Context) {
+func (f *fileName) view() {
 	d := &f.page.draft.Value
 	if !f.active {
 		f.active, f.requested = true, d.FileNameTemplate != ""
 		f.asked, f.example, f.err = "", "", ""
 	}
 	label := i18n.T("capture.fileNameTemplate")
-	kit.Group(c, icons.FileText, label, i18n.T("capture.fileNameHint"), func() {
-		kit.Stack(c, "", "", func() {
-			in := kit.TextInput(c, &d.FileNameTemplate).Placeholder("WinOne-{timestamp}-OK").Label(label).Bind(&f.input)
-			if in.Changed() || in.Focused() {
-				f.requested = true
-			}
+	kit.Group(icons.FileText, label, i18n.T("capture.fileNameHint"), func() {
+		kit.Stack("", "", func() {
+
+			in := kit.TextInput(&d.FileNameTemplate).Placeholder("WinOne-{timestamp}-OK").Label(label).Ref(&f.input)
+
+			in.OnChange(func() { f.requested = true }).OnFocus(func(focused bool) {
+				if focused && !f.requested {
+					f.requested = true
+					bindui.Refresh()
+				}
+			})
 			in.Error(f.err)
 			if f.example != "" {
-				kit.Help(c, i18n.T("capture.fileNameExample")+": "+f.example).Selectable()
+				kit.Help(i18n.T("capture.fileNameExample") + ": " + f.example).Selectable()
 			}
+
 			if f.err != "" {
-				kit.InlineError(c, f.err)
-				ui.Row(c).Children(func() {
-					if kit.Button(c, i18n.T("common.retry"), icons.RefreshCw, false).Clicked() {
+				kit.InlineError(f.err)
+				ui.Row().Children(func() {
+
+					kit.Button(i18n.T("common.retry"), icons.RefreshCw, false).OnClick(bindui.Action(func() {
 						f.attempt++
-						f.input.Focus(c)
-					}
+						f.input.Focus()
+					}))
 				})
 			}
 		})

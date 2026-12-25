@@ -6,6 +6,7 @@ import (
 	"testing"
 	"winone/internal/learning"
 	"winone/internal/resultwindow"
+	"winone/modules/nativeui/bindui"
 )
 
 func TestLearningIgnoredAndFocusedTermsSurviveAIAdditions(t *testing.T) {
@@ -37,7 +38,7 @@ func TestLearningSourceExpansionAndFullSpeech(t *testing.T) {
 	s.Loading = false
 	var spoken string
 	p.Actions.StudySpeak = func(_ *study, text, accent string) { spoken = text }
-	tt := ui.NewTester(func(c *ui.Context) { p.studyView(c, c.Theme(), s) }, 420, 900)
+	tt := bindui.NewTester(func() { c := ui.Current(); p.studyView(c.Theme(), s) }, float32(420), float32(900))
 	if s.SourceOpen {
 		t.Fatal("source starts expanded")
 	}

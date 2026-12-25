@@ -15,7 +15,9 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"winone/modules/nativeui/bindui"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"winone/desktopmygo/core"
@@ -65,7 +67,7 @@ type page struct {
 	// stays as typed until it is a whole number in range.
 	texts map[string]string
 	// handles are the inputs their labels focus, by field.
-	handles map[string]*ui.Handle
+	handles map[string]*ui.Element
 	// detailTab is the program settings' sub-tab, chosen again for each
 	// program (detailFor).
 	detailTab int
@@ -77,7 +79,8 @@ type page struct {
 	split kit.SplitState
 	// header and workspace measure the page, so the list and the details
 	// fill the window and scroll on their own.
-	header, workspace ui.Handle
+	header    ui.Element
+	workspace ui.Rect
 
 	state       programState
 	stopConfirm bool
@@ -86,7 +89,8 @@ type page struct {
 }
 
 func newPage(env *core.Env) *page {
-	p := &page{env: env, meta: map[string]meta{}, reading: map[string]bool{}, texts: map[string]string{}, handles: map[string]*ui.Handle{}}
+
+	p := &page{env: env, meta: map[string]meta{}, reading: map[string]bool{}, texts: map[string]string{}, handles: map[string]*ui.Element{}}
 	p.split.Percent = 40
 	p.disabled = p.moduleDisabled()
 	p.reload(false, nil)
@@ -508,7 +512,7 @@ func (p *page) save() {
 	p.runJob("settings.save", map[string]any{"revision": p.saved.Revision, "settings": *p.draft})
 }
 
-func (p *page) View(c *ui.Context) {
+func (p *page) View() {
 	// The module was turned on or off elsewhere: read it the other way.
 	if disabled := p.moduleDisabled(); disabled != p.disabled {
 		p.disabled = disabled
@@ -527,13 +531,10 @@ func (p *page) View(c *ui.Context) {
 	}
 	p.readIcons()
 	var page ui.Element
-	kit.WidePage(c, func() {
-		// One column, so the list's area knows the gap above it.
-		page = ui.Column(c).FillWidth().Gap(16).Children(func() { p.content(c, dirty, invalid, unnamed) })
-	})
+	page = kit.WidePage(func() { p.content(dirty, invalid, unnamed) })
 	// Programs dropped from File Explorer anywhere on the list's tab are
 	// added as if chosen.
-	widgets.DropArea(c, p.env, page, widgets.DropFiles, true, p.busy || p.draft == nil || p.recovering() || p.tab != tabPrograms,
+	widgets.DropArea(p.env, page, widgets.DropFiles, true, p.busy || p.draft == nil || p.recovering() || p.tab != tabPrograms,
 		func(paths []string, err error) {
 			if err != nil {
 				p.err = err.Error()
@@ -541,93 +542,98 @@ func (p *page) View(c *ui.Context) {
 			}
 			p.add(paths)
 		})
-	p.stopDialog(c)
-	p.reset.dialog(c, p)
-	p.installedApps(c)
+	p.stopDialog()
+	p.reset.dialog(p)
+	p.installedApps()
 }
 
-func (p *page) content(c *ui.Context, dirty bool, invalid, unnamed []string) {
-	ui.Column(c).FillWidth().Gap(16).Bind(&p.header).Children(func() {
+func (p *page) content(dirty bool, invalid, unnamed []string) {
+
+	ui.Column().Style(style.Width(style.Fill), style.Gap(16)).Ref(&p.header).Children(func() {
 		tabs := []kit.Tab{{Label: i18n.T("wintray.list"), Icon: icons.List}, {Label: i18n.T("wintray.advancedStartup"), Icon: icons.Power}}
-		kit.Tabs(c, &p.tab, tabs, p.env.RequestChange)
-		p.notices(c, dirty)
+		kit.Tabs(&p.tab, tabs, p.env.RequestChange)
+		p.notices(dirty)
 		if p.draft == nil {
 			return
 		}
+
 		if p.tab == tabPrograms {
-			ui.Row(c).FillWidth().GapX(16).GapY(8).Wrap().AlignItems(ui.Center).Children(func() {
-				if kit.PrimaryButton(c, i18n.T("wintray.add"), icons.Plus, p.adding).Disabled(p.blocked()).Clicked() {
+			ui.Row().Style(style.Width(style.Fill), style.GapX(16), style.GapY(8), style.Wrap(true), style.Align(style.Center)).Children(func() {
+				kit.PrimaryButton(i18n.T("wintray.add"), icons.Plus, p.adding).Disabled(p.blocked()).OnClick(bindui.Action(func() {
 					p.add(nil)
-				}
-				if kit.Button(c, i18n.T("wintray.addInstalled"), icons.AppWindow, false).Disabled(p.blocked()).Clicked() {
+				}))
+				kit.Button(i18n.T("wintray.addInstalled"), icons.AppWindow, false).Disabled(p.blocked()).OnClick(bindui.Action(func() {
 					p.openInstalledApps()
-				}
+				}))
 				status := ""
 				switch {
 				case p.busy && p.job != "settings.save":
 					status = i18n.T("wintray.working")
 				}
-				kit.Status(c, status)
+				kit.Status(status)
 			})
 		}
 		if len(invalid) > 0 {
-			kit.InlineError(c, i18n.T("wintray.invalidNumbers", "sections", strings.Join(invalid, "、")))
+			kit.InlineError(i18n.T("wintray.invalidNumbers", "sections", strings.Join(invalid, "、")))
 		}
 		if len(unnamed) > 0 {
-			kit.InlineError(c, i18n.T("wintray.nameRequired", "programs", strings.Join(unnamed, ", ")))
+			kit.InlineError(i18n.T("wintray.nameRequired", "programs", strings.Join(unnamed, ", ")))
 		}
 	})
+
 	if p.draft == nil {
 		if p.err == "" {
-			ui.Row(c).Gap(8).AlignItems(ui.Center).Role(ui.RoleStatus).Children(func() {
-				kit.Loader(c)
-				kit.Help(c, i18n.T("wintray.loading"))
+			ui.Row().Style(style.Gap(8), style.Align(style.Center)).Role(ui.RoleStatus).Children(func() {
+				kit.Loader()
+				kit.Help(i18n.T("wintray.loading"))
 			})
-			kit.Skeleton(c, 4)
+			kit.Skeleton(4)
 		}
 		return
 	}
+
 	switch p.tab {
 	case tabPrograms:
-		p.programs(c)
+		p.programs()
 	default:
-		ui.Column(c).FillWidth().Gap(kit.GroupGap).Margin(16, 0, 0, 0).Disabled(p.blocked()).Children(func() { p.startup(c, dirty) })
+		ui.Column().Style(style.Width(style.Fill), style.Gap(kit.GroupGap), style.Margin(16, 0, 0, 0)).Disabled(p.blocked()).Children(func() { p.startup(dirty) })
 	}
 }
 
-func (p *page) notices(c *ui.Context, dirty bool) {
+func (p *page) notices(dirty bool) {
 	switch {
 	case p.err != "" && p.draft != nil:
-		kit.Notice(c, kit.Failure, "", p.err, func() {
-			if kit.Button(c, i18n.T("wintray.discard"), nil, false).Disabled(p.busy).Clicked() {
+		kit.Notice(kit.Failure, "", p.err, func() {
+			kit.Button(i18n.T("wintray.discard"), nil, false).Disabled(p.busy).OnClick(bindui.Action(func() {
 				p.reload(false, nil)
-			}
+			}))
 		})
 	case p.err != "":
-		kit.Notice(c, kit.Failure, "", p.err, func() {
-			if kit.Button(c, i18n.T("common.retry"), icons.RefreshCw, p.loading).Disabled(p.busy).Clicked() {
+		kit.Notice(kit.Failure, "", p.err, func() {
+			kit.Button(i18n.T("common.retry"), icons.RefreshCw, p.loading).Disabled(p.busy).OnClick(bindui.Action(func() {
 				p.reload(false, nil)
-			}
+			}))
 		})
 	}
 	if p.disabled {
-		kit.Help(c, i18n.T("wintray.disabled"))
+		kit.Help(i18n.T("wintray.disabled"))
 	}
 	if p.saved == nil || p.disabled {
 		return
 	}
+
 	if p.saved.RecoveryError != "" {
-		ui.Row(c).Children(func() {
-			if kit.Button(c, i18n.T("wintray.recover"), icons.RotateCcw, p.job == "recover").Disabled(p.busy).Clicked() {
+		ui.Row().Children(func() {
+			kit.Button(i18n.T("wintray.recover"), icons.RotateCcw, p.job == "recover").Disabled(p.busy).OnClick(bindui.Action(func() {
 				p.runJob("recover", nil)
-			}
+			}))
 		})
 	}
 	if p.saved.StartupError != "" {
-		kit.Notice(c, kit.Failure, "", p.saved.StartupError, func() {
-			if kit.Button(c, i18n.T("wintray.retryStartup"), icons.RefreshCw, p.job == "startup.retry").Disabled(p.busy || dirty || p.recovering()).Clicked() {
+		kit.Notice(kit.Failure, "", p.saved.StartupError, func() {
+			kit.Button(i18n.T("wintray.retryStartup"), icons.RefreshCw, p.job == "startup.retry").Disabled(p.busy || dirty || p.recovering()).OnClick(bindui.Action(func() {
 				p.runJob("startup.retry", nil)
-			}
+			}))
 		})
 	}
 }

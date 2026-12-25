@@ -8,7 +8,9 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"winone/modules/nativeui/bindui"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"winone/desktopmygo/core"
@@ -20,9 +22,9 @@ import (
 	"winone/internal/previewtransfer"
 )
 
-func (p *page) profiles(c *ui.Context) {
-	p.export.view(c)
-	p.importer.view(c)
+func (p *page) profiles() {
+	p.export.view()
+	p.importer.view()
 }
 
 func profileFilter() core.Filter {
@@ -40,23 +42,23 @@ type exporter struct {
 
 func (e *exporter) report() { e.page.env.Activity.Report("profile-export", false, e.busy, nil) }
 
-func (e *exporter) view(c *ui.Context) {
-	kit.Section(c, icons.Download, i18n.T("profiles.export"), kit.Visible(i18n.T("profiles.exportHint")), func() {
+func (e *exporter) view() {
+	kit.Section(icons.Download, i18n.T("profiles.export"), kit.Visible(i18n.T("profiles.exportHint")), func() {
 		// On a panel, as the groups of the other tabs are.
-		kit.Panel(c, func() {
-			kit.Stack(c, "", "", func() {
-				ui.Row(c).FillWidth().GapX(16).GapY(8).Wrap().AlignItems(ui.Center).Children(func() {
-					if kit.Button(c, i18n.T("profiles.exportFile"), icons.Download, e.busy).Clicked() {
+		kit.Panel(func() {
+			kit.Stack("", "", func() {
+				ui.Row().Style(s.Width(s.Fill), s.GapX(16), s.GapY(8), s.Wrap(true), s.Align(s.Center)).Children(func() {
+					kit.Button(i18n.T("profiles.exportFile"), icons.Download, e.busy).OnClick(bindui.Action(func() {
 						e.run()
-					}
+					}))
 					if e.written != "" {
-						kit.Status(c, i18n.T("profiles.exported", "path", e.written)).Selectable().Shrink(1).MinWidth(0)
+						kit.Status(i18n.T("profiles.exported", "path", e.written)).Selectable().Style(s.Shrink(1), s.MinWidth(0))
 					}
 				})
 			})
 		})
 		if e.err != "" {
-			kit.Notice(c, kit.Failure, "", e.err, nil)
+			kit.Notice(kit.Failure, "", e.err, nil)
 		}
 	})
 }
@@ -561,30 +563,30 @@ func (im *importer) blocked(issues []string) bool {
 	return false
 }
 
-func (im *importer) view(c *ui.Context) {
-	section := ui.Column(c).FillWidth().Gap(kit.HeadingGap).Children(func() {
-		kit.SectionHeading(c, icons.Upload, i18n.T("profiles.import"), "")
+func (im *importer) view() {
+	section := ui.Column().Style(s.Width(s.Fill), s.Gap(kit.HeadingGap)).Children(func() {
+		kit.SectionHeading(icons.Upload, i18n.T("profiles.import"), "")
 		// The review below has panels of its own, so only the action sits here.
-		kit.Panel(c, func() {
-			kit.Stack(c, "", "", func() {
-				ui.Row(c).Children(func() {
-					if kit.Button(c, i18n.T("profiles.chooseFile"), icons.Upload, im.busy && im.preview == nil).Disabled(im.busy).Clicked() {
+		kit.Panel(func() {
+			kit.Stack("", "", func() {
+				ui.Row().Children(func() {
+					kit.Button(i18n.T("profiles.chooseFile"), icons.Upload, im.busy && im.preview == nil).Disabled(im.busy).OnClick(bindui.Action(func() {
 						im.choose("")
-					}
+					}))
 				})
 			})
 		})
 		if im.preview != nil {
-			im.reviewView(c)
+			im.reviewView()
 		}
 		if im.err != "" {
-			kit.Notice(c, kit.Failure, "", im.err, nil)
+			kit.Notice(kit.Failure, "", im.err, nil)
 		}
-		kit.Status(c, im.notice)
+		kit.Status(im.notice)
 	})
 	// The whole group takes one archive dropped from File Explorer; a
 	// location row inside takes its own drops.
-	widgets.DropArea(c, im.page.env, section, widgets.DropFiles, false, im.busy, func(paths []string, err error) {
+	widgets.DropArea(im.page.env, section, widgets.DropFiles, false, im.busy, func(paths []string, err error) {
 		if err != nil {
 			im.err = err.Error()
 			return
@@ -593,37 +595,39 @@ func (im *importer) view(c *ui.Context) {
 	})
 }
 
-func (im *importer) reviewView(c *ui.Context) {
+func (im *importer) reviewView() {
 	preview := im.preview
 	paths := im.paths()
 	issues := im.issues()
-	ui.Column(c).FillWidth().Gap(16).Margin(8, 0, 0, 0).Children(func() {
-		ui.Column(c).Gap(4).Children(func() {
+	ui.Column().Style(s.Width(s.Fill), s.Gap(16), s.Margin(8, 0, 0, 0)).Children(func() {
+		ui.Column().Style(s.Gap(4)).Children(func() {
 			name := preview.Name
 			if name == "" {
 				name = i18n.T("profiles.import")
 			}
-			kit.Heading(c, name).Role(ui.RoleHeading).Level(3)
-			kit.Help(c, im.source).Selectable()
+			kit.Heading(name).Role(ui.RoleHeading).Level(3)
+			kit.Help(im.source).Selectable()
 		})
-		ui.Column(c).FillWidth().Gap(12).Disabled(im.busy).Children(func() {
+		ui.Column().Style(s.Width(s.Fill), s.Gap(12)).Disabled(im.busy).Children(func() {
 			// Alternate views of one pending import, not navigation: no
 			// unsaved-change question when switching them.
-			kit.SubTabs(c, &im.reviewTab, []string{i18n.T("profiles.contents"), i18n.T("profiles.details"), i18n.T("profiles.localPaths")}, nil)
+			kit.SubTabs(&im.reviewTab, []string{i18n.T("profiles.contents"), i18n.T("profiles.details"), i18n.T("profiles.localPaths")}, nil)
 			switch im.reviewTab {
 			case 0:
-				im.contents(c)
+				im.contents()
 			case 1:
-				im.details(c)
+				im.details()
 			default:
-				im.locations(c, paths)
+				im.locations(paths)
 			}
 		})
+
 		if im.reviewTab != 2 && slices.ContainsFunc(paths, func(path profilePath) bool { return path.State != "ready" }) {
-			ui.Row(c).Children(func() {
-				if kit.Button(c, i18n.T("profiles.fixPaths"), nil, false).Disabled(im.busy).Clicked() {
+			ui.Row().Children(func() {
+
+				kit.Button(i18n.T("profiles.fixPaths"), nil, false).Disabled(im.busy).OnClick(bindui.Action(func() {
 					im.reviewTab = 2
-				}
+				}))
 			})
 		}
 		if len(issues) > 0 {
@@ -633,18 +637,19 @@ func (im *importer) reviewView(c *ui.Context) {
 					lines[i] = "• " + lines[i]
 				}
 			}
-			kit.Notice(c, kit.Failure, "", strings.Join(lines, "\n"), nil)
+			kit.Notice(kit.Failure, "", strings.Join(lines, "\n"), nil)
 		}
-		ui.Row(c).Gap(8).Wrap().Children(func() {
-			if kit.PrimaryButton(c, i18n.T("profiles.confirm"), nil, im.busy).Disabled(im.busy || im.blocked(issues)).Clicked() {
+		ui.Row().Style(s.Gap(8), s.Wrap(true)).Children(func() {
+			kit.PrimaryButton(i18n.T("profiles.confirm"), nil, im.busy).Disabled(im.busy || im.blocked(issues)).OnClick(bindui.Action(func() {
 				im.apply()
-			}
-			if kit.Button(c, i18n.T("profiles.review"), nil, false).Disabled(im.busy).Clicked() {
+			}))
+			kit.Button(i18n.T("profiles.review"), nil, false).Disabled(im.busy).OnClick(bindui.Action(func() {
 				im.refresh()
-			}
-			if kit.GhostButton(c, i18n.T("profiles.cancel"), nil, false).Disabled(im.busy).Clicked() {
+			}))
+
+			kit.GhostButton(i18n.T("profiles.cancel"), nil, false).Disabled(im.busy).OnClick(bindui.Action(func() {
 				im.preview, im.err = nil, ""
-			}
+			}))
 		})
 	})
 }
@@ -656,21 +661,22 @@ func onOff(on bool) string {
 	return i18n.T("profiles.off")
 }
 
-func (im *importer) contents(c *ui.Context) {
+func (im *importer) contents() {
 	preview := im.preview
-	kit.Panel(c, func() {
-		ui.Column(c).FillWidth().Padding(12, kit.RowPadX).Gap(8).Children(func() {
-			ui.Checkbox(c, &im.global, i18n.T("profiles.global"))
+	kit.Panel(func() {
+		ui.Column().Style(s.Width(s.Fill), s.Padding(12, kit.RowPadX), s.Gap(8)).Children(func() {
+
+			bindui.Checkbox(&im.global, i18n.T("profiles.global"))
 			if !im.global {
 				return
 			}
 			prefs := preview.Preferences
-			ui.Column(c).PaddingStart(28).Gap(4).Children(func() {
+			ui.Column().Style(s.PaddingStart(28), s.Gap(4)).Children(func() {
 				language := languages[prefs.Language]
 				if language == "" {
 					language = prefs.Language
 				}
-				kit.Help(c, strings.Join([]string{
+				kit.Help(strings.Join([]string{
 					i18n.T("shell." + prefs.Theme), i18n.T(language),
 					i18n.T("profiles.signIn", "value", onOff(prefs.RunAtLogon)),
 					i18n.T("profiles.hidden", "value", onOff(prefs.StartMinimized)),
@@ -679,7 +685,7 @@ func (im *importer) contents(c *ui.Context) {
 				if prefs.DefaultPage != nil {
 					page = pageName(*prefs.DefaultPage)
 				}
-				kit.Help(c, i18n.T("profiles.defaultPage", "value", page))
+				kit.Help(i18n.T("profiles.defaultPage", "value", page))
 				// Legacy residency stays in the portable data for compatibility,
 				// but is not an effective setting of the native window anymore.
 				open := i18n.T("profiles.keepCurrent")
@@ -689,20 +695,22 @@ func (im *importer) contents(c *ui.Context) {
 						open = i18n.T("profiles.unset")
 					}
 				}
-				kit.Help(c, i18n.T("profiles.openShortcut", "value", open))
+				kit.Help(i18n.T("profiles.openShortcut", "value", open))
 			})
 		})
+
 		for _, module := range preview.Plan.Modules {
-			ui.Column(c.Key(module.ID)).FillWidth().Padding(12, kit.RowPadX).Gap(8).Children(func() {
+			ui.Column().Key(module.ID).Style(s.Width(s.Fill), s.Padding(12, kit.RowPadX), s.Gap(8)).Children(func() {
 				selected := slices.Contains(im.selected, module.ID)
 				on := selected
-				if ui.Checkbox(c, &on, moduleName(module.ID)).Changed() {
+
+				bindui.Checkbox(&on, moduleName(module.ID)).OnChange(bindui.Action(func() {
 					if on {
 						im.selected = append(im.selected, module.ID)
 					} else {
 						im.selected = slices.DeleteFunc(im.selected, func(id string) bool { return id == module.ID })
 					}
-				}
+				}))
 				status := module.Error
 				if status == "" {
 					status = i18n.T(moduleStates[module.State])
@@ -714,11 +722,11 @@ func (im *importer) contents(c *ui.Context) {
 					}
 					status += " · " + i18n.T(after)
 				}
-				ui.Column(c).PaddingStart(28).Gap(4).Children(func() {
-					kit.Help(c, status)
+				ui.Column().Style(s.PaddingStart(28), s.Gap(4)).Children(func() {
+					kit.Help(status)
 					if selected && module.ID == "wintray" {
 						if apps, ok := preview.settings[module.ID].field("managedApps"); ok && apps.kind == arrayValue {
-							kit.Help(c, i18n.T("profiles.replace", "count", len(apps.items)))
+							kit.Help(i18n.T("profiles.replace", "count", len(apps.items)))
 						}
 					}
 				})
@@ -727,7 +735,7 @@ func (im *importer) contents(c *ui.Context) {
 	})
 }
 
-func (im *importer) details(c *ui.Context) {
+func (im *importer) details() {
 	preview := im.preview
 	var modules []importModule
 	for _, module := range im.chosen() {
@@ -736,7 +744,7 @@ func (im *importer) details(c *ui.Context) {
 		}
 	}
 	if len(modules) == 0 {
-		kit.Help(c, i18n.T("profiles.noDetails"))
+		kit.Help(i18n.T("profiles.noDetails"))
 		return
 	}
 	detail := modules[0].ID
@@ -747,71 +755,73 @@ func (im *importer) details(c *ui.Context) {
 	for i, module := range modules {
 		options[i] = kit.SelectOption{Value: module.ID, Label: moduleName(module.ID)}
 	}
-	ui.Row(c).FillWidth().Gap(12).Wrap().AlignItems(ui.Center).Children(func() {
-		kit.Label(c, i18n.T("profiles.module"))
-		changed, trigger := kit.Select(c, &detail, options)
+	ui.Row().Style(s.Width(s.Fill), s.Gap(12), s.Wrap(true), s.Align(s.Center)).Children(func() {
+		kit.Label(i18n.T("profiles.module"))
+		changed, trigger := kit.Select(&detail, options)
 		trigger.Label(i18n.T("profiles.module"))
 		if changed {
 			im.detail = detail
 		}
 	})
-	reviewSettings(c, preview.settings[detail], preview.Paths, false)
+	reviewSettings(preview.settings[detail], preview.Paths, false)
 	for _, b := range preview.shortcuts {
 		if strings.HasPrefix(b.action, detail+".") {
 			key := b.key
 			if key == "" {
 				key = i18n.T("profiles.unset")
 			}
-			kit.Help(c, i18n.T("profiles.shortcut", "key", key))
+			kit.Help(i18n.T("profiles.shortcut", "key", key))
 		}
 	}
 }
 
-func (im *importer) locations(c *ui.Context, paths []profilePath) {
+func (im *importer) locations(paths []profilePath) {
 	if len(paths) == 0 {
-		kit.Help(c, i18n.T("profiles.noPaths"))
+		kit.Help(i18n.T("profiles.noPaths"))
 		return
 	}
-	kit.Section(c, nil, i18n.T("profiles.locations"), "", func() {
-		kit.Panel(c, func() {
+	kit.Section(nil, i18n.T("profiles.locations"), "", func() {
+		kit.Panel(func() {
 			for _, path := range paths {
-				im.pathRow(c, path)
+				im.pathRow(path)
 			}
 		})
 	})
 }
 
-func (im *importer) pathRow(c *ui.Context, path profilePath) {
+func (im *importer) pathRow(path profilePath) {
 	env := im.page.env
 	name := pathName(path)
-	row := kit.Stack(c.Key(path.ID), name, "", func() {
-		ui.Column(c).FillWidth().Gap(8).Children(func() {
+	row := kit.Stack(name, "", func() {
+		ui.Column().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
 			// The whole path wraps, as React's did: its end, the file
 			// name, is what tells the locations apart.
-			ui.Row(c).FillWidth().Gap(8).AlignItems(ui.Center).Children(func() {
+			ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
 				shown := path.Value
 				if shown == "" {
 					shown = i18n.T("profiles.noLocation")
 				}
-				text := ui.Text(c, shown).Font(kit.MonoFont).FontSize(kit.HelpSize(c)).Grow(1).Shrink(1).Basis(0).MinWidth(0).Selectable()
+				text := ui.Text(shown).Style(s.Font(kit.MonoFont), s.FontSize(kit.HelpSize()), s.Grow(1), s.Shrink(1), s.Basis(0), s.MinWidth(0)).Selectable()
 				if path.Value == "" {
-					text.TextColor(c.Theme().TextMuted)
+
+					text.Style(s.TextColor(s.Palette.TextMuted))
 				}
-				choose := kit.Button(c, i18n.T("profiles.choose"), icons.FolderOpen, false).Shrink(0).Disabled(im.busy).
+				choose := kit.Button(i18n.T("profiles.choose"), icons.FolderOpen, false).Style(s.NoShrink(true)).Disabled(im.busy).
 					Label(i18n.T("profiles.chooseFor", "name", name))
-				if choose.Clicked() {
+				choose.OnClick(bindui.Action(func() {
 					im.mapPath(path, "")
-				}
+				}))
 			})
-			kit.InlineError(c, path.Error)
+			kit.InlineError(path.Error)
 		})
-	})
+	}).Key(path.ID)
+
 	// Each location takes a file or folder dropped on its own row.
 	kind := widgets.DropFiles
 	if path.Kind == "directory" {
 		kind = widgets.DropFolders
 	}
-	widgets.DropArea(c, env, row, kind, false, im.busy, func(paths []string, err error) {
+	widgets.DropArea(env, row, kind, false, im.busy, func(paths []string, err error) {
 		if err != nil {
 			im.err = err.Error()
 			return

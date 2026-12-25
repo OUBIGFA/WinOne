@@ -3,8 +3,7 @@ package interconnect
 import (
 	"encoding/json"
 	"testing"
-
-	"github.com/egoist/mygo/ui"
+	"winone/modules/nativeui/bindui"
 
 	"winone/desktopmygo/core"
 	"winone/desktopmygo/i18n"
@@ -60,7 +59,7 @@ func TestSettingsSaveOnlyTheChangedPart(t *testing.T) {
 	var calls []call
 	h := interconnectHost(t, general{Notify: true, DownloadDir: `C:\Downloads`}, &calls)
 	p := newPage(h.Env)
-	tt := ui.NewTester(p.View, 1100, 1400)
+	tt := bindui.NewTester(p.View, float32(1100), float32(1400))
 	h.Settle(tt)
 	if err := tt.Click("常规"); err != nil {
 		t.Fatal(err)
@@ -91,7 +90,7 @@ func TestSendingFilesStartsOneShare(t *testing.T) {
 	h := interconnectHost(t, general{DownloadDir: `C:\Downloads`}, &calls)
 	p := newPage(h.Env)
 	p.files.Apply(core.Intent{Requested: true, Paths: []string{`C:\a.txt`, `c:\A.TXT`, `C:\b.txt`}})
-	tt := ui.NewTester(p.View, 1100, 1600)
+	tt := bindui.NewTester(p.View, float32(1100), float32(1600))
 	h.Settle(tt)
 	if len(p.files.form.Paths) != 2 || !tt.HasText(`C:\b.txt`) {
 		t.Fatalf("paths %v", p.files.form.Paths)
@@ -118,12 +117,12 @@ func TestClipboardCodeIsOfferedNotUsed(t *testing.T) {
 	focuses := 0
 	h.Env.Focuses = func() int { return focuses }
 	p := newPage(h.Env)
-	tt := ui.NewTester(p.View, 1100, 1600)
+	tt := bindui.NewTester(p.View, float32(1100), float32(1600))
 	h.Settle(tt)
 	// The window regains the focus with a code on the clipboard.
 	tt.SetClipboard("7392-alpha-bravo-charlie")
 	focuses++
-	tt.Frame()
+	tt.Update()
 	h.Settle(tt)
 	if !tt.HasText("检测到传输口令") {
 		t.Fatalf("no offer %q", tt.Texts())
@@ -149,7 +148,7 @@ func TestTabsAskTheGuard(t *testing.T) {
 	requested := 0
 	h.Env.RequestChange = func(apply func()) { requested++ }
 	p := newPage(h.Env)
-	tt := ui.NewTester(p.View, 1100, 1400)
+	tt := bindui.NewTester(p.View, float32(1100), float32(1400))
 	h.Settle(tt)
 	if err := tt.Click("常规"); err != nil {
 		t.Fatal(err)

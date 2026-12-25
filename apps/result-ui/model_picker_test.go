@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 	"winone/internal/ai"
+	"winone/modules/nativeui/bindui"
 )
 
 // Optional images come from the same native view used by capture and selection.
@@ -21,7 +22,7 @@ func TestModelPickerLayoutAndKeyboardAcrossWindows(t *testing.T) {
 				p.Configuration.Providers[0].Name = strings.Repeat("团队服务", 12)
 				p.Configuration.Providers[0].Models[0] = strings.Repeat("long-model-", 12)
 				p.Configuration.Tasks["default"] = ai.Selection{Provider: "one", Model: p.Configuration.Providers[0].Models[0]}
-				tt := ui.NewTester(p.View, width, 400)
+				tt := bindui.NewTester(p.View, float32(width), 400)
 				tt.SetScale(1.5)
 				if err := tt.Click("切换供应商和模型"); err != nil {
 					t.Fatal(err)
@@ -85,7 +86,7 @@ func TestModelPickerShowsDefaultWhenActionProviderIsUnavailable(t *testing.T) {
 			if temporary {
 				p.Selection = &missing
 			}
-			tt := ui.NewTester(p.View, 600, 400)
+			tt := bindui.NewTester(p.View, 600, 400)
 			if _, ok := tt.Find("当前供应商：默认服务"); !ok {
 				t.Fatalf("%s temporary=%v: fallback provider is not visible", source, temporary)
 			}
@@ -101,13 +102,13 @@ func TestModelPickerShowsDefaultWhenActionProviderIsUnavailable(t *testing.T) {
 
 func TestModelPickerTriggerFitsContent(t *testing.T) {
 	p := pickerPanel()
-	tt := ui.NewTester(p.View, 780, 600)
+	tt := bindui.NewTester(p.View, 780, 600)
 	trigger, _ := tt.Find("切换供应商和模型")
 	if trigger.W > 220 {
 		t.Fatalf("model trigger stretches across empty space: %+v", trigger)
 	}
 	for _, width := range []int{320, 420, 1200} {
-		tt.SetSize(width, 600)
+		tt.Resize(float32(width), 600)
 		trigger, _ = tt.Find("切换供应商和模型")
 		send, _ := tt.Find("发送")
 		if trigger.X+trigger.W > send.X || send.X+send.W > float32(width) {
@@ -118,7 +119,7 @@ func TestModelPickerTriggerFitsContent(t *testing.T) {
 
 func TestModelPickerSearchesProviderAndModelWithoutChangingRoute(t *testing.T) {
 	p := pickerPanel()
-	tt := ui.NewTester(p.View, 420, 520)
+	tt := bindui.NewTester(p.View, 420, 520)
 	if err := tt.Click("切换供应商和模型"); err != nil {
 		t.Fatal(err)
 	}
@@ -152,7 +153,7 @@ func TestModelPickerSearchesProviderAndModelWithoutChangingRoute(t *testing.T) {
 
 func TestModelPickerEscapeAndEmptySearchKeepSelection(t *testing.T) {
 	p := pickerPanel()
-	tt := ui.NewTester(p.View, 320, 300)
+	tt := bindui.NewTester(p.View, 320, 300)
 	if err := tt.Click("切换供应商和模型"); err != nil {
 		t.Fatal(err)
 	}
@@ -175,7 +176,7 @@ func TestModelPickerEscapeAndEmptySearchKeepSelection(t *testing.T) {
 
 func TestProviderGroupsCollapseIndependentlyAndSearchRestoresThem(t *testing.T) {
 	p := pickerPanel()
-	tt := ui.NewTester(p.View, 420, 650)
+	tt := bindui.NewTester(p.View, 420, 650)
 	if err := tt.Click("切换供应商和模型"); err != nil {
 		t.Fatal(err)
 	}

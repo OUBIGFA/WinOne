@@ -1,10 +1,10 @@
 {
   "repository": "https://github.com/yetone/magpie",
-  "revision": "35325438a252b143e7ff6084e7532afdacfa1fe7",
+  "revision": "b1623bb44948fb85f0f71183df6efdd46fe45637",
   "license": "MIT",
-  "notice": "licenses/upstream-magpie-35325438a252b143e7ff6084e7532afdacfa1fe7-0-LICENSE.txt",
+  "notice": "licenses/upstream-magpie-b1623bb44948fb85f0f71183df6efdd46fe45637-0-LICENSE.txt",
   "inputs": {
-    "internal/gui/assets/i18n.js": "57de0077a4ceb74803f319e6fa56de246e6bb7363cacb41759c3a5fd3310b456"
+    "internal/gui/assets/i18n.js": "fa1c9f8b22b5e09bda765042cc3723cc72d751a1342a9c4fcd47156594a7995b"
   },
   "adaptations": [
     "Retain only native gateway labels and connection notes; use WinOne product name and named interpolation; remove the unavailable Agents-page direction; omit terminal punctuation and replace sentence periods with semicolons while preserving technical tokens"

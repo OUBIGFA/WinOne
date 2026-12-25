@@ -3,7 +3,9 @@ package aiservices
 import (
 	"net/url"
 	"strings"
+	"winone/modules/nativeui/bindui"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"winone/desktopmygo/i18n"
@@ -40,56 +42,54 @@ func offeredPresets(presets []servicePreset, search string) []servicePreset {
 }
 
 // presetPicker chooses a known service to add.
-func (p *page) presetPicker(c *ui.Context) {
+func (p *page) presetPicker() {
 	if !p.choosingPreset {
 		return
 	}
-	t := c.Theme()
-	kit.Dialog(c, &p.choosingPreset, kit.DialogOptions{Title: i18n.T("ai.choosePreset"), Cancel: i18n.T("common.cancel"), Width: 560,
+
+	kit.Dialog(&p.choosingPreset, kit.DialogOptions{Title: i18n.T("ai.choosePreset"), Cancel: i18n.T("common.cancel"), Width: 560,
 		Header: func() {
-			kit.Help(c, i18n.T("aiExperience.presetsHint"))
-			kit.TextInput(c, &p.presetSearch).FillWidth().Placeholder(i18n.T("ai.searchProviders")).Label(i18n.T("ai.searchProviders")).AutoFocus()
+			kit.Help(i18n.T("aiExperience.presetsHint"))
+			kit.TextInput(&p.presetSearch).Style(s.Width(s.Fill)).Placeholder(i18n.T("ai.searchProviders")).Label(i18n.T("ai.searchProviders")).AutoFocus()
 		},
 		Body: func() {
 			if p.catalog.err != "" {
-				kit.Notice(c, kit.Failure, "", p.catalog.err, func() {
-					if kit.Button(c, i18n.T("common.retry"), icons.RefreshCw, false).Clicked() {
+				kit.Notice(kit.Failure, "", p.catalog.err, func() {
+
+					kit.Button(i18n.T("common.retry"), icons.RefreshCw, false).OnClick(bindui.Action(func() {
 						p.catalog.err = ""
 						p.loadCatalog()
-					}
+					}))
 				})
 			}
 			if p.catalog.busy {
-				kit.Status(c, i18n.T("capture.loading"))
+				kit.Status(i18n.T("capture.loading"))
 				return
 			}
 			entries := offeredPresets(p.catalog.presets, p.presetSearch)
 			lang := language()
-			ui.Column(c).FillWidth().Gap(4).Children(func() {
+			ui.Column().Style(s.Width(s.Fill), s.Gap(4)).Children(func() {
 				for _, preset := range entries {
 					preset := preset
-					ui.Column(c.Key(preset.ID)).FillWidth().Gap(4).Children(func() {
-						b := ui.ButtonBase(c).FillWidth().MinHeight(52).Padding(12, 12).Gap(12).Radius(kit.ItemRadius).AlignItems(ui.Center).
-							Justify(ui.Start).Label(preset.Name)
-						if b.Pressed() {
-							b.Background(t.SurfacePressed)
-						} else if b.Hovered() {
-							b.Background(t.SurfaceHover)
-						}
-						if b.Clicked() {
+					ui.Column().Key(preset.ID).Style(s.Width(s.Fill), s.Gap(4)).Children(func() {
+						b := ui.ButtonBase().Style(s.Width(s.Fill), s.MinHeight(52), s.Padding(12, 12), s.Gap(12), s.Radius(kit.ItemRadius), s.Align(s.Center), s.Justify(s.Start)).Label(preset.Name)
+
+						b.Style(s.Hover(s.Background(s.Palette.SurfaceHover)), s.Pressed(s.Background(s.Palette.SurfacePressed)))
+
+						b.OnClick(bindui.Action(func() {
 							p.addPreset(preset)
 							p.choosingPreset = false
-						}
+						}))
 						b.Children(func() {
-							widgets.ProviderIcon(c, p.env, preset.Icon, 20)
-							ui.Text(c, preset.Name).Grow(1).Shrink(1).MinWidth(0).SingleLine()
+							widgets.ProviderIcon(p.env, preset.Icon, 20)
+							ui.Text(preset.Name).Style(s.Grow(1), s.Shrink(1), s.MinWidth(0), s.SingleLine(true))
 							if preset.Sponsored {
-								kit.Caption(c, i18n.T("ai.magpiePartner"))
+								kit.Caption(i18n.T("ai.magpiePartner"))
 							}
-							ui.Icon(c, icons.ChevronRight).FontSize(16).TextColor(t.TextMuted).Shrink(0)
+							ui.Icon(icons.ChevronRight).Style(s.FontSize(16), s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
 						})
 						if preset.Sponsored && (preset.Website != "" || preset.KeysURL != "") {
-							ui.Row(c).Gap(12).Wrap().Padding(0, 12, 4, 44).Children(func() {
+							ui.Row().Style(s.Gap(12), s.Wrap(true), s.Padding(0, 12, 4, 44)).Children(func() {
 								if preset.Website != "" {
 									host := preset.SiteHost
 									if host == "" {
@@ -97,10 +97,10 @@ func (p *page) presetPicker(c *ui.Context) {
 											host = u.Hostname()
 										}
 									}
-									ui.Link(c, host, preset.Website).FontSize(kit.HelpSize(c))
+									ui.Link(host, preset.Website).Style(s.FontSize(kit.HelpSize()))
 								}
 								if preset.KeysURL != "" {
-									ui.Link(c, i18n.T("ai.openKeys"), preset.KeysURL).FontSize(kit.HelpSize(c))
+									ui.Link(i18n.T("ai.openKeys"), preset.KeysURL).Style(s.FontSize(kit.HelpSize()))
 								}
 							})
 						}
@@ -112,12 +112,12 @@ func (p *page) presetPicker(c *ui.Context) {
 							}
 						}
 						if note != "" {
-							kit.Help(c, note).Padding(0, 12, 12, 44)
+							kit.Help(note).Style(s.Padding(0, 12, 12, 44))
 						}
 					})
 				}
 				if len(entries) == 0 && p.catalog.err == "" {
-					kit.Help(c, i18n.T("ai.noMatchingServices"))
+					kit.Help(i18n.T("ai.noMatchingServices"))
 				}
 			})
 		}})
@@ -126,47 +126,44 @@ func (p *page) presetPicker(c *ui.Context) {
 // agentPicker chooses the account type before an account connection is
 // added. Closing it adds nothing, so no empty connection is left and no
 // sign-in starts on its own.
-func (p *page) agentPicker(c *ui.Context) {
+func (p *page) agentPicker() {
 	if !p.choosingAgent {
 		return
 	}
-	t := c.Theme()
-	kit.Dialog(c, &p.choosingAgent, kit.DialogOptions{Title: i18n.T("ai.chooseAgent"),
+
+	kit.Dialog(&p.choosingAgent, kit.DialogOptions{Title: i18n.T("ai.chooseAgent"),
 		Cancel: i18n.T("common.cancel"), Width: 560, Header: func() {
-			kit.Help(c, i18n.T("ai.chooseAgentHint"))
-			kit.TextInput(c, &p.agentSearch).FillWidth().Placeholder(i18n.T("ai.searchAgents")).Label(i18n.T("ai.searchAgents")).AutoFocus()
+			kit.Help(i18n.T("ai.chooseAgentHint"))
+			kit.TextInput(&p.agentSearch).Style(s.Width(s.Fill)).Placeholder(i18n.T("ai.searchAgents")).Label(i18n.T("ai.searchAgents")).AutoFocus()
 		}, Body: func() {
 			query := strings.ToLower(strings.TrimSpace(p.agentSearch))
 			shown := 0
-			ui.Column(c).FillWidth().Gap(4).Children(func() {
+			ui.Column().Style(s.Width(s.Fill), s.Gap(4)).Children(func() {
 				for _, a := range p.catalog.agents {
 					if !strings.Contains(strings.ToLower(a.Name+" "+a.ID), query) {
 						continue
 					}
 					shown++
 					a := a
-					b := ui.ButtonBase(c.Key(a.ID)).FillWidth().MinHeight(52).Padding(12, 12).Gap(12).Radius(kit.ItemRadius).
-						AlignItems(ui.Center).Label(a.Name)
-					if b.Pressed() {
-						b.Background(t.SurfacePressed)
-					} else if b.Hovered() {
-						b.Background(t.SurfaceHover)
-					}
-					if b.Clicked() {
+					b := ui.ButtonBase().Key(a.ID).Style(s.Width(s.Fill), s.MinHeight(52), s.Padding(12, 12), s.Gap(12), s.Radius(kit.ItemRadius), s.Align(s.Center)).Label(a.Name)
+
+					b.Style(s.Hover(s.Background(s.Palette.SurfaceHover)), s.Pressed(s.Background(s.Palette.SurfacePressed)))
+
+					b.OnClick(bindui.Action(func() {
 						p.add(&a)
 						p.choosingAgent = false
 						// The next step is signing in: bring it into view.
 						p.focusAccount = true
-					}
+					}))
 					b.Children(func() {
-						widgets.ProviderIcon(c, p.env, a.Icon, 20)
-						ui.Text(c, a.Name).Grow(1).Shrink(1).MinWidth(0).SingleLine()
-						ui.Icon(c, icons.ChevronRight).FontSize(16).TextColor(t.TextMuted).Shrink(0)
+						widgets.ProviderIcon(p.env, a.Icon, 20)
+						ui.Text(a.Name).Style(s.Grow(1), s.Shrink(1), s.MinWidth(0), s.SingleLine(true))
+						ui.Icon(icons.ChevronRight).Style(s.FontSize(16), s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
 					})
 				}
 			})
 			if shown == 0 {
-				kit.Status(c, i18n.T("ai.noMatchingAgents"))
+				kit.Status(i18n.T("ai.noMatchingAgents"))
 			}
 		}})
 }

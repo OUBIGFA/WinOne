@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 	"time"
+	"winone/modules/nativeui/bindui"
 
 	"github.com/egoist/mygo/ui"
 	"winone/desktopmygo/core"
@@ -37,10 +38,10 @@ func TestTimedPowerVisibleAcrossPagesAndSidebarWidths(t *testing.T) {
 				i18n.SetLocale(locale)
 				for _, page := range []string{"overview", "settings"} {
 					s.page = page
-					s.instance = core.PageFunc(func(c *ui.Context) { ui.Text(c, "Page content") })
-					tt := ui.NewTester(s.View, 1000, 800)
+					s.instance = core.PageFunc(func() { ui.Text("Page content") })
+					tt := bindui.NewTester(s.View, float32(1000), float32(800))
 					h.Settle(tt)
-					if _, ok := tt.Access(i18n.T("timedPower.remaining")); !ok {
+					if _, ok := tt.AccessNamed(i18n.T("timedPower.remaining")); !ok {
 						t.Fatalf("no global remaining time: locale=%s width=%v mode=%s page=%s", locale, width, mode, page)
 					}
 				}

@@ -1,8 +1,12 @@
 package kit
 
-import "github.com/egoist/mygo/ui"
+import (
+	s "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+	"winone/modules/nativeui/bindui"
+	// DialogOptions describe a dialog asking about one decision.
+)
 
-// DialogOptions describe a dialog asking about one decision.
 type DialogOptions struct {
 	Title   string
 	Message string
@@ -33,12 +37,20 @@ type DialogOptions struct {
 // Dialog shows a modal dialog while *open is true. It returns true in the
 // frame the user confirms; Cancel, Escape and a click on the backdrop set
 // *open to false (unless Busy).
-func Dialog(c *ui.Context, open *bool, o DialogOptions) bool {
-	confirmed := false
+func Dialog(open *bool, o DialogOptions) bool {
+	c := ui.Current()
+	confirmed := bindui.Draft("dialog-"+o.Title, func() bool { return false })
+	dismissed := bindui.Draft("dismiss-"+o.Title, func() bool { return false })
+	if *dismissed {
+		*open = false
+		*dismissed = false
+		bindui.Refresh()
+		return false
+	}
 	if !*open {
 		return false
 	}
-	t, p := c.Theme(), Colors(c)
+	t, p := c.Theme(), Colors()
 	width := o.Width
 	if width == 0 {
 		width = 420
@@ -46,57 +58,75 @@ func Dialog(c *ui.Context, open *bool, o DialogOptions) bool {
 	// Text scaling needs more reading width as well as taller glyphs. The
 	// viewport cap still leaves a visible backdrop at every window size.
 	width *= max(float32(1), t.FontSize/14)
-	stay := *open
-	ui.DialogBase(c, &stay, func(backdrop, panel ui.Element) {
-		backdrop.Background(ui.RGBA(0, 0, 0, backdropAlpha(t)))
+	stay := ui.NewSignal(*open)
+	ui.Watch(stay.Get, func(next, prev bool) {
+		if !next {
+			if !o.Busy {
+				*dismissed = true
+			}
+			bindui.Refresh()
+		}
+	})
+
+	ui.DialogBase(stay, func(backdrop, panel ui.Element) {
+
+		backdrop.Style(s.Background(s.RGBA(0, 0, 0, backdropAlpha(t))))
 		// A long form scrolls between the title and the buttons, which
 		// stay in view, as the panel never outgrows the window.
-		panel.Width(width).MaxWidthPercent(92).MaxHeightPercent(88).Padding(32).Gap(20).Radius(DialogRadius).Background(p.Panel).
-			Border(1, p.Hairline).Shadow(0, 12, 32, 0, ui.RGBA(0, 0, 0, 2*shadowAlpha(t))).
+
+		panel.Style(s.Width(width)).Style(s.MaxWidth(s.Percent(92)), s.MaxHeight(s.Percent(88))).Style(s.Padding(32)).Style(s.Gap(20)).Style(s.Radius(DialogRadius), s.Background(p.Panel)).
+			Style(s.BorderWidth(1), s.BorderColor(p.Hairline)).Style(s.Shadow(s.BoxShadow{X: 0, Y: 12, Blur: 32, Spread: 0, Color: s.RGBA(0, 0, 0, 2*shadowAlpha(t))})).
 			Role(ui.RoleDialog).Label(o.Title).Children(func() {
-			Title(c, o.Title).FontSize(t.Rem(headingSize) + 2).Shrink(0)
+
+			Title(o.Title).Style(s.FontSize(t.Rem(headingSize)+2), s.NoShrink(true))
 			if o.Header != nil {
-				ui.Column(c).FillWidth().Shrink(0).Gap(12).Children(o.Header)
+				ui.Column().Style(s.Width(s.Fill), s.NoShrink(true), s.Gap(12)).Children(o.Header)
 			}
-			ui.Scroll(c).FillWidth().Shrink(1).MinHeight(0).Gap(12).Children(func() {
+			ui.ScrollView().Style(s.Width(s.Fill), s.Shrink(1), s.MinHeight(0), s.Gap(12)).Children(func() {
 				if o.Message != "" {
-					ui.Text(c, o.Message).LineHeight(1.5).TextColor(t.TextMuted).Selectable()
+					ui.Text(o.Message).Style(s.LineHeight(1.5), s.TextColor(s.Palette.TextMuted)).Selectable()
 				}
 				if o.Body != nil {
 					o.Body()
 				}
-				InlineError(c, o.Error)
+				InlineError(o.Error)
 			})
 			if o.Note != "" {
-				ui.Text(c, o.Note).FillWidth().Shrink(0).FontSize(HelpSize(c)).TextColor(t.TextMuted).Role(ui.RoleStatus)
+				ui.Text(o.Note).Style(s.Width(s.Fill), s.NoShrink(true), s.FontSize(HelpSize()), s.TextColor(s.Palette.TextMuted)).Role(ui.RoleStatus)
 			}
-			ui.Row(c).FillWidth().Shrink(0).Gap(8).Justify(ui.End).AlignItems(ui.Center).Wrap().Margin(4, 0, 0, 0).Children(func() {
+			ui.Row().Style(s.Width(s.Fill), s.NoShrink(true), s.Gap(8), s.Justify(s.End), s.Align(s.Center), s.Wrap(true), s.Margin(4, 0, 0, 0)).Children(func() {
 				if o.Actions != nil {
 					o.Actions()
 				}
-				if o.Cancel != "" && Button(c, o.Cancel, nil, false).Disabled(o.Busy).AutoFocus().Clicked() {
-					*open = false
+
+				if o.Cancel != "" {
+					Button(o.Cancel, nil, false).Disabled(o.Busy).AutoFocus().OnClick(bindui.Action(func() {
+						*dismissed = true
+					}))
 				}
 				if o.Confirm == "" {
 					return
 				}
 				var b ui.Element
 				if o.Danger {
-					b = DangerButton(c, o.Confirm, nil, o.Busy)
+					b = DangerButton(o.Confirm, nil, o.Busy)
 				} else {
-					b = PrimaryButton(c, o.Confirm, nil, o.Busy)
+					b = PrimaryButton(o.Confirm, nil, o.Busy)
 				}
 				b.Disabled(o.ConfirmDisabled || o.Busy)
-				if b.Clicked() {
-					confirmed = true
-				}
+
+				b.OnClick(bindui.Action(func() {
+					*confirmed = true
+				}))
 			})
 		})
 	})
-	if !stay && !o.Busy {
-		*open = false
+	yes := *confirmed
+	*confirmed = false
+	if yes {
+		bindui.Refresh()
 	}
-	return confirmed
+	return yes
 }
 
 func backdropAlpha(t *ui.Theme) float32 {

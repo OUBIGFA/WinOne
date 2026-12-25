@@ -4,8 +4,7 @@ import (
 	"encoding/json"
 	"slices"
 	"testing"
-
-	"github.com/egoist/mygo/ui"
+	"winone/modules/nativeui/bindui"
 
 	"winone/desktopmygo/core"
 	"winone/desktopmygo/i18n"
@@ -82,8 +81,8 @@ func linkHost(t *testing.T, records []directorylinks.Record, handle func(method 
 	})
 }
 
-func linksView(tab *linksTab) func(*ui.Context) {
-	return func(c *ui.Context) { kit.Page(c, func() { tab.View(c, false) }) }
+func linksView(tab *linksTab) func() {
+	return func() { kit.Page(func() { tab.View(false) }) }
 }
 
 func TestLinkHistoryForgetsOnlyInvalidRecords(t *testing.T) {
@@ -98,7 +97,7 @@ func TestLinkHistoryForgetsOnlyInvalidRecords(t *testing.T) {
 		return nil, false
 	})
 	tab := newLinksTab(h.Env)
-	tt := ui.NewTester(linksView(tab), 1100, 1600)
+	tt := bindui.NewTester(linksView(tab), 1100, 1600)
 	h.Settle(tt)
 	if tt.HasText("一键删除失效历史") {
 		t.Fatal("history shows outside the find tab")
@@ -140,7 +139,7 @@ func TestLinkRemovalAsksAndSendsTheCheckedRecord(t *testing.T) {
 	})
 	tab := newLinksTab(h.Env)
 	tab.tab = linksScan
-	tt := ui.NewTester(linksView(tab), 1100, 1800)
+	tt := bindui.NewTester(linksView(tab), 1100, 1800)
 	h.Settle(tt)
 	h.Shots(t, "links-scan", linksView(tab), 1400, nil)
 	tab.tab = 0
@@ -186,7 +185,7 @@ func TestLinkPrefillCreatesWithOneStep(t *testing.T) {
 	})
 	tab := newLinksTab(h.Env)
 	tab.Queue(coreIntent([]string{`C:\one.txt`}))
-	tt := ui.NewTester(linksView(tab), 1200, 1600)
+	tt := bindui.NewTester(linksView(tab), 1200, 1600)
 	h.Settle(tt)
 	if !tt.HasText("one.txt") {
 		t.Fatalf("prefill not shown %q", tt.Texts())

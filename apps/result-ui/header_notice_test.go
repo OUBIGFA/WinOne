@@ -7,7 +7,9 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"winone/modules/nativeui/bindui"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -20,17 +22,19 @@ func TestShortHeaderNoticesHaveTheirMeasuredWidth(t *testing.T) {
 				p := NewPanel("translate", language, theme)
 				p.Source, p.Result = source, "Readable result"
 				var naturalWidth float32
-				tt := ui.NewTester(func(c *ui.Context) {
-					p.View(c)
-					naturalWidth, _ = c.MeasureText(0, ui.Span{Text: p.Notice, Size: em(c.Theme(), sizeMeta)})
+				tt := bindui.NewTester(func() {
+					c := ui.Current()
+					p.View()
+
+					naturalWidth = c.ShapeText(p.Notice, s.FontSize(em(c.Theme(), sizeMeta)), 0).Width
 				}, 520, 600)
 				for _, scale := range []float32{1, 1.5} {
 					tt.SetPreferences(ui.Preferences{ReduceMotion: true, TextScale: scale})
 					for _, width := range []int{320, 520, 900} {
-						tt.SetSize(width, 600)
+						tt.Resize(float32(width), 600)
 						for _, notice := range []string{p.T("已复制", "Copied"), p.T("已停止", "Stopped"), p.T("收到新回复", "New reply")} {
 							p.Notice = notice
-							tt.Frame()
+							tt.Update()
 							status, ok := tt.Find(notice)
 							pin, _ := tt.Find(p.T("固定结果窗", "Pin result window"))
 							close, _ := tt.Find(p.T("关闭", "Close"))

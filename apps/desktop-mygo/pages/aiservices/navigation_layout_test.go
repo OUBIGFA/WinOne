@@ -2,8 +2,8 @@ package aiservices
 
 import (
 	"testing"
+	"winone/modules/nativeui/bindui"
 
-	"github.com/egoist/mygo/ui"
 	"winone/desktopmygo/i18n"
 	"winone/desktopmygo/kit"
 )
@@ -14,7 +14,7 @@ func TestAINavigationKeepsFiveTasks(t *testing.T) {
 	for _, locale := range []string{i18n.Chinese, i18n.English} {
 		i18n.SetLocale(locale)
 		p.switchTab(tabHome)
-		tt := ui.NewTester(p.upstreamNavigation, 880, 420)
+		tt := bindui.NewTester(p.upstreamNavigation, float32(880), float32(420))
 		settle(h, tt)
 		for _, label := range []string{homeT("home"), i18n.T("ai.customProviders"), i18n.T("ai.addProvidersTab"), pluginT("title"), i18n.T("gateway.title")} {
 			if !tt.HasText(label) {
@@ -44,7 +44,7 @@ func TestAIPageUsesSharedSettingsWidth(t *testing.T) {
 	_, h, p, _ := setup(t)
 	p.switchTab(tabHome)
 	for _, width := range []int{560, 1400} {
-		tt := ui.NewTester(p.View, width, 1200)
+		tt := bindui.NewTester(p.View, float32(width), float32(1200))
 		settle(h, tt)
 		first, ok := tt.Find(homeT("home"))
 		if !ok {
@@ -67,10 +67,10 @@ func TestProviderActionsFitNarrowContentInBothLanguages(t *testing.T) {
 	for _, locale := range []string{i18n.Chinese, i18n.English} {
 		i18n.SetLocale(locale)
 		for _, width := range []int{420, 560, 880} {
-			tt := ui.NewTester(p.View, width, 1200)
+			tt := bindui.NewTester(p.View, float32(width), float32(1200))
 			settle(h, tt)
 			for _, key := range []string{"aiExperience.add", "aiExperience.presets", "aiBulkProviders.open"} {
-				button, ok := tt.Access(i18n.T(key))
+				button, ok := tt.AccessNamed(i18n.T(key))
 				if !ok || !button.Focusable || button.Bounds.X < 0 || button.Bounds.X+button.Bounds.W > float32(width) {
 					t.Errorf("%s width=%d: %s is clipped: %+v", locale, width, key, button.Bounds)
 				}

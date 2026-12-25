@@ -13,7 +13,9 @@ import (
 	"testing"
 	"time"
 	"unsafe"
+	"winone/modules/nativeui/bindui"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"golang.org/x/sys/windows"
 	"winone/desktopmygo/core"
@@ -40,13 +42,15 @@ type startupInputPage struct {
 	prior     startupInputState
 }
 
-func (p *startupInputPage) View(c *ui.Context) {
+func (p *startupInputPage) View() {
 	var state startupInputState
-	ui.Column(c).FillWidth().Children(func() {
-		if ui.Button(c, "Startup input check").Draw(func(_ *ui.Painter, r ui.Rect) { state.Button = r }).Clicked() {
+	ui.Column().Style(style.Width(style.Fill)).Children(func() {
+
+		ui.Button("Startup input check").Draw(func(_ *ui.Painter, r ui.Rect) { state.Button = r }).OnClick(bindui.Action(func() {
 			p.clicks++
-		}
-		ui.TextInput(c, &p.text).Width(320).Draw(func(_ *ui.Painter, r ui.Rect) { state.Field = r })
+		}))
+
+		bindui.Input(&p.text).Style(style.Width(320)).Draw(func(_ *ui.Painter, r ui.Rect) { state.Field = r })
 	}).Draw(func(painter *ui.Painter, _ ui.Rect) {
 		state.GPU, state.Text, state.Clicks = painter.Accelerated(), p.text, p.clicks
 		if p.prior.Field.W > 0 && state.GPU == p.prior.GPU && state.Text == p.prior.Text && state.Clicks == p.prior.Clicks {

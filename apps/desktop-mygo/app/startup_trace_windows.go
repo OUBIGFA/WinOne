@@ -7,7 +7,9 @@ import (
 	"os"
 	"sync/atomic"
 	"time"
+	"winone/modules/nativeui/bindui"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"winone/desktopmygo/core"
 )
@@ -53,12 +55,13 @@ func (t *startupTrace) instrument(env *core.Env) {
 	}
 }
 
-func (t *startupTrace) content(w *window) func(*ui.Context) {
+func (t *startupTrace) content(w *window) func() {
 	if t == nil {
 		return w.shell.View
 	}
-	return func(c *ui.Context) {
-		ui.Column(c).Fill().Children(func() { w.shell.View(c) }).Draw(func(_ *ui.Painter, r ui.Rect) {
+	return func() {
+
+		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() { w.shell.View() }).Draw(func(_ *ui.Painter, r ui.Rect) {
 			if t.reported || r.W <= 0 || r.H <= 0 || !t.snapshot.Load() || t.work.Load() != 0 || t.posted.Load() != 0 {
 				return
 			}
@@ -70,7 +73,8 @@ func (t *startupTrace) content(w *window) func(*ui.Context) {
 			})
 		})
 		if !t.reported {
-			c.After(10 * time.Millisecond)
+
+			bindui.After(10 * time.Millisecond)
 		}
 	}
 }

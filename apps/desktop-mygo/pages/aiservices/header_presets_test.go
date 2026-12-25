@@ -1,9 +1,9 @@
 package aiservices
 
 import (
-	"github.com/egoist/mygo/ui"
 	"testing"
 	"winone/desktopmygo/i18n"
+	"winone/modules/nativeui/bindui"
 )
 
 func TestHeaderPresetKeepsUserValuesAndFillsCaseInsensitiveEmptyRows(t *testing.T) {
@@ -33,7 +33,7 @@ func TestHeaderPresetNativeSelectionSavesAndReopens(t *testing.T) {
 	pr.Headers = map[string]string{"User-Agent": "user-value", "X-Private": "keep"}
 	e := p.editor
 	e.reset(pr)
-	tester := ui.NewTester(func(c *ui.Context) { e.headersView(c, pr, false) }, 900, 900)
+	tester := bindui.NewTester(func() { e.headersView(pr, false) }, float32(900), float32(900))
 	for _, label := range []string{i18n.T("aiSync.headerPresets"), "Codex CLI"} {
 		if err := tester.Click(label); err != nil {
 			t.Fatal(err)

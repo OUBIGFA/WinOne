@@ -559,7 +559,7 @@
     {
       "kind": "magpie-go",
       "name": "github.com/asaskevich/govalidator",
-      "replacement": "magpie/third_party/govalidator@35325438a252b143e7ff6084e7532afdacfa1fe7",
+      "replacement": "magpie/third_party/govalidator@b1623bb44948fb85f0f71183df6efdd46fe45637",
       "version": "v0.0.0-20230301143203-a9d515a09cc2",
       "notices": [
         {
@@ -1591,10 +1591,10 @@
     {
       "kind": "upstream",
       "name": "magpie",
-      "version": "35325438a252b143e7ff6084e7532afdacfa1fe7",
+      "version": "b1623bb44948fb85f0f71183df6efdd46fe45637",
       "notices": [
         {
-          "file": "licenses/upstream-magpie-35325438a252b143e7ff6084e7532afdacfa1fe7-0-LICENSE.txt",
+          "file": "licenses/upstream-magpie-b1623bb44948fb85f0f71183df6efdd46fe45637-0-LICENSE.txt",
           "sha256": "79d2c8444715d4bc453ec4f8a0aaf2051a4c1ee5ac08f5bd2e5848aef87c7572"
         }
       ]

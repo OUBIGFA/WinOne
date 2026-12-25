@@ -82,6 +82,7 @@ type Configuration struct {
 	OCREngine       string               `json:"ocrEngine"`
 	Target          string               `json:"target"`
 	Prompt          string               `json:"prompt"`
+	AutoGrowResults bool                 `json:"autoGrowResults,omitempty"`
 	AutoRetranslate *bool                `json:"autoRetranslate,omitempty"`
 	ShowReasoning   *bool                `json:"showReasoning,omitempty"`
 }

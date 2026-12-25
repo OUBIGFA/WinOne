@@ -32,7 +32,7 @@
     {
       "name": "magpie-native-ai-pages",
       "repository": "https://github.com/yetone/magpie",
-      "commit": "35325438a252b143e7ff6084e7532afdacfa1fe7",
+      "commit": "b1623bb44948fb85f0f71183df6efdd46fe45637",
       "license": "MIT",
       "scope": "Native MyGo provider connections, account import/export and preferences, complete model settings and local gateway administration. WinOne groups infrequent policies in provider settings, prioritizes daily model selection and initial connection recovery, and shares dialog and row geometry. Vendor reports remain separate from user overrides. Use the original model catalog, gateway request handling, provider routing strategies and complete paste parsers; retain Host data, credential and process ownership without the removed management applications. The embedded gateway excludes the standalone DeepSeek chat routes and lazily initializes their archived resources so unused page code is removed by the Go linker. Update 2026-11-28: original caller-account pins, per-key balance credentials, remote addresses, pace-drain routing, request-text privacy, billing timezone, Claude egress and Codex reset eligibility. Private balance tokens use existing Windows protection and stable Host slot projection. Update 2026-12-05: native plugin discovery, explicit installation and provider binding, shared code with private per-provider auth, and plugin-owned API authorization prompts including anonymous text inputs; no upstream plugin pages or page services.",
       "sourceFiles": [
@@ -102,34 +102,34 @@
       ],
       "notices": [
         {
-          "file": "licenses/upstream-magpie-35325438a252b143e7ff6084e7532afdacfa1fe7-0-LICENSE.txt",
+          "file": "licenses/upstream-magpie-b1623bb44948fb85f0f71183df6efdd46fe45637-0-LICENSE.txt",
           "sha256": "79d2c8444715d4bc453ec4f8a0aaf2051a4c1ee5ac08f5bd2e5848aef87c7572"
         }
       ],
       "files": [
         {
           "path": "apps/desktop-mygo/pages/aiservices/preferences_accounts.go",
-          "sha256": "df11476f5ac9cb9c32013816f1b67149a5a5b4553390f414026c96f4112445af"
+          "sha256": "0205b6845ec5740006606acab7e5de24cfffa1e306a3122b9f082ff57e4baaa2"
         },
         {
           "path": "apps/desktop-mygo/pages/aiservices/preferences_billing.go",
-          "sha256": "9fe685acf9e0b5e3a4266b1cfc6bb4e54fe210abc8b5ac1916b692070e9e82dd"
+          "sha256": "a1ea98cf6bf119f540fedbd093aaff28da27bfe5bbfa1ebd2c43f31eab555713"
         },
         {
           "path": "apps/desktop-mygo/pages/aiservices/gateway_access.go",
-          "sha256": "f86f09cc19d3a0d2be96dbac40c3fd3deb10b22ce3d7a9385ed3c307e7c8b473"
+          "sha256": "925130865486f52053fcea5d6dd2126eb0b38295c4a05bc66d7715db2ac65a08"
         },
         {
           "path": "apps/desktop-mygo/pages/aiservices/gateway_history.go",
-          "sha256": "73d6dc8b182e1d719cd64698c17b2df7feda7bd9ed6b23264552545b3d51649c"
+          "sha256": "72f86ba9dfad6a9af8864ce88cc4f89ff68f677ee1fd72a8545700e9c9f1d4f4"
         },
         {
           "path": "apps/desktop-mygo/pages/aiservices/gateway_calls.go",
-          "sha256": "f29ca8ded339813e5be1c37bae8417581a9733435369edd42512729257c475ea"
+          "sha256": "735961d367563c76b4d7895bf347b2ea756442737e234d9c6cea52883ff63f2a"
         },
         {
           "path": "apps/desktop-mygo/pages/aiservices/gateway_connect.go",
-          "sha256": "0ded5a55c26044ea19d391a94511a0573c6b33e86c021cf2e3ca2c953b61c9ff"
+          "sha256": "1833664a4befeed605f1acc4c8d5f5aae01c0a449e386fbd48a6c4e17076e3b6"
         },
         {
           "path": "apps/desktop-mygo/pages/aiservices/gateway_examples.json",
@@ -137,15 +137,15 @@
         },
         {
           "path": "apps/desktop-mygo/pages/aiservices/navigation_upstream.go",
-          "sha256": "720c6025c6d5b1e21325d91e3e10848aceb2f0e1c016c8f04c87bc5d48fef6e2"
+          "sha256": "b750b49bedee9c3a93ff1fdebc78ba7ec658485d2b837c4b148d29681f4873b0"
         },
         {
           "path": "apps/desktop-mygo/i18n/ai-upstream.en-US.json",
-          "sha256": "9abebe947ec17802d94cd20bacbb4a9535141fecfdf0ff5326a29669a8b572c3"
+          "sha256": "132f9dfa3dd39abd37b5def4096163de7aa1fbbb393a82abe198f0952ef8cd24"
         },
         {
           "path": "apps/desktop-mygo/i18n/ai-upstream.zh-CN.json",
-          "sha256": "0d2782fc588b639f31396803227395855f264fafef26081e16445ecfd4e7ba14"
+          "sha256": "89b3f42a206fbb9f7821807f14a53eb32ee3ea0e1104f0a3135cb63fa7589554"
         },
         {
           "path": "build/generate-native-magpie-connect.mjs",
@@ -165,11 +165,11 @@
         },
         {
           "path": "apps/desktop-mygo/pages/aiservices/connection_options.go",
-          "sha256": "ed012c79e9dedc6dbb45cf650617f7c4e235a4ff1caf4d4faeb4961570bb94f1"
+          "sha256": "d484b4a4807a858c5d336d4cf3bb92571ca4e51a2f59b58cf86bf54a07dafad1"
         },
         {
           "path": "apps/desktop-mygo/pages/aiservices/account_files.go",
-          "sha256": "3de2791dedbe6c21e975e25802e439507c52df839e16dad8ee06a5fe224e3900"
+          "sha256": "e99227a92b8dcabe3f82480b6a7e75a81459cccc924ccdbf4cd9f3164c98ae72"
         },
         {
           "path": "modules/ai-magpie/patches/access_store_windows.go.txt",
@@ -181,19 +181,19 @@
         },
         {
           "path": "build/prepare-ai-discovery.mjs",
-          "sha256": "74b1c0ae9bbf0c6a98d701b964dda540d6fe4e94904c177d7e7e77999224522a"
+          "sha256": "05983a2472e441adca3b0c0d7dbae1498c847930f8e18a818e217a27637db551"
         },
         {
           "path": "apps/desktop-mygo/pages/aiservices/accounts.go",
-          "sha256": "b835790c3eae28c4293f5e8824e348f543cf38121ed3397d127168edecbae4fe"
+          "sha256": "3668077ad10e354def7b5861451a833c2441ad6c18482027b141c9099f036104"
         },
         {
           "path": "apps/desktop-mygo/pages/aiservices/account_migration.go",
-          "sha256": "889762e1d0d3bb4007e78b0ea3777a1f49432ce0f0ef8bef3fdb1515e34261d4"
+          "sha256": "c9405f6f4941337cf978992cda2e7163f6e93e0c63eb80f8c3788a9afb728c9e"
         },
         {
           "path": "apps/desktop-mygo/pages/aiservices/codex_client.go",
-          "sha256": "27b1aedf6573101661d128a9c04fbab79b2d2b5791b38057e33bee37d0b4cc81"
+          "sha256": "a5e4fc75133c35b40bbdc0e44763faab59018bdea5d8722b9675b6b0781d4655"
         },
         {
           "path": "apps/desktop-mygo/pages/aiservices/header_presets.go",
@@ -205,19 +205,19 @@
         },
         {
           "path": "apps/desktop-mygo/pages/aiservices/key_rests.go",
-          "sha256": "35c1d9638888065960f900e7be15f7de8b2f891d05c50bfb3a3546348412e2ce"
+          "sha256": "3b98250257c1a95ced59787a7f541b424408dee361be04b7c79ab4ee5c14577a"
         },
         {
           "path": "apps/desktop-mygo/pages/aiservices/keys_bulk.go",
-          "sha256": "564bc59f777c7afb96e185c55214d92d9fc812aadfb8d5f53dc19f15ed3ee3c9"
+          "sha256": "89b174742aedbab77da47d25c6dc3f432e2c0ef8978131017ba3aa46a83f77e3"
         },
         {
           "path": "apps/desktop-mygo/pages/aiservices/plan_signin.go",
-          "sha256": "9408c8cfb78f440e78d7c912b3874b99c365e8c2d058468ec8998bce5880dd0d"
+          "sha256": "c172cc7a301003e91563a00ae1f9c79d04c00b18dac6b87cdf1e2f288984b9c2"
         },
         {
           "path": "apps/desktop-mygo/pages/aiservices/models.go",
-          "sha256": "eecd960315ae219f47ead107ce63b038dbeb4569c8f811649c066ce5043f197f"
+          "sha256": "103c5158de6379f676b203950d8a0c2503d9cfe78b8c7835affecefe61fce638"
         },
         {
           "path": "apps/desktop-mygo/pages/aiservices/reader.go",
@@ -225,11 +225,11 @@
         },
         {
           "path": "apps/desktop-mygo/pages/aiservices/preferences.go",
-          "sha256": "7dedaf4d44b7972a3f652a29ce3a83c760798ca2d0dc070bd88db9f6cac0f249"
+          "sha256": "a8a5898c85727689c3a26c0cca55f6961afa3090b9a804a47bf6c96ae9fb3da1"
         },
         {
           "path": "apps/desktop-mygo/pages/aiservices/editor.go",
-          "sha256": "bfa79ac5d72364fd4ab03ca7e4d509ed1e6d21e49f3ee9ddd5ceeceb182f2760"
+          "sha256": "554bb036167e3bdd1dade3c1533ff4cad31049819ad2ed8760a08a81351e358f"
         },
         {
           "path": "apps/desktop-mygo/i18n/ai-sync.en-US.json",
@@ -273,7 +273,7 @@
         },
         {
           "path": "modules/ai-magpie/patches/catalog_embed.go.txt",
-          "sha256": "1956b557c0e1086dec2c27b996550a76e40402dd742df811439c31fea7846a30"
+          "sha256": "bf8f84c70ce88abb6a3e0eb912320ab713eedcbddb8394386d02b479a3a564c4"
         },
         {
           "path": "modules/ai-magpie/patches/gateway_provider.go.txt",
@@ -281,7 +281,7 @@
         },
         {
           "path": "internal/ai/model_discovery_rules.go",
-          "sha256": "a3660c986d6b693fc616c719975fc4fa9fdff96a91b044dbc977f85d5832f520"
+          "sha256": "377a9cdbaa5d4ab32995be53bba0a7649ad53aeed013d8226fb370d54bc23dca"
         },
         {
           "path": "internal/ai/account_migration_windows.go",
@@ -301,23 +301,23 @@
         },
         {
           "path": "apps/desktop-mygo/pages/aiservices/proxy_probe.go",
-          "sha256": "084c69207b307f9254081d851d34c5c385576388027a4fb4ecea1640df4df08d"
+          "sha256": "78ad934cbd8ba8709222b381f8d0634e0ada1e5f230d7ab2194e904d448f0c9d"
         },
         {
           "path": "apps/desktop-mygo/pages/aiservices/warmup.go",
-          "sha256": "cd9e394fa552965078ce950da2a1096196fbaef8391fdb7d6ec3a71793d64327"
+          "sha256": "20f015f0dfd1a9f219d98dc635af40e746bffb3384b2764e4083febee384e1db"
         },
         {
           "path": "apps/desktop-mygo/pages/aiservices/aiservices.go",
-          "sha256": "303762e60d9af410c5175912d8cd75ee838aba269e8205119dcb4b695a4d2d4a"
+          "sha256": "24fe3dad5e0e77ff7ec485261240be62899e309a8363562ec503e35ca30f7dd2"
         },
         {
           "path": "apps/desktop-mygo/pages/aiservices/config.go",
-          "sha256": "74d19ecab9f83879ad82983129e7db904c7652f09b75126790b0df104b38b1d2"
+          "sha256": "a0fd9f17f8cea7297927337e713feefe977cd1637e79de45547a21d0f74e2262"
         },
         {
           "path": "apps/desktop-mygo/pages/aiservices/provider_bulk.go",
-          "sha256": "8ba9709956ea837c81ed93e6f796700fdc6832110b5334a86de0c3e2340d6278"
+          "sha256": "156178d9b5ec5973d344fe883b0ac4abefd55d1acfde990dc4e4081d02e9a0fb"
         },
         {
           "path": "apps/desktop-mygo/i18n/ai-bulk-providers.en-US.json",
@@ -333,7 +333,7 @@
         },
         {
           "path": "apps/desktop-mygo/pages/aiservices/key_options.go",
-          "sha256": "220786b632ec0aa52388966ffc107d3a040cddc9769e96576428582904b1fab1"
+          "sha256": "436e6a81e0ed9146226a52604dffbc22b33b4d6df3075b14fd9307987788c2bb"
         },
         {
           "path": "modules/ai-magpie/gateway_backend.go",
@@ -349,15 +349,15 @@
         },
         {
           "path": "apps/desktop-mygo/pages/aiservices/provider_keys.go",
-          "sha256": "e8560f28750ff7e3115096492cddd0c055250ec1a2536a523398f96f00f3a31f"
+          "sha256": "afdc371d429135f92c774ffdd836c01e7515c0a52822b451a199373bf9b33b50"
         },
         {
           "path": "apps/desktop-mygo/pages/aiservices/provider_update.go",
-          "sha256": "2ce4690adc6ca1f9272f8849321cf0bdd86db10a0f280608c2241c83564a7aed"
+          "sha256": "2858c4253c90ebaef57c310222ab3e9405a81b726f2708a944ce0488c9ed7e10"
         },
         {
           "path": "apps/desktop-mygo/pages/aiservices/provider_update_test.go",
-          "sha256": "cda3ca025739a26523126bac1b5752cd93406edb5dd910f41e6f15c3d0611182"
+          "sha256": "5df3c9ad877fef2b54793eb78a4e3be14feecc8972a02ee6eafd7bbbd6f2fe7b"
         },
         {
           "path": "apps/desktop-mygo/i18n/ai-update.zh-CN.json",
@@ -377,7 +377,7 @@
         },
         {
           "path": "apps/desktop-mygo/pages/aiservices/plugins.go",
-          "sha256": "b4cbd2d5782454f009178d5b8193445effcb6bee9396de4a14f9d2831faa150b"
+          "sha256": "44d45f0dbd29294c552b3605145967ab398c820748787568ef7a6ce362c429d6"
         }
       ]
     },
@@ -415,26 +415,25 @@
     {
       "name": "mygo-winone-shell-file-drop",
       "repository": "https://github.com/egoist/mygo",
-      "commit": "ebde9399baf2734b3361856a53f4036859973d1d",
+      "commit": "7e1257add19d08ec8858834c1f75cb982c9c81cc",
       "license": "MIT",
-      "scope": "Windows Shell cross-integrity file-drop receiver adapted from WinOne's component_file_drop.rs. Native UI, OLE, hit testing and file dispatch stay upstream. Markdown tables wrap within the reading column. Opaque Windows native surfaces paint the complete interactive scene with the existing CPU renderer while D3D11 initializes asynchronously, preserving input and UI state on GPU handoff. Shared editors accept standard Windows Ctrl+Insert through their existing copy command, preserving selection and password checks. Prepared from the verified pinned module into a repository source cache; never modifies the Go module cache.",
+      "scope": "Windows Shell cross-integrity file drop, wrapping Markdown tables within the reading column and Windows Ctrl+Insert in selectable paragraphs. MyGo supplies the retained signal engine, asynchronous D3D11 initialization and text input shortcuts.",
       "sourceFiles": [
         "internal/windows/surface_drop.go",
-        "ui/markdown/table.go",
-        "internal/gpu/d3d11/d3d11.go",
-        "ui/window.go",
-        "ui/input.go"
+        "ui/textselect.go",
+        "ui/richtext.go",
+        "ui/markdown/table.go"
       ],
       "notices": [
         {
-          "file": "licenses/desktop-go-github.com-egoist-mygo-v0.10.0-LICENSE.txt",
+          "file": "licenses/desktop-go-github.com-egoist-mygo-v1.0.0-beta.16.0.20261225143737-7e1257add19d-LICENSE.txt",
           "sha256": "f0b56f4ab53beb6e18c5e155219c2e2b6000b5475c0ae3ddb3af3894fd9349b4"
         }
       ],
       "files": [
         {
           "path": "third_party/mygo-winone/source.json",
-          "sha256": "08d9d09ae842026b16b5e06aeb0d6061652087c2bda1d04a3ce2116a2866a99b"
+          "sha256": "3dd843652507ad2e67326a16f1058b85c99ca373c9d6c582be11abf80b699a1d"
         },
         {
           "path": "third_party/mygo-winone/copy_shortcut.go",
@@ -442,7 +441,7 @@
         },
         {
           "path": "third_party/mygo-winone/copy_shortcut_windows_test.go",
-          "sha256": "bdfb0a44cb70253ec6ae0d0d9253f89c5b223de1caf656e54f2487b9b7dd0fdf"
+          "sha256": "52a605c496e191489720e0d3aed498e35220cad14b46ea9e82df432c52781863"
         },
         {
           "path": "third_party/mygo-winone/surface_file_drop_windows.go",
@@ -451,26 +450,6 @@
         {
           "path": "build/prepare-mygo-filedrop.ps1",
           "sha256": "bdcc8696fdfd1386eb3f30c6c5c0cecef604286d68d98283d3b7db6de4aea5a5"
-        },
-        {
-          "path": "third_party/mygo-winone/async_device_windows.go",
-          "sha256": "cf3ba3f59844c01afd49bd740ccf9011c378d6747d359dd9cbc0df4c8a05f857"
-        },
-        {
-          "path": "third_party/mygo-winone/async_device_test.go",
-          "sha256": "9731c499fdec6368c00e0355af673fa17184ddd3334298890b7d49bcabaee75f"
-        },
-        {
-          "path": "third_party/mygo-winone/async_gpu.go",
-          "sha256": "64d4e678b2b104db5e24a0457779fe85043f65c18b23c0407225b92a300cf4d8"
-        },
-        {
-          "path": "third_party/mygo-winone/async_gpu_windows.go",
-          "sha256": "1ea7d5b9c5869b15bfeb15e5e1260799d460fc4b80dfc64e63e513853cae9585"
-        },
-        {
-          "path": "third_party/mygo-winone/async_gpu_test.go",
-          "sha256": "584e589bb1f374e87dfa56c68c91b17160af8f9e733e5b2b1252856acb9602f3"
         }
       ]
     },
@@ -2089,7 +2068,7 @@
           "path": "modules/capture-native/collection_window.cpp"
         },
         {
-          "sha256": "c97442417fa144dd1a1a3c90bdb4b382c6f49318bfdfac8f718e0d486110e24e",
+          "sha256": "aa088cc093287045e8320c39a12b9bab25e4f4e62da1be061aabd7276ba44d16",
           "path": "apps/result-ui/ocr_edit.go"
         }
       ],
@@ -2101,6 +2080,39 @@
         "src/App.xaml.cs",
         "src/EditWindow.xaml.cs",
         "src/EditWindow.xaml"
+      ]
+    },
+    {
+      "name": "HoverDict vocabulary review",
+      "repository": "https://github.com/IOputting/HoverDict",
+      "commit": "943df36dbdbdf5bcc58d259d7f8fea3fc0e01a488af227a55680bbb89b289066",
+      "license": "GPL-3.0-only",
+      "scope": "Translation vocabulary, review queue, reveal and grading shortcuts, saved entries, translation history and exports adapted to the shared WinOne result window. Quick assistant persists only explicitly saved words.",
+      "sourceFiles": [
+        "crates/hoverdict-core/src/core/vocab.rs",
+        "crates/hoverdict-core/src/core/config.rs",
+        "crates/hoverdict-ui-slint/src/settings.rs",
+        "crates/hoverdict-ui-slint/ui/settings.slint"
+      ],
+      "notices": [
+        {
+          "file": "licenses/hoverdict-0.4.0-LICENSE.txt",
+          "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+        }
+      ],
+      "files": [
+        {
+          "path": "internal/learning/review.go",
+          "sha256": "230be3d5a9f2354cab4ad768a20772929b828093d84d58892238654ae45a43ca"
+        },
+        {
+          "path": "apps/result-ui/vocabulary.go",
+          "sha256": "8a86371fd0fe428584141474c421c2782e609601384795f044880d7d44557efd"
+        },
+        {
+          "path": "apps/result-ui/vocabulary_view.go",
+          "sha256": "e9d057d5e927d7e59039a44f48f450a8aff200067b3a8ce1a495822985dcd914"
+        }
       ]
     }
   ]

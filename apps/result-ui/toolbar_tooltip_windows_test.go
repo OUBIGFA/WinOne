@@ -11,7 +11,9 @@ import (
 	"testing"
 	"time"
 	"unsafe"
+	"winone/modules/nativeui/bindui"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"winone/modules/nativeui/hint"
 )
@@ -69,15 +71,15 @@ func TestHintBitmapTextMatchesSharedHintAtDisplayScales(t *testing.T) {
 			}
 			// The popup bitmap and shared UI must use the same font metrics
 			// and grayscale glyph coverage at common display scales.
-			tt := ui.NewTesterWith(func(c *ui.Context) {
-				ui.Column(c).Fill().Padding(70).Children(func() {
-					button := ui.ButtonBase(c).Size(40, 32).Label("action")
-					hint.Attach(c, button, "输入说明 Tooltip")
+			tt := ui.NewTesterWith(bindui.View(func() {
+				ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(70)).Children(func() {
+					button := ui.ButtonBase().Style(s.Width(40), s.Height(32)).Label("action")
+					hint.Attach(button, "输入说明 Tooltip")
 				})
-			}, 400, 220, ui.TesterOptions{Preferences: ui.Preferences{ReduceMotion: true}})
+			}), 400, 220, ui.TesterOptions{Preferences: ui.Preferences{ReduceMotion: true}})
 			tt.SetScale(scale)
 			button, _ := tt.Find("action")
-			tt.Move(button.X+button.W/2, button.Y+button.H/2)
+			tt.MoveTo(ui.Point{X: button.X + button.W/2, Y: button.Y + button.H/2})
 			tt.Advance(time.Second)
 			textRect, ok := tt.Find("输入说明 Tooltip")
 			if !ok {
@@ -180,7 +182,7 @@ func TestHintBorderScalesWithThePopup(t *testing.T) {
 		pixels := make([]byte, w*h*4)
 		width := hint.Spec().BorderWidth * scale
 		paintHintSurface(pixels, w, h, pad, pillW, pillH, 8*scale, width, 1, 0,
-			ui.Hex("#000000"), ui.Hex("#ffffff"), ui.RGBA(0, 0, 0, 0))
+			s.Hex("#000000"), s.Hex("#ffffff"), s.RGBA(0, 0, 0, 0))
 		var coverage float32
 		for y := pad; y < pad+8; y++ {
 			coverage += float32(pixels[(y*w+w/2)*4]) / 255

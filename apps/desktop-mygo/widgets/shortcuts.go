@@ -1,7 +1,9 @@
 package widgets
 
 import (
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"winone/modules/nativeui/bindui"
 
 	"winone/desktopmygo/core"
 	"winone/desktopmygo/i18n"
@@ -224,7 +226,7 @@ func (s *Shortcuts) refreshStatus() {
 
 // Save stores the draft. A later status read can fail on its own; the save
 // is reported first and never sent again.
-func (s *Shortcuts) Save(c *ui.Context) {
+func (s *Shortcuts) Save() {
 	if s.draft == nil || s.working {
 		return
 	}
@@ -280,7 +282,7 @@ func (s *Shortcuts) binding(id string) (registered bool, failure string, known b
 
 // View shows the editor as a group, and puts its Save and Undo on the
 // rail. Call it only while it shows.
-func (s *Shortcuts) View(c *ui.Context) {
+func (s *Shortcuts) View() {
 	s.Report()
 	busy := s.working || s.loading
 	recording := s.recording()
@@ -294,21 +296,24 @@ func (s *Shortcuts) View(c *ui.Context) {
 	}
 	if s.draft != nil {
 		s.env.Persistence.Bind(
-			core.Action{Label: i18n.T("shortcuts.save"), ID: "shortcuts/" + s.module, State: s.SaveState, Run: func() { s.Save(c) }},
+			core.Action{Label: i18n.T("shortcuts.save"), ID: "shortcuts/" + s.module, State: s.SaveState, Run: func() { s.Save() }},
 			core.Action{Disabled: !dirty || busy, Run: s.Reload},
 		)
 	}
-	ui.Column(c).FillWidth().Gap(16).Children(func() {
+	ui.Column().Style(style.Width(style.Fill), style.Gap(16)).Children(func() {
 		if s.err != "" {
-			kit.Notice(c, kit.Failure, "", s.err, func() {
-				if !dirty && kit.Button(c, i18n.T("shortcuts.readAgain"), nil, s.loading).Disabled(busy).Clicked() {
-					s.Reload()
+			kit.Notice(kit.Failure, "", s.err, func() {
+
+				if !dirty {
+					kit.Button(i18n.T("shortcuts.readAgain"), nil, s.loading).Disabled(busy).OnClick(bindui.Action(func() {
+						s.Reload()
+					}))
 				}
 			})
 		}
 		if s.draft == nil {
 			if s.loading {
-				kit.Skeleton(c, 3)
+				kit.Skeleton(3)
 			}
 			return
 		}
@@ -319,7 +324,7 @@ func (s *Shortcuts) View(c *ui.Context) {
 		case s.OwnTab:
 			title = ""
 		}
-		kit.Group(c, icons.Keyboard, title, i18n.T("shortcuts.recordHint"), func() {
+		kit.Group(icons.Keyboard, title, i18n.T("shortcuts.recordHint"), func() {
 			for _, field := range fields {
 				status := i18n.T("shortcuts.unknown")
 				registered, failure, known := s.binding(field.id)
@@ -335,24 +340,26 @@ func (s *Shortcuts) View(c *ui.Context) {
 					status = i18n.T("shortcuts.disabled")
 				}
 				value := shortcut(s.draft, field.key)
-				kit.Row(c.Key(field.key), i18n.T(field.label), kit.Visible(status), func() {
-					if s.recorders[field.key].View(c, i18n.T(field.label), &value, s.loading, false) {
+				kit.Row(i18n.T(field.label), kit.Visible(status), func() {
+					if s.recorders[field.key].View(i18n.T(field.label), &value, s.loading, false) {
 						setShortcut(s.draft, field.key, value)
 					}
-				})
+				}).Key(field.key)
+
 			}
 		})
+
 		if !dirty && registrationError != "" {
-			ui.Row(c).Children(func() {
-				if kit.Button(c, i18n.T("shortcuts.retry"), icons.RefreshCw, s.working).Disabled(busy).Clicked() {
-					s.Save(c)
-				}
+			ui.Row().Children(func() {
+				kit.Button(i18n.T("shortcuts.retry"), icons.RefreshCw, s.working).Disabled(busy).OnClick(bindui.Action(func() {
+					s.Save()
+				}))
 			})
 		}
 		if s.status != nil {
 			for _, field := range fields {
 				if failure := s.status.ActionErrors[field.id]; failure != "" {
-					kit.Notice(c, kit.Failure, "", i18n.T("shortcuts.failed", "error", failure), nil)
+					kit.Notice(kit.Failure, "", i18n.T("shortcuts.failed", "error", failure), nil)
 				}
 			}
 		}

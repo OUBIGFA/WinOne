@@ -38,10 +38,10 @@
     {
       "kind": "go",
       "name": "github.com/egoist/mygo",
-      "version": "v0.10.0",
+      "version": "v1.0.0-beta.16.0.20261225143737-7e1257add19d",
       "notices": [
         {
-          "file": "licenses/desktop-go-github.com-egoist-mygo-v0.10.0-LICENSE.txt",
+          "file": "licenses/desktop-go-github.com-egoist-mygo-v1.0.0-beta.16.0.20261225143737-7e1257add19d-LICENSE.txt",
           "sha256": "f0b56f4ab53beb6e18c5e155219c2e2b6000b5475c0ae3ddb3af3894fd9349b4"
         }
       ]
@@ -75,11 +75,11 @@
     {
       "kind": "go",
       "name": "golang.org/x/sys",
-      "version": "v0.48.0",
+      "version": "v0.50.0",
       "notices": [
         {
           "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad",
-          "file": "licenses/interconnect-golang.org-x-sys-v0.48.0-LICENSE.txt"
+          "file": "licenses/desktop-golang.org-x-sys-v0.50.0-LICENSE.txt"
         }
       ]
     },

@@ -5,7 +5,9 @@ import (
 	"os"
 	"testing"
 	"time"
+	"winone/modules/nativeui/bindui"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"winone/desktopmygo/i18n"
 )
@@ -13,18 +15,18 @@ import (
 func TestModelSettingsHoverShowsOneSpecificTooltip(t *testing.T) {
 	_, h, p, _ := setup(t)
 	pr := p.draft.Value.find("one")
-	tt := ui.NewTester(func(c *ui.Context) {
-		ui.Column(c).FillWidth().Padding(60, 16).Children(func() {
-			p.editor.models.list(c, pr, pr.available(), false, false, true)
+	tt := bindui.NewTester(func() {
+		ui.Column().Style(s.Width(s.Fill), s.Padding(60, 16)).Children(func() {
+			p.editor.models.list(pr, pr.available(), false, false, true)
 		})
-	}, 720, 620)
+	}, float32(720), float32(620))
 	settle(h, tt)
 	label := i18n.T("ai.editModelSettings", "name", "gpt-a")
 	r, ok := tt.Find(label)
 	if !ok {
 		t.Fatalf("missing model settings action %q", label)
 	}
-	tt.Move(r.X+r.W/2, r.Y+r.H/2)
+	tt.MoveTo(ui.Point{X: r.X + r.W/2, Y: r.Y + r.H/2})
 	tt.Advance(time.Second)
 	count := 0
 	for _, text := range tt.Texts() {
@@ -97,7 +99,7 @@ func TestClaudeRunModeIsAvailableInItsProviderAndStaysUnsaved(t *testing.T) {
 	pr.Agent = "claude"
 	e := p.editor
 	e.optionsOpen, e.preferenceTab = true, 1
-	tt := ui.NewTester(func(c *ui.Context) { ui.Column(c).FillWidth().Children(func() { e.View(c, pr, pr) }) }, 900, 1800)
+	tt := bindui.NewTester(func() { ui.Column().Style(s.Width(s.Fill)).Children(func() { e.View(pr, pr) }) }, float32(900), float32(1800))
 	settle(h, tt)
 	if err := tt.Click("claude -p"); err != nil {
 		t.Fatal(err)
@@ -111,9 +113,9 @@ func TestClaudeRunModeIsAvailableInItsProviderAndStaysUnsaved(t *testing.T) {
 func TestModelListEmptySpaceDoesNotClaimToResize(t *testing.T) {
 	_, h, p, _ := setup(t)
 	pr := p.draft.Value.find("one")
-	tt := ui.NewTester(func(c *ui.Context) { p.editor.models.list(c, pr, pr.available(), false, false, true) }, 720, 620)
+	tt := bindui.NewTester(func() { p.editor.models.list(pr, pr.available(), false, false, true) }, float32(720), float32(620))
 	settle(h, tt)
-	tt.Move(300, 300)
+	tt.MoveTo(ui.Point{X: 300, Y: 300})
 	tt.Advance(time.Second)
 	count := 0
 	for _, text := range tt.Texts() {
@@ -137,7 +139,7 @@ func TestCompleteModelSettingsShots(t *testing.T) {
 		for tab := 0; tab < 4; tab++ {
 			p.editor.models.settingsTab = tab
 			p.editor.models.editing = "gpt-a"
-			h.Shots(t, fmt.Sprintf("model-%s-%d", locale, tab), func(c *ui.Context) { p.editor.models.settings(c, pr, false) }, 900, nil)
+			h.Shots(t, fmt.Sprintf("model-%s-%d", locale, tab), func() { p.editor.models.settings(pr, false) }, 900, nil)
 		}
 	}
 	i18n.SetLocale(i18n.Chinese)

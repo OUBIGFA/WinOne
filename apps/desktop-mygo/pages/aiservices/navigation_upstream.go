@@ -1,6 +1,7 @@
 package aiservices
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"winone/desktopmygo/i18n"
 	"winone/desktopmygo/kit"
@@ -9,7 +10,7 @@ import (
 
 // The retained tasks are the entire navigation. A saved extension setting
 // cannot add another page or prevent the local gateway from being opened.
-func (p *page) upstreamNavigation(c *ui.Context) {
+func (p *page) upstreamNavigation() {
 	type destination struct {
 		label string
 		tab   int
@@ -30,8 +31,8 @@ func (p *page) upstreamNavigation(c *ui.Context) {
 			current = i
 		}
 	}
-	ui.Column(c).FillWidth().Gap(kit.HeadingGap).Disabled(p.navigationLocked()).Children(func() {
-		kit.Tabs(c, &current, tabs, func(apply func()) {
+	ui.Column().Style(s.Width(s.Fill), s.Gap(kit.HeadingGap)).Disabled(p.navigationLocked()).Children(func() {
+		kit.Tabs(&current, tabs, func(apply func()) {
 			change := func() {
 				apply()
 				e := entries[current]

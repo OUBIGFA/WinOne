@@ -3,7 +3,9 @@ package wintray
 import (
 	"context"
 	"strings"
+	"winone/modules/nativeui/bindui"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"winone/desktopmygo/core"
 	"winone/desktopmygo/i18n"
@@ -21,7 +23,7 @@ type installedAppPicker struct {
 	apps                  []applications.Application
 	icons                 map[string]*ui.Bitmap
 	selected              map[string]bool
-	list                  ui.ListState
+	list                  *ui.ScrollState
 	cancel                context.CancelFunc
 	generation            int
 }
@@ -68,7 +70,8 @@ func (p *page) loadInstalledApps() {
 				picker.icons[app.Key()] = ui.NewBitmap(app.Icon)
 			}
 		}
-		picker.list = ui.ListState{}
+
+		picker.list = ui.NewScrollState()
 	})
 }
 
@@ -99,29 +102,34 @@ func (p *page) addInstalledApplications(apps []applications.Application) {
 	}
 }
 
-func (p *page) installedApps(c *ui.Context) {
+func (p *page) installedApps() {
 	picker := p.installed
 	if picker == nil || !picker.open {
 		return
 	}
-	width, height := c.Size()
-	ui.Modal(c, &picker.open, func() {
-		ui.Column(c).Width(min(720, width-48)).Height(min(580, height-64)).MinHeight(0).Gap(16).Children(func() {
-			ui.Row(c).FillWidth().Gap(12).AlignItems(ui.Center).Children(func() {
-				kit.Heading(c, i18n.T("wintray.installedTitle")).Grow(1)
-				if kit.Button(c, i18n.T("wintray.installedRefresh"), nil, false).Disabled(picker.loading).Clicked() {
+
+	width, height := bindui.Size()
+
+	ui.Dialog(bindui.Value(&picker.open), func(_ ui.Element) {
+
+		ui.Column().Style(s.Width(min(720, width-48)), s.Height(min(580, height-64)), s.MinHeight(0), s.Gap(16)).Children(func() {
+			ui.Row().Style(s.Width(s.Fill), s.Gap(12), s.Align(s.Center)).Children(func() {
+				kit.Heading(i18n.T("wintray.installedTitle")).Style(s.Grow(1))
+				kit.Button(i18n.T("wintray.installedRefresh"), nil, false).Disabled(picker.loading).OnClick(bindui.Action(func() {
 					p.loadInstalledApps()
-				}
+				}))
 			})
-			if kit.TextInput(c, &picker.query).FillWidth().Label(i18n.T("wintray.installedSearch")).Placeholder(i18n.T("wintray.installedSearch")).Changed() {
-				picker.list = ui.ListState{}
-			}
-			if kit.Segmented(c, &picker.kind, []kit.SelectOption{
+
+			kit.TextInput(&picker.query).Style(s.Width(s.Fill)).Label(i18n.T("wintray.installedSearch")).Placeholder(i18n.T("wintray.installedSearch")).OnChange(bindui.Action(func() {
+
+				picker.list = ui.NewScrollState()
+			}))
+			if kit.Segmented(&picker.kind, []kit.SelectOption{
 				{Value: "all", Label: i18n.T("wintray.installedAll")},
 				{Value: "desktop", Label: i18n.T("wintray.installedDesktop")},
 				{Value: "store", Label: i18n.T("wintray.installedStore")},
 			}, i18n.T("wintray.installedTitle")) {
-				picker.list = ui.ListState{}
+				picker.list = ui.NewScrollState()
 			}
 			var filtered []applications.Application
 			query := strings.ToLower(strings.TrimSpace(picker.query))
@@ -134,59 +142,69 @@ func (p *page) installedApps(c *ui.Context) {
 					filtered = append(filtered, app)
 				}
 			}
-			ui.Column(c).FillWidth().Grow(1).MinHeight(0).Children(func() {
+			ui.Column().Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0)).Children(func() {
+
 				switch {
 				case picker.loading:
-					kit.Help(c, i18n.T("wintray.installedLoading"))
+					kit.Help(i18n.T("wintray.installedLoading"))
 				case picker.failure != "":
-					kit.Notice(c, kit.Failure, i18n.T("wintray.installedFailed"), picker.failure, nil)
+					kit.Notice(kit.Failure, i18n.T("wintray.installedFailed"), picker.failure, nil)
 				case len(filtered) == 0:
-					kit.Help(c, i18n.T("wintray.installedEmpty"))
+					kit.Help(i18n.T("wintray.installedEmpty"))
 				default:
-					ui.List(c, &picker.list, len(filtered), func(index int) {
-						app := filtered[index]
+
+					if picker.list == nil {
+						picker.list = ui.NewScrollState()
+					}
+					ui.List(filtered, func(app applications.Application) string { return app.Key() }, func(app applications.Application, _ ui.ListRow) {
 						key := app.Key()
-						t, palette := c.Theme(), kit.Colors(c)
+						palette := kit.Colors()
 						selected := picker.selected[key]
-						row := ui.Row(c).Key(key).FillWidth().Padding(8, 12).Gap(12).Radius(kit.ItemRadius).AlignItems(ui.Center)
+						row := ui.Row().Key(key).Style(s.Width(s.Fill), s.Padding(8, 12), s.Gap(12), s.Radius(kit.ItemRadius), s.Align(s.Center))
+
 						switch {
 						case selected:
-							row.Background(palette.Selected)
-						case row.Hovered():
-							row.Background(t.SurfaceHover)
+
+							row.Style(s.Background(palette.Selected))
+						default:
+							row.Style(s.Hover(s.Background(s.Palette.SurfaceHover)))
 						}
 						row.Children(func() {
-							choice := ui.Checkbox(c, &selected, "").Label(app.Name).Grow(1).Shrink(1).MinWidth(0).Description(strings.TrimSpace(app.Path + " " + app.Args))
+
+							choice := bindui.Checkbox(&selected, "").Label(app.Name).Style(s.Grow(1), s.Shrink(1), s.MinWidth(0)).Description(strings.TrimSpace(app.Path + " " + app.Args))
 							choice.Children(func() {
 								if icon := picker.icons[key]; icon != nil {
-									ui.Image(c, icon).Size(32, 32).Shrink(0)
+									ui.Image(icon).Style(s.Width(32), s.Height(32), s.NoShrink(true))
 								} else {
-									ui.Icon(c, icons.AppWindow).Size(32, 32).Shrink(0).TextColor(c.Theme().TextMuted)
+									ui.Icon(icons.AppWindow).Style(s.Width(32), s.Height(32), s.NoShrink(true), s.TextColor(s.Palette.TextMuted))
 								}
-								ui.Text(c, app.Name).SingleLine().Ellipsis("…").Grow(1).Shrink(1).MinWidth(0)
+								ui.Text(app.Name).Style(s.SingleLine(true), s.Ellipsis("…"), s.Grow(1), s.Shrink(1), s.MinWidth(0))
 							})
-							if choice.Changed() {
+
+							choice.OnChange(bindui.Action(func() {
 								if selected {
 									picker.selected[key] = true
 								} else {
 									delete(picker.selected, key)
 								}
-							}
+							}))
 							kind := "wintray.installedDesktop"
 							if applications.IsPath(app.Path) {
 								kind = "wintray.installedStore"
 							}
-							kit.Caption(c, i18n.T(kind)).Shrink(0)
+							kit.Caption(i18n.T(kind)).Style(s.NoShrink(true))
 						})
-					}).Fill().MinHeight(0).Label(i18n.T("wintray.installedTitle"))
+					}).TrackScroll(picker.list).Style(s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0)).Label(i18n.T("wintray.installedTitle"))
 				}
 			})
-			ui.Row(c).FillWidth().Gap(12).AlignItems(ui.Center).Children(func() {
-				kit.Caption(c, i18n.T("wintray.installedSelected", "count", len(picker.selected))).Grow(1)
-				if kit.Button(c, i18n.T("common.cancel"), nil, false).Clicked() {
+			ui.Row().Style(s.Width(s.Fill), s.Gap(12), s.Align(s.Center)).Children(func() {
+				kit.Caption(i18n.T("wintray.installedSelected", "count", len(picker.selected))).Style(s.Grow(1))
+
+				kit.Button(i18n.T("common.cancel"), nil, false).OnClick(bindui.Action(func() {
 					picker.open = false
-				}
-				if kit.PrimaryButton(c, i18n.T("wintray.installedAdd"), icons.Plus, false).Disabled(picker.loading || picker.failure != "" || len(picker.selected) == 0 || p.blocked()).Clicked() {
+				}))
+
+				kit.PrimaryButton(i18n.T("wintray.installedAdd"), icons.Plus, false).Disabled(picker.loading || picker.failure != "" || len(picker.selected) == 0 || p.blocked()).OnClick(bindui.Action(func() {
 					var selected []applications.Application
 					for _, app := range picker.apps {
 						if picker.selected[app.Key()] {
@@ -195,7 +213,7 @@ func (p *page) installedApps(c *ui.Context) {
 					}
 					p.addInstalledApplications(selected)
 					picker.selected, picker.open = map[string]bool{}, false
-				}
+				}))
 			})
 		})
 	})

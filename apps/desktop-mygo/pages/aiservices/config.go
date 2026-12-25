@@ -200,6 +200,7 @@ type configuration struct {
 	Providers       []providerDoc                  `json:"providers"`
 	Tasks           map[string]widgets.AISelection `json:"tasks"`
 	ShowReasoning   *bool                          `json:"showReasoning,omitempty"`
+	AutoGrowResults bool                           `json:"autoGrowResults,omitempty"`
 	AutoRetranslate *bool                          `json:"autoRetranslate,omitempty"`
 	MagpieSettings  *magpieDoc                     `json:"magpieSettings,omitempty"`
 }

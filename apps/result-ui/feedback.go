@@ -3,6 +3,7 @@ package resultui
 import (
 	"github.com/egoist/mygo/ui"
 	"time"
+	"winone/modules/nativeui/bindui"
 )
 
 // Feedback is owned by the panel, not by a transient row index. Dismissal must
@@ -30,7 +31,8 @@ func (p *Panel) setNotice(value string) {
 
 // The UI clock schedules one wake-up; repeated actions restart the interval
 // without a background timer that could expire a newer notice.
-func (f *feedbackVisibility) update(c *ui.Context) {
+func (f *feedbackVisibility) update() {
+	c := ui.Current()
 	if f.content == "" || f.dismissed {
 		return
 	}
@@ -38,7 +40,8 @@ func (f *feedbackVisibility) update(c *ui.Context) {
 		f.until = c.Now().Add(5 * time.Second)
 	}
 	if remaining := f.until.Sub(c.Now()); remaining > 0 {
-		c.After(remaining)
+
+		bindui.After(remaining)
 	} else {
 		f.dismissed = true
 	}

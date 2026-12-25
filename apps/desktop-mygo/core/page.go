@@ -1,18 +1,16 @@
 package core
 
-import "github.com/egoist/mygo/ui"
-
 // Page is one page of the window: a module's settings or a tool.
 type Page interface {
 	// View builds the page inside the shell's content frame.
-	View(c *ui.Context)
+	View()
 }
 
 // PageFunc adapts a view function to Page.
-type PageFunc func(c *ui.Context)
+type PageFunc func()
 
 // View implements Page.
-func (f PageFunc) View(c *ui.Context) { f(c) }
+func (f PageFunc) View() { f() }
 
 // Layout says how the shell frames a page.
 type Layout int

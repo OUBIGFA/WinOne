@@ -9,8 +9,7 @@ import (
 	"sync"
 	"testing"
 	"time"
-
-	"github.com/egoist/mygo/ui"
+	"winone/modules/nativeui/bindui"
 
 	"winone/desktopmygo/i18n"
 	"winone/desktopmygo/testhost"
@@ -167,14 +166,14 @@ func (f *fakeAI) lastSave() map[string]any {
 	return f.saves[len(f.saves)-1]
 }
 
-func setup(t *testing.T) (*fakeAI, *testhost.Harness, *page, *ui.Tester) {
+func setup(t *testing.T) (*fakeAI, *testhost.Harness, *page, *bindui.Tester) {
 	i18n.SetLocale(i18n.Chinese)
 	f := newFakeAI(t)
 	h := testhost.New(t, f.handle)
 	p := newPage(h.Env)
 	// Most editor tests start in their own task area; production opens Home.
 	p.switchTab(tabCustom)
-	tt := ui.NewTester(p.View, 1100, 1600)
+	tt := bindui.NewTester(p.View, float32(1100), float32(1600))
 	settle(h, tt)
 	t.Cleanup(p.Close)
 	return f, h, p, tt
@@ -182,7 +181,7 @@ func setup(t *testing.T) (*fakeAI, *testhost.Harness, *page, *ui.Tester) {
 
 // settle also waits for the reads a frame starts: a tab or provider
 // shown for the first time reads its state as it draws.
-func settle(h *testhost.Harness, tt *ui.Tester) {
+func settle(h *testhost.Harness, tt *bindui.Tester) {
 	for range 3 {
 		h.Settle(tt)
 	}
@@ -190,7 +189,7 @@ func settle(h *testhost.Harness, tt *ui.Tester) {
 
 // shot saves what the tester shows when WINONE_SHOTS names a folder, as
 // visual evidence; tests pass without it.
-func shot(t *testing.T, tt *ui.Tester, name string) {
+func shot(t *testing.T, tt *bindui.Tester, name string) {
 	dir := os.Getenv("WINONE_SHOTS")
 	if dir == "" {
 		return
@@ -259,7 +258,7 @@ func TestNewKeysTravelApartAndSavedKeysAreRevealedOnRequest(t *testing.T) {
 	}
 	// Typing a new key is an edit that saves as a key update.
 	e.keyRows["primary"].text = "sk-new-456"
-	tt.Frame()
+	tt.Update()
 	h.Settle(tt)
 	if p.keys["one"]["primary"] != "sk-new-456" || !p.dirty() {
 		t.Fatalf("key edits %v", p.keys)
@@ -413,7 +412,7 @@ func TestTabsAskTheGuard(t *testing.T) {
 
 func TestRemovingAProviderClearsItsTasks(t *testing.T) {
 	_, h, p, _ := setup(t)
-	tt := ui.NewTester(p.View, 1100, 2000)
+	tt := bindui.NewTester(p.View, float32(1100), float32(2000))
 	settle(h, tt)
 	if err := tt.Click(i18n.T("ai.removeService")); err != nil {
 		t.Fatal(err)

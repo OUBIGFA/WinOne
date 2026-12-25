@@ -3,6 +3,7 @@ package capture
 import (
 	"encoding/json"
 	"testing"
+	"winone/modules/nativeui/bindui"
 
 	"github.com/egoist/mygo/ui"
 
@@ -38,7 +39,7 @@ func TestCanvasShortcutsDisclosureCustomStatusConflictAndReset(t *testing.T) {
 		return internalhost.Snapshot{Modules: []internalhost.Module{{ID: "capture", State: "disabled"}}}
 	}
 	p := newPage(h.Env)
-	tt := ui.NewTester(p.View, 1000, 1600)
+	tt := bindui.NewTester(p.View, float32(1000), float32(1600))
 	h.Settle(tt)
 	h.SetHandler(func(method string, params json.RawMessage) (any, error) {
 		switch method {
@@ -75,7 +76,7 @@ func TestCanvasShortcutsDisclosureCustomStatusConflictAndReset(t *testing.T) {
 	click(t, tt, "R")
 	h.Settle(tt)
 	tt.Key(0, ui.KeyO)
-	tt.Frame()
+	tt.Update()
 	h.Settle(tt)
 	if !tt.HasText("椭圆与矩形使用了相同的截图快捷键") && !tt.HasText("矩形与椭圆使用了相同的截图快捷键") {
 		t.Fatalf("expected conflict error, texts: %q", tt.Texts())
@@ -88,7 +89,7 @@ func TestCanvasShortcutsDisclosureCustomStatusConflictAndReset(t *testing.T) {
 	click(t, tt, "R")
 	h.Settle(tt)
 	tt.Key(0, ui.KeyF8)
-	tt.Frame()
+	tt.Update()
 	h.Settle(tt)
 	if p.canvasErr != "" || p.draft.Value.CanvasShortcuts["rectangle"] != "F8" {
 		t.Fatalf("expected F8 saved in draft, err=%q draft=%+v", p.canvasErr, p.draft.Value.CanvasShortcuts)
@@ -104,7 +105,7 @@ func TestCanvasShortcutsDisclosureCustomStatusConflictAndReset(t *testing.T) {
 	click(t, tt, "O")
 	h.Settle(tt)
 	tt.Key(0, ui.KeyDelete)
-	tt.Frame()
+	tt.Update()
 	h.Settle(tt)
 	if !tt.HasText("已停用 · 默认 O") || !tt.HasText("11 项 · 已改 2") {
 		t.Fatalf("expected disabled indicator, texts: %q", tt.Texts())
@@ -126,7 +127,7 @@ func TestCanvasShortcutsDisclosureCustomStatusConflictAndReset(t *testing.T) {
 
 	// Reset defaults restores nil map and makes draft dirty again until saved.
 	click(t, tt, "恢复默认")
-	tt.Frame()
+	tt.Update()
 	if p.draft.Value.CanvasShortcuts != nil || tt.HasText("已修改 · 默认 R") {
 		t.Fatalf("expected reset to defaults, draft=%+v", p.draft.Value.CanvasShortcuts)
 	}

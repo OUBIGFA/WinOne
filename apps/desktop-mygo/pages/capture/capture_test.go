@@ -8,7 +8,9 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"winone/modules/nativeui/bindui"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"winone/desktopmygo/core"
@@ -118,7 +120,7 @@ func aiDocumentFixture() map[string]any {
 	}
 }
 
-func setup(t *testing.T, disabled bool) (*fakeHost, *testhost.Harness, *page, *ui.Tester) {
+func setup(t *testing.T, disabled bool) (*fakeHost, *testhost.Harness, *page, *bindui.Tester) {
 	t.Helper()
 	i18n.SetLocale(i18n.Chinese)
 	fake := newFakeHost(t)
@@ -131,12 +133,12 @@ func setup(t *testing.T, disabled bool) (*fakeHost, *testhost.Harness, *page, *u
 		return internalhost.Snapshot{Modules: []internalhost.Module{{ID: "capture", State: state}}}
 	}
 	p := newPage(h.Env)
-	tt := ui.NewTester(p.View, 1000, 1200)
+	tt := bindui.NewTester(p.View, float32(1000), float32(1200))
 	h.Settle(tt)
 	return fake, h, p, tt
 }
 
-func click(t *testing.T, tt *ui.Tester, label string) {
+func click(t *testing.T, tt *bindui.Tester, label string) {
 	t.Helper()
 	if err := tt.Click(label); err != nil {
 		t.Fatalf("%v; texts %q", err, tt.Texts())
@@ -166,7 +168,7 @@ func TestLoadingStateAndModuleSwitchReadAgain(t *testing.T) {
 		return internalhost.Snapshot{Modules: []internalhost.Module{{ID: "capture", State: state}}}
 	}
 	p := newPage(h.Env)
-	tt := ui.NewTester(p.View, 1000, 800)
+	tt := bindui.NewTester(p.View, float32(1000), float32(800))
 	if !tt.HasText("正在加载设置") || tt.HasText("处理方式") {
 		t.Fatalf("before the answer %q", tt.Texts())
 	}
@@ -177,7 +179,7 @@ func TestLoadingStateAndModuleSwitchReadAgain(t *testing.T) {
 	// The module was turned on elsewhere: its settings come from its
 	// snapshot now, as React read them again on the disabled prop.
 	state = "running"
-	tt.Frame()
+	tt.Update()
 	h.Settle(tt)
 	if len(h.Called("capture.settings.get")) != 1 || len(h.Called("capture.snapshot")) != 1 {
 		t.Fatalf("calls %+v", h.Calls())
@@ -190,7 +192,7 @@ func TestLoadFailureShowsRetry(t *testing.T) {
 	fake.failGet = testhost.Error{Code: "configuration", Message: "capture unavailable"}
 	h := testhost.New(t, fake.handle)
 	p := newPage(h.Env)
-	tt := ui.NewTester(p.View, 1000, 800)
+	tt := bindui.NewTester(p.View, float32(1000), float32(800))
 	h.Settle(tt)
 	if !tt.HasText("capture unavailable") || tt.HasText("处理方式") {
 		t.Fatalf("texts %q", tt.Texts())
@@ -215,7 +217,7 @@ func TestSaveSendsWholeDocumentOnce(t *testing.T) {
 		t.Fatal("a checked box is an unsaved change")
 	}
 	h.Env.Persistence.Save.Run()
-	tt.Frame()
+	tt.Update()
 	if !h.Env.Persistence.Save.Busy {
 		t.Fatal("Save shows its work")
 	}
@@ -270,7 +272,7 @@ func TestUndoRevertsLocally(t *testing.T) {
 	}
 	calls := len(h.Calls())
 	h.Env.Persistence.Undo.Run()
-	tt.Frame()
+	tt.Update()
 	if p.draft.Value.PinAfterCapture || len(h.Calls()) != calls {
 		t.Fatal("Undo reverts the draft without the Host")
 	}
@@ -328,7 +330,7 @@ func TestChooseDirectoryKeepsPageBusyUntilAnswered(t *testing.T) {
 	}
 	h.Env.Persistence.Undo.Run()
 	h.Env.Dialogs = stubDialogs{Dialogs: h.Env.Dialogs, result: pickerResult{}, titles: &titles}
-	tt.Frame()
+	tt.Update()
 	click(t, tt, "选择目录")
 	h.Settle(tt)
 	if p.draft.Value.OutputDirectory != `C:\Images` {
@@ -349,7 +351,7 @@ func TestDropFolderOnSaveLocation(t *testing.T) {
 	_, h, p, tt := setup(t, true)
 	// Production places settings inside the shell's scroll surface. Exercise
 	// the same boundary now that collection preferences extend the page.
-	tt = ui.NewTester(func(c *ui.Context) { ui.Scroll(c).Fill().Children(func() { p.View(c) }) }, 1000, 900)
+	tt = bindui.NewTester(func() { ui.ScrollView().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() { p.View() }) }, float32(1000), float32(900))
 	folder := t.TempDir()
 	file := filepath.Join(folder, "a.txt")
 	if err := os.WriteFile(file, []byte("x"), 0o600); err != nil {
@@ -363,10 +365,10 @@ func TestDropFolderOnSaveLocation(t *testing.T) {
 			t.Fatal("no save location")
 		}
 		if at.Y+at.H > 850 {
-			tt.Scroll(980, 700, 0, at.Y-650)
+			tt.Scroll(ui.Point{X: 980, Y: 700}, 0, at.Y-650)
 			at, _ = tt.Find("保存目录")
 		}
-		if !tt.DropFiles(at.X+at.W/2, at.Y+at.H/2, paths...) {
+		if !tt.DropFiles(ui.Point{X: at.X + at.W/2, Y: at.Y + at.H/2}, paths...) {
 			t.Fatal("the save location takes dropped files")
 		}
 		h.Settle(tt)
@@ -393,7 +395,7 @@ func TestFileNamePreviewFollowsTheTemplate(t *testing.T) {
 		t.Fatal("an empty template waits for the user")
 	}
 	p.name.input.Focus()
-	tt.Frame()
+	tt.Update()
 	tt.Type("WinOne-{date}")
 	h.Settle(tt)
 	if !tt.HasText("示例: WinOne-20261031.png") {
@@ -427,10 +429,10 @@ func TestFileNamePreviewFollowsTheTemplate(t *testing.T) {
 func TestInvalidScrollDelayBlocksSaveAndLeadsToField(t *testing.T) {
 	for _, typed := range []string{"", "99", "2001", "300.5"} {
 		fake, h, p, tt := setup(t, true)
-		tt = ui.NewTester(func(c *ui.Context) { ui.Scroll(c).Fill().Children(func() { p.View(c) }) }, 1000, 900)
+		tt = bindui.NewTester(func() { ui.ScrollView().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() { p.View() }) }, float32(1000), float32(900))
 		click(t, tt, "滚动截图")
 		p.scrollField.Focus()
-		tt.Frame()
+		tt.Update()
 		tt.Key(ui.Cmd, ui.KeyA)
 		tt.Key(0, ui.KeyBackspace)
 		if typed != "" {
@@ -445,7 +447,7 @@ func TestInvalidScrollDelayBlocksSaveAndLeadsToField(t *testing.T) {
 		}
 		p.save()
 		if at, ok := tt.Find("检查滚动间隔"); ok && at.Y+at.H > 850 {
-			tt.Scroll(980, 700, 0, at.Y-650)
+			tt.Scroll(ui.Point{X: 980, Y: 700}, 0, at.Y-650)
 		}
 		click(t, tt, "检查滚动间隔")
 		if p.tab != tabScroll || p.scrollText != typed || !tt.Focused("滚动间隔（毫秒）") {
@@ -453,7 +455,7 @@ func TestInvalidScrollDelayBlocksSaveAndLeadsToField(t *testing.T) {
 		}
 		tt.Key(ui.Cmd, ui.KeyA)
 		tt.Type("500")
-		tt.Frame()
+		tt.Update()
 		h.Env.Persistence.Save.Run()
 		h.Settle(tt)
 		if len(fake.saved) != 1 || fake.saved[0]["scrollDelay"] != float64(500) {
@@ -466,14 +468,14 @@ func TestScrollDelayStepsWithKeysAndButtons(t *testing.T) {
 	_, _, p, tt := setup(t, true)
 	click(t, tt, "滚动截图")
 	p.scrollField.Focus()
-	tt.Frame()
+	tt.Update()
 	tt.Key(0, ui.KeyUp)
-	tt.Frame()
+	tt.Update()
 	if p.scrollText != "301" || p.draft.Value.ScrollDelay != 301 {
 		t.Fatalf("up %q %d", p.scrollText, p.draft.Value.ScrollDelay)
 	}
 	click(t, tt, "滚动间隔减 1 毫秒")
-	tt.Frame()
+	tt.Update()
 	if p.scrollText != "300" || p.draft.Value.ScrollDelay != 300 {
 		t.Fatalf("down %q", p.scrollText)
 	}
@@ -583,7 +585,7 @@ func TestSavingKeepsTheSettingsEditable(t *testing.T) {
 	_, h, p, tt := setup(t, true)
 	click(t, tt, "复制到剪贴板")
 	h.Env.Persistence.Save.Run()
-	tt.Frame()
+	tt.Update()
 	click(t, tt, "截图置顶")
 	if !p.draft.Value.PinAfterCapture {
 		t.Fatal("background saving blocked the next edit")
@@ -594,7 +596,7 @@ func TestSavingKeepsTheSettingsEditable(t *testing.T) {
 	}
 	// Discarding from the unsaved-change guard reverts in place.
 	h.Env.Activity.Discard()
-	tt.Frame()
+	tt.Update()
 	if p.draft.Value.PinAfterCapture {
 		t.Fatal("discarding reverts the draft")
 	}
@@ -645,7 +647,7 @@ func TestAITranslationWithAModel(t *testing.T) {
 	if !ok {
 		t.Fatal("no translation engine")
 	}
-	tt.ClickAt(builtin.X+builtin.W+40, builtin.Y+builtin.H/2)
+	tt.ClickAt(ui.Point{X: builtin.X + builtin.W + 40, Y: builtin.Y + builtin.H/2})
 	if p.ai.draft.Value.Engine != "llm" || !tt.HasText("翻译提示词") || tt.HasText("翻译时将识别文字发送到 Google") {
 		t.Fatalf("engine %q texts %q", p.ai.draft.Value.Engine, tt.Texts())
 	}

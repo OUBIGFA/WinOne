@@ -48,7 +48,7 @@ const (
 	wmCopyData      = 0x004A
 	copyInstance    = 1542
 	maxNotification = 65536
-	hwndMessage     = ^uintptr(2) // HWND_MESSAGE
+	hwndMessage     = ^uintptr(2)  // HWND_MESSAGE
 	gwlpUserData    = ^uintptr(20) // GWLP_USERDATA (-21)
 	smtoBlock       = 0x0001
 	smtoAbortIfHung = 0x0002

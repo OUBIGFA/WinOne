@@ -2,9 +2,9 @@ package aiservices
 
 import (
 	"encoding/json"
-	"github.com/egoist/mygo/ui"
 	"testing"
 	"time"
+	"winone/modules/nativeui/bindui"
 )
 
 func TestBackgroundSaveKeepsLaterProviderAndKeyEdits(t *testing.T) {
@@ -19,10 +19,10 @@ func TestBackgroundSaveKeepsLaterProviderAndKeyEdits(t *testing.T) {
 		}
 		return fake.handle(method, params)
 	})
-	tt := ui.NewTester(func(c *ui.Context) { h.Env.Persistence.BeginFrame(); p.View(c); h.Env.Persistence.Tick(c, false) }, 1100, 1600)
+	tt := bindui.NewTester(func() { h.Env.Persistence.BeginFrame(); p.View(); h.Env.Persistence.Tick(false) }, float32(1100), float32(1600))
 	p.draft.Value.find("one").Name = "first"
 	p.changeKey("one", "primary", new("first-secret"))
-	tt.Frame()
+	tt.Update()
 	tt.Advance(time.Second)
 	select {
 	case <-started:
@@ -40,7 +40,7 @@ func TestBackgroundSaveKeepsLaterProviderAndKeyEdits(t *testing.T) {
 	}
 	p.draft.Value.find("one").Name = "latest"
 	p.changeKey("one", "primary", new("latest-secret"))
-	tt.Frame()
+	tt.Update()
 	close(release)
 	release = nil
 	h.Settle(tt)

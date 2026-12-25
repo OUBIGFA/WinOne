@@ -2,7 +2,9 @@ package aiservices
 
 import (
 	"strings"
+	"winone/modules/nativeui/bindui"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"winone/desktopmygo/i18n"
 	"winone/desktopmygo/kit"
@@ -12,7 +14,8 @@ import (
 
 // Selection is local to each provider tab. The dialog's final action changes
 // only the shared draft; the existing save still commits the whole edit once.
-func (p *page) providerBulkDialog(c *ui.Context) {
+func (p *page) providerBulkDialog() {
+	c := ui.Current()
 	if !p.bulkProvidersOpen || p.draft == nil || p.tab != tabCustom && p.tab != tabAccounts {
 		return
 	}
@@ -38,30 +41,30 @@ func (p *page) providerBulkDialog(c *ui.Context) {
 		title = "aiBulkProviders.titleAccounts"
 	}
 	locked := p.locked()
-	confirmed := kit.Dialog(c, &p.bulkProvidersOpen, kit.DialogOptions{
+	confirmed := kit.Dialog(&p.bulkProvidersOpen, kit.DialogOptions{
 		Title:   i18n.T(title),
 		Confirm: i18n.T("aiBulkProviders.remove"), Cancel: i18n.T("common.cancel"), Danger: true,
 		ConfirmDisabled: locked || count == 0, Busy: locked, Width: 560,
 		Note: i18n.T("aiBulkProviders.selected", "count", count, "total", len(providers)),
 		Header: func() {
-			kit.Help(c, i18n.T("aiExperience.selectionHint"))
-			kit.TextInput(c, &query).FillWidth().Label(i18n.T("aiBulkProviders.search")).Placeholder(i18n.T("aiBulkProviders.search")).AutoFocus().Disabled(locked)
-			p.bulkProviderSearch[p.tab] = query
-			ui.Row(c).FillWidth().Gap(8).Children(func() {
-				if kit.GhostButton(c, i18n.T("aiBulkProviders.all"), icons.Check, false).Disabled(locked || count == len(providers)).Clicked() {
+			kit.Help(i18n.T("aiExperience.selectionHint"))
+			kit.TextInput(&query).Style(s.Width(s.Fill)).Label(i18n.T("aiBulkProviders.search")).Placeholder(i18n.T("aiBulkProviders.search")).AutoFocus().Disabled(locked).OnChange(func() { p.bulkProviderSearch[p.tab] = query })
+			ui.Row().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
+
+				kit.GhostButton(i18n.T("aiBulkProviders.all"), icons.Check, false).Disabled(locked || count == len(providers)).OnClick(bindui.Action(func() {
 					for _, pr := range providers {
 						selected[pr.ID] = true
 					}
-				}
-				if kit.GhostButton(c, i18n.T("aiBulkProviders.none"), icons.X, false).Disabled(locked || count == 0).Clicked() {
+				}))
+				kit.GhostButton(i18n.T("aiBulkProviders.none"), icons.X, false).Disabled(locked || count == 0).OnClick(bindui.Action(func() {
 					clear(selected)
-				}
+				}))
 			})
 		},
 		Body: func() {
 			query := strings.ToLower(strings.TrimSpace(query))
 			shown := 0
-			ui.Column(c).FillWidth().Gap(4).Children(func() {
+			ui.Column().Style(s.Width(s.Fill), s.Gap(4)).Children(func() {
 				for index, pr := range providers {
 					name := pr.Name
 					if strings.TrimSpace(name) == "" {
@@ -72,28 +75,29 @@ func (p *page) providerBulkDialog(c *ui.Context) {
 					}
 					shown++
 					on := selected[pr.ID]
-					row := ui.CheckboxBase(c.Key(pr.ID), &on).FillWidth().MinHeight(52).Gap(12).Padding(12).
-						Radius(c.Theme().Radius).AlignItems(ui.Center).Label(i18n.T("aiBulkProviders.pick", "name", name)).Disabled(locked)
-					if row.Changed() {
+
+					row := bindui.CheckBase(&on).Key(pr.ID).Style(s.Width(s.Fill), s.MinHeight(52), s.Gap(12), s.Padding(12), s.Radius(c.Theme().Radius), s.Align(s.Center)).Label(i18n.T("aiBulkProviders.pick", "name", name)).Disabled(locked)
+
+					row.OnChange(bindui.Action(func() {
 						if on {
 							selected[pr.ID] = true
 						} else {
 							delete(selected, pr.ID)
 						}
-					}
-					if row.Hovered() {
-						row.Background(c.Theme().SurfaceHover)
-					}
+					}))
+
+					row.Style(s.Hover(s.Background(s.Palette.SurfaceHover)))
 					row.Children(func() {
-						kit.CheckMark(c, on, row.Hovered())
-						widgets.ProviderIcon(c, p.env, pr.mark(), 20)
-						kit.Label(c, name).Grow(1).Shrink(1).MinWidth(0).SingleLine()
-						kit.Caption(c, i18n.T("aiBulkProviders.models", "count", len(pr.Models))).Shrink(0).SingleLine()
+
+						kit.CheckMark(on, row)
+						widgets.ProviderIcon(p.env, pr.mark(), 20)
+						kit.Label(name).Style(s.Grow(1), s.Shrink(1), s.MinWidth(0), s.SingleLine(true))
+						kit.Caption(i18n.T("aiBulkProviders.models", "count", len(pr.Models))).Style(s.NoShrink(true), s.SingleLine(true))
 					})
 				}
 			})
 			if shown == 0 {
-				kit.Help(c, i18n.T("aiBulkProviders.noMatch"))
+				kit.Help(i18n.T("aiBulkProviders.noMatch"))
 			}
 		},
 	})

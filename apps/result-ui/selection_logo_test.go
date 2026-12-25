@@ -3,13 +3,13 @@ package resultui
 import (
 	"bytes"
 	"fmt"
-	"github.com/egoist/mygo/ui"
 	"image/png"
 	"os"
 	"path/filepath"
 	"testing"
 	"winone/internal/branding"
 	"winone/internal/resultwindow"
+	"winone/modules/nativeui/bindui"
 )
 
 func TestToolbarKeepsTheCompleteOriginalLogo(t *testing.T) {
@@ -32,12 +32,12 @@ func TestToolbarLogoSwitchesThemeWithoutClipping(t *testing.T) {
 	c := NewController(nil, resultwindow.Initial{Source: "selection", Toolbar: true, Language: "zh-CN", Theme: "light"})
 	defer c.close()
 	width, height := c.ToolbarDimensions()
-	tt := ui.NewTester(c.View, width, height)
+	tt := bindui.NewTester(c.View, float32(width), float32(height))
 	for _, scale := range []float32{1, 1.5, 2, 3} {
 		tt.SetScale(scale)
 		for _, theme := range []string{"light", "dark", "light"} {
 			c.Panel.Theme = theme
-			tt.Frame()
+			tt.Update()
 			slot, ok := tt.Find("拖动工具栏")
 			if !ok {
 				t.Fatal("missing logo")

@@ -66,6 +66,7 @@ func run() error {
 	mygo.App.SetLanguages("en", "zh-Hans")
 	defer resultui.ShutdownSpeech()
 	controllers := map[string]*resultui.Controller{}
+	var vocabulary resultui.VocabularyBook
 	open := func(input *resultwindow.Initial) {
 		if input == nil || input.HostPID != initial.HostPID || input.Pipe != initial.Pipe || (input.Mode != "ocr" && input.Mode != "translate" && input.Mode != "chat") {
 			return
@@ -74,6 +75,7 @@ func run() error {
 			return
 		}
 		controller := resultui.NewController(client, *input)
+		vocabulary.Attach(controller)
 		// Event closures retain this launch descriptor for window identity only.
 		// Keep no second copy of Quick drafts or source content after handoff.
 		input.Text = ""
@@ -125,7 +127,7 @@ func run() error {
 				}
 			}
 			for _, c := range controllers {
-				if !c.Toolbar && !c.Panel.Pinned {
+				if !c.Toolbar && !c.Panel.Pinned && !c.ExportingVocabulary() {
 					c.CloseWindow()
 				}
 			}
@@ -173,6 +175,7 @@ func run() error {
 							command.Initial.State = nil
 						}
 						c.Panel.FocusComposer = true
+						c.RefreshView()
 						c.Window.Show()
 					}
 				case "read-selection":

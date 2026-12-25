@@ -1,30 +1,32 @@
 package aiservices
 
 import (
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"slices"
 	"winone/desktopmygo/i18n"
 	"winone/desktopmygo/kit"
 	"winone/desktopmygo/kit/icons"
+	"winone/modules/nativeui/bindui"
 )
 
 func homeT(key string) string { return i18n.T("aiHome." + key) }
 
-func (p *page) homeView(c *ui.Context) {
+func (p *page) homeView() {
 	if p.draft == nil {
 		return
 	}
 	// Home holds the everyday model and result behavior. Connections remain
 	// directly reachable through the provider tabs and the compact preview.
-	ui.Column(c).FillWidth().Gap(kit.GroupGap).Children(func() {
-		p.quickStart(c)
-		p.defaultModelView(c)
-		p.responseBehaviorView(c)
-		kit.Group(c, nil, i18n.T("aiUpdate.runtime"), "", func() {
+	ui.Column().Style(style.Width(style.Fill), style.Gap(kit.GroupGap)).Children(func() {
+		p.quickStart()
+		p.defaultModelView()
+		p.responseBehaviorView()
+		kit.Group(nil, i18n.T("aiUpdate.runtime"), "", func() {
 			s := p.draft.Value.settings()
-			kit.Toggle(c, &s.HideRequestText, i18n.T("aiUpdate.hideText"), i18n.T("aiUpdate.hideTextHint")).Disabled(p.locked())
-			kit.Stack(c, i18n.T("aiUpdate.timeZone"), i18n.T("aiUpdate.timeZoneHint"), func() {
-				kit.TextInput(c, &s.TimeZone).FillWidth().Placeholder("Asia/Shanghai").Label(i18n.T("aiUpdate.timeZone")).Disabled(p.locked())
+			kit.Toggle(&s.HideRequestText, i18n.T("aiUpdate.hideText"), i18n.T("aiUpdate.hideTextHint")).Disabled(p.locked())
+			kit.Stack(i18n.T("aiUpdate.timeZone"), i18n.T("aiUpdate.timeZoneHint"), func() {
+				kit.TextInput(&s.TimeZone).Style(style.Width(style.Fill)).Placeholder("Asia/Shanghai").Label(i18n.T("aiUpdate.timeZone")).Disabled(p.locked())
 			})
 		})
 	})
@@ -35,7 +37,7 @@ func (p *page) homeView(c *ui.Context) {
 // It reads the draft, so a step turns done as the user makes it, and it
 // leaves the page once all three are done. Each step's action opens the
 // existing tab or picker; the guide adds no settings of its own.
-func (p *page) quickStart(c *ui.Context) {
+func (p *page) quickStart() {
 	d := &p.draft.Value
 	var first, withModels *provider
 	for i := range d.Providers {
@@ -66,64 +68,70 @@ func (p *page) quickStart(c *ui.Context) {
 	locked := p.locked()
 	full := len(d.Providers) >= maxProviders
 	// The current step's first action is the page's primary action.
-	action := func(step int, label string, icon *ui.SVG, disabled bool) bool {
+	action := func(step int, label string, icon *ui.SVG, disabled bool) ui.Element {
 		if step == current {
-			return kit.PrimaryButton(c, label, icon, false).Disabled(locked || disabled).Clicked()
+
+			return kit.PrimaryButton(label, icon, false).Disabled(locked || disabled)
 		}
-		return kit.Button(c, label, icon, false).Disabled(locked || disabled).Clicked()
+
+		return kit.Button(label, icon, false).Disabled(locked || disabled)
 	}
-	kit.Group(c, nil, homeT("startTitle"), "", func() {
-		setupStep(c, 1, steps[0], homeT("stepProvider"), homeT("stepProviderHint"), func() {
-			if action(0, i18n.T("ai.addPreset"), icons.PlugZap, full) {
+	kit.Group(nil, homeT("startTitle"), "", func() {
+		setupStep(1, steps[0], homeT("stepProvider"), homeT("stepProviderHint"), func() {
+			action(0, i18n.T("ai.addPreset"), icons.PlugZap, full).OnClick(bindui.Action(func() {
 				p.switchTab(tabCustom)
 				p.presetSearch, p.choosingPreset = "", true
 				p.loadCatalog()
-			}
-			if kit.Button(c, homeT("signIn"), icons.UserRound, false).Disabled(locked || full).Clicked() {
+			}))
+
+			kit.Button(homeT("signIn"), icons.UserRound, false).Disabled(locked || full).OnClick(bindui.Action(func() {
 				p.switchTab(tabAccounts)
 				p.agentSearch, p.choosingAgent = "", true
 				p.loadCatalog()
-			}
+			}))
 		})
-		setupStep(c, 2, steps[1], homeT("stepModels"), homeT("stepModelsHint"), func() {
+		setupStep(2, steps[1], homeT("stepModels"), homeT("stepModelsHint"), func() {
 			if first == nil {
 				return
 			}
-			if action(1, homeT("openModels"), icons.ListChecks, false) {
+			action(1, homeT("openModels"), icons.ListChecks, false).OnClick(bindui.Action(func() {
 				p.openProvider(first.ID)
-			}
+			}))
 		})
-		setupStep(c, 3, steps[2], homeT("stepDefault"), homeT("stepDefaultHint"), nil)
+		setupStep(3, steps[2], homeT("stepDefault"), homeT("stepDefaultHint"), nil)
 	})
 }
 
 // setupStep is a row of the quick start: its number, or a check once
 // done, its task and the action that does it.
-func setupStep(c *ui.Context, n int, done bool, title, help string, actions func()) {
-	t, palette := c.Theme(), kit.Colors(c)
-	ui.Row(c.Key(n)).FillWidth().MinHeight(kit.RowMinHeight).Padding(kit.RowPadY, kit.RowPadX).GapX(24).GapY(8).
-		AlignItems(ui.Center).AlignContent(ui.Center).Wrap().Children(func() {
-		ui.Row(c).Basis(260).Grow(1).Shrink(1).Gap(12).AlignItems(ui.Start).Children(func() {
-			mark := ui.Row(c).Width(24).Height(24).Radius(kit.PillRadius).Shrink(0).Justify(ui.Center).AlignItems(ui.Center)
+func setupStep(n int, done bool, title, help string, actions func()) {
+	palette := kit.Colors()
+	ui.Row().Key(n).Style(style.Width(style.Fill), style.MinHeight(kit.RowMinHeight), style.Padding(kit.RowPadY, kit.RowPadX), style.GapX(24), style.GapY(8), style.Align(style.Center), style.AlignContent(style.Center), style.Wrap(true)).Children(func() {
+		ui.Row().Style(style.Basis(260), style.Grow(1), style.Shrink(1), style.Gap(12), style.Align(style.Start)).Children(func() {
+			mark := ui.Row().Style(style.Width(24), style.Height(24), style.Radius(kit.PillRadius), style.NoShrink(true), style.Justify(style.Center), style.Align(style.Center))
 			if done {
-				mark.Background(palette.SuccessSoft).Children(func() {
-					ui.Icon(c, icons.Check).FontSize(14).TextColor(t.Success)
+
+				mark.Style(style.Background(palette.SuccessSoft)).Children(func() {
+					ui.Icon(icons.Check).Style(style.FontSize(14), style.TextColor(style.Palette.Success))
 				})
 			} else {
-				mark.Background(t.Surface).Border(1, palette.Hairline).Children(func() {
-					ui.Text(c, kit.Itoa(n)).FontSize(kit.CaptionSize(c)).TextColor(t.TextMuted)
+
+				mark.Style(style.Background(style.Palette.Surface), style.BorderWidth(1), style.BorderColor(palette.Hairline)).Children(func() {
+					ui.Text(kit.Itoa(n)).Style(style.FontSize(kit.CaptionSize()), style.TextColor(style.Palette.TextMuted))
 				})
 			}
-			ui.Column(c).Grow(1).Shrink(1).MinWidth(0).Gap(4).Children(func() {
-				label := kit.Label(c, title)
+			ui.Column().Style(style.Grow(1), style.Shrink(1), style.MinWidth(0), style.Gap(4)).Children(func() {
+				label := kit.Label(title)
 				if done {
-					label.TextColor(t.TextMuted)
+
+					label.Style(style.TextColor(style.Palette.TextMuted))
 				}
-				kit.Help(c, help)
+				kit.Help(help)
 			})
 		})
+
 		if actions != nil && !done {
-			ui.Row(c).Shrink(0).Gap(8).Wrap().AlignItems(ui.Center).Children(actions)
+			ui.Row().Style(style.NoShrink(true), style.Gap(8), style.Wrap(true), style.Align(style.Center)).Children(actions)
 		}
 	})
 }

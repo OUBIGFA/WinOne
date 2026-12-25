@@ -5,7 +5,9 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"winone/modules/nativeui/bindui"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"winone/desktopmygo/core"
 	"winone/desktopmygo/i18n"
@@ -27,12 +29,13 @@ type accountExportResult struct {
 
 // Account files are read only for an explicit import, sent once, then dropped.
 // The native page never persists or displays their credential contents.
-func (a *accountPanel) importView(c *ui.Context, request accountRequest, disabled bool) {
+func (a *accountPanel) importView(request accountRequest, disabled bool) {
 	p := a.p
-	kit.Group(c, icons.FolderUp, nativeT("importAccounts"), a.importHint, func() {
-		kit.Stack(c, "", "", func() {
-			area := ui.Row(c).FillWidth().Gap(8).Wrap().Children(func() {
-				if kit.Button(c, nativeT("chooseAccountFiles"), icons.FolderOpen, false).Disabled(disabled).Clicked() {
+	kit.Group(icons.FolderUp, nativeT("importAccounts"), a.importHint, func() {
+		kit.Stack("", "", func() {
+			area := ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Wrap(true)).Children(func() {
+
+				kit.Button(nativeT("chooseAccountFiles"), icons.FolderOpen, false).Disabled(disabled).OnClick(bindui.Action(func() {
 					a.importBusy = true
 					owner := a.owner
 					core.Go(p.env, func() ([]string, error) { return p.env.Dialogs.PickFiles(nativeT("chooseAccountFiles"), core.Filter{}) }, func(paths []string, err error) {
@@ -46,9 +49,9 @@ func (a *accountPanel) importView(c *ui.Context, request accountRequest, disable
 							a.importPaths, a.importResults = paths, nil
 						}
 					})
-				}
+				}))
 			})
-			widgets.DropArea(c, p.env, area, widgets.DropFiles, true, disabled, func(paths []string, err error) {
+			widgets.DropArea(p.env, area, widgets.DropFiles, true, disabled, func(paths []string, err error) {
 				if err != nil {
 					a.err = err.Error()
 				} else {
@@ -56,21 +59,22 @@ func (a *accountPanel) importView(c *ui.Context, request accountRequest, disable
 				}
 			})
 			for _, path := range a.importPaths {
-				kit.Help(c, filepath.Base(path))
+				kit.Help(filepath.Base(path))
 			}
 			if request.Agent == "codex" {
-				kit.Toggle(c, &a.accessOnly, nativeT("accessOnly"), nativeT("accessOnlyHint")).Disabled(disabled)
+				kit.Toggle(&a.accessOnly, nativeT("accessOnly"), nativeT("accessOnlyHint")).Disabled(disabled)
 				if !a.accessOnly {
-					kit.Help(c, nativeT("importRotates"))
+					kit.Help(nativeT("importRotates"))
 				}
 			}
-			ui.Row(c).FillWidth().Gap(8).Wrap().Children(func() {
-				if kit.Button(c, nativeT("confirmImport"), icons.FolderUp, a.importBusy).Disabled(disabled || len(a.importPaths) == 0).Clicked() {
+			ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Wrap(true)).Children(func() {
+				kit.Button(nativeT("confirmImport"), icons.FolderUp, a.importBusy).Disabled(disabled || len(a.importPaths) == 0).OnClick(bindui.Action(func() {
 					a.importAccounts(request)
-				}
-				if kit.GhostButton(c, i18n.T("common.cancel"), nil, false).Disabled(disabled || len(a.importPaths) == 0).Clicked() {
+				}))
+
+				kit.GhostButton(i18n.T("common.cancel"), nil, false).Disabled(disabled || len(a.importPaths) == 0).OnClick(bindui.Action(func() {
 					a.importPaths = nil
-				}
+				}))
 			})
 			for _, result := range a.importResults {
 				label := nativeT("import." + result.Status)
@@ -81,7 +85,7 @@ func (a *accountPanel) importView(c *ui.Context, request accountRequest, disable
 				if name == "" {
 					name = result.filename
 				}
-				kit.Help(c, name+" · "+label).Role(ui.RoleStatus)
+				kit.Help(name + " · " + label).Role(ui.RoleStatus)
 			}
 		})
 	})
@@ -142,13 +146,13 @@ func (a *accountPanel) importAccounts(request accountRequest) {
 	})
 }
 
-func (a *accountPanel) exportView(c *ui.Context, request accountRequest, disabled bool) {
-	kit.Group(c, icons.Save, nativeT("exportAccounts"), kit.Visible(nativeT("exportHint")), func() {
-		kit.Stack(c, "", "", func() {
+func (a *accountPanel) exportView(request accountRequest, disabled bool) {
+	kit.Group(icons.Save, nativeT("exportAccounts"), kit.Visible(nativeT("exportHint")), func() {
+		kit.Stack("", "", func() {
 			if a.exportFormat == "" {
 				a.exportFormat = "sub2api"
 			}
-			nativeSelect(c, nativeT("exportFormat"), &a.exportFormat, options("sub2api", "Sub2API", "cliproxyapi", "CLIProxyAPI"), disabled)
+			nativeSelect(nativeT("exportFormat"), &a.exportFormat, options("sub2api", "Sub2API", "cliproxyapi", "CLIProxyAPI"), disabled)
 			if a.exportUsers == nil {
 				a.exportUsers = map[string]bool{}
 				for _, account := range a.accounts {
@@ -156,16 +160,19 @@ func (a *accountPanel) exportView(c *ui.Context, request accountRequest, disable
 				}
 			}
 			var users []string
+
 			for _, account := range a.accounts {
 				on := a.exportUsers[account.User]
-				if ui.Checkbox(c.Key(account.User), &on, account.User).Disabled(disabled).Changed() {
+
+				bindui.Checkbox(&on, account.User).Key(account.User).Disabled(disabled).OnChange(bindui.Action(func() {
 					a.exportUsers[account.User] = on
-				}
+				}))
 				if on {
 					users = append(users, account.User)
 				}
 			}
-			if kit.Button(c, nativeT("chooseExportPath"), icons.Save, a.importBusy).Disabled(disabled || len(users) == 0).Clicked() {
+
+			kit.Button(nativeT("chooseExportPath"), icons.Save, a.importBusy).Disabled(disabled || len(users) == 0).OnClick(bindui.Action(func() {
 				p, owner, format := a.p, a.owner, a.exportFormat
 				users := append([]string(nil), users...)
 				a.importBusy, a.err = true, ""
@@ -198,12 +205,12 @@ func (a *accountPanel) exportView(c *ui.Context, request accountRequest, disable
 						a.exportFiles, a.exportSkipped = out.Files, out.Skipped
 					}
 				})
-			}
+			}))
 			for _, path := range a.exportFiles {
-				kit.Help(c, path).Selectable()
+				kit.Help(path).Selectable()
 			}
 			for _, skipped := range a.exportSkipped {
-				kit.Help(c, skipped.User+" · "+nativeT("exportSkipped")).Role(ui.RoleStatus)
+				kit.Help(skipped.User + " · " + nativeT("exportSkipped")).Role(ui.RoleStatus)
 			}
 		})
 	})

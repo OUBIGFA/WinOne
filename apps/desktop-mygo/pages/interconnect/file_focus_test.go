@@ -2,10 +2,10 @@ package interconnect
 
 import (
 	"fmt"
-	"github.com/egoist/mygo/ui"
 	"slices"
 	"testing"
 	"winone/desktopmygo/i18n"
+	"winone/modules/nativeui/bindui"
 )
 
 // After adding content, both senders give the list the space used by the
@@ -17,11 +17,11 @@ func TestSelectedFilesBecomeTheTransferContent(t *testing.T) {
 		h := interconnectHost(t, general{}, &calls)
 		p := newTransferPanel(h.Env, cloud)
 		p.add([]string{`C:\Documents\Quarterly report.pdf`, `D:\Photos\holiday.jpg`})
-		tt := ui.NewTester(func(c *ui.Context) { p.composer(c, true, false) }, 560, 1100)
+		tt := bindui.NewTester(func() { p.composer(true, false) }, float32(560), float32(1100))
 		h.Settle(tt)
 		for _, locale := range []string{i18n.Chinese, i18n.English} {
 			i18n.SetLocale(locale)
-			h.Shots(t, fmt.Sprintf("selected-files-%s-%t", locale, cloud), func(c *ui.Context) { p.composer(c, true, false) }, 900, nil)
+			h.Shots(t, fmt.Sprintf("selected-files-%s-%t", locale, cloud), func() { p.composer(true, false) }, 900, nil)
 		}
 		i18n.SetLocale(i18n.Chinese)
 		if tt.HasText(tr("drop")) {
@@ -64,7 +64,7 @@ func TestLargeFileSelectionKeepsSendingWithinReach(t *testing.T) {
 		}
 		for _, locale := range []string{i18n.Chinese, i18n.English} {
 			i18n.SetLocale(locale)
-			tt := ui.NewTester(func(c *ui.Context) { p.composer(c, true, false) }, 560, 900)
+			tt := bindui.NewTester(func() { p.composer(true, false) }, float32(560), float32(900))
 			h.Settle(tt)
 			label := tr("sendSelection")
 			if cloud {
@@ -79,7 +79,7 @@ func TestLargeFileSelectionKeepsSendingWithinReach(t *testing.T) {
 					t.Errorf("file content exceeds window: %q %+v", text, b)
 				}
 			}
-			h.Shots(t, fmt.Sprintf("file-batch-%s-%t", locale, cloud), func(c *ui.Context) { p.composer(c, true, false) }, 900, nil)
+			h.Shots(t, fmt.Sprintf("file-batch-%s-%t", locale, cloud), func() { p.composer(true, false) }, 900, nil)
 		}
 	}
 }

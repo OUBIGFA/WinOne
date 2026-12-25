@@ -3,6 +3,7 @@ package shell
 import (
 	"encoding/json"
 	"testing"
+	"winone/modules/nativeui/bindui"
 
 	"github.com/egoist/mygo/ui"
 	"winone/desktopmygo/core"
@@ -30,9 +31,9 @@ func TestClosingShellFeedbackDoesNotRemoveUnsavedCloseProtection(t *testing.T) {
 	s := New(h.Env, window, Options{Directory: h.Env.Directory})
 	s.loaded = true
 	s.snapshot.RuntimeWarning = "Current runtime warning"
-	s.instance = core.PageFunc(func(c *ui.Context) { ui.Text(c, "Unchanged saved and unsaved content") })
+	s.instance = core.PageFunc(func() { ui.Text("Unchanged saved and unsaved content") })
 	h.Env.Activity.Report("draft", true, false, nil)
-	tt := ui.NewTester(s.View, 1000, 900)
+	tt := bindui.NewTester(s.View, float32(1000), float32(900))
 	t.Cleanup(s.Discarded)
 	if err := tt.Click(i18n.T("notices.dismiss")); err != nil {
 		t.Fatal(err)

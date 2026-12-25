@@ -5,7 +5,9 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"winone/modules/nativeui/bindui"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"winone/desktopmygo/i18n"
@@ -172,69 +174,72 @@ func (s *scenes) openAssignment() {
 	s.assign, s.assignOpen, s.err = a, true, ""
 }
 
-func (s *scenes) View(c *ui.Context, disabled bool) {
+func (s *scenes) View(disabled bool) {
+	c := ui.Current()
 	t := s.t
 	d := t.draft
-	theme, pal := c.Theme(), kit.Colors(c)
+	theme, pal := c.Theme(), kit.Colors()
 	ordered := orderedScopes(d.Scopes)
 	scope, scopeIndex, hasScope := s.scope()
-	ui.Column(c).FillWidth().Gap(16).Children(func() {
-		ui.Row(c).FillWidth().Justify(ui.End).Children(func() {
-			if kit.Button(c, i18n.T("stroke.addScope"), icons.Plus, false).Disabled(disabled || len(d.Scopes) >= 64).Clicked() {
+	ui.Column().Style(style.Width(style.Fill), style.Gap(16)).Children(func() {
+		ui.Row().Style(style.Width(style.Fill), style.Justify(style.End)).Children(func() {
+			kit.Button(i18n.T("stroke.addScope"), icons.Plus, false).Disabled(disabled || len(d.Scopes) >= 64).OnClick(bindui.Action(func() {
 				s.addScope()
-			}
+			}))
 		})
 		if s.err != "" && !s.interacting() {
-			kit.Notice(c, kit.Failure, "", s.err, nil)
+			kit.Notice(kit.Failure, "", s.err, nil)
 		}
 		// The scenes beside their content; one column in a narrow window.
-		ui.Row(c).FillWidth().GapX(20).GapY(16).Wrap().AlignItems(ui.Start).Children(func() {
-			ui.Column(c).Basis(220).Grow(0).Shrink(1).MinWidth(180).Gap(4).Role(ui.RoleGroup).Label(i18n.T("stroke.scopes")).
+		ui.Row().Style(style.Width(style.Fill), style.GapX(20), style.GapY(16), style.Wrap(true), style.Align(style.Start)).Children(func() {
+			ui.Column().Style(style.Basis(220), style.Grow(0), style.Shrink(1), style.MinWidth(180), style.Gap(4)).Role(ui.RoleGroup).Label(i18n.T("stroke.scopes")).
 				Children(func() {
+
 					for _, item := range ordered {
 						index := slices.IndexFunc(d.Scopes, func(sc stroke.Scope) bool { return sc.ID == item.ID })
 						selected := hasScope && item.ID == scope.ID
-						row := ui.Row(c.Key(item.ID)).FillWidth().Gap(8).AlignItems(ui.Center).Padding(0, 8, 0, 0).Radius(kit.ItemRadius)
+						row := ui.Row().Key(item.ID).Style(style.Width(style.Fill), style.Gap(8), style.Align(style.Center), style.Padding(0, 8, 0, 0), style.Radius(kit.ItemRadius))
 						if selected {
-							row.Background(theme.SurfaceHover)
+
+							row.Style(style.Background(style.Palette.SurfaceHover))
 						}
 						row.Children(func() {
-							b := ui.ButtonBase(c).Grow(1).MinWidth(0).MinHeight(44).Padding(12, 8).Gap(8).Justify(ui.Start).AlignItems(ui.Center).
-								Radius(theme.Radius).Label(item.Name).Description(item.Name).Checked(selected).Disabled(disabled)
+							b := ui.ButtonBase().Style(style.Grow(1), style.MinWidth(0), style.MinHeight(44), style.Padding(12, 8), style.Gap(8), style.Justify(style.Start), style.Align(style.Center), style.Radius(theme.Radius)).Label(item.Name).Description(item.Name).Checked(selected).Disabled(disabled)
 							b.Children(func() {
-								ui.Icon(c, sceneIcon(item)).FontSize(16).Shrink(0).TextColor(theme.TextMuted)
-								ui.Text(c, item.Name).SingleLine().Ellipsis("…").MinWidth(0)
+								ui.Icon(sceneIcon(item)).Style(style.FontSize(16), style.NoShrink(true), style.TextColor(style.Palette.TextMuted))
+								ui.Text(item.Name).Style(style.SingleLine(true), style.Ellipsis("…"), style.MinWidth(0))
 							})
-							if b.Clicked() {
+
+							b.OnClick(bindui.Action(func() {
 								t.scopeID, s.err = item.ID, ""
-							}
+							}))
 							state := "stroke.sceneDisabled"
 							if item.Enabled {
 								state = "stroke.sceneEnabled"
 							}
-							kit.Switch(c, &d.Scopes[index].Enabled).Label(i18n.T("stroke.scopeEnabled", "name", item.Name)).
+							kit.Switch(&d.Scopes[index].Enabled).Label(i18n.T("stroke.scopeEnabled", "name", item.Name)).
 								Description(i18n.T(state)).Disabled(disabled)
 						})
 					}
 				})
-			ui.Column(c).Basis(320).Grow(1).Shrink(1).MinWidth(0).Gap(12).Children(func() {
+			ui.Column().Style(style.Basis(320), style.Grow(1), style.Shrink(1), style.MinWidth(0), style.Gap(12)).Children(func() {
 				if !hasScope {
-					kit.Help(c, i18n.T("stroke.emptyScenes"))
+					kit.Help(i18n.T("stroke.emptyScenes"))
 					return
 				}
-				s.content(c, scope, disabled, pal.Hairline)
+				s.content(scope, disabled, pal.Hairline)
 			})
 		})
 	})
 	if hasScope {
-		s.settingsDialog(c, scopeIndex, disabled)
-		s.editorDialog(c, scope, disabled)
-		s.assignDialog(c, scope, disabled)
+		s.settingsDialog(scopeIndex, disabled)
+		s.editorDialog(scope, disabled)
+		s.assignDialog(scope, disabled)
 	}
 }
 
 // content is the chosen scene: its actions with their gestures.
-func (s *scenes) content(c *ui.Context, scope stroke.Scope, disabled bool, hairline ui.Color) {
+func (s *scenes) content(scope stroke.Scope, disabled bool, hairline style.Color) {
 	t := s.t
 	d := t.draft
 	entries := sceneActions(*d, scope)
@@ -245,63 +250,67 @@ func (s *scenes) content(c *ui.Context, scope stroke.Scope, disabled bool, hairl
 	case "global":
 		hint = "stroke.globalSceneHint"
 	}
-	kit.SectionHeading(c, nil, scope.Name, i18n.T(hint))
-	ui.Row(c).Gap(8).Wrap().AlignItems(ui.Center).Children(func() {
-		if kit.Button(c, i18n.T("stroke.assignGesture"), icons.Plus, false).Disabled(disabled).Clicked() {
+	kit.SectionHeading(nil, scope.Name, i18n.T(hint))
+	ui.Row().Style(style.Gap(8), style.Wrap(true), style.Align(style.Center)).Children(func() {
+		kit.Button(i18n.T("stroke.assignGesture"), icons.Plus, false).Disabled(disabled).OnClick(bindui.Action(func() {
 			s.openAssignment()
-		}
-		if kit.GhostButton(c, i18n.T("stroke.sceneSettings"), icons.Settings, false).Disabled(disabled).Clicked() {
+		}))
+
+		kit.GhostButton(i18n.T("stroke.sceneSettings"), icons.Settings, false).Disabled(disabled).OnClick(bindui.Action(func() {
 			s.settingsOpen, s.classesScope = true, ""
-		}
-		kit.Caption(c, i18n.T("stroke.sceneActionCount", "count", len(entries)))
+		}))
+		kit.Caption(i18n.T("stroke.sceneActionCount", "count", len(entries)))
 	})
-	kit.Help(c, i18n.T("stroke.drawInstruction", "button", i18n.T("stroke."+d.TriggerButton)))
+	kit.Help(i18n.T("stroke.drawInstruction", "button", i18n.T("stroke."+d.TriggerButton)))
 	options := gestureOptions(*d)
-	ui.Column(c).FillWidth().BorderWidth(1, 0, 0, 0).BorderColor(hairline).Role(ui.RoleList).Label(i18n.T("stroke.sceneGestures")).
+	ui.Column().Style(style.Width(style.Fill), style.BorderColor(hairline), style.BorderWidth(1, 0, 0, 0)).Role(ui.RoleList).Label(i18n.T("stroke.sceneGestures")).
 		Children(func() {
+
 			for _, entry := range entries {
 				pack, action := entry.pack, entry.action
-				ui.Row(c.Key(pack.ID+"/"+action.ID)).FillWidth().Padding(16, 0).GapX(16).GapY(12).Wrap().AlignItems(ui.Center).
-					BorderWidth(0, 0, 1, 0).BorderColor(hairline).Role(ui.RoleListItem).Label(i18n.T("stroke.sceneAction", "name", action.Name)).
+				ui.Row().Key(pack.ID+"/"+action.ID).Style(style.Width(style.Fill), style.Padding(16, 0), style.GapX(16), style.GapY(12), style.Wrap(true), style.Align(style.Center), style.BorderColor(hairline), style.BorderWidth(0, 0, 1, 0)).Role(ui.RoleListItem).Label(i18n.T("stroke.sceneAction", "name", action.Name)).
 					Children(func() {
-						ui.Row(c).Size(64, 48).Shrink(0).Justify(ui.Center).AlignItems(ui.Center).Children(func() {
+						ui.Row().Style(style.Width(64), style.Height(48), style.NoShrink(true), style.Justify(style.Center), style.Align(style.Center)).Children(func() {
 							if g, ok := findGesture(*d, action.Gesture); ok {
-								gestureThumbnail(c, g, d.Pen.Color)
+								gestureThumbnail(g, d.Pen.Color)
 							} else {
-								ui.Icon(c, icons.Mouse).FontSize(24).TextColor(c.Theme().TextMuted)
+								ui.Icon(icons.Mouse).Style(style.FontSize(24), style.TextColor(style.Palette.TextMuted))
 							}
 						})
-						ui.Column(c).Basis(160).Grow(1).Shrink(1).MinWidth(0).Gap(4).Children(func() {
-							kit.Strong(c, action.Name)
-							kit.Help(c, pack.Name)
+						ui.Column().Style(style.Basis(160), style.Grow(1), style.Shrink(1), style.MinWidth(0), style.Gap(4)).Children(func() {
+							kit.Strong(action.Name)
+							kit.Help(pack.Name)
 							if entry.overriddenBy != "" {
-								kit.Help(c, i18n.T("stroke.overriddenAction", "name", entry.overriddenBy))
+								kit.Help(i18n.T("stroke.overriddenAction", "name", entry.overriddenBy))
 							}
 						})
 						gesture := action.Gesture
-						changed, trigger := kit.Select(c, &gesture, options)
+						changed, trigger := kit.Select(&gesture, options)
 						trigger.Label(i18n.T("stroke.gestureFor", "name", action.Name)).Disabled(disabled)
 						if changed {
 							s.updateAction(pack.ID, action.ID, func(a *stroke.Action) { a.Gesture = gesture })
 						}
-						ui.Row(c).Gap(4).AlignItems(ui.Center).Shrink(0).Children(func() {
+						ui.Row().Style(style.Gap(4), style.Align(style.Center), style.NoShrink(true)).Children(func() {
 							on := action.Enabled
-							if kit.Switch(c, &on).Label(i18n.T("stroke.enableAction", "name", action.Name)).Disabled(disabled).Changed() {
+
+							kit.Switch(&on).Label(i18n.T("stroke.enableAction", "name", action.Name)).Disabled(disabled).OnChange(bindui.Action(func() {
 								s.updateAction(pack.ID, action.ID, func(a *stroke.Action) { a.Enabled = on })
-							}
+							}))
 							label := i18n.T("stroke.editNamedAction", "name", action.Name)
-							if kit.IconButton(c, icons.CodeXml, label).Disabled(disabled).Clicked() {
+
+							kit.IconButton(icons.CodeXml, label).Disabled(disabled).OnClick(bindui.Action(func() {
 								s.editor, s.editorOpen, s.err = &sceneEditor{pack.ID, action.ID}, true, ""
 								s.editName, s.editCode = action.Name, action.Code
-							}
+							}))
 						})
 					})
 			}
+
 			if len(entries) == 0 {
-				ui.Column(c).Padding(16, 0).Children(func() { kit.Help(c, i18n.T("stroke.emptyScene")) })
+				ui.Column().Style(style.Padding(16, 0)).Children(func() { kit.Help(i18n.T("stroke.emptyScene")) })
 			}
 		})
-	kit.Help(c, i18n.T("stroke.sceneEditHint"))
+	kit.Help(i18n.T("stroke.sceneEditHint"))
 }
 
 func findGesture(p stroke.Preferences, id string) (stroke.Gesture, bool) {
@@ -320,7 +329,7 @@ func splitLines(text string) []string {
 
 // settingsDialog edits the chosen scene: its name, what it matches and
 // the packages it uses.
-func (s *scenes) settingsDialog(c *ui.Context, index int, disabled bool) {
+func (s *scenes) settingsDialog(index int, disabled bool) {
 	if !s.settingsOpen || index < 0 {
 		s.settingsOpen = false
 		return
@@ -332,24 +341,24 @@ func (s *scenes) settingsDialog(c *ui.Context, index int, disabled bool) {
 		s.classesScope, s.classes = scope.ID, strings.Join(scope.WindowClasses, "\n")
 	}
 	s.pathPicker.env, s.rulePicker.env = t.env, t.env
-	kit.Dialog(c, &s.settingsOpen, kit.DialogOptions{
+	kit.Dialog(&s.settingsOpen, kit.DialogOptions{
 		Title: i18n.T("stroke.sceneSettings"), Message: i18n.T("stroke.sceneSettingsHint"), Width: 640,
 		Confirm: i18n.T("stroke.doneEditing"),
 		Body: func() {
-			kit.Stack(c, i18n.T("stroke.scopeName"), "", func() {
-				kit.TextInput(c, &scope.Name).FillWidth().Label(i18n.T("stroke.scopeName")).Disabled(disabled)
+			kit.Stack(i18n.T("stroke.scopeName"), "", func() {
+				kit.TextInput(&scope.Name).Style(style.Width(style.Fill)).Label(i18n.T("stroke.scopeName")).Disabled(disabled)
 			})
-			kit.Row(c, i18n.T("stroke.scopeKind"), "", func() {
-				kit.Segmented(c, &scope.Kind, []kit.SelectOption{
+			kit.Row(i18n.T("stroke.scopeKind"), "", func() {
+				kit.Segmented(&scope.Kind, []kit.SelectOption{
 					{Value: "explorer-folders", Label: i18n.T("stroke.explorerFolders")},
 					{Value: "application", Label: i18n.T("stroke.application")},
 					{Value: "global", Label: i18n.T("stroke.global")},
 				}, i18n.T("stroke.scopeKind"))
 			})
 			if scope.Kind == "application" {
-				kit.Stack(c, i18n.T("stroke.scopePath"), "", func() {
-					in := kit.TextInput(c, &scope.ProcessPath).FillWidth().Font(kit.MonoFont).Label(i18n.T("stroke.scopePath")).Disabled(disabled)
-					widgets.DropArea(c, t.env, in, widgets.DropFiles, false, disabled, func(paths []string, err error) {
+				kit.Stack(i18n.T("stroke.scopePath"), "", func() {
+					in := kit.TextInput(&scope.ProcessPath).Style(style.Width(style.Fill), style.Font(kit.MonoFont)).Label(i18n.T("stroke.scopePath")).Disabled(disabled)
+					widgets.DropArea(t.env, in, widgets.DropFiles, false, disabled, func(paths []string, err error) {
 						if err != nil {
 							s.err = err.Error()
 							return
@@ -358,55 +367,60 @@ func (s *scenes) settingsDialog(c *ui.Context, index int, disabled bool) {
 							d.Scopes[i].ProcessPath = paths[0]
 						}
 					})
-					s.pathPicker.View(c, disabled, func(target strokeWindow) {
+					s.pathPicker.View(disabled, func(target strokeWindow) {
 						if i := slices.IndexFunc(d.Scopes, func(sc stroke.Scope) bool { return sc.ID == s.classesScope }); i >= 0 {
 							d.Scopes[i].ProcessPath = target.ProcessPath
 						}
 					})
 				})
 			}
-			ui.Collapsible(c, i18n.T("stroke.advancedScope"), &s.advanced, func() {
-				ui.Column(c).FillWidth().Gap(12).Padding(8, 0, 0, 0).Children(func() {
+
+			ui.Collapsible(i18n.T("stroke.advancedScope"), bindui.Value(&s.advanced), func() {
+				ui.Column().Style(style.Width(style.Fill), style.Gap(12), style.Padding(8, 0, 0, 0)).Children(func() {
 					if scope.Kind == "application" {
-						kit.Stack(c, i18n.T("stroke.scopePattern"), i18n.T("stroke.pathRuleHint"), func() {
-							area := ui.TextArea(c, &scope.Pattern).FillWidth().MinHeight(72).Font(kit.MonoFont).
+						kit.Stack(i18n.T("stroke.scopePattern"), i18n.T("stroke.pathRuleHint"), func() {
+
+							area := bindui.Area(&scope.Pattern).Style(style.Width(style.Fill), style.MinHeight(72), style.Font(kit.MonoFont)).
 								Label(i18n.T("stroke.scopePattern")).Disabled(disabled)
-							widgets.DropArea(c, t.env, area, widgets.DropFiles, true, disabled, func(paths []string, err error) {
+							widgets.DropArea(t.env, area, widgets.DropFiles, true, disabled, func(paths []string, err error) {
 								if err != nil {
 									s.err = err.Error()
 									return
 								}
 								s.appendPatterns(paths, false)
 							})
-							s.rulePicker.View(c, disabled, func(target strokeWindow) { s.appendPatterns([]string{target.ProcessPath}, true) })
+							s.rulePicker.View(disabled, func(target strokeWindow) { s.appendPatterns([]string{target.ProcessPath}, true) })
 						})
 					}
-					kit.Stack(c, i18n.T("stroke.windowClasses"), "", func() {
-						if ui.TextArea(c, &s.classes).FillWidth().MinHeight(72).Font(kit.MonoFont).
-							Label(i18n.T("stroke.windowClasses")).Disabled(disabled).Changed() {
+					kit.Stack(i18n.T("stroke.windowClasses"), "", func() {
+
+						bindui.Area(&s.classes).Style(style.Width(style.Fill), style.MinHeight(72), style.Font(kit.MonoFont)).
+							Label(i18n.T("stroke.windowClasses")).Disabled(disabled).OnChange(bindui.Action(func() {
 							scope.WindowClasses = splitLines(s.classes)
-						}
+						}))
 					})
-					kit.Stack(c, i18n.T("stroke.scopePackages"), i18n.T("stroke.packageOrder"), func() {
+					kit.Stack(i18n.T("stroke.scopePackages"), i18n.T("stroke.packageOrder"), func() {
 						for _, pack := range d.ActionPackages {
 							on := slices.Contains(scope.Packages, pack.ID)
-							if ui.Checkbox(c.Key(pack.ID), &on, pack.Name).Disabled(disabled).Changed() {
+
+							bindui.Checkbox(&on, pack.Name).Key(pack.ID).Disabled(disabled).OnChange(bindui.Action(func() {
 								if on {
 									scope.Packages = append(slices.Clone(scope.Packages), pack.ID)
 								} else {
 									scope.Packages = slices.DeleteFunc(slices.Clone(scope.Packages), func(id string) bool { return id == pack.ID })
 								}
-							}
+							}))
 						}
 					})
 				})
-			}).FontSize(kit.HelpSize(c))
+			}).Style(style.FontSize(kit.HelpSize()))
 			if s.err != "" {
-				kit.Notice(c, kit.Failure, "", s.err, nil)
+				kit.Notice(kit.Failure, "", s.err, nil)
 			}
 		},
 		Actions: func() {
-			if kit.GhostButton(c, i18n.T("stroke.removeScope"), icons.Trash2, false).Disabled(disabled).Clicked() {
+
+			kit.GhostButton(i18n.T("stroke.removeScope"), icons.Trash2, false).Disabled(disabled).OnClick(bindui.Action(func() {
 				removed := scope.ID
 				ordered := orderedScopes(d.Scopes)
 				d.Scopes = slices.DeleteFunc(slices.Clone(d.Scopes), func(sc stroke.Scope) bool { return sc.ID == removed })
@@ -418,7 +432,7 @@ func (s *scenes) settingsDialog(c *ui.Context, index int, disabled bool) {
 					}
 				}
 				s.settingsOpen = false
-			}
+			}))
 		},
 	})
 }
@@ -448,7 +462,7 @@ func (s *scenes) appendPatterns(paths []string, clearPath bool) {
 
 // editorDialog edits one of the scene's actions; an edit to a package
 // other scenes share copies it for this scene first.
-func (s *scenes) editorDialog(c *ui.Context, scope stroke.Scope, disabled bool) {
+func (s *scenes) editorDialog(scope stroke.Scope, disabled bool) {
 	if s.editor == nil {
 		return
 	}
@@ -470,52 +484,55 @@ func (s *scenes) editorDialog(c *ui.Context, scope stroke.Scope, disabled bool) 
 		return
 	}
 	editor := *s.editor
-	kit.Dialog(c, &s.editorOpen, kit.DialogOptions{
+	kit.Dialog(&s.editorOpen, kit.DialogOptions{
 		Title: i18n.T("stroke.editAction"), Message: i18n.T("stroke.sceneEditHint"), Width: 720,
 		Confirm: i18n.T("stroke.doneEditing"),
 		Body: func() {
-			kit.Stack(c, i18n.T("stroke.actionName"), "", func() {
-				if kit.TextInput(c, &s.editName).FillWidth().Label(i18n.T("stroke.actionName")).Disabled(disabled).Changed() {
+			kit.Stack(i18n.T("stroke.actionName"), "", func() {
+
+				kit.TextInput(&s.editName).Style(style.Width(style.Fill)).Label(i18n.T("stroke.actionName")).Disabled(disabled).OnChange(bindui.Action(func() {
 					name := s.editName
 					s.updateAction(editor.packageID, editor.actionID, func(a *stroke.Action) { a.Name = name })
-				}
+				}))
 			})
-			kit.Stack(c, i18n.T("stroke.actionGesture"), "", func() {
+			kit.Stack(i18n.T("stroke.actionGesture"), "", func() {
 				gesture := action.Gesture
-				changed, trigger := kit.Select(c, &gesture, gestureOptions(*d))
+				changed, trigger := kit.Select(&gesture, gestureOptions(*d))
 				trigger.Label(i18n.T("stroke.actionGesture")).Disabled(disabled)
 				if changed {
 					s.updateAction(editor.packageID, editor.actionID, func(a *stroke.Action) { a.Gesture = gesture })
 				}
 				if _, custom := findGesture(*d, action.Gesture); custom {
-					ui.Row(c).Children(func() {
-						if kit.GhostButton(c, i18n.T("stroke.manageTrail"), nil, false).Disabled(disabled).Clicked() {
+					ui.Row().Children(func() {
+
+						kit.GhostButton(i18n.T("stroke.manageTrail"), nil, false).Disabled(disabled).OnClick(bindui.Action(func() {
 							t.gestureID, t.tab = action.Gesture, gesturesTrails
 							s.editor, s.editorOpen = nil, false
-						}
+						}))
 					})
 				}
 			})
-			kit.Stack(c, i18n.T("stroke.actionCode"), "", func() {
-				if ui.TextArea(c, &s.editCode).FillWidth().MinHeight(256).Font(kit.MonoFont).Label(i18n.T("stroke.actionCode")).
-					Disabled(disabled).Changed() {
+			kit.Stack(i18n.T("stroke.actionCode"), "", func() {
+
+				bindui.Area(&s.editCode).Style(style.Width(style.Fill), style.MinHeight(256), style.Font(kit.MonoFont)).Label(i18n.T("stroke.actionCode")).
+					Disabled(disabled).OnChange(bindui.Action(func() {
 					code := s.editCode
 					s.updateAction(editor.packageID, editor.actionID, func(a *stroke.Action) { a.Code = code })
-				}
-				kit.HelpHint(c, i18n.T("stroke.markHint"))
-				kit.Help(c, i18n.T("stroke.scriptHint"))
+				}))
+				kit.HelpHint(i18n.T("stroke.markHint"))
+				kit.Help(i18n.T("stroke.scriptHint"))
 			})
 			if s.err != "" {
-				kit.Notice(c, kit.Failure, "", s.err, nil)
+				kit.Notice(kit.Failure, "", s.err, nil)
 			}
 		},
 		Actions: func() {
-			if kit.GhostButton(c, i18n.T("stroke.removeSceneAction"), icons.Trash2, false).Disabled(disabled).Clicked() {
+			kit.GhostButton(i18n.T("stroke.removeSceneAction"), icons.Trash2, false).Disabled(disabled).OnClick(bindui.Action(func() {
 				next, err := removeSceneAction(*d, scope.ID, editor.packageID, editor.actionID)
 				if s.apply(next, err) {
 					s.editor, s.editorOpen = nil, false
 				}
-			}
+			}))
 		},
 	})
 	if !s.editorOpen {
@@ -525,7 +542,7 @@ func (s *scenes) editorDialog(c *ui.Context, scope stroke.Scope, disabled bool) 
 
 // assignDialog adds an action to the scene: a copy of an existing one,
 // or a script of the user's, with its gesture.
-func (s *scenes) assignDialog(c *ui.Context, scope stroke.Scope, disabled bool) {
+func (s *scenes) assignDialog(scope stroke.Scope, disabled bool) {
 	if s.assign == nil {
 		return
 	}
@@ -542,13 +559,13 @@ func (s *scenes) assignDialog(c *ui.Context, scope stroke.Scope, disabled bool) 
 		options = append(options, kit.SelectOption{Value: source.value, Label: source.label})
 	}
 	options = append(options, kit.SelectOption{Value: "custom", Label: i18n.T("stroke.customAction")})
-	add := kit.Dialog(c, &s.assignOpen, kit.DialogOptions{
+	add := kit.Dialog(&s.assignOpen, kit.DialogOptions{
 		Title: i18n.T("stroke.assignGesture"), Message: i18n.T("stroke.assignGestureHint"), Width: 640,
 		Cancel: i18n.T("stroke.cancelAssignment"), Confirm: i18n.T("stroke.addToScene"),
 		ConfirmDisabled: disabled || strings.TrimSpace(a.name) == "",
 		Body: func() {
-			kit.Stack(c, i18n.T("stroke.chooseAction"), "", func() {
-				changed, trigger := kit.Select(c, &a.source, options)
+			kit.Stack(i18n.T("stroke.chooseAction"), "", func() {
+				changed, trigger := kit.Select(&a.source, options)
 				trigger.Label(i18n.T("stroke.chooseAction")).Disabled(disabled)
 				if changed {
 					a.name, a.code = i18n.T("stroke.newAction"), ""
@@ -560,27 +577,29 @@ func (s *scenes) assignDialog(c *ui.Context, scope stroke.Scope, disabled bool) 
 					a.codeOpen = a.source == "custom"
 				}
 			})
-			kit.Stack(c, i18n.T("stroke.actionName"), "", func() {
-				kit.TextInput(c, &a.name).FillWidth().Label(i18n.T("stroke.actionName")).Disabled(disabled)
+			kit.Stack(i18n.T("stroke.actionName"), "", func() {
+				kit.TextInput(&a.name).Style(style.Width(style.Fill)).Label(i18n.T("stroke.actionName")).Disabled(disabled)
 			})
-			kit.Stack(c, i18n.T("stroke.actionGesture"), "", func() {
-				_, trigger := kit.Select(c, &a.gesture, gestureOptions(*d))
+			kit.Stack(i18n.T("stroke.actionGesture"), "", func() {
+				_, trigger := kit.Select(&a.gesture, gestureOptions(*d))
 				trigger.Label(i18n.T("stroke.actionGesture")).Disabled(disabled)
 				if g, ok := findGesture(*d, a.gesture); ok {
-					ui.Row(c).Gap(12).AlignItems(ui.Center).Children(func() {
-						gestureThumbnail(c, g, d.Pen.Color)
-						kit.Help(c, i18n.T("stroke.assignmentPreview", "button", i18n.T("stroke."+d.TriggerButton), "gesture", g.Name, "action", a.name)).Shrink(1)
+					ui.Row().Style(style.Gap(12), style.Align(style.Center)).Children(func() {
+						gestureThumbnail(g, d.Pen.Color)
+						kit.Help(i18n.T("stroke.assignmentPreview", "button", i18n.T("stroke."+d.TriggerButton), "gesture", g.Name, "action", a.name)).Style(style.Shrink(1))
 					})
 				}
 			})
-			ui.Collapsible(c, i18n.T("stroke.actionCode"), &a.codeOpen, func() {
-				ui.Column(c).FillWidth().Gap(8).Padding(8, 0, 0, 0).Children(func() {
-					ui.TextArea(c, &a.code).FillWidth().MinHeight(192).Font(kit.MonoFont).Label(i18n.T("stroke.actionCode")).Disabled(disabled)
-					kit.Help(c, i18n.T("stroke.scriptHint"))
+
+			ui.Collapsible(i18n.T("stroke.actionCode"), bindui.Value(&a.codeOpen), func() {
+				ui.Column().Style(style.Width(style.Fill), style.Gap(8), style.Padding(8, 0, 0, 0)).Children(func() {
+
+					bindui.Area(&a.code).Style(style.Width(style.Fill), style.MinHeight(192), style.Font(kit.MonoFont)).Label(i18n.T("stroke.actionCode")).Disabled(disabled)
+					kit.Help(i18n.T("stroke.scriptHint"))
 				})
-			}).FontSize(kit.HelpSize(c))
+			}).Style(style.FontSize(kit.HelpSize()))
 			if s.err != "" {
-				kit.Notice(c, kit.Failure, "", s.err, nil)
+				kit.Notice(kit.Failure, "", s.err, nil)
 			}
 		},
 	})

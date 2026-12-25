@@ -2,10 +2,12 @@ package aiservices
 
 import (
 	"encoding/json"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"testing"
 	"winone/desktopmygo/i18n"
 	"winone/internal/ai"
+	"winone/modules/nativeui/bindui"
 )
 
 func TestUpdatedProviderControlsSaveAndReopen(t *testing.T) {
@@ -17,7 +19,9 @@ func TestUpdatedProviderControlsSaveAndReopen(t *testing.T) {
 	pr.Routing = "pace-drain"
 	pr.KeyBalanceAuth = map[string]ai.KeyBalanceAuth{"primary": {Token: new("fixture-balance"), User: "42"}}
 	e.preferenceAccount = "primary"
-	tt := ui.NewTester(func(c *ui.Context) { ui.Column(c).FillWidth().Children(func() { e.accountPreferences(c, pr, false) }) }, 900, 2400)
+	tt := bindui.NewTester(func() {
+		ui.Column().Style(s.Width(s.Fill)).Children(func() { e.accountPreferences(pr, false) })
+	}, float32(900), float32(2400))
 	settle(h, tt)
 	shot(t, tt, "ai-updated-provider-options")
 	for _, label := range []string{i18n.T("aiUpdate.agentAccounts"), i18n.T("aiUpdate.balanceAuth"), i18n.T("aiUpdate.balanceToken")} {
@@ -44,7 +48,7 @@ func TestUpdatedProviderControlsSaveAndReopen(t *testing.T) {
 
 func TestPrivacyToggleChangesSavedRuntimeChoice(t *testing.T) {
 	f, h, p, _ := setup(t)
-	tt := ui.NewTester(func(c *ui.Context) { ui.Column(c).FillWidth().Children(func() { p.homeView(c) }) }, 900, 1600)
+	tt := bindui.NewTester(func() { ui.Column().Style(s.Width(s.Fill)).Children(func() { p.homeView() }) }, float32(900), float32(1600))
 	settle(h, tt)
 	shot(t, tt, "ai-updated-common-options")
 	if err := tt.Click(i18n.T("aiUpdate.hideText")); err != nil {

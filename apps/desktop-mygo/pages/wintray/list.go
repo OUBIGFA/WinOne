@@ -2,7 +2,9 @@ package wintray
 
 import (
 	"strconv"
+	"winone/modules/nativeui/bindui"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"winone/desktopmygo/i18n"
@@ -27,100 +29,108 @@ const (
 // programList shows the programs in starting order: each with its icon,
 // name, tray collection and position, chosen by a click,
 // Enter or Space, and moved by dragging or by choosing its position.
-func (p *page) programList(c *ui.Context) {
+func (p *page) programList() {
 	apps := p.apps()
-	ui.Column(c).Fill().Padding(12).Gap(4).Children(func() {
+	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(12), s.Gap(4)).Children(func() {
 		// Column headings, which assistive technology skips: each row
 		// names its own controls.
-		ui.Row(c).FillWidth().Shrink(0).Padding(0, 12, 8, 12).Gap(8).Role(ui.RoleNone).Children(func() {
-			ui.Box(c).Width(32).Shrink(0)
-			kit.Caption(c, i18n.T("settingsDesign.programColumn")).Grow(1).MinWidth(0).SingleLine()
-			ui.Row(c).Gap(controlGap).Shrink(0).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.NoShrink(true), s.Padding(0, 12, 8, 12), s.Gap(8)).Role(ui.RoleNone).Children(func() {
+			ui.Box().Style(s.Width(32), s.NoShrink(true))
+			kit.Caption(i18n.T("settingsDesign.programColumn")).Style(s.Grow(1), s.MinWidth(0), s.SingleLine(true))
+			ui.Row().Style(s.Gap(controlGap), s.NoShrink(true)).Children(func() {
 				for _, column := range []struct {
 					key   string
 					width float32
 				}{{"settingsDesign.trayColumn", collectWidth}, {"settingsDesign.orderColumn", orderWidth}} {
-					kit.Caption(c, i18n.T(column.key)).Width(column.width).SingleLine().TextAlign(ui.Center)
+
+					kit.Caption(i18n.T(column.key)).Style(s.Width(column.width), s.SingleLine(true), s.TextAlign(s.Center))
 				}
 			})
 		})
+
 		if len(apps) == 0 {
-			ui.Column(c).FillWidth().Grow(1).MinHeight(80).Center().Padding(16).Children(func() {
-				kit.Help(c, i18n.T("wintray.empty")).TextAlign(ui.Center).FillWidth()
+			ui.Column().Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(80), s.Align(s.Center), s.Justify(s.Center), s.Padding(16)).Children(func() {
+				kit.Help(i18n.T("wintray.empty")).Style(s.TextAlign(s.Center), s.Width(s.Fill))
 			})
 			return
 		}
-		ui.Scroll(c).FillWidth().Grow(1).MinHeight(0).Gap(4).Role(ui.RoleList).Label(i18n.T("wintray.list")).FocusGroup(ui.Vertical).Children(func() {
+		ui.ScrollView().Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0), s.Gap(4)).Role(ui.RoleList).Label(i18n.T("wintray.list")).FocusGroup(ui.Vertical).Children(func() {
 			for i, app := range apps {
-				p.programRow(c, i, app.Value)
+				p.programRow(i, app.Value)
 			}
 		})
 	})
 }
 
-func (p *page) programRow(c *ui.Context, index int, app program) {
-	t, palette := c.Theme(), kit.Colors(c)
+func (p *page) programRow(index int, app program) {
+	c := ui.Current()
+	t, palette := c.Theme(), kit.Colors()
 	name := p.displayName(app)
 	selected := app.ID == p.selected
 	blocked := p.blocked()
-	row := ui.Row(c.Key(app.ID)).FillWidth().Padding(8, 12).Gap(8).AlignItems(ui.Center).Radius(t.Radius).
+	row := ui.Row().Key(app.ID).Style(s.Width(s.Fill), s.Padding(8, 12), s.Gap(8), s.Align(s.Center), s.Radius(t.Radius)).
 		Focusable().Role(ui.RoleListItem).Label(name).Selected(selected)
 	// Selected marks the row for assistive technology; the list shows it
 	// with the window's own selection fill rather than the accent.
+
 	switch {
 	case selected:
-		row.Background(palette.Selected).TextColor(t.Text)
-	case row.Hovered() && !blocked:
-		row.Background(t.SurfaceHover).TextColor(t.Text)
+
+		row.Style(s.Background(palette.Selected), s.TextColor(s.Palette.Text))
 	default:
-		row.TextColor(t.Text)
-	}
-	if !blocked {
-		row.Drag(&draggedProgram{app.ID})
+		row.Style(s.TextColor(s.Palette.TextMuted))
+		if !blocked {
+			row.Style(s.Hover(s.Background(s.Palette.SurfaceHover), s.TextColor(s.Palette.Text)))
+		}
 	}
 	row.Children(func() {
+
 		if m := p.meta[app.ExePath]; m.icon != nil {
-			ui.Image(c, m.icon).Size(32, 32).Shrink(0)
+			ui.Image(m.icon).Style(s.Width(32), s.Height(32), s.NoShrink(true))
 		} else {
-			ui.Icon(c, icons.AppWindow).FontSize(32).TextColor(t.TextMuted).Shrink(0)
+			ui.Icon(icons.AppWindow).Style(s.FontSize(32), s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
 		}
-		ui.Text(c, name).SingleLine().Ellipsis("…").Grow(1).Shrink(1).MinWidth(48).Description(name)
-		ui.Row(c).Gap(controlGap).Shrink(0).AlignItems(ui.Center).Children(func() {
-			ui.Row(c).Width(collectWidth).Justify(ui.Center).Children(func() {
+		ui.Text(name).Style(s.SingleLine(true), s.Ellipsis("…"), s.Grow(1), s.Shrink(1), s.MinWidth(48)).Description(name)
+		ui.Row().Style(s.Gap(controlGap), s.NoShrink(true), s.Align(s.Center)).Children(func() {
+			ui.Row().Style(s.Width(collectWidth), s.Justify(s.Center)).Children(func() {
 				on := app.CollectTrayIcon
-				sw := kit.Switch(c, &on).Label(i18n.T("wintray.collect")).Description(i18n.T("wintray.collect")).
+				sw := kit.Switch(&on).Label(i18n.T("wintray.collect")).Description(i18n.T("wintray.collect")).
 					Disabled(blocked || !executable(app.ExePath))
-				if sw.Changed() {
+
+				sw.OnChange(bindui.Action(func() {
 					p.update(app.ID, func(a *program) { a.CollectTrayIcon = on })
-				}
+				}))
 			})
-			p.orderSelect(c, index, app, name, blocked)
+			p.orderSelect(index, app, name, blocked)
 		})
 	})
 	// A container takes its input with its children, once built.
-	if dragged, ok := ui.Drop[*draggedProgram](row); ok {
-		p.reorder(dragged.id, app.ID)
-	}
-	if _, over := ui.DragOver[*draggedProgram](row); over && !blocked {
-		row.Border(1, t.Accent)
-	}
-	if !blocked && (row.Clicked() || row.Shortcut(0, ui.KeyEnter) || row.Shortcut(0, ui.KeySpace)) {
-		p.selected = app.ID
+
+	over := ui.NewSignal(false)
+	row.OnDragOver(func(d *draggedProgram, in bool) { over.Set(in && !blocked) }).Style(s.When(over, s.BorderWidth(1), s.BorderColor(s.Palette.Accent)))
+	row.OnDrop(func(d *draggedProgram, _ ui.Point) {
+		if !blocked {
+			p.reorder(d.id, app.ID)
+			bindui.Refresh()
+		}
+	})
+	if !blocked {
+		row.Drag(&draggedProgram{app.ID}).OnClick(bindui.Action(func() { p.selected = app.ID }))
 	}
 }
 
 // orderSelect moves a program to a position chosen from 1 to the number
 // of programs, for the keyboard as dragging is for the pointer.
-func (p *page) orderSelect(c *ui.Context, index int, app program, name string, disabled bool) {
+func (p *page) orderSelect(index int, app program, name string, disabled bool) {
 	apps := p.apps()
 	options := make([]kit.SelectOption, len(apps))
 	for i := range apps {
 		options[i] = kit.SelectOption{Value: strconv.Itoa(i + 1), Label: strconv.Itoa(i + 1)}
 	}
 	position := strconv.Itoa(index + 1)
-	ui.Box(c).Width(orderWidth).Shrink(0).Children(func() {
-		changed, trigger := kit.Select(c, &position, options)
-		trigger.MinWidth(0).FillWidth().Label(i18n.T("wintray.sortPosition", "name", name)).Disabled(disabled)
+	ui.Box().Style(s.Width(orderWidth), s.NoShrink(true)).Children(func() {
+		changed, trigger := kit.Select(&position, options)
+		trigger.Style(s.MinWidth(0), s.Width(s.Fill)).Label(i18n.T("wintray.sortPosition", "name", name)).Disabled(disabled)
 		if target, err := strconv.Atoi(position); changed && err == nil && target >= 1 && target <= len(apps) {
 			p.reorder(app.ID, apps[target-1].Value.ID)
 		}
@@ -130,32 +140,39 @@ func (p *page) orderSelect(c *ui.Context, index int, app program, name string, d
 // programs is the list beside the selected program's settings: side by
 // side with a divider the user moves, or one above the other in a narrow
 // window. Both fill the window's height and scroll on their own.
-func (p *page) programs(c *ui.Context) {
-	palette := kit.Colors(c)
-	_, height := c.Size()
+func (p *page) programs() {
+
+	palette := kit.Colors()
+
+	_, height := bindui.Size()
 	// Use the actual page position: the shell's title and wrapped tabs vary
 	// with language and width. A fixed subtraction would push the list below
 	// the viewport after either changed.
-	bounds := p.workspace.Bounds(c)
+	bounds := p.workspace
 	available := max(height-bounds.Y-40, 360)
 	width := bounds.W
-	if width == 0 {
-		// A newly opened page has no previous geometry. Start stacked and
-		// schedule the measurement pass even when no further input arrives.
-		c.After(0)
-	}
-	area := ui.Column(c).FillWidth().Height(available).BorderWidth(1, 0, 0, 0).BorderColor(palette.Hairline).Bind(&p.workspace)
+	area := ui.Column().Style(s.Width(s.Fill), s.Height(available), s.BorderColor(palette.Hairline), s.BorderWidth(1, 0, 0, 0))
+	ui.AfterFrame(func() {
+		b := area.Bounds()
+		if b.W > 0 && (p.workspace.W != b.W || p.workspace.Y != b.Y) {
+			p.workspace = b
+			bindui.Refresh()
+		}
+	})
+
 	if width < 860 {
 		// A list as high as a third of the area, at least 140, at most half.
 		listHeight := min(available/2, max(140, available*0.34))
 		area.Children(func() {
-			ui.Column(c).FillWidth().Height(listHeight).Shrink(0).Children(func() { p.programList(c) })
-			ui.Column(c).FillWidth().Grow(1).MinHeight(0).BorderWidth(1, 0, 0, 0).BorderColor(palette.Hairline).Children(func() { p.details(c) })
+
+			ui.Column().Style(s.Width(s.Fill), s.Height(listHeight), s.NoShrink(true)).Children(func() { p.programList() })
+
+			ui.Column().Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0), s.BorderColor(palette.Hairline), s.BorderWidth(1, 0, 0, 0)).Children(func() { p.details() })
 		})
 		return
 	}
 	area.Children(func() {
-		kit.Split(c, &p.split, kit.SplitOptions{Label: i18n.T("wintray.resizePanels"), MinFirst: 28, MinSecond: 30},
-			func() { p.programList(c) }, func() { p.details(c) }).Grow(1).MinHeight(0)
+		kit.Split(&p.split, kit.SplitOptions{Label: i18n.T("wintray.resizePanels"), MinFirst: 28, MinSecond: 30},
+			func() { p.programList() }, func() { p.details() }).Style(s.Grow(1), s.MinHeight(0))
 	})
 }

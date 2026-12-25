@@ -3,6 +3,7 @@ package resultui
 import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
+	"winone/modules/nativeui/bindui"
 )
 
 // WindowOptions returns how a controller's window opens: frameless with
@@ -31,7 +32,7 @@ func (c *Controller) WindowOptions() mygo.WindowOptions {
 		Panel:           c.Toolbar || c.Initial.Source == "selection",
 		DisableResize:   c.Toolbar,
 		DisableMaximize: true,
-		Content:         ui.View(c.View),
+		Content:         ui.View(bindui.View(c.View)),
 	}
 }
 

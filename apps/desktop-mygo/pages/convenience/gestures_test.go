@@ -5,8 +5,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
-
-	"github.com/egoist/mygo/ui"
+	"winone/modules/nativeui/bindui"
 
 	"winone/desktopmygo/i18n"
 	"winone/desktopmygo/kit"
@@ -35,8 +34,8 @@ func gestureHost(t *testing.T, preferences stroke.Preferences, saved *stroke.Pre
 	})
 }
 
-func gestureView(tab *gesturesTab) func(*ui.Context) {
-	return func(c *ui.Context) { kit.Page(c, func() { tab.View(c, false) }) }
+func gestureView(tab *gesturesTab) func() {
+	return func() { kit.Page(func() { tab.View(false) }) }
 }
 
 func TestGesturesOpenExplorerFirstWithoutReorderingScopes(t *testing.T) {
@@ -48,7 +47,7 @@ func TestGesturesOpenExplorerFirstWithoutReorderingScopes(t *testing.T) {
 	var saved stroke.Preferences
 	h := gestureHost(t, preferences, &saved)
 	tab := newGesturesTab(h.Env)
-	tt := ui.NewTester(gestureView(tab), 1100, 1600)
+	tt := bindui.NewTester(gestureView(tab), 1100, 1600)
 	h.Settle(tt)
 	scope, _, ok := tab.scenes.scope()
 	if !ok || scope.Kind != "explorer-folders" {
@@ -74,7 +73,7 @@ func TestAssigningAGestureCopiesOnlyThisScenesPackage(t *testing.T) {
 	var saved stroke.Preferences
 	h := gestureHost(t, preferences, &saved)
 	tab := newGesturesTab(h.Env)
-	tt := ui.NewTester(gestureView(tab), 1100, 2400)
+	tt := bindui.NewTester(gestureView(tab), 1100, 2400)
 	h.Settle(tt)
 	if err := tt.Click("复制的手势"); err != nil {
 		t.Fatal(err)
@@ -150,7 +149,7 @@ func TestScenesShowWhichActionWinsAGesture(t *testing.T) {
 	var saved stroke.Preferences
 	h := gestureHost(t, preferences, &saved)
 	tab := newGesturesTab(h.Env)
-	tt := ui.NewTester(gestureView(tab), 1100, 2400)
+	tt := bindui.NewTester(gestureView(tab), 1100, 2400)
 	h.Settle(tt)
 	scope, _, _ := tab.scenes.scope()
 	overridden := map[string]string{}
@@ -173,7 +172,7 @@ func TestPenOffIsSavedWithoutChangingItsLook(t *testing.T) {
 	var saved stroke.Preferences
 	h := gestureHost(t, preferences, &saved)
 	tab := newGesturesTab(h.Env)
-	tt := ui.NewTester(gestureView(tab), 1100, 1600)
+	tt := bindui.NewTester(gestureView(tab), 1100, 1600)
 	h.Settle(tt)
 	if err := tt.Click("常规"); err != nil {
 		t.Fatal(err)
@@ -196,10 +195,10 @@ func TestCompilerAndThreadSettingsStayEditable(t *testing.T) {
 	var saved stroke.Preferences
 	h := gestureHost(t, preferences, &saved)
 	tab := newGesturesTab(h.Env)
-	tt := ui.NewTester(gestureView(tab), 1100, 1600)
+	tt := bindui.NewTester(gestureView(tab), 1100, 1600)
 	h.Settle(tt)
 	tab.tab, tab.advanced = gesturesAdvanced, advancedCompile
-	tt.Frame()
+	tt.Update()
 	if lines := strings.Split(tab.namespaces, "\n"); len(lines) != 37 || !strings.Contains(tab.assemblies, "System.Net.Http.dll") {
 		t.Fatalf("namespaces %d, assemblies %q", len(lines), tab.assemblies)
 	}
@@ -207,7 +206,7 @@ func TestCompilerAndThreadSettingsStayEditable(t *testing.T) {
 		t.Fatalf("compile tab %q", tt.Texts())
 	}
 	tab.advanced = advancedThreads
-	tt.Frame()
+	tt.Update()
 	if tab.draft.ScriptThreadCount != 8 || tab.draft.ScriptTimeoutSeconds != 0 || !tt.HasText("最大执行线程数") {
 		t.Fatalf("threads %d timeout %d", tab.draft.ScriptThreadCount, tab.draft.ScriptTimeoutSeconds)
 	}

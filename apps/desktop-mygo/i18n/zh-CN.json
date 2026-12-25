@@ -11,6 +11,7 @@
   "ai.address": "API 基础地址",
   "ai.advanced": "高级设置",
   "ai.auto": "智能中英互译",
+  "ai.autoGrowResults": "随回复增高结果窗和 AI 对话，直至占满屏幕可用高度",
   "ai.autoRetranslate": "切换翻译模型后立即开始翻译",
   "ai.automatic": "自动",
   "ai.avatar": "自定义头像",

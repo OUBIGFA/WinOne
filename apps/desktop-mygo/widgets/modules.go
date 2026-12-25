@@ -3,7 +3,9 @@ package widgets
 import (
 	"strings"
 	"time"
+	"winone/modules/nativeui/bindui"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"winone/desktopmygo/core"
@@ -134,7 +136,7 @@ func (m *Modules) Reload(done func()) {
 
 // Finish ends an operation: show its result, read the catalog again and
 // let the shell refresh the sidebar.
-func (m *Modules) Finish(c *ui.Context, err error, success string) {
+func (m *Modules) Finish(err error, success string) {
 	if err != nil {
 		m.Err = err.Error()
 	} else if success != "" {
@@ -147,7 +149,7 @@ func (m *Modules) Finish(c *ui.Context, err error, success string) {
 }
 
 // SetEnabled turns a module on or off and follows its job.
-func (m *Modules) SetEnabled(c *ui.Context, entry ModuleEntry, enabled bool) {
+func (m *Modules) SetEnabled(entry ModuleEntry, enabled bool) {
 	if m.Snapshot == nil || m.Busy != "" {
 		return
 	}
@@ -175,12 +177,12 @@ func (m *Modules) SetEnabled(c *ui.Context, entry ModuleEntry, enabled bool) {
 		if enabled {
 			key = "module.enabled"
 		}
-		m.Finish(c, err, i18n.T(key, "name", name))
+		m.Finish(err, i18n.T(key, "name", name))
 	})
 }
 
 // Run performs a module-service operation that returns a job.
-func (m *Modules) Run(c *ui.Context, busy, method string, params any, failure, success string) {
+func (m *Modules) Run(busy, method string, params any, failure, success string) {
 	if m.Busy != "" {
 		return
 	}
@@ -197,21 +199,21 @@ func (m *Modules) Run(c *ui.Context, busy, method string, params any, failure, s
 			return core.Errorf(failure)
 		}
 		return nil
-	}, func(err error) { m.Finish(c, err, success) })
+	}, func(err error) { m.Finish(err, success) })
 }
 
 // RecoverConfiguration retries reading the module configuration.
-func (m *Modules) RecoverConfiguration(c *ui.Context) {
-	m.Run(c, "recovery", "recoverConfiguration", nil, i18n.T("module.recoveryFailed"), i18n.T("module.recovered"))
+func (m *Modules) RecoverConfiguration() {
+	m.Run("recovery", "recoverConfiguration", nil, i18n.T("module.recoveryFailed"), i18n.T("module.recovered"))
 }
 
 // RecoverPackage restores or retries a blocked module package.
-func (m *Modules) RecoverPackage(c *ui.Context, entry ModuleEntry) {
+func (m *Modules) RecoverPackage(entry ModuleEntry) {
 	if m.Snapshot == nil {
 		return
 	}
 	id := entry.Manifest.ID
-	m.Run(c, id, "recoverPackage", map[string]any{"id": id, "revision": m.Snapshot.Revision, "recoveryId": entry.RecoveryID},
+	m.Run(id, "recoverPackage", map[string]any{"id": id, "revision": m.Snapshot.Revision, "recoveryId": entry.RecoveryID},
 		i18n.T("module.recoveryFailed"), i18n.T("module.packageRecovered", "name", entry.Manifest.Name.String()))
 }
 
@@ -259,14 +261,16 @@ func ModuleProblem(entry ModuleEntry) string {
 
 // Notices shows a failed read, operation or configuration, the last with
 // its recovery.
-func (m *Modules) Notices(c *ui.Context) {
+func (m *Modules) Notices() {
+
 	s := m.Snapshot
 	// Startup now continues while Home is visible. Follow only transitional
 	// states; settled or disabled modules must not cause idle polling.
 	if s != nil && m.LoadErr == "" && m.Busy == "" {
 		for _, entry := range s.Modules {
 			if entry.Runtime.State == "starting" || entry.Runtime.State == "stopping" {
-				c.After(time.Second)
+
+				bindui.After(time.Second)
 				if !m.Loading && time.Since(m.updated) >= time.Second {
 					m.Reload(nil)
 				}
@@ -280,35 +284,39 @@ func (m *Modules) Notices(c *ui.Context) {
 		if m.Err != "" {
 			message = m.Err
 		}
-		kit.Notice(c, kit.Failure, "", message, func() {
-			if kit.Button(c, i18n.T("module.retryRecovery"), nil, m.Busy == "recovery").Disabled(m.Busy != "").Clicked() {
-				m.RecoverConfiguration(c)
-			}
+		kit.Notice(kit.Failure, "", message, func() {
+			kit.Button(i18n.T("module.retryRecovery"), nil, m.Busy == "recovery").Disabled(m.Busy != "").OnClick(bindui.Action(func() {
+				m.RecoverConfiguration()
+			}))
 		})
 	case m.Err != "":
-		kit.Notice(c, kit.Failure, "", m.Err, nil)
+		kit.Notice(kit.Failure, "", m.Err, nil)
 	case m.LoadErr != "":
-		kit.Notice(c, kit.Failure, "", m.LoadErr, nil)
+		kit.Notice(kit.Failure, "", m.LoadErr, nil)
 	}
 }
 
 // Switch is one tool's switch at the top of its tab, with its failure and
 // recovery, as ModulesPage only=X did. controlsDisabled holds the switch
 // while the tab has unsaved changes or an operation running.
-func (m *Modules) Switch(c *ui.Context, id string, controlsDisabled bool) {
+func (m *Modules) Switch(id string, controlsDisabled bool) {
 	m.env.Activity.Report("module-availability:"+id, false, m.Busy != "", nil)
-	ui.Column(c.Key("module:" + id)).FillWidth().Gap(12).Children(func() {
-		m.Notices(c)
+	ui.Column().Key("module:"+id).Style(style.Width(style.Fill), style.Gap(12)).Children(func() {
+		m.Notices()
 		s := m.Snapshot
 		if s == nil {
+
 			if m.Loading {
-				kit.Status(c, i18n.T("module.loading"))
-			} else if kit.Button(c, i18n.T("common.retry"), nil, m.Busy != "").Clicked() {
-				m.Err = ""
-				m.Reload(nil)
+				kit.Status(i18n.T("module.loading"))
+			} else {
+				kit.Button(i18n.T("common.retry"), nil, m.Busy != "").OnClick(bindui.Action(func() {
+					m.Err = ""
+					m.Reload(nil)
+				}))
 			}
 			return
 		}
+
 		for _, entry := range s.Modules {
 			if entry.Manifest.ID != id {
 				continue
@@ -319,13 +327,14 @@ func (m *Modules) Switch(c *ui.Context, id string, controlsDisabled bool) {
 				status = i18n.T("module.updated")
 			}
 			label := i18n.T("module.enableTool", "name", name)
-			kit.Panel(c, func() {
-				kit.Row(c, label, kit.Visible(status), func() {
+			kit.Panel(func() {
+				kit.Row(label, kit.Visible(status), func() {
 					on := entry.Enabled && !entry.PendingStop
-					if kit.Switch(c, &on).Label(label).
-						Disabled(controlsDisabled || m.Busy != "" || entry.PendingStop || entry.Blocked || s.ConfigurationError != "").Changed() {
-						m.SetEnabled(c, entry, on)
-					}
+
+					kit.Switch(&on).Label(label).
+						Disabled(controlsDisabled || m.Busy != "" || entry.PendingStop || entry.Blocked || s.ConfigurationError != "").OnChange(bindui.Action(func() {
+						m.SetEnabled(entry, on)
+					}))
 				})
 			})
 			if problem := ModuleProblem(entry); problem != "" {
@@ -333,22 +342,24 @@ func (m *Modules) Switch(c *ui.Context, id string, controlsDisabled bool) {
 				if entry.Runtime.State == "faulted" || entry.Runtime.State == "unavailable" || entry.Blocked {
 					severity = kit.Failure
 				}
-				kit.Notice(c, severity, "", problem, nil)
+				kit.Notice(severity, "", problem, nil)
 			}
 			if entry.PendingStop && s.ConfigurationError == "" || entry.Blocked {
-				ui.Row(c).Gap(8).Wrap().Children(func() {
-					if entry.PendingStop && s.ConfigurationError == "" &&
-						kit.Button(c, i18n.T("module.retryClose"), nil, false).Disabled(controlsDisabled || m.Busy != "").Clicked() {
-						m.SetEnabled(c, entry, false)
+				ui.Row().Style(style.Gap(8), style.Wrap(true)).Children(func() {
+
+					if entry.PendingStop && s.ConfigurationError == "" {
+						kit.Button(i18n.T("module.retryClose"), nil, false).Disabled(controlsDisabled || m.Busy != "").OnClick(bindui.Action(func() {
+							m.SetEnabled(entry, false)
+						}))
 					}
 					if entry.Blocked {
 						label := "module.retryPackage"
 						if entry.RecoveryID != "" {
 							label = "module.restorePackage"
 						}
-						if kit.Button(c, i18n.T(label), nil, m.Busy == id).Disabled(controlsDisabled || m.Busy != "").Clicked() {
-							m.RecoverPackage(c, entry)
-						}
+						kit.Button(i18n.T(label), nil, m.Busy == id).Disabled(controlsDisabled || m.Busy != "").OnClick(bindui.Action(func() {
+							m.RecoverPackage(entry)
+						}))
 					}
 				})
 			}

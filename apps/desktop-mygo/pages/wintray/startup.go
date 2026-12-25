@@ -2,7 +2,9 @@ package wintray
 
 import (
 	"encoding/json"
+	"winone/modules/nativeui/bindui"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"winone/desktopmygo/core"
@@ -13,19 +15,22 @@ import (
 
 // startup is the module's own startup: whether WinOne exits once the
 // sign-in tasks are done, its waits, and resetting the managed programs.
-func (p *page) startup(c *ui.Context, dirty bool) {
+func (p *page) startup(dirty bool) {
 	settings := &p.draft.Value
-	kit.Group(c, icons.Rocket, i18n.T("settingsDesign.launchBehavior"), "", func() {
+	kit.Group(icons.Rocket, i18n.T("settingsDesign.launchBehavior"), "", func() {
 		exit := settings.ExitAfterManagedAppsCompleted
-		if kit.Toggle(c, &exit, i18n.T("wintray.exitWhenDone"), "").Changed() && !p.blocked() {
-			settings.ExitAfterManagedAppsCompleted = exit
-		}
+
+		kit.Toggle(&exit, i18n.T("wintray.exitWhenDone"), "").OnChange(bindui.Action(func() {
+			if !p.blocked() {
+				settings.ExitAfterManagedAppsCompleted = exit
+			}
+		}))
 	})
-	kit.Group(c, icons.Timer, i18n.T("settingsDesign.waitTimes"), "", func() {
-		p.numberRow(c, intervalKey, i18n.T("wintray.interval"), &settings.StartupIntervalSeconds, 0, 120, p.blocked())
-		p.numberRow(c, windowWaitKey, i18n.T("wintray.windowWait"), &settings.CloseWindowRetrySeconds, 0, 120, p.blocked())
+	kit.Group(icons.Timer, i18n.T("settingsDesign.waitTimes"), "", func() {
+		p.numberRow(intervalKey, i18n.T("wintray.interval"), &settings.StartupIntervalSeconds, 0, 120, p.blocked())
+		p.numberRow(windowWaitKey, i18n.T("wintray.windowWait"), &settings.CloseWindowRetrySeconds, 0, 120, p.blocked())
 	})
-	p.reset.view(c, p, dirty)
+	p.reset.view(p, dirty)
 }
 
 // resetPreview is what resetting would remove, with the revisions the
@@ -106,23 +111,23 @@ func (m *maintenance) reset(p *page) {
 	})
 }
 
-func (m *maintenance) view(c *ui.Context, p *page, dirty bool) {
-	ui.Column(c).FillWidth().Gap(8).Children(func() {
-		ui.Row(c).Children(func() {
-			if kit.Button(c, i18n.T("wintray.resetPrograms"), icons.Trash2, false).Disabled(p.busy || dirty || p.recovering()).Clicked() {
+func (m *maintenance) view(p *page, dirty bool) {
+	ui.Column().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
+		ui.Row().Children(func() {
+			kit.Button(i18n.T("wintray.resetPrograms"), icons.Trash2, false).Disabled(p.busy || dirty || p.recovering()).OnClick(bindui.Action(func() {
 				m.review(p)
-			}
+			}))
 		})
 		if m.err != "" {
-			kit.Notice(c, kit.Failure, "", m.err, nil)
+			kit.Notice(kit.Failure, "", m.err, nil)
 		}
 		if m.done {
-			kit.Status(c, i18n.T("wintray.resetDone"))
+			kit.Status(i18n.T("wintray.resetDone"))
 		}
 	})
 }
 
-func (m *maintenance) dialog(c *ui.Context, p *page) {
+func (m *maintenance) dialog(p *page) {
 	if m.preview == nil {
 		return
 	}
@@ -131,10 +136,10 @@ func (m *maintenance) dialog(c *ui.Context, p *page) {
 	if m.busy {
 		confirm = i18n.T("wintray.working")
 	}
-	confirmed := kit.Dialog(c, &open, kit.DialogOptions{
+	confirmed := kit.Dialog(&open, kit.DialogOptions{
 		Title: i18n.T("wintray.resetTitle"), Message: i18n.T("wintray.resetDescription", "count", m.preview.ProgramCount),
 		Confirm: confirm, Cancel: i18n.T("wintray.cancelReset"), Danger: true, Busy: m.busy,
-		Body: func() { kit.Help(c, i18n.T("wintray.resetRetained")) },
+		Body: func() { kit.Help(i18n.T("wintray.resetRetained")) },
 	})
 	if confirmed {
 		m.reset(p)

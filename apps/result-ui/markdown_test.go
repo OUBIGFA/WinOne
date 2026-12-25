@@ -5,6 +5,7 @@ import (
 	"image"
 	"testing"
 	"time"
+	"winone/modules/nativeui/bindui"
 )
 
 func TestMermaidWaitsForClosedFenceAndDoesNotRenderOnEveryFrame(t *testing.T) {
@@ -18,13 +19,13 @@ func TestMermaidWaitsForClosedFenceAndDoesNotRenderOnEveryFrame(t *testing.T) {
 		source = text
 		done(ui.NewBitmap(image.NewRGBA(image.Rect(0, 0, 120, 80))), nil)
 	}
-	tt := ui.NewTester(p.View, 520, 600)
+	tt := bindui.NewTester(p.View, float32(520), float32(600))
 	if calls != 0 {
 		t.Fatal("unfinished diagram was rendered")
 	}
 	p.Pending.Text += "-->B\n```"
 	tt.Advance(500 * time.Millisecond)
-	tt.Frame()
+	tt.Update()
 	if calls != 1 || source != "flowchart LR\n A-->B\n" {
 		t.Fatalf("diagram dispatch: %d %q; rendered=%q", calls, source, tt.Texts())
 	}
@@ -34,7 +35,7 @@ func TestMarkdownRendersHeadingsListsTablesAndCode(t *testing.T) {
 	p := NewPanel("ocr", "zh-CN", "light")
 	p.Source, p.Action = "selection", "code"
 	p.Result = "# 标题\n\n**重点**与普通内容。\n\n- 项目甲\n- 项目乙\n\n|名称|结果|\n|---|---|\n|测试|通过|\n\n```go\nfmt.Println(\"hello\")\n```"
-	tt := ui.NewTester(p.View, 760, 1000)
+	tt := bindui.NewTester(p.View, float32(760), float32(1000))
 	for _, text := range []string{"标题", "重点", "项目甲", "项目乙", "名称", "测试", "通过", "fmt.Println(\"hello\")"} {
 		if !tt.HasText(text) {
 			t.Errorf("Markdown content missing: %s", text)
@@ -64,7 +65,7 @@ func TestMarkdownRendersHeadingsListsTablesAndCode(t *testing.T) {
 func TestMarkdownTablePreservesMentionsAndReferences(t *testing.T) {
 	p := NewPanel("ocr", "zh-CN", "light")
 	p.Result = "| Owner | Issue |\n|---|---|\n| @octocat | #123 |"
-	tt := ui.NewTester(p.View, 760, 1000)
+	tt := bindui.NewTester(p.View, float32(760), float32(1000))
 	for _, text := range []string{"@octocat", "#123"} {
 		if !tt.HasText(text) {
 			t.Errorf("table inline content missing: %s; rendered=%q", text, tt.Texts())
@@ -75,7 +76,7 @@ func TestMarkdownTablePreservesMentionsAndReferences(t *testing.T) {
 func TestMarkdownDoesNotExecuteHTMLOrUnsafeLinks(t *testing.T) {
 	p := NewPanel("ocr", "zh-CN", "light")
 	p.Result = "[文档](https://example.invalid/guide) [危险](javascript:alert(1))\n\n<script>alert(1)</script>"
-	tt := ui.NewTester(p.View, 700, 600)
+	tt := bindui.NewTester(p.View, float32(700), float32(600))
 	if err := tt.Click("文档"); err != nil {
 		t.Fatal(err)
 	}

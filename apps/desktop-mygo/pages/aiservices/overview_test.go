@@ -3,6 +3,7 @@ package aiservices
 import (
 	"fmt"
 	"testing"
+	"winone/modules/nativeui/bindui"
 
 	"github.com/egoist/mygo/ui"
 
@@ -28,10 +29,11 @@ func TestProviderOverviewKeepsCountsAndQuickNavigation(t *testing.T) {
 		i18n.SetLocale(locale)
 		for _, width := range []int{420, 560, 880} {
 			for _, dark := range []bool{false, true} {
-				tt := ui.NewTester(func(c *ui.Context) {
+				tt := bindui.NewTester(func() {
+					c := ui.Current()
 					c.SetTheme(kit.Theme(c.Preferences(), dark))
-					p.overview(c)
-				}, width, 240)
+					p.overview()
+				}, float32(width), float32(240))
 				settle(h, tt)
 				if !tt.HasText(i18n.T("ai.providerTotal", "count", 3, "models", 6)) || tt.HasText("Disabled service") || tt.HasText("Empty service") {
 					t.Fatalf("preview counts or visibility differ: %q", tt.Texts())
@@ -41,7 +43,7 @@ func TestProviderOverviewKeepsCountsAndQuickNavigation(t *testing.T) {
 					count, tab int
 				}{{"openai", "OpenAI", 2, tabCustom}, {"anthropic", "Anthropic", 1, tabCustom}, {"gemini", "Gemini", 3, tabAccounts}} {
 					label := i18n.T("ai.providerCount", "name", entry.name, "count", entry.count)
-					button, ok := tt.Access(label)
+					button, ok := tt.AccessNamed(label)
 					if !ok || !button.Focusable || button.Bounds.X < 0 || button.Bounds.X+button.Bounds.W > float32(width) {
 						t.Fatalf("preview entry is inaccessible at %d: %+v", width, button)
 					}
@@ -59,24 +61,24 @@ func TestProviderOverviewKeepsCountsAndQuickNavigation(t *testing.T) {
 				}
 				bounds, _ := tt.Find(i18n.T("ai.providerOverview"))
 				t.Logf("preview %s dark=%t width=%d height=%.1f", locale, dark, width, bounds.H)
-				tt.Move(float32(width-1), 239)
+				tt.MoveTo(ui.Point{X: float32(width - 1), Y: 239})
 				shot(t, tt, fmt.Sprintf("provider-preview-%s-%t-%d", locale, dark, width))
 			}
 		}
 	}
 	// A removed provider remains visible but cannot navigate before saving.
 	p.remove("openai")
-	tt := ui.NewTester(p.overview, 880, 240)
+	tt := bindui.NewTester(p.overview, float32(880), float32(240))
 	settle(h, tt)
-	removed, ok := tt.Access(i18n.T("ai.providerCount", "name", "OpenAI", "count", 2))
+	removed, ok := tt.AccessNamed(i18n.T("ai.providerCount", "name", "OpenAI", "count", 2))
 	if !ok || !removed.Disabled {
 		t.Fatalf("removed provider is no longer a disabled preview: %+v", removed)
 	}
 	longName := "Anthropic · Work and research with a long provider name"
 	p.draft.Value.find("anthropic").Name = longName
-	tt = ui.NewTester(p.overview, 420, 400)
+	tt = bindui.NewTester(p.overview, float32(420), float32(400))
 	tt.SetPreferences(ui.Preferences{TextScale: 1.5})
-	entry, ok := tt.Access(i18n.T("ai.providerCount", "name", longName, "count", 1))
+	entry, ok := tt.AccessNamed(i18n.T("ai.providerCount", "name", longName, "count", 1))
 	if !ok || entry.Bounds.X < 0 || entry.Bounds.X+entry.Bounds.W > 420 || entry.Description != longName {
 		t.Fatalf("long provider name lost its bounds or full tooltip: %+v", entry)
 	}

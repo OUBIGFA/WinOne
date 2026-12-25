@@ -16,7 +16,9 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"winone/modules/nativeui/bindui"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"winone/desktopmygo/core"
@@ -114,7 +116,7 @@ func (p *page) Close() {
 	p.updates.cancel()
 }
 
-func (p *page) View(c *ui.Context) {
+func (p *page) View() {
 	p.sync()
 	// A restart that is closing the window holds no work the shell must
 	// wait for: the guard would only keep the window open.
@@ -136,8 +138,8 @@ func (p *page) View(c *ui.Context) {
 		{Label: i18n.T("settingsDesign.profileTransfer"), Icon: icons.FolderSync},
 		{Label: i18n.T("settingsDesign.aboutAndDiagnostics"), Icon: icons.Info},
 	}
-	kit.Page(c, func() {
-		kit.Tabs(c, &p.tab, tabs, p.env.RequestChange)
+	kit.Page(func() {
+		kit.Tabs(&p.tab, tabs, p.env.RequestChange)
 		if p.tab == tabAbout && !p.aboutOpened {
 			p.aboutOpened = true
 			p.updates.load()
@@ -145,26 +147,26 @@ func (p *page) View(c *ui.Context) {
 		}
 		// A failed preference stays visible on every tab, below the tabs.
 		if p.err != "" {
-			kit.Notice(c, kit.Failure, i18n.T("common.failed"), p.err, func() {
-				if kit.Button(c, i18n.T("common.reconnect"), icons.RefreshCw, p.reconnecting).Disabled(busy).Clicked() {
+			kit.Notice(kit.Failure, i18n.T("common.failed"), p.err, func() {
+				kit.Button(i18n.T("common.reconnect"), icons.RefreshCw, p.reconnecting).Disabled(busy).OnClick(bindui.Action(func() {
 					p.reconnect()
-				}
+				}))
 			})
 		}
 		// The forms of the first tabs are fieldsets: a running change
 		// disables all of them, as the React panel did.
-		content := ui.Column(c).FillWidth().Gap(kit.GroupGap)
+		content := ui.Column().Style(style.Width(style.Fill), style.Gap(kit.GroupGap))
 		switch p.tab {
 		case tabGeneral:
-			content.Disabled(busy).Children(func() { p.general(c, busy || !p.loaded) })
+			content.Disabled(busy).Children(func() { p.general(busy || !p.loaded) })
 		case tabStartup:
-			content.Disabled(busy).Children(func() { p.startup(c, busy || !p.loaded) })
+			content.Disabled(busy).Children(func() { p.startup(busy || !p.loaded) })
 		case tabPermissions:
-			content.Children(func() { p.permissions(c, busy) })
+			content.Children(func() { p.permissions(busy) })
 		case tabProfiles:
-			content.Disabled(busy).Children(func() { p.profiles(c) })
+			content.Disabled(busy).Children(func() { p.profiles() })
 		case tabAbout:
-			content.Children(func() { p.about(c) })
+			content.Children(func() { p.about() })
 		}
 	})
 	// Global preferences use the same persistence lifecycle as every module.
@@ -261,15 +263,15 @@ func (p *page) reconnect() {
 	})
 }
 
-func (p *page) general(c *ui.Context, disabled bool) {
-	kit.Group(c, icons.Palette, i18n.T("shell.appearance"), "", func() {
+func (p *page) general(disabled bool) {
+	kit.Group(icons.Palette, i18n.T("shell.appearance"), "", func() {
 		theme := p.settings.Theme
 		if theme == "" {
 			theme = "system"
 		}
-		kit.Row(c, i18n.T("shell.theme"), "", func() {
-			ui.Row(c).Disabled(disabled).Children(func() {
-				if kit.Segmented(c, &theme, []kit.SelectOption{
+		kit.Row(i18n.T("shell.theme"), "", func() {
+			ui.Row().Disabled(disabled).Children(func() {
+				if kit.Segmented(&theme, []kit.SelectOption{
 					{Value: "system", Label: i18n.T("shell.system")},
 					{Value: "light", Label: i18n.T("shell.light")},
 					{Value: "dark", Label: i18n.T("shell.dark")},
@@ -282,11 +284,11 @@ func (p *page) general(c *ui.Context, disabled bool) {
 		if language == "" {
 			language = i18n.Chinese
 		}
-		kit.Row(c, i18n.T("shell.language"), "", func() {
-			ui.Row(c).Disabled(disabled).Children(func() {
+		kit.Row(i18n.T("shell.language"), "", func() {
+			ui.Row().Disabled(disabled).Children(func() {
 				// Languages are named in their own language, whatever the
 				// interface's.
-				if kit.Segmented(c, &language, []kit.SelectOption{
+				if kit.Segmented(&language, []kit.SelectOption{
 					{Value: "system", Label: i18n.T("shell.system")},
 					{Value: i18n.Chinese, Label: "简体中文"},
 					{Value: i18n.English, Label: "English"},
@@ -296,12 +298,12 @@ func (p *page) general(c *ui.Context, disabled bool) {
 			})
 		})
 	})
-	kit.Section(c, icons.PanelLeft, i18n.T("settingsDesign.defaultView"), "", func() {
-		kit.Panel(c, func() {
+	kit.Section(icons.PanelLeft, i18n.T("settingsDesign.defaultView"), "", func() {
+		kit.Panel(func() {
 			sidebar := p.env.SidebarStartup()
-			kit.Row(c, i18n.T("settingsDesign.sidebar"), "", func() {
-				ui.Row(c).Disabled(disabled).Children(func() {
-					if kit.Segmented(c, &sidebar, []kit.SelectOption{
+			kit.Row(i18n.T("settingsDesign.sidebar"), "", func() {
+				ui.Row().Disabled(disabled).Children(func() {
+					if kit.Segmented(&sidebar, []kit.SelectOption{
 						{Value: "collapsed", Label: i18n.T("settingsDesign.sidebarIconsOnly")},
 						{Value: "expanded", Label: i18n.T("settingsDesign.sidebarIconsAndNames")},
 					}, i18n.T("settingsDesign.sidebar")) {
@@ -314,17 +316,17 @@ func (p *page) general(c *ui.Context, disabled bool) {
 					}
 				})
 			})
-			kit.Row(c, i18n.T("settingsDesign.defaultPage"), "", func() { p.defaultPage(c, disabled) })
+			kit.Row(i18n.T("settingsDesign.defaultPage"), "", func() { p.defaultPage(disabled) })
 		})
 		if p.sidebarErr != "" {
-			kit.Notice(c, kit.Failure, "", p.sidebarErr, nil)
+			kit.Notice(kit.Failure, "", p.sidebarErr, nil)
 		}
 	})
 }
 
 // defaultPage chooses the page the window opens on from the sidebar's own
 // list, so a new page is never missing from it.
-func (p *page) defaultPage(c *ui.Context, disabled bool) {
+func (p *page) defaultPage(disabled bool) {
 	catalog := shell.Catalog()
 	options := make([]kit.SelectOption, len(catalog))
 	for i, page := range catalog {
@@ -334,8 +336,8 @@ func (p *page) defaultPage(c *ui.Context, disabled bool) {
 	if !slices.ContainsFunc(catalog, func(page shell.PageInfo) bool { return page.ID == selected }) {
 		selected = "overview"
 	}
-	changed, trigger := kit.Select(c, &selected, options)
-	trigger.Disabled(disabled).Label(i18n.T("settingsDesign.defaultPage")).MaxWidth(320)
+	changed, trigger := kit.Select(&selected, options)
+	trigger.Disabled(disabled).Label(i18n.T("settingsDesign.defaultPage")).Style(style.MaxWidth(320))
 	for _, option := range options {
 		if option.Value == selected {
 			trigger.Description(option.Label)
@@ -346,12 +348,12 @@ func (p *page) defaultPage(c *ui.Context, disabled bool) {
 	}
 }
 
-func (p *page) startup(c *ui.Context, disabled bool) {
+func (p *page) startup(disabled bool) {
 	startup := internalsettings.StartupPreferences{StartMinimized: true}
 	if p.settings.Startup != nil {
 		startup = *p.settings.Startup
 	}
-	kit.Group(c, icons.Power, i18n.T("startup.title"), "", func() {
+	kit.Group(icons.Power, i18n.T("startup.title"), "", func() {
 		// Each switch saves its own field, merged into the Host's current
 		// startup preferences.
 		save := func(edit func(*internalsettings.StartupPreferences)) {
@@ -363,14 +365,16 @@ func (p *page) startup(c *ui.Context, disabled bool) {
 			})
 		}
 		logon, silent := startup.RunAtLogon, startup.StartMinimized
-		if kit.Toggle(c, &logon, i18n.T("startup.logon"), i18n.T("startup.logonHint")).Disabled(disabled).Changed() {
+
+		kit.Toggle(&logon, i18n.T("startup.logon"), i18n.T("startup.logonHint")).Disabled(disabled).OnChange(bindui.Action(func() {
 			save(func(s *internalsettings.StartupPreferences) { s.RunAtLogon = logon })
-		}
-		if kit.Toggle(c, &silent, i18n.T("startup.silent"), "").Disabled(disabled).Changed() {
+		}))
+
+		kit.Toggle(&silent, i18n.T("startup.silent"), "").Disabled(disabled).OnChange(bindui.Action(func() {
 			save(func(s *internalsettings.StartupPreferences) { s.StartMinimized = silent })
-		}
+		}))
 	})
-	p.shortcuts.View(c)
+	p.shortcuts.View()
 	if p.working || p.reconnecting || p.closing {
 		// The editor's Save and Undo live in the rail, outside this
 		// fieldset: keep them unavailable while a preference saves.
@@ -384,7 +388,7 @@ func (p *page) startup(c *ui.Context, disabled bool) {
 	}
 }
 
-func (p *page) permissions(c *ui.Context, busy bool) {
+func (p *page) permissions(busy bool) {
 	dirty, active := p.env.Activity.State()
 	disabled := busy || !p.loaded || dirty || active
 	remembered := p.settings.Startup != nil && p.settings.Startup.PreferAdministrator
@@ -396,16 +400,16 @@ func (p *page) permissions(c *ui.Context, busy bool) {
 		status = "permission.administrator"
 	}
 	// The tab is named 运行权限 already; its only group needs no heading.
-	kit.Group(c, icons.ShieldCheck, "", "", func() {
-		kit.Row(c, i18n.T(status), "", func() {
+	kit.Group(icons.ShieldCheck, "", "", func() {
+		kit.Row(i18n.T(status), "", func() {
 			label := "permission.restart"
 			if p.restarting {
 				label = "permission.restarting"
 			}
-			b := kit.Button(c, i18n.T(label), icons.ShieldCheck, p.restarting).Disabled(disabled || !p.loaded || p.administrator)
-			if b.Clicked() {
+			b := kit.Button(i18n.T(label), icons.ShieldCheck, p.restarting).Disabled(disabled || !p.loaded || p.administrator)
+			b.OnClick(bindui.Action(func() {
 				p.restart()
-			}
+			}))
 		})
 		helps := []string{i18n.T("permission.consent")}
 		switch {
@@ -415,11 +419,12 @@ func (p *page) permissions(c *ui.Context, busy bool) {
 			helps = append(helps, i18n.T("permission.untilExit"))
 		}
 		on := remembered
-		if kit.Toggle(c, &on, i18n.T("permission.remember"), kit.Visible(strings.Join(helps, "\n"))).Disabled(disabled).Changed() {
+
+		kit.Toggle(&on, i18n.T("permission.remember"), kit.Visible(strings.Join(helps, "\n"))).Disabled(disabled).OnChange(bindui.Action(func() {
 			p.setAdministrator(on)
-		}
+		}))
 	})
-	kit.InlineError(c, p.permissionErr)
+	kit.InlineError(p.permissionErr)
 }
 
 // permissionAllowed is the React page's guard for the administrator

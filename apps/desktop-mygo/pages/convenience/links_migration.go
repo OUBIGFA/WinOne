@@ -7,7 +7,9 @@ import (
 	"math"
 	"strconv"
 	"time"
+	"winone/modules/nativeui/bindui"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"winone/desktopmygo/core"
@@ -262,7 +264,9 @@ func (m *linkMigration) Close() {
 	m.closed = true
 	if m.job != nil && m.job.State == "running" && m.job.CanCancel {
 		id := m.job.ID
-		go func() { _ = m.env.Host.CallCompletingInto("directory-links.migration.cancel", map[string]any{"id": id}, nil) }()
+		go func() {
+			_ = m.env.Host.CallCompletingInto("directory-links.migration.cancel", map[string]any{"id": id}, nil)
+		}()
 	}
 }
 
@@ -320,10 +324,10 @@ func (m *linkMigration) detailPath() string {
 }
 
 // folderField is a path input with its folder picker.
-func (m *linkMigration) folderField(c *ui.Context, label string, value *string, locked bool) {
-	kit.Label(c, label)
-	row := ui.Row(c).FillWidth().Gap(8).AlignItems(ui.Center)
-	widgets.DropArea(c, m.env, row, widgets.DropFolders, false, locked, func(paths []string, err error) {
+func (m *linkMigration) folderField(label string, value *string, locked bool) {
+	kit.Label(label)
+	row := ui.Row().Style(style.Width(style.Fill), style.Gap(8), style.Align(style.Center))
+	widgets.DropArea(m.env, row, widgets.DropFolders, false, locked, func(paths []string, err error) {
 		if err != nil {
 			m.err = err.Error()
 			return
@@ -331,75 +335,81 @@ func (m *linkMigration) folderField(c *ui.Context, label string, value *string, 
 		*value, m.plan = paths[0], nil
 	})
 	row.Children(func() {
-		if kit.TextInput(c, value).Grow(1).MinWidth(0).Label(label).Disabled(locked).Changed() {
+
+		kit.TextInput(value).Style(style.Grow(1), style.MinWidth(0)).Label(label).Disabled(locked).OnChange(bindui.Action(func() {
 			m.plan = nil
-		}
-		if kit.Button(c, i18n.T("links.folder"), icons.FolderOpen, false).Disabled(locked).Clicked() {
+		}))
+		kit.Button(i18n.T("links.folder"), icons.FolderOpen, false).Disabled(locked).OnClick(bindui.Action(func() {
 			m.pick(value)
-		}
+		}))
 	})
 }
 
-func (m *linkMigration) View(c *ui.Context, disabled bool, changed func([]directorylinks.Record)) {
+func (m *linkMigration) View(disabled bool, changed func([]directorylinks.Record)) {
 	locked := disabled || m.busy()
 	mode := m.mode()
-	ui.Column(c).FillWidth().Gap(12).Role(ui.RoleGroup).Label(i18n.T("links.migrationTitle")).Children(func() {
-		kit.Help(c, i18n.T("links.migrationIntro"))
-		kit.Help(c, i18n.T("links.migrationLimits"))
+	ui.Column().Style(style.Width(style.Fill), style.Gap(12)).Role(ui.RoleGroup).Label(i18n.T("links.migrationTitle")).Children(func() {
+		kit.Help(i18n.T("links.migrationIntro"))
+		kit.Help(i18n.T("links.migrationLimits"))
+
 		if mode == "migrate" {
-			m.folderField(c, i18n.T("links.migrationSource"), &m.source, locked)
-			m.folderField(c, i18n.T("links.migrationDirectory"), &m.directory, locked)
-			kit.Label(c, i18n.T("links.migrationName"))
-			if kit.TextInput(c, &m.name).FillWidth().Placeholder(i18n.T("links.migrationNameHint")).Label(i18n.T("links.migrationName")).
-				Disabled(locked).Changed() {
+			m.folderField(i18n.T("links.migrationSource"), &m.source, locked)
+			m.folderField(i18n.T("links.migrationDirectory"), &m.directory, locked)
+			kit.Label(i18n.T("links.migrationName"))
+
+			kit.TextInput(&m.name).Style(style.Width(style.Fill)).Placeholder(i18n.T("links.migrationNameHint")).Label(i18n.T("links.migrationName")).
+				Disabled(locked).OnChange(bindui.Action(func() {
 				m.plan = nil
-			}
+			}))
 		} else {
-			ui.Column(c).FillWidth().Gap(8).Children(func() {
-				kit.Strong(c, i18n.T("links.migrationAction."+mode))
-				ui.Text(c, m.detailPath()).Selectable().MinWidth(0)
-				ui.Row(c).Children(func() {
-					if kit.Button(c, i18n.T("links.migrationNew"), icons.Undo2, false).Disabled(locked).Clicked() {
+			ui.Column().Style(style.Width(style.Fill), style.Gap(8)).Children(func() {
+				kit.Strong(i18n.T("links.migrationAction." + mode))
+				ui.Text(m.detailPath()).Selectable().Style(style.MinWidth(0))
+				ui.Row().Children(func() {
+					kit.Button(i18n.T("links.migrationNew"), icons.Undo2, false).Disabled(locked).OnClick(bindui.Action(func() {
 						m.reset()
-					}
+					}))
 				})
 			})
 		}
-		ui.Row(c).Gap(8).Wrap().Children(func() {
+		ui.Row().Style(style.Gap(8), style.Wrap(true)).Children(func() {
 			switch mode {
 			case "migrate", "restore":
 				missing := mode == "migrate" && (m.source == "" || m.directory == "")
-				if kit.Button(c, i18n.T("links.migrationPreview"), icons.RefreshCw, false).Disabled(locked || missing).Clicked() {
+				kit.Button(i18n.T("links.migrationPreview"), icons.RefreshCw, false).Disabled(locked || missing).OnClick(bindui.Action(func() {
 					m.preview(changed)
-				}
+				}))
 				label := "links.migrationStart"
 				if mode == "restore" {
 					label = "links.migrationRestore"
 				}
-				if kit.PrimaryButton(c, i18n.T(label), icons.Play, false).Disabled(locked || m.plan == nil).Clicked() {
+
+				kit.PrimaryButton(i18n.T(label), icons.Play, false).Disabled(locked || m.plan == nil).OnClick(bindui.Action(func() {
 					m.confirm = true
-				}
+				}))
 			default:
-				if kit.Button(c, i18n.T("links.migrationAction."+mode), nil, false).Disabled(locked).Clicked() {
+				kit.Button(i18n.T("links.migrationAction."+mode), nil, false).Disabled(locked).OnClick(bindui.Action(func() {
 					m.confirm = true
-				}
+				}))
 			}
 		})
+
 		if p := m.plan; p != nil {
-			kit.Section(c, nil, i18n.T("links.migrationPlan"), "", func() {
-				ui.Row(c).FillWidth().Gap(12).Wrap().AlignItems(ui.Center).Children(func() {
-					ui.Text(c, p.Source).Selectable().MinWidth(0)
-					ui.Icon(c, icons.ArrowRight).FontSize(18).TextColor(c.Theme().TextMuted)
-					ui.Text(c, p.Destination).Selectable().MinWidth(0)
+			kit.Section(nil, i18n.T("links.migrationPlan"), "", func() {
+				ui.Row().Style(style.Width(style.Fill), style.Gap(12), style.Wrap(true), style.Align(style.Center)).Children(func() {
+					ui.Text(p.Source).Selectable().Style(style.MinWidth(0))
+					ui.Icon(icons.ArrowRight).Style(style.FontSize(18), style.TextColor(style.Palette.TextMuted))
+					ui.Text(p.Destination).Selectable().Style(style.MinWidth(0))
 				})
-				kit.Label(c, i18n.T("links.migrationSize", "count", p.Files, "size", migrationSize(float64(p.Bytes))))
+				kit.Label(i18n.T("links.migrationSize", "count", p.Files, "size", migrationSize(float64(p.Bytes))))
 				for _, warning := range p.Warnings {
-					kit.Notice(c, kit.Failure, "", warning, nil)
+					kit.Notice(kit.Failure, "", warning, nil)
 				}
 			})
 		}
+
 		if j := m.job; j != nil {
-			ui.Column(c).FillWidth().Gap(8).Role(ui.RoleStatus).Children(func() {
+			ui.Column().Style(style.Width(style.Fill), style.Gap(8)).Role(ui.RoleStatus).Children(func() {
 				state := i18n.T("links.migrationState." + j.State)
 				if j.Plan != nil {
 					state = i18n.T("links.migrationPlanReady")
@@ -411,37 +421,37 @@ func (m *linkMigration) View(c *ui.Context, disabled bool, changed func([]direct
 					}
 					state += " · " + i18n.T("links.migrationPhase."+phase)
 				}
-				kit.Status(c, state)
+				kit.Status(state)
 				if j.State == "running" {
 					progress := float64(0)
 					if j.Progress.TotalBytes > 0 {
 						progress = math.Min(1, float64(j.Progress.Bytes)/float64(j.Progress.TotalBytes))
 					}
-					ui.Progress(c, progress).FillWidth().Label(i18n.T("links.migrationProgress"))
-					kit.Help(c, fmt.Sprintf("%s / %s · %d / %d", migrationSize(float64(j.Progress.Bytes)), migrationSize(float64(j.Progress.TotalBytes)), j.Progress.Files, j.Progress.TotalFiles))
-					ui.Row(c).Children(func() {
-						if kit.Button(c, i18n.T("links.migrationCancel"), nil, false).Disabled(!j.CanCancel).Clicked() {
+					ui.ProgressBar(progress).Style(style.Width(style.Fill)).Label(i18n.T("links.migrationProgress"))
+					kit.Help(fmt.Sprintf("%s / %s · %d / %d", migrationSize(float64(j.Progress.Bytes)), migrationSize(float64(j.Progress.TotalBytes)), j.Progress.Files, j.Progress.TotalFiles))
+					ui.Row().Children(func() {
+						kit.Button(i18n.T("links.migrationCancel"), nil, false).Disabled(!j.CanCancel).OnClick(bindui.Action(func() {
 							m.cancel(changed)
-						}
+						}))
 					})
 				}
 				if j.Record != nil && j.Record.Migration != nil && j.Record.Migration.Message != "" {
-					kit.Notice(c, kit.Info, "", j.Record.Migration.Message, nil)
+					kit.Notice(kit.Info, "", j.Record.Migration.Message, nil)
 				}
 			})
 		}
 		if m.err != "" {
-			kit.Notice(c, kit.Failure, "", m.err, func() {
-				if kit.Button(c, i18n.T("links.migrationReadAgain"), nil, false).Disabled(m.pending || m.request == "").Clicked() {
+			kit.Notice(kit.Failure, "", m.err, func() {
+				kit.Button(i18n.T("links.migrationReadAgain"), nil, false).Disabled(m.pending || m.request == "").OnClick(bindui.Action(func() {
 					m.readAgain(changed)
-				}
+				}))
 			})
 		}
 	})
-	m.confirmDialog(c, mode, changed)
+	m.confirmDialog(mode, changed)
 }
 
-func (m *linkMigration) confirmDialog(c *ui.Context, mode string, changed func([]directorylinks.Record)) {
+func (m *linkMigration) confirmDialog(mode string, changed func([]directorylinks.Record)) {
 	if !m.confirm {
 		return
 	}
@@ -458,7 +468,8 @@ func (m *linkMigration) confirmDialog(c *ui.Context, mode string, changed func([
 	}
 	warned := m.plan != nil && len(m.plan.Warnings) > 0
 	open := true
-	if kit.Dialog(c, &open, kit.DialogOptions{
+
+	if kit.Dialog(&open, kit.DialogOptions{
 		Title: i18n.T(title), Message: i18n.T(hint), Cancel: i18n.T("links.cancel"),
 		Confirm: i18n.T("links.migrationConfirmAction"), Danger: mode == "cleanup", Busy: m.busy(),
 		ConfirmDisabled: warned && !m.ack,
@@ -467,13 +478,14 @@ func (m *linkMigration) confirmDialog(c *ui.Context, mode string, changed func([
 			if m.plan != nil && m.plan.Source != "" {
 				source = m.plan.Source
 			}
-			ui.Text(c, source).Selectable().MinWidth(0)
+			ui.Text(source).Selectable().Style(style.MinWidth(0))
 			if m.plan != nil && m.plan.Destination != "" {
-				ui.Text(c, m.plan.Destination).Selectable().MinWidth(0)
+				ui.Text(m.plan.Destination).Selectable().Style(style.MinWidth(0))
 			}
 			if warned {
-				kit.Notice(c, kit.Failure, "", joinLines(m.plan.Warnings...), nil)
-				ui.Checkbox(c, &m.ack, i18n.T("links.migrationAcknowledge"))
+				kit.Notice(kit.Failure, "", joinLines(m.plan.Warnings...), nil)
+
+				bindui.Checkbox(&m.ack, i18n.T("links.migrationAcknowledge"))
 			}
 		},
 	}) {

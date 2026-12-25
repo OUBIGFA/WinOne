@@ -1,8 +1,12 @@
 package kit
 
-import "github.com/egoist/mygo/ui"
+import (
+	s "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+	"winone/modules/nativeui/bindui"
+	// Tab is one tab of Tabs.
+)
 
-// Tab is one tab of Tabs.
 type Tab struct {
 	Label string
 	Icon  *ui.SVG
@@ -16,37 +20,44 @@ type Tab struct {
 // A new choice goes through request, which applies it at once or after
 // the user decides about unsaved changes; request nil applies it directly.
 // It reports whether the choice changed in this frame.
-func Tabs(c *ui.Context, selected *int, tabs []Tab, request func(apply func())) bool {
-	t, p := c.Theme(), Colors(c)
+func Tabs(selected *int, tabs []Tab, request func(apply func())) bool {
+	c := ui.Current()
+	t, p := c.Theme(), Colors()
 	next := *selected
-	parts := ui.TabsBase(c, &next, len(tabs))
-	parts.List.FillWidth().Wrap().Gap(4).Padding(0, 0, 16, 0).BorderWidth(0, 0, 1, 0).BorderColor(p.Hairline).Children(func() {
+
+	sig, changed := bindui.Choice("tabs", &next)
+	parts := ui.TabsBase(sig)
+
+	parts.List.Style(s.Width(s.Fill)).Style(s.Wrap(true)).Style(s.Gap(4)).Style(s.Padding(0, 0, 16, 0)).Style(s.BorderWidth(0, 0, 1, 0), s.BorderColor(p.Hairline)).Children(func() {
 		for i, tab := range tabs {
 			chosen := i == *selected
-			item := parts.Tab(i).Padding(8, 12).Radius(t.Radius).Gap(8).AlignItems(ui.Center).Shrink(0).MinWidth(0).
+
+			item := parts.Tab().Style(s.Padding(8, 12)).Style(s.Radius(t.Radius)).Style(s.Gap(8)).Style(s.Align(s.Center)).Style(s.NoShrink(true), s.MinWidth(0)).
 				Label(tab.Label).Description(tab.Label)
-			color := t.TextMuted
-			if chosen || item.Hovered() {
-				color = t.Text
+			color := s.Palette.TextMuted
+			item.Style(s.Hover(s.TextColor(s.Palette.Text)))
+			if chosen {
+				color = s.Palette.Text
 			}
 			if chosen {
-				item.Background(p.Selected)
-			} else if item.Hovered() {
-				item.Background(t.SurfaceHover)
+				item.Style(s.Background(p.Selected))
+			} else {
+				item.Style(s.Hover(s.Background(s.Palette.SurfaceHover)))
 			}
-			item.TextColor(color).Children(func() {
+			item.Style(s.TextColor(color)).Children(func() {
 				if tab.Icon != nil {
-					ui.Icon(c, tab.Icon).FontSize(16).Shrink(0)
+					ui.Icon(tab.Icon).Style(s.FontSize(16), s.NoShrink(true))
 				}
-				label := ui.Text(c, tab.Label).SingleLine().MinWidth(0)
+				label := ui.Text(tab.Label).Style(s.SingleLine(true), s.MinWidth(0))
 				if chosen {
-					label.FontWeight(500)
+
+					label.Style(s.FontWeight(500))
 				}
 
 			})
 		}
 	})
-	if next == *selected {
+	if !changed || next == *selected {
 		return false
 	}
 	apply := func() { *selected = next }
@@ -60,29 +71,35 @@ func Tabs(c *ui.Context, selected *int, tabs []Tab, request func(apply func())) 
 
 // SubTabs is the second level: text only, an underline, no hairline of its
 // own, so it reads as part of the panel it switches.
-func SubTabs(c *ui.Context, selected *int, labels []string, request func(apply func())) bool {
-	t, p := c.Theme(), Colors(c)
+func SubTabs(selected *int, labels []string, request func(apply func())) bool {
+
+	p := Colors()
 	next := *selected
-	parts := ui.TabsBase(c, &next, len(labels))
-	parts.List.FillWidth().Gap(4).Wrap().BorderWidth(0, 0, 1, 0).BorderColor(p.Hairline).Children(func() {
+
+	sig, changed := bindui.Choice("tabs", &next)
+	parts := ui.TabsBase(sig)
+
+	parts.List.Style(s.Width(s.Fill)).Style(s.Gap(4)).Style(s.Wrap(true)).Style(s.BorderWidth(0, 0, 1, 0), s.BorderColor(p.Hairline)).Children(func() {
 		for i, label := range labels {
 			chosen := i == *selected
-			item := parts.Tab(i).Padding(8, 12).Shrink(1).MinWidth(0).Label(label)
-			color := t.TextMuted
-			if chosen || item.Hovered() {
-				color = t.Text
-			}
-			indicator := ui.Transparent
+
+			item := parts.Tab().Style(s.Padding(8, 12)).Style(s.Shrink(1), s.MinWidth(0)).Label(label)
+			color := s.Palette.TextMuted
+			item.Style(s.Hover(s.TextColor(s.Palette.Text)))
 			if chosen {
-				indicator = t.Accent
+				color = s.Palette.Text
 			}
-			item.TextColor(color).Children(func() {
-				ui.Text(c, label).SingleLine().MinWidth(0).FontSize(HelpSize(c))
-				ui.Box(c).Absolute().Left(12).Right(12).Bottom(0).Height(2).Radius(1).Background(indicator)
+			indicator := s.Transparent
+			if chosen {
+				indicator = s.Palette.Accent
+			}
+			item.Style(s.TextColor(color)).Children(func() {
+				ui.Text(label).Style(s.SingleLine(true), s.MinWidth(0), s.FontSize(HelpSize()))
+				ui.Box().Style(s.Position(s.Absolute), s.Left(12), s.Right(12), s.Bottom(0), s.Height(2), s.Radius(1), s.Background(indicator))
 			})
 		}
 	})
-	if next == *selected {
+	if !changed || next == *selected {
 		return false
 	}
 	apply := func() { *selected = next }

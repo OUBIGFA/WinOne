@@ -1,13 +1,13 @@
 package resultui
 
 import (
-	"github.com/egoist/mygo/ui"
 	"image/png"
 	"os"
 	"path/filepath"
 	"strconv"
 	"testing"
 	"winone/internal/ai"
+	"winone/modules/nativeui/bindui"
 )
 
 func TestModelPickerPreservesTheReplyProviderIdentity(t *testing.T) {
@@ -17,7 +17,7 @@ func TestModelPickerPreservesTheReplyProviderIdentity(t *testing.T) {
 		p.ResultDetails = Message{ProviderName: "代理供应商", ProviderIcon: "openrouter-color", Model: "gemini-2.5-pro"}
 		p.Configuration = ai.Configuration{Providers: []ai.Provider{{ID: "router", Name: "代理供应商", Icon: "openrouter-color", Models: []string{"gemini-2.5-pro", "claude-sonnet-4", "gpt-5"}}}, Tasks: map[string]ai.Selection{"default": {Provider: "router", Model: "gemini-2.5-pro"}}}
 		p.Messages = []Message{{Role: "user", Text: "继续解释"}, {Role: "assistant", Text: "这条回复继续显示供应商图标。", ProviderName: "代理供应商", ProviderIcon: "openrouter-color", Model: "gemini-2.5-pro"}}
-		tt := ui.NewTester(p.View, 560, 700)
+		tt := bindui.NewTester(p.View, float32(560), float32(700))
 		if value := os.Getenv("WINONE_TEST_DPI_SCALE"); value != "" {
 			scale, err := strconv.ParseFloat(value, 32)
 			if err != nil {

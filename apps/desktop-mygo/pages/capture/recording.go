@@ -7,6 +7,7 @@ import (
 	"winone/desktopmygo/kit"
 	"winone/desktopmygo/kit/icons"
 	"winone/desktopmygo/widgets"
+	"winone/modules/nativeui/bindui"
 )
 
 func captureText(zh, en string) string {
@@ -16,23 +17,23 @@ func captureText(zh, en string) string {
 	return zh
 }
 
-func (p *page) recordingSettings(c *ui.Context) {
+func (p *page) recordingSettings() {
 	d := &p.draft.Value
 	section := func(gif bool, ask *bool, folder *string) {
 		title := captureText("视频录制", "Video recording")
 		if gif {
 			title = captureText("GIF 录制", "GIF recording")
 		}
-		kit.Group(c, icons.Monitor, title, "", func() {
-			kit.Toggle(c, ask, captureText("每次询问保存地址", "Ask where to save each time"),
+		kit.Group(icons.Monitor, title, "", func() {
+			kit.Toggle(ask, captureText("每次询问保存地址", "Ask where to save each time"),
 				captureText("确认保存地址后，点击工具栏的开始按钮录制", "Confirm the destination, then select Start on the toolbar"))
 			display := *folder
 			if display == "" {
 				display = d.OutputDirectory
 			}
 			var choose ui.Element
-			zone := kit.Stack(c, captureText("默认保存目录", "Default save folder"), "", func() {
-				choose = kit.PathField(c, display, "", captureText("选择目录", "Choose folder"), p.choosing)
+			zone := kit.Stack(captureText("默认保存目录", "Default save folder"), "", func() {
+				choose = kit.PathField(display, "", captureText("选择目录", "Choose folder"), p.choosing)
 			})
 			setFolder := func(path string) {
 				if gif {
@@ -41,7 +42,8 @@ func (p *page) recordingSettings(c *ui.Context) {
 					p.draft.Value.VideoOutputDirectory = path
 				}
 			}
-			if choose.Clicked() {
+
+			choose.OnClick(bindui.Action(func() {
 				p.choosing, p.err = true, ""
 				core.Go(p.env, func() (string, error) { return p.env.Dialogs.PickFolder(title) }, func(path string, err error) {
 					p.choosing = false
@@ -51,16 +53,19 @@ func (p *page) recordingSettings(c *ui.Context) {
 						setFolder(path)
 					}
 				})
-			}
-			widgets.DropArea(c, p.env, zone, widgets.DropFolders, false, p.choosing, func(paths []string, err error) {
+			}))
+			widgets.DropArea(p.env, zone, widgets.DropFolders, false, p.choosing, func(paths []string, err error) {
 				if err != nil {
 					p.err = err.Error()
 				} else if len(paths) > 0 {
 					setFolder(paths[0])
 				}
 			})
-			if *folder != "" && kit.Button(c, captureText("使用截图保存目录", "Use screenshot folder"), nil, false).Clicked() {
-				*folder = ""
+
+			if *folder != "" {
+				kit.Button(captureText("使用截图保存目录", "Use screenshot folder"), nil, false).OnClick(bindui.Action(func() {
+					*folder = ""
+				}))
 			}
 		})
 	}

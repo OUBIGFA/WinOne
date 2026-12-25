@@ -23,5 +23,5 @@
   "aiUpstream.Some models": "部分模型",
   "aiUpstream.Top-up rate": "充值折扣",
   "aiUpstream.TypeSafe's decision API: a Jev or Clef model answers typed questions (choice, noul, score) about a state, with how sure it is. Clef also reads images: add \"images\": [\"data:image/png;base64,…\"].": "TypeSafe 的决策 API：Jev 或 Clef 模型按类型（choice、noul、score）回答关于 state 的问题，并给出置信度；Clef 还能读图：加上 \"images\": [\"data:image/png;base64,…\"]",
-  "aiUpstream.What one dollar of the relay cost you, like 0.07 for ¥7 per $100. Each key's group rate is read from the relay, and its calls cost the two multiplied": "中转站一美元额度你实际花了多少，比如 ¥7 买 $100 就填 0.07；每个 key 的分组倍率从中转站读取，调用按两者相乘计费"
+  "aiUpstream.What one dollar of the relay cost you, in US dollars, like 0.01 for ¥7 per $100. Each key's group rate is read from the relay, and its calls cost the two multiplied": "中转站一美元额度你实际花了多少美元，比如 ¥7 买 $100 约合 0.01；每个 key 的分组倍率从中转站读取，调用按两者相乘计费"
 }

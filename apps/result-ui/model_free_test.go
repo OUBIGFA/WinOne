@@ -1,13 +1,13 @@
 package resultui
 
 import (
-	"github.com/egoist/mygo/ui"
 	"image/png"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"winone/internal/ai"
+	"winone/modules/nativeui/bindui"
 )
 
 func TestFreeModelBadgeFitsNativePicker(t *testing.T) {
@@ -15,7 +15,7 @@ func TestFreeModelBadgeFitsNativePicker(t *testing.T) {
 		panel := pickerPanel()
 		panel.Theme = theme
 		panel.Configuration.Providers[0].ModelFree = map[string]bool{"claude-sonnet-4": true}
-		tt := ui.NewTester(panel.View, 420, 400)
+		tt := bindui.NewTester(panel.View, float32(420), float32(400))
 		if err := tt.Click("切换供应商和模型"); err != nil {
 			t.Fatal(err)
 		}
@@ -74,7 +74,7 @@ func TestAllModelBadgesFitNativeTrigger(t *testing.T) {
 		provider.ModelMetadata = map[string]ai.ModelMetadata{id: {Rate: 0.5, RateWas: 2, ListedContextWindow: 1000000}}
 		panel.Selection = &ai.Selection{Provider: provider.ID, Model: id}
 		panel.TranslationSelection = &ai.Selection{Provider: "two", Model: "deepseek-chat"}
-		tt := ui.NewTester(panel.View, width, 500)
+		tt := bindui.NewTester(panel.View, float32(width), float32(500))
 		trigger, found := tt.Find("切换供应商和模型")
 		if !found {
 			t.Fatal("model trigger missing")

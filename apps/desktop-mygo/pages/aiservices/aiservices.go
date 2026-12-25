@@ -5,7 +5,9 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"strings"
+	"winone/modules/nativeui/bindui"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"winone/desktopmygo/core"
@@ -578,7 +580,7 @@ func (p *page) Close() {
 	p.env.Activity.Report("ai-settings", false, false, nil)
 }
 
-func (p *page) View(c *ui.Context) {
+func (p *page) View() {
 	p.env.Activity.Report("ai-settings", p.dirty(), p.navigationLocked(), p.load)
 	if (p.tab == tabCustom || p.tab == tabAccounts || p.anyPreset()) && !p.catalog.loaded && !p.catalog.busy && p.catalog.err == "" {
 		p.loadCatalog()
@@ -586,24 +588,24 @@ func (p *page) View(c *ui.Context) {
 	p.rail()
 	// Use the same column and shell scroller as other settings pages. An
 	// independent workspace scroller would bypass their shared width and title.
-	kit.Page(c, func() {
-		p.upstreamNavigation(c)
-		ui.Column(c).FillWidth().Gap(20).Children(func() {
-			p.overview(c)
-			p.notices(c)
+	kit.Page(func() {
+		p.upstreamNavigation()
+		ui.Column().Style(style.Width(style.Fill), style.Gap(20)).Children(func() {
+			p.overview()
+			p.notices()
 			switch p.tab {
 			case tabHome:
-				p.homeView(c)
+				p.homeView()
 			case tabCustom, tabAccounts:
-				p.providersView(c)
+				p.providersView()
 			case tabPlugins:
-				p.plugins.View(c, p)
+				p.plugins.View(p)
 			case tabGateway:
 				var providers []widgets.AIProvider
 				if p.saved != nil {
 					providers = pickers(p.saved.Value.Providers)
 				}
-				p.gateway.View(c, providers, p)
+				p.gateway.View(providers, p)
 
 			}
 		})
@@ -611,35 +613,40 @@ func (p *page) View(c *ui.Context) {
 	if p.tab != tabGateway {
 		p.gateway.Report()
 	}
-	p.agentPicker(c)
-	p.presetPicker(c)
-	p.providerBulkDialog(c)
+	p.agentPicker()
+	p.presetPicker()
+	p.providerBulkDialog()
 }
 
 // notices are the page's errors above the tab's content.
-func (p *page) notices(c *ui.Context) {
+func (p *page) notices() {
 	if p.err != "" {
-		kit.Notice(c, kit.Failure, "", p.err, func() {
-			if p.draft == nil && kit.Button(c, i18n.T("common.retry"), icons.RefreshCw, p.loading).Disabled(p.saving).Clicked() {
-				p.load()
+		kit.Notice(kit.Failure, "", p.err, func() {
+
+			if p.draft == nil {
+				kit.Button(i18n.T("common.retry"), icons.RefreshCw, p.loading).Disabled(p.saving).OnClick(bindui.Action(func() {
+					p.load()
+				}))
 			}
 		})
 	}
 	if p.tab == tabAccounts && p.catalog.err != "" {
-		kit.Notice(c, kit.Failure, "", p.catalog.err, func() {
-			if kit.Button(c, i18n.T("common.retry"), icons.RefreshCw, false).Clicked() {
+		kit.Notice(kit.Failure, "", p.catalog.err, func() {
+
+			kit.Button(i18n.T("common.retry"), icons.RefreshCw, false).OnClick(bindui.Action(func() {
 				p.catalog.err = ""
 				p.loadCatalog()
-			}
+			}))
 		})
 	}
 	if p.tab == tabAccounts && p.catalog.busy {
-		kit.Status(c, i18n.T("capture.loading"))
+		kit.Status(i18n.T("capture.loading"))
 	}
+
 	if p.draft == nil && p.err == "" && p.tab != tabGateway {
-		ui.Column(c).FillWidth().Gap(16).Children(func() {
-			kit.Status(c, i18n.T("capture.loading"))
-			kit.Skeleton(c, 4)
+		ui.Column().Style(style.Width(style.Fill), style.Gap(16)).Children(func() {
+			kit.Status(i18n.T("capture.loading"))
+			kit.Skeleton(4)
 		})
 	}
 }
@@ -684,7 +691,7 @@ func pickers(docs []providerDoc) []widgets.AIProvider {
 
 // overview lists the providers with enabled models, the draft's and the
 // saved ones it removed; a provider opens its models.
-func (p *page) overview(c *ui.Context) {
+func (p *page) overview() {
 	var all []*provider
 	removed := map[string]bool{}
 	switch {
@@ -714,43 +721,40 @@ func (p *page) overview(c *ui.Context) {
 			models += len(pr.Models)
 		}
 	}
-	t, pal := c.Theme(), kit.Colors(c)
+	pal := kit.Colors()
 	// One shared surface and inline items keep this a compact locator. The
 	// layout follows shadcn/ui Item's media/content/action composition; all
 	// controls, marks and spacing use WinOne's existing native components.
-	kit.Panel(c, func() {
-		ui.Row(c).FillWidth().Padding(8, kit.RowPadX).GapX(12).GapY(8).Wrap().AlignItems(ui.Center).Children(func() {
-			total := kit.Caption(c, i18n.T("ai.providerTotal", "count", len(enabled), "models", models)).SingleLine()
+	kit.Panel(func() {
+		ui.Row().Style(style.Width(style.Fill), style.Padding(8, kit.RowPadX), style.GapX(12), style.GapY(8), style.Wrap(true), style.Align(style.Center)).Children(func() {
+			total := kit.Caption(i18n.T("ai.providerTotal", "count", len(enabled), "models", models)).Style(style.SingleLine(true))
 			if len(enabled) == 0 {
 				// The count alone: the guide or the empty tab below says
 				// what to do, so this strip does not repeat it.
 				total.Description(i18n.T("ai.providerOverviewEmpty"))
 				return
 			}
-			ui.Box(c).Width(1).Height(14).Background(pal.Hairline).Shrink(0)
+
+			ui.Box().Style(style.Width(1), style.Height(14), style.Background(pal.Hairline), style.NoShrink(true))
 			for _, pr := range enabled {
 				name := pr.Name
 				if name == "" {
 					name = i18n.T("ai.unnamed")
 				}
 				id := pr.ID
-				b := ui.ButtonBase(c.Key(id)).MinHeight(28).Padding(4, 8).Gap(8).Radius(kit.ItemRadius).
-					AlignItems(ui.Center).MaxWidth(280).
+				b := ui.ButtonBase().Key(id).Style(style.MinHeight(28), style.Padding(4, 8), style.Gap(8), style.Radius(kit.ItemRadius), style.Align(style.Center), style.MaxWidth(280)).
 					Label(i18n.T("ai.providerCount", "name", name, "count", len(pr.Models))).Description(name).
 					Disabled(p.locked() || removed[id])
-				if b.Pressed() {
-					b.Background(t.SurfacePressed)
-				} else if b.Hovered() {
-					b.Background(t.SurfaceHover)
-				}
-				if b.Clicked() {
+
+				b.Style(style.Hover(style.Background(style.Palette.SurfaceHover)), style.Pressed(style.Background(style.Palette.SurfacePressed)))
+				b.OnClick(bindui.Action(func() {
 					p.openProvider(id)
-				}
+				}))
 				b.Children(func() {
-					widgets.ProviderIcon(c, p.env, pr.mark(), 16)
-					ui.Text(c, name).SingleLine().Shrink(1).MinWidth(0)
-					kit.Caption(c, i18n.T("ai.overviewModelCount", "count", len(pr.Models))).Shrink(0)
-					ui.Icon(c, icons.ChevronRight).FontSize(14).TextColor(t.TextMuted).Shrink(0)
+					widgets.ProviderIcon(p.env, pr.mark(), 16)
+					ui.Text(name).Style(style.SingleLine(true), style.Shrink(1), style.MinWidth(0))
+					kit.Caption(i18n.T("ai.overviewModelCount", "count", len(pr.Models))).Style(style.NoShrink(true))
+					ui.Icon(icons.ChevronRight).Style(style.FontSize(14), style.TextColor(style.Palette.TextMuted), style.NoShrink(true))
 				})
 			}
 		})
@@ -758,22 +762,25 @@ func (p *page) overview(c *ui.Context) {
 }
 
 // Home and provider editors share the same configuration draft and save rail.
-func (p *page) responseBehaviorView(c *ui.Context) {
+func (p *page) responseBehaviorView() {
 	d := &p.draft.Value
 	locked := p.locked()
-	kit.Group(c, icons.MessagesSquare, i18n.T("settingsDesign.responseBehavior"), "", func() {
+	kit.Group(icons.MessagesSquare, i18n.T("settingsDesign.responseBehavior"), "", func() {
+		kit.Toggle(&d.AutoGrowResults, i18n.T("ai.autoGrowResults"), "").Disabled(locked)
 		retranslate := d.AutoRetranslate == nil || *d.AutoRetranslate
-		if kit.Toggle(c, &retranslate, i18n.T("ai.autoRetranslate"), "").Disabled(locked).Changed() {
+
+		kit.Toggle(&retranslate, i18n.T("ai.autoRetranslate"), "").Disabled(locked).OnChange(bindui.Action(func() {
 			d.AutoRetranslate = ptr(retranslate)
-		}
+		}))
 		reasoning := d.ShowReasoning == nil || *d.ShowReasoning
-		if kit.Toggle(c, &reasoning, i18n.T("ai.showReasoning"), "").Disabled(locked).Changed() {
+
+		kit.Toggle(&reasoning, i18n.T("ai.showReasoning"), "").Disabled(locked).OnChange(bindui.Action(func() {
 			d.ShowReasoning = ptr(reasoning)
-		}
+		}))
 	})
 }
 
-func (p *page) defaultModelView(c *ui.Context) {
+func (p *page) defaultModelView() {
 	if p.draft == nil {
 		return
 	}
@@ -781,7 +788,7 @@ func (p *page) defaultModelView(c *ui.Context) {
 	locked := p.locked()
 	// The heading and its purpose use the shared section spacing, as every
 	// other group's do.
-	kit.Section(c, nil, homeT("default"), i18n.T("ai.defaultServiceHint"), func() {
+	kit.Section(nil, homeT("default"), i18n.T("ai.defaultServiceHint"), func() {
 		current, has := d.Tasks["default"]
 		var offered []widgets.AIProvider
 		for i := range d.Providers {
@@ -794,9 +801,9 @@ func (p *page) defaultModelView(c *ui.Context) {
 		if has {
 			selection = &current
 		}
-		kit.Panel(c, func() {
-			kit.Stack(c, "", "", func() {
-				next, changed := widgets.AIModelSelect(c, widgets.AIModelSelectOptions{Env: p.env, Providers: offered,
+		kit.Panel(func() {
+			kit.Stack("", "", func() {
+				next, changed := widgets.AIModelSelect(widgets.AIModelSelectOptions{Env: p.env, Providers: offered,
 					Value: selection, Label: i18n.T("ai.defaultService"), Disabled: locked})
 				if changed {
 					if next == nil {

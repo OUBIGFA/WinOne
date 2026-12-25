@@ -5,11 +5,13 @@ package app
 import (
 	"context"
 	"fmt"
+
 	"os"
 	"os/exec"
 	"path/filepath"
 	"testing"
 	"time"
+	"winone/modules/nativeui/bindui"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
@@ -73,7 +75,7 @@ func runRedirectWindowHelper() error {
 	mygo.App.SetName("WinOne Redirect Check")
 	mygo.App.SetPath(mygo.PathUserData, directory)
 	mygo.App.WhenReady(func() {
-		w := mygo.NewWindow(mygo.WindowOptions{Title: "WinOne redirect fixture", Width: 480, Height: 320, Hidden: true, Content: ui.View(func(c *ui.Context) { ui.Text(c, "Startup readiness") })})
+		w := mygo.NewWindow(mygo.WindowOptions{Title: "WinOne redirect fixture", Width: 480, Height: 320, Hidden: true, Content: ui.View(bindui.View(func() { ui.Text("Startup readiness") }))})
 		if err := inst.attach(w.NativeHandle(), func(bool) { w.Show() }); err != nil {
 			panic(err)
 		}

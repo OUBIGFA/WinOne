@@ -2,7 +2,9 @@ package aiservices
 
 import (
 	"strings"
+	"winone/modules/nativeui/bindui"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"winone/desktopmygo/core"
 	"winone/desktopmygo/i18n"
@@ -28,7 +30,7 @@ type proxyProbePanel struct {
 	result *proxyProbeResult
 }
 
-func (e *editor) proxyProbeView(c *ui.Context, key, choice string, locked bool) {
+func (e *editor) proxyProbeView(key, choice string, locked bool) {
 	if e.proxyProbes == nil {
 		e.proxyProbes = map[string]*proxyProbePanel{}
 	}
@@ -40,8 +42,9 @@ func (e *editor) proxyProbeView(c *ui.Context, key, choice string, locked bool) 
 	if w.value != choice {
 		w.value, w.err, w.result = choice, "", nil
 	}
-	ui.Column(c).FillWidth().Gap(8).Children(func() {
-		if kit.Button(c, i18n.T("aiSync.proxyTest"), icons.Activity, w.busy).Disabled(locked || w.busy).Clicked() {
+	ui.Column().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
+
+		kit.Button(i18n.T("aiSync.proxyTest"), icons.Activity, w.busy).Disabled(locked || w.busy).OnClick(bindui.Action(func() {
 			w.busy, w.err, w.result = true, "", nil
 			core.Go(e.p.env, func() (proxyProbeResult, error) {
 				var result proxyProbeResult
@@ -58,18 +61,18 @@ func (e *editor) proxyProbeView(c *ui.Context, key, choice string, locked bool) 
 				}
 				w.result = &result
 			})
-		}
-		kit.Help(c, i18n.T("aiSync.proxyTestHint"))
-		kit.InlineError(c, w.err)
+		}))
+		kit.Help(i18n.T("aiSync.proxyTestHint"))
+		kit.InlineError(w.err)
 		if result := w.result; result != nil {
 			if result.OK {
-				kit.Help(c, i18n.T("aiSync.proxyTestResult", "ip", result.IP, "region", result.Loc, "ms", result.MS))
+				kit.Help(i18n.T("aiSync.proxyTestResult", "ip", result.IP, "region", result.Loc, "ms", result.MS))
 			} else {
 				why := strings.NewReplacer("{addr}", result.Addr, "{was}", result.Was, "{now}", result.Now).Replace(result.Why)
 				if why != "" && result.Error != "" {
 					why += " · "
 				}
-				kit.InlineError(c, why+result.Error)
+				kit.InlineError(why + result.Error)
 			}
 		}
 	})

@@ -4,9 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"github.com/egoist/mygo/ui"
+
 	"testing"
 	"winone/internal/ai"
+	"winone/modules/nativeui/bindui"
 )
 
 func TestReplyShowsProviderAndModelFromRequestSnapshot(t *testing.T) {
@@ -19,7 +20,7 @@ func TestReplyShowsProviderAndModelFromRequestSnapshot(t *testing.T) {
 	// Settings may have been renamed or switched since this request started.
 	c.Panel.Configuration = ai.Configuration{Providers: []ai.Provider{{ID: "one", Name: "Renamed service", Models: []string{"model-b"}}}}
 	c.Panel.Selection = &ai.Selection{Provider: "one", Model: "model-b"}
-	tt := ui.NewTester(c.Panel.View, 420, 500)
+	tt := bindui.NewTester(c.Panel.View, float32(420), float32(500))
 	provider, found := tt.Find("Personal service")
 	model, modelFound := tt.Find("model-a")
 	if !found || !modelFound || model.X <= provider.X || provider.Y >= model.Y+model.H || model.Y >= provider.Y+provider.H {

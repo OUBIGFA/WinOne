@@ -4,10 +4,11 @@ import (
 	"math"
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
-func luminance(c ui.Color) float64 {
+func luminance(c s.Color) float64 {
 	channel := func(v uint8) float64 {
 		x := float64(v) / 255
 		if x <= 0.04045 {
@@ -30,8 +31,8 @@ func TestWorkspaceContrastAndHierarchy(t *testing.T) {
 		if dark && luminance(palette.Sidebar) >= luminance(theme.Background) {
 			t.Error("dark navigation competes with the reading canvas")
 		}
-		for _, surface := range []ui.Color{theme.Background, palette.Panel, palette.Sidebar, palette.Selected} {
-			for _, ink := range []ui.Color{theme.Text, theme.TextMuted} {
+		for _, surface := range []s.Color{theme.Background, palette.Panel, palette.Sidebar, palette.Selected} {
+			for _, ink := range []s.Color{theme.Text, theme.TextMuted} {
 				a, b := luminance(surface), luminance(ink)
 				ratio := (math.Max(a, b) + .05) / (math.Min(a, b) + .05)
 				if ratio < 4.5 {

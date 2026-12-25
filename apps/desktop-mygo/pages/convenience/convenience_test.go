@@ -4,8 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 	"time"
-
-	"github.com/egoist/mygo/ui"
+	"winone/modules/nativeui/bindui"
 
 	"winone/desktopmygo/i18n"
 	"winone/desktopmygo/testhost"
@@ -45,7 +44,7 @@ func TestPinningSavesEditsAndKeepsUnknownFields(t *testing.T) {
 		return nil, nil
 	})
 	p := newPage(h.Env)
-	tt := ui.NewTester(p.View, 1000, 900)
+	tt := bindui.NewTester(p.View, float32(1000), float32(900))
 	h.Settle(tt)
 	if !tt.HasText("显示置顶边框") || !tt.HasText("启用always-on-top") && !tt.HasText("开启 always-on-top") && len(h.Called("modules.snapshot")) == 0 {
 		t.Fatalf("pinning tab %q", tt.Texts())
@@ -110,7 +109,7 @@ func TestTimedPowerConfirmsBeforeStarting(t *testing.T) {
 		return nil, nil
 	})
 	p := newPage(h.Env)
-	tt := ui.NewTester(p.View, 1000, 1400)
+	tt := bindui.NewTester(p.View, float32(1000), float32(1400))
 	h.Settle(tt)
 	if err := tt.Click("定时关机"); err != nil {
 		t.Fatal(err)

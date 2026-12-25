@@ -2,10 +2,10 @@ package aiservices
 
 import (
 	"encoding/json"
-	"github.com/egoist/mygo/ui"
 	"slices"
 	"testing"
 	"winone/desktopmygo/testhost"
+	"winone/modules/nativeui/bindui"
 )
 
 // A regional plan replaces the default plan; neither its chat nor media
@@ -38,7 +38,7 @@ func TestAntigravityMigrationKeepsSavedBackendUntilCompleteAndSaved(t *testing.T
 			})
 			p := newPage(h.Env)
 			defer p.Close()
-			tt := ui.NewTester(p.View, 1100, 1600)
+			tt := bindui.NewTester(p.View, float32(1100), float32(1600))
 			settle(h, tt)
 			pr := p.draft.Value.find("old-private")
 			a := newAccountPanel(p, pr)

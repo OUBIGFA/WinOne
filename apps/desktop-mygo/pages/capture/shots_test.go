@@ -4,8 +4,7 @@ import (
 	"fmt"
 	"os"
 	"testing"
-
-	"github.com/egoist/mygo/ui"
+	"winone/modules/nativeui/bindui"
 
 	"winone/desktopmygo/i18n"
 )
@@ -22,7 +21,7 @@ func TestShots(t *testing.T) {
 		if key == "recording" {
 			label = captureText("录制", "Recording")
 		}
-		h.Shots(t, fmt.Sprintf("capture-%d", i), p.View, 1600, func(tt *ui.Tester) {
+		h.Shots(t, fmt.Sprintf("capture-%d", i), p.View, 1600, func(tt *bindui.Tester) {
 			if err := tt.Click(label); err != nil {
 				t.Logf("tab %q: %v", label, err)
 			}

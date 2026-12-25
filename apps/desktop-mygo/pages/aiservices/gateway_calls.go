@@ -3,12 +3,14 @@ package aiservices
 import (
 	"encoding/json"
 	"fmt"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"strconv"
 	"time"
 	"winone/desktopmygo/i18n"
 	"winone/desktopmygo/kit"
 	"winone/desktopmygo/kit/icons"
+	"winone/modules/nativeui/bindui"
 )
 
 // Recent calls belong to the gateway. Route-group editing, replay and global
@@ -63,7 +65,8 @@ func (t *gatewayCalls) load(p *page) {
 		}
 	})
 }
-func (g *gatewayPanel) recentCallsView(c *ui.Context, p *page) {
+func (g *gatewayPanel) recentCallsView(p *page) {
+	c := ui.Current()
 	t := &g.calls
 	now := c.Now()
 	if p.gateway.runtimeURL != "" && !t.api.busy && t.api.err == "" && (!t.loaded || now.After(t.next)) {
@@ -71,25 +74,28 @@ func (g *gatewayPanel) recentCallsView(c *ui.Context, p *page) {
 		t.load(p)
 	}
 	if !t.api.busy && t.api.err == "" && p.gateway.runtimeURL != "" {
-		c.After(max(time.Millisecond, t.next.Sub(now)))
+
+		bindui.After(max(time.Millisecond, t.next.Sub(now)))
 	}
-	ui.Row(c).FillWidth().AlignItems(ui.Center).Children(func() {
-		kit.Heading(c, upstreamT("Recent calls"))
-		ui.Spacer(c).Grow(1)
-		if kit.IconButton(c, icons.RefreshCw, i18n.T("common.refresh")).Disabled(t.api.busy).Clicked() {
+	ui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
+		kit.Heading(upstreamT("Recent calls"))
+		ui.Spacer().Style(s.Grow(1))
+		kit.IconButton(icons.RefreshCw, i18n.T("common.refresh")).Disabled(t.api.busy).OnClick(bindui.Action(func() {
 			t.load(p)
-		}
+		}))
 	})
-	t.api.notice(c, func() { t.load(p) })
+	t.api.notice(func() { t.load(p) })
 	if g.callsShown == 0 {
 		g.callsShown = 20
 	}
+
 	for i := len(t.routes) - 1; i >= max(0, len(t.routes)-g.callsShown); i-- {
 		r := t.routes[i]
 		// The row owns both its state and content. Two sibling elements
 		// previously reused this ID and failed as soon as calls were present.
-		row := ui.Column(c.Key(r.ID)).FillWidth()
-		open := ui.Local(row, "gateway-call", func() bool { return false })
+		row := ui.Column().Key(r.ID).Style(s.Width(s.Fill))
+
+		open := bindui.Draft("gateway-call", func() bool { return false })
 		status := "running"
 		if r.Canceled {
 			status = "canceled"
@@ -100,23 +106,24 @@ func (g *gatewayPanel) recentCallsView(c *ui.Context, p *page) {
 		}
 		label := fmt.Sprintf("%s · %s · %s · %s", r.Time, r.Agent, r.Model, nativeT(status))
 		row.Children(func() {
-			kit.Disclosure(c, label, "", open, func() {
-				kit.Stack(c, "", "", func() {
-					kit.Help(c, fmt.Sprintf("%d ms · %d → %d tokens · $%.6f", r.Millis, r.Tokens, r.Output, r.Cost))
+			kit.Disclosure(label, "", open, func() {
+				kit.Stack("", "", func() {
+					kit.Help(fmt.Sprintf("%d ms · %d → %d tokens · $%.6f", r.Millis, r.Tokens, r.Output, r.Cost))
 					if r.Error != "" {
-						kit.InlineError(c, r.Error)
+						kit.InlineError(r.Error)
 					}
-					if kit.GhostButton(c, upstreamT("Details"), icons.FileText, false).Clicked() {
+
+					kit.GhostButton(upstreamT("Details"), icons.FileText, false).OnClick(bindui.Action(func() {
 						t.selected = r.ID
 						t.detail = r.raw
-					}
+					}))
 					if t.selected == r.ID {
-						if kit.Button(c, upstreamT("Request"), icons.FileText, false).Disabled(t.detailAPI.busy).Clicked() {
+						kit.Button(upstreamT("Request"), icons.FileText, false).Disabled(t.detailAPI.busy).OnClick(bindui.Action(func() {
 							t.detailAPI.request(p, "GET", "/api/gateway/call?route="+strconv.FormatInt(r.ID, 10), nil, func(raw json.RawMessage) { t.detail = raw })
-						}
-						t.detailAPI.notice(c, nil)
+						}))
+						t.detailAPI.notice(nil)
 						if t.detail != nil {
-							nativeJSON(c, t.detail)
+							nativeJSON(t.detail)
 						}
 					}
 				})
@@ -124,9 +131,12 @@ func (g *gatewayPanel) recentCallsView(c *ui.Context, p *page) {
 		})
 	}
 	if t.loaded && len(t.routes) == 0 {
-		kit.Help(c, upstreamT("No calls yet"))
+		kit.Help(upstreamT("No calls yet"))
 	}
-	if len(t.routes) > g.callsShown && kit.Button(c, nativeT("loadMore"), icons.ChevronDown, false).Clicked() {
-		g.callsShown += 20
+
+	if len(t.routes) > g.callsShown {
+		kit.Button(nativeT("loadMore"), icons.ChevronDown, false).OnClick(bindui.Action(func() {
+			g.callsShown += 20
+		}))
 	}
 }

@@ -5,6 +5,7 @@ import (
 	"testing"
 	"winone/internal/ai"
 	"winone/internal/resultwindow"
+	"winone/modules/nativeui/bindui"
 )
 
 func TestTranslationModelChangeRespectsAutomaticPreference(t *testing.T) {
@@ -49,12 +50,12 @@ func TestQuickReasoningIsIndependentAndStartsCollapsed(t *testing.T) {
 	disabled := false
 	p.Configuration.ShowReasoning = &disabled
 	p.Messages = []Message{{Role: "assistant", Text: "答案", Reasoning: "思考内容"}}
-	tt := ui.NewTester(p.View, 520, 600)
+	tt := bindui.NewTester(p.View, 520, 600)
 	if !tt.HasText("思考过程") || tt.HasText("思考内容") {
 		t.Fatal("quick reasoning must be independent and collapsed")
 	}
 	p.QuickReasoning = &disabled
-	tt.Frame()
+	tt.Update()
 	if tt.HasText("思考过程") || !tt.HasText("答案") {
 		t.Fatal("quick reasoning preference did not preserve answer")
 	}
@@ -63,9 +64,9 @@ func TestPinAndDragHandleUseRequestedTitlebarPositions(t *testing.T) {
 	for _, source := range []string{"capture", "selection", "quick-assistant"} {
 		p := NewPanel("translate", "zh-CN", "light")
 		p.Source = source
-		tt := ui.NewTester(p.View, 520, 600)
+		tt := bindui.NewTester(p.View, 520, 600)
 		for _, size := range [][2]int{{520, 600}, {320, 300}, {900, 720}} {
-			tt.SetSize(size[0], size[1])
+			tt.Resize(float32(size[0]), float32(size[1]))
 			pin, _ := tt.Find("固定结果窗")
 			grip, ok := tt.Find("拖动结果窗")
 			close, _ := tt.Find("关闭")
@@ -89,18 +90,18 @@ func TestPinAndDragHandleUseRequestedTitlebarPositions(t *testing.T) {
 
 func TestResultActionsDoNotMoveOnHover(t *testing.T) {
 	p := pickerPanel()
-	tt := ui.NewTester(p.View, 520, 650)
+	tt := bindui.NewTester(p.View, 520, 650)
 	for _, label := range []string{"固定结果窗", "关闭", "重试", "复制译文", "朗读译文", "切换翻译模型", "切换供应商和模型"} {
 		before, ok := tt.Find(label)
 		if !ok {
 			t.Fatalf("missing action: %s", label)
 		}
-		tt.Move(before.X+before.W/2, before.Y+before.H/2)
+		tt.MoveTo(ui.Point{X: before.X + before.W/2, Y: before.Y + before.H/2})
 		after, _ := tt.Find(label)
 		if before != after {
 			t.Fatalf("%s moved on hover: %+v -> %+v", label, before, after)
 		}
-		tt.Move(0, 0)
+		tt.MoveTo(ui.Point{X: 0, Y: 0})
 	}
 }
 
@@ -110,7 +111,7 @@ func TestTranslationModelEntryFitsNarrowResult(t *testing.T) {
 		p.Source = source
 		p.Action = "translate"
 		p.ResultDetails = Message{ProviderName: "A long provider name for translation", Model: "A long translation model name"}
-		tt := ui.NewTester(p.View, 320, 600)
+		tt := bindui.NewTester(p.View, 320, 600)
 		for _, label := range []string{"切换翻译模型", "重试", p.T("复制译文", "Copy translation")} {
 			if source == "selection" && label == "复制译文" {
 				label = "复制结果"

@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"winone/modules/nativeui/bindui"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
@@ -78,7 +79,7 @@ func TestNativeProbeHostOnlyReadsTheBuiltinCatalog(t *testing.T) {
 }
 
 func TestProbeUsesTheProductionNativeWindowOptions(t *testing.T) {
-	o := settingsWindowOptions(ui.View(func(c *ui.Context) {}))
+	o := settingsWindowOptions(ui.View(bindui.View(func() {})))
 	if o.Content == nil || o.Title != "WinOne" || o.Width != 1280 || o.Height != 840 || o.MinWidth != 800 || o.MinHeight != 560 || o.TitleBarStyle != mygo.TitleBarHidden || !o.HideWindowButtons || !o.Hidden {
 		t.Fatalf("probe and production frame diverged: %+v", o)
 	}

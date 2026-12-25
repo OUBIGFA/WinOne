@@ -3,7 +3,9 @@ package convenience
 import (
 	"regexp"
 	"strings"
+	"winone/modules/nativeui/bindui"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"winone/desktopmygo/core"
@@ -160,15 +162,15 @@ func (p *folderPane) navigate(path string) {
 
 // linkKindBackground keeps source, destination and preview rows paired by type.
 // These hues match the original links workspace; unresolved types stay neutral.
-func linkKindBackground(theme *ui.Theme, kind string) ui.Color {
-	var tint ui.Color
+func linkKindBackground(theme *ui.Theme, kind string) s.Color {
+	var tint s.Color
 	switch kind {
 	case "hardlink":
-		tint = ui.Hex("#527ba8")
+		tint = s.Hex("#527ba8")
 	case "junction":
-		tint = ui.Hex("#8a70a7")
+		tint = s.Hex("#8a70a7")
 	case "symlink":
-		tint = ui.Hex("#398b91")
+		tint = s.Hex("#398b91")
 	default:
 		return theme.SurfaceHover
 	}
@@ -180,60 +182,66 @@ func linkKindBackground(theme *ui.Theme, kind string) ui.Color {
 }
 
 // kindLabel is a link type's badge.
-func kindLabel(c *ui.Context, kind string) {
-	theme, pal := c.Theme(), kit.Colors(c)
-	ui.Box(c).Padding(0, 8).Radius(kit.PillRadius).Border(1, pal.Hairline).Background(linkKindBackground(theme, kind)).Shrink(0).Children(func() {
-		ui.Text(c, i18n.T("links."+kind)).FontSize(kit.CaptionSize(c)).FontWeight(500).TextColor(theme.TextMuted).NoWrap()
+func kindLabel(kind string) {
+	c := ui.Current()
+	theme, pal := c.Theme(), kit.Colors()
+
+	ui.Box().Style(s.Padding(0, 8), s.Radius(kit.PillRadius), s.BorderWidth(1), s.BorderColor(pal.Hairline), s.Background(linkKindBackground(theme, kind)), s.NoShrink(true)).Children(func() {
+		ui.Text(i18n.T("links."+kind)).Style(s.FontSize(kit.CaptionSize()), s.FontWeight(500), s.TextColor(s.Palette.TextMuted), s.NoWrap(true))
 	})
 }
 
-func (p *folderPane) View(c *ui.Context, env *core.Env, height float32) ui.Element {
-	theme, pal := c.Theme(), kit.Colors(c)
+func (p *folderPane) View(env *core.Env, height float32) ui.Element {
+	c := ui.Current()
+	theme, pal := c.Theme(), kit.Colors()
 	source := p.side == "source"
 	title, addressLabel := "links.targetFolder", "links.location"
 	if source {
 		title, addressLabel = "links.sourceFolder", "links.sourceFolder"
 	}
 	b := p.browser
-	pane := ui.Column(c).FillWidth().Height(height).MinHeight(0).Role(ui.RoleGroup).Label(i18n.T(title))
+	pane := ui.Column().Style(s.Width(s.Fill), s.Height(height), s.MinHeight(0)).Role(ui.RoleGroup).Label(i18n.T(title))
 	pane.Children(func() {
-		ui.Column(c).FillWidth().Padding(12).Gap(12).Shrink(0).BorderWidth(0, 0, 1, 0).BorderColor(pal.Hairline).Children(func() {
-			kit.Strong(c, i18n.T(title))
-			address := ui.Row(c).FillWidth().Gap(8).AlignItems(ui.Center)
+
+		ui.Column().Style(s.Width(s.Fill), s.Padding(12), s.Gap(12), s.NoShrink(true), s.BorderColor(pal.Hairline), s.BorderWidth(0, 0, 1, 0)).Children(func() {
+			kit.Strong(i18n.T(title))
+			address := ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center))
 			address.Children(func() {
-				in := kit.TextInput(c, &b.address).Grow(1).MinWidth(0).Placeholder(i18n.T("links.enterFolder")).
+				in := kit.TextInput(&b.address)
+				in.Style(s.Grow(1), s.MinWidth(0)).Placeholder(i18n.T("links.enterFolder")).
 					Label(i18n.T(addressLabel)).Disabled(p.disabled)
-				if in.Changed() {
+
+				in.OnChange(bindui.Action(func() {
 					b.edit(b.address)
 					if p.onAddress != nil {
 						p.onAddress()
 					}
-				}
-				if in.Submitted() {
+				}))
+				in.OnSubmit(bindui.Action(func() {
 					p.navigate(b.address)
-				}
+				}))
 				open := "links.openTargetFolder"
 				if source {
 					open = "links.openSourceFolder"
 				}
-				if kit.OutlineIconButton(c, icons.ChevronRight, i18n.T(open), false).Disabled(p.disabled || strings.TrimSpace(b.address) == "").Clicked() {
+				kit.OutlineIconButton(icons.ChevronRight, i18n.T(open), false).Disabled(p.disabled || strings.TrimSpace(b.address) == "").OnClick(bindui.Action(func() {
 					p.navigate(b.address)
-				}
+				}))
 			})
 			// A folder dropped on the address opens there.
-			widgets.DropArea(c, env, address, widgets.DropFolders, false, p.disabled, func(paths []string, err error) {
+			widgets.DropArea(env, address, widgets.DropFolders, false, p.disabled, func(paths []string, err error) {
 				if err != nil {
 					p.onError(err.Error())
 					return
 				}
 				p.navigate(paths[0])
 			})
-			ui.Row(c).Gap(8).Wrap().AlignItems(ui.Center).Children(func() {
+			ui.Row().Style(s.Gap(8), s.Wrap(true), s.Align(s.Center)).Children(func() {
 				browse := "links.pickLocation"
 				if source {
 					browse = "links.browseSource"
 				}
-				if kit.Button(c, i18n.T("links.browseFolder"), icons.FolderOpen, false).Label(i18n.T(browse)).Disabled(p.disabled).Clicked() {
+				kit.Button(i18n.T("links.browseFolder"), icons.FolderOpen, false).Label(i18n.T(browse)).Disabled(p.disabled).OnClick(bindui.Action(func() {
 					core.Go(env, func() (string, error) { return env.Dialogs.PickFolder(i18n.T("links.browseFolder")) }, func(path string, err error) {
 						if err != nil {
 							p.onError(err.Error())
@@ -241,26 +249,28 @@ func (p *folderPane) View(c *ui.Context, env *core.Env, height float32) ui.Eleme
 							p.navigate(path)
 						}
 					})
-				}
+				}))
 				parent, refresh := "links.targetParent", "links.refreshTarget"
 				if source {
 					parent, refresh = "links.sourceParent", "links.refreshSource"
 				}
-				if hint.Attach(c, kit.OutlineIconButton(c, icons.ArrowUp, i18n.T(parent), false), i18n.T("links.parentFolder")).
-					Disabled(p.disabled || b.listing == nil || b.listing.Parent == "").Clicked() {
+				hint.Attach(kit.OutlineIconButton(icons.ArrowUp, i18n.T(parent), false), i18n.T("links.parentFolder")).
+					Disabled(p.disabled || b.listing == nil || b.listing.Parent == "").OnClick(bindui.Action(func() {
 					p.navigate(b.listing.Parent)
-				}
-				if hint.Attach(c, kit.OutlineIconButton(c, icons.RefreshCw, i18n.T(refresh), false), i18n.T("links.refreshFolder")).
-					Disabled(p.disabled || b.address == "" || b.loading).Clicked() {
+				}))
+				hint.Attach(kit.OutlineIconButton(icons.RefreshCw, i18n.T(refresh), false), i18n.T("links.refreshFolder")).
+					Disabled(p.disabled || b.address == "" || b.loading).OnClick(bindui.Action(func() {
 					p.navigate(b.address)
-				}
+				}))
 				if p.actions != nil {
 					p.actions()
 				}
 			})
 		})
+
 		if b.err != "" {
-			ui.Column(c).Padding(8, 12, 0).Shrink(0).Children(func() { kit.Notice(c, kit.Failure, "", b.err, nil) })
+
+			ui.Column().Style(s.Padding(8, 12, 0), s.NoShrink(true)).Children(func() { kit.Notice(kit.Failure, "", b.err, nil) })
 		}
 		var entries []directorylinks.BrowseEntry
 		if b.listing != nil {
@@ -272,6 +282,7 @@ func (p *folderPane) View(c *ui.Context, env *core.Env, height float32) ui.Eleme
 				selectable = append(selectable, entry)
 			}
 		}
+
 		if source && len(selectable) > 0 {
 			chosen := 0
 			for _, entry := range selectable {
@@ -280,46 +291,48 @@ func (p *folderPane) View(c *ui.Context, env *core.Env, height float32) ui.Eleme
 				}
 			}
 			all := chosen == len(selectable)
-			ui.Row(c).FillWidth().Padding(12, 12).Shrink(0).BorderWidth(0, 0, 1, 0).BorderColor(pal.Hairline).Children(func() {
-				box := ui.Checkbox(c, &all, i18n.T("links.selectCurrentFolder")).Disabled(p.disabled || b.loading)
-				if chosen > 0 && chosen < len(selectable) {
-					box.Mixed()
-				}
-				if box.Changed() {
+
+			ui.Row().Style(s.Width(s.Fill), s.Padding(12, 12), s.NoShrink(true), s.BorderColor(pal.Hairline), s.BorderWidth(0, 0, 1, 0)).Children(func() {
+
+				box := bindui.Mixed(&all, chosen > 0 && chosen < len(selectable), i18n.T("links.selectCurrentFolder")).Disabled(p.disabled || b.loading)
+
+				box.OnChange(bindui.Action(func() {
 					paths := make([]string, len(selectable))
 					for i, entry := range selectable {
 						paths[i] = entry.Path
 					}
 					p.onSelect(paths, all)
-				}
+				}))
 			})
 		}
-		ui.Scroll(c).FillWidth().Grow(1).MinHeight(0).Role(ui.RoleList).Children(func() {
+		ui.ScrollView().Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0)).Role(ui.RoleList).Children(func() {
 			shown := false
 			if p.extra != nil {
 				shown = p.extra()
 			}
+
 			switch {
 			case b.loading && b.listing == nil:
-				ui.Column(c).Padding(20, kit.RowPadX).Children(func() { kit.Status(c, i18n.T("links.loadingFolder")) })
+				ui.Column().Style(s.Padding(20, kit.RowPadX)).Children(func() { kit.Status(i18n.T("links.loadingFolder")) })
 			case !b.loading && b.listing == nil && b.err == "" && !shown:
 				empty := "links.targetEmpty"
 				if source {
 					empty = "links.sourceEmpty"
 				}
-				ui.Column(c).Padding(20, kit.RowPadX).Children(func() { kit.Help(c, i18n.T(empty)) })
+				ui.Column().Style(s.Padding(20, kit.RowPadX)).Children(func() { kit.Help(i18n.T(empty)) })
 			case b.listing != nil && len(entries) == 0:
-				ui.Column(c).Padding(20, kit.RowPadX).Children(func() { kit.Help(c, i18n.T("links.folderEmpty")) })
+				ui.Column().Style(s.Padding(20, kit.RowPadX)).Children(func() { kit.Help(i18n.T("links.folderEmpty")) })
 			}
 			for _, entry := range entries {
-				p.entryRow(c, entry, theme, pal)
+				p.entryRow(entry, theme, pal)
 			}
+
 			if b.listing != nil && b.listing.HasMore {
-				ui.Row(c).Padding(12).Children(func() {
+				ui.Row().Style(s.Padding(12)).Children(func() {
 					label := i18n.T("links.loadMore", "shown", len(entries), "total", b.listing.Total)
-					if kit.Button(c, label, nil, b.loading).Disabled(p.disabled).Clicked() {
+					kit.Button(label, nil, b.loading).Disabled(p.disabled).OnClick(bindui.Action(func() {
 						b.load(b.address, true, nil)
-					}
+					}))
 				})
 			}
 		})
@@ -329,22 +342,23 @@ func (p *folderPane) View(c *ui.Context, env *core.Env, height float32) ui.Eleme
 	if source && p.onPaste != nil {
 		if p.pasting {
 			p.pasting = false
-			if text := c.ReadClipboard(); text != "" {
+
+			if text := c.Clipboard().Text(); text != "" {
 				p.onPaste(text)
 			}
 		}
-		pane.HandleInput(func(ev ui.InputEvent) bool {
+
+		pane.ObserveInput(func(ev ui.InputEvent) {
 			if ev.Kind == ui.InputCommand && ev.Text == "paste" && !p.disabled {
 				p.pasting = true
-				return true
+				bindui.Refresh()
 			}
-			return false
 		})
 	}
 	return pane
 }
 
-func (p *folderPane) entryRow(c *ui.Context, entry directorylinks.BrowseEntry, theme *ui.Theme, pal kit.Palette) {
+func (p *folderPane) entryRow(entry directorylinks.BrowseEntry, theme *ui.Theme, pal kit.Palette) {
 	folder := entry.ObjectType == "directory"
 	key := pathKey(entry.Path)
 	selected := p.selected[key]
@@ -352,65 +366,75 @@ func (p *folderPane) entryRow(c *ui.Context, entry directorylinks.BrowseEntry, t
 	if tint := p.kinds[key]; tint != "" {
 		kind = tint
 	}
-	row := ui.Row(c.Key(entry.Path)).FillWidth().Padding(12, 12).Gap(8).Wrap().AlignItems(ui.Center).BorderWidth(0, 0, 1, 0).
-		BorderColor(pal.Hairline).Role(ui.RoleListItem)
+
+	row := ui.Row().Key(entry.Path).Style(s.Width(s.Fill), s.Padding(12, 12), s.Gap(8), s.Wrap(true), s.Align(s.Center), s.BorderColor(pal.Hairline), s.BorderWidth(0, 0, 1, 0)).Role(ui.RoleListItem)
 	if selected || kind != "" {
-		row.Background(linkKindBackground(theme, kind))
+
+		row.Style(s.Background(linkKindBackground(theme, kind)))
 	}
 	canRename := p.onRename != nil && !p.disabled && entry.Identity.File != ""
 	if p.onRename != nil {
 		row.Focusable()
-		if row.Shortcut(0, ui.KeyF2) && canRename {
-			p.onRename(entry)
-		}
+
+		row.OnKey(func(k ui.KeyEvent) bool {
+			if canRename && k.Key == ui.KeyF2 && k.Mods == 0 {
+				p.onRename(entry)
+				bindui.Refresh()
+				return true
+			}
+			return false
+		})
 	}
 	row.Children(func() {
+
 		if p.side == "source" {
 			on := selected
-			if ui.Checkbox(c, &on, "").Label(i18n.T("links.selectSource", "name", entry.Name)).Disabled(p.disabled || entry.Error != "").Changed() {
+
+			bindui.Checkbox(&on, "").Label(i18n.T("links.selectSource", "name", entry.Name)).Disabled(p.disabled || entry.Error != "").OnChange(bindui.Action(func() {
 				p.onSelect([]string{entry.Path}, on)
-			}
+			}))
 		}
 		icon := icons.File
 		if folder {
 			icon = icons.Folder
 		}
-		ui.Icon(c, icon).FontSize(16).TextColor(theme.TextMuted).Shrink(0)
+
+		ui.Icon(icon).Style(s.FontSize(16), s.TextColor(theme.TextMuted), s.NoShrink(true))
 		// Reserve readable name width; metadata wraps below in a narrow pane.
-		ui.Column(c).Basis(160).Grow(1).Shrink(1).MinWidth(0).Gap(4).TextAlign(ui.Start).Children(func() {
+		ui.Column().Style(s.Basis(160), s.Grow(1), s.Shrink(1), s.MinWidth(0), s.Gap(4), s.TextAlign(s.Start)).Children(func() {
 			if folder {
-				open := kit.GhostButton(c, entry.Name, nil, false).Label(i18n.T("links.openFolder", "name", entry.Name)).
-					Description(entry.Path).Disabled(p.disabled).Justify(ui.Start).TextAlign(ui.Start).Padding(0)
-				if open.Clicked() {
+				open := kit.GhostButton(entry.Name, nil, false).Label(i18n.T("links.openFolder", "name", entry.Name)).
+					Description(entry.Path).Disabled(p.disabled).Style(s.Justify(s.Start), s.TextAlign(s.Start), s.Padding(0))
+				open.OnClick(bindui.Action(func() {
 					p.navigate(entry.Path)
-				}
+				}))
 			} else {
-				ui.Text(c, entry.Name).Description(entry.Path).MinWidth(0).TextAlign(ui.Start)
+				ui.Text(entry.Name).Description(entry.Path).Style(s.MinWidth(0), s.TextAlign(s.Start))
 			}
 			if entry.TargetPath != "" {
-				kit.Help(c, "→ "+entry.TargetPath).Description(entry.TargetPath)
+				kit.Help("→ " + entry.TargetPath).Description(entry.TargetPath)
 			}
 			if entry.Error != "" {
-				kit.InlineError(c, entry.Error)
+				kit.InlineError(entry.Error)
 			}
 		})
-		ui.Row(c).Gap(8).AlignItems(ui.Center).Shrink(0).Children(func() {
+		ui.Row().Style(s.Gap(8), s.Align(s.Center), s.NoShrink(true)).Children(func() {
 			switch {
 			case entry.Kind != "":
-				kindLabel(c, entry.Kind)
+				kindLabel(entry.Kind)
 				if entry.Error == "" {
-					kit.Caption(c, i18n.T("links.linked"))
+					kit.Caption(i18n.T("links.linked"))
 				}
 			case folder:
-				kit.Caption(c, i18n.T("links.directoryType"))
+				kit.Caption(i18n.T("links.directoryType"))
 			default:
-				kit.Caption(c, i18n.T("links.fileType"))
+				kit.Caption(i18n.T("links.fileType"))
 			}
 			if p.onRename != nil {
 				label := i18n.T("links.renameEntry", "name", entry.Name)
-				if kit.IconButton(c, icons.PencilLine, label+" (F2)").Label(label).Disabled(!canRename).Clicked() {
+				kit.IconButton(icons.PencilLine, label+" (F2)").Label(label).Disabled(!canRename).OnClick(bindui.Action(func() {
 					p.onRename(entry)
-				}
+				}))
 			}
 		})
 	})

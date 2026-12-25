@@ -11,6 +11,7 @@
   "ai.address": "API base URL",
   "ai.advanced": "Advanced settings",
   "ai.auto": "Smart Chinese / English",
+  "ai.autoGrowResults": "Grow result and chat windows with replies up to the available screen height",
   "ai.autoRetranslate": "Translate immediately after changing the translation model",
   "ai.automatic": "Automatic",
   "ai.avatar": "Custom avatar",

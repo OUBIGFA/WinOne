@@ -7,7 +7,9 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"winone/modules/nativeui/bindui"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"winone/desktopmygo/core"
@@ -137,7 +139,7 @@ func (t *pinTab) validNumbers() bool {
 	return wholeIn(v.FrameThickness, 1, 15) && wholeIn(v.FrameOpacity, 10, 100)
 }
 
-func (t *pinTab) save(c *ui.Context) {
+func (t *pinTab) save() {
 	if t.draft == nil || t.working {
 		return
 	}
@@ -167,32 +169,32 @@ func (t *pinTab) Close() {
 	}
 }
 
-func (t *pinTab) View(c *ui.Context, locked bool) {
+func (t *pinTab) View(locked bool) {
 	busy := t.loading
 	dirty := t.dirty()
 	// Reading is safe to leave; only a save holds the guard.
 	t.env.Activity.Report("always-on-top", dirty, t.working, t.reload)
-	t.modules.Switch(c, "always-on-top", locked)
-	ui.Column(c).FillWidth().Gap(kit.GroupGap).Children(func() {
+	t.modules.Switch("always-on-top", locked)
+	ui.Column().Style(s.Width(s.Fill), s.Gap(kit.GroupGap)).Children(func() {
 		// Switching asks about unsaved changes as every settings tab does,
 		// though the drafts would stay: the user decides before moving on.
-		kit.Tabs(c, &t.tab, []kit.Tab{
+		kit.Tabs(&t.tab, []kit.Tab{
 			{Label: i18n.T("aot.general"), Icon: icons.Settings},
 			{Label: i18n.T("aot.options"), Icon: icons.SlidersHorizontal},
 			{Label: i18n.T("shortcuts.title"), Icon: icons.Keyboard},
 		}, t.env.RequestChange)
 		if t.err != "" && t.draft != nil {
-			kit.Notice(c, kit.Failure, "", t.err, nil)
+			kit.Notice(kit.Failure, "", t.err, nil)
 		}
 		if moduleDisabled(t.env, "always-on-top") {
-			kit.Status(c, i18n.T("aot.disabled"))
+			kit.Status(i18n.T("aot.disabled"))
 		}
 		if t.tab == pinShortcuts {
 			if t.shortcuts == nil {
 				t.shortcuts = widgets.NewShortcuts(t.env, "always-on-top")
 				t.shortcuts.OwnTab = true
 			}
-			t.shortcuts.View(c)
+			t.shortcuts.View()
 			return
 		}
 		// A shortcut edit made on its tab stays guarded while another shows.
@@ -201,36 +203,36 @@ func (t *pinTab) View(c *ui.Context, locked bool) {
 		}
 		if t.draft == nil {
 			if t.err != "" {
-				kit.Notice(c, kit.Failure, "", t.err, func() {
-					if kit.Button(c, i18n.T("common.retry"), icons.RefreshCw, t.loading).Disabled(busy).Clicked() {
+				kit.Notice(kit.Failure, "", t.err, func() {
+					kit.Button(i18n.T("common.retry"), icons.RefreshCw, t.loading).Disabled(busy).OnClick(bindui.Action(func() {
 						t.reload()
-					}
+					}))
 				})
 			} else {
-				kit.Status(c, i18n.T("aot.loading"))
+				kit.Status(i18n.T("aot.loading"))
 			}
 			return
 		}
 		t.env.Persistence.Bind(
 			core.Action{Label: i18n.T("aot.save"), ID: "always-on-top", State: func() core.SaveState {
 				return core.SaveState{Key: core.EditKey(t.value()), Dirty: t.dirty(), Saving: t.working, Blocked: t.loading || !t.validNumbers(), Error: t.err}
-			}, Run: func() { t.save(c) }},
+			}, Run: func() { t.save() }},
 			core.Action{Disabled: !dirty || busy, Run: t.reload},
 		)
 		if t.tab == pinGeneral {
-			t.general(c, busy, t.validNumbers())
+			t.general(busy, t.validNumbers())
 		} else {
-			t.advanced(c, busy)
+			t.advanced(busy)
 		}
 	})
 }
 
 var hexColor = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
 
-func (t *pinTab) general(c *ui.Context, busy, valid bool) {
+func (t *pinTab) general(busy, valid bool) {
 	v := &t.draft.Value
-	kit.Group(c, icons.Frame, i18n.T("settingsDesign.borderAppearance"), "", func() {
-		kit.Toggle(c, &v.Frame, i18n.T("aot.frame"), "").Disabled(busy)
+	kit.Group(icons.Frame, i18n.T("settingsDesign.borderAppearance"), "", func() {
+		kit.Toggle(&v.Frame, i18n.T("aot.frame"), "").Disabled(busy)
 		// The frame's options stay reachable while their numbers are out
 		// of range, so a turned off frame cannot hide what blocks saving.
 		if !v.Frame && valid {
@@ -242,8 +244,8 @@ func (t *pinTab) general(c *ui.Context, busy, valid bool) {
 		}
 		// The hint sits on the choice it explains, above the options it
 		// unlocks.
-		kit.Row(c, i18n.T("settingsDesign.accentSource"), "", func() {
-			if kit.Segmented(c, &source, []kit.SelectOption{
+		kit.Row(i18n.T("settingsDesign.accentSource"), "", func() {
+			if kit.Segmented(&source, []kit.SelectOption{
 				{Value: "system", Label: i18n.T("settingsDesign.accentSystem")},
 				{Value: "custom", Label: i18n.T("settingsDesign.accentCustom")},
 			}, i18n.T("settingsDesign.accentSource")) && !busy {
@@ -253,42 +255,44 @@ func (t *pinTab) general(c *ui.Context, busy, valid bool) {
 		// A system color is never changed by an edit below it: the custom
 		// parameters keep their draft and wait.
 		custom := busy || v.UseAccent
-		kit.Indented(c, func() {
-			kit.Row(c, i18n.T("aot.color"), "", func() {
-				color := ui.RGB(128, 128, 128)
+		kit.Indented(func() {
+			kit.Row(i18n.T("aot.color"), "", func() {
+				color := s.RGB(128, 128, 128)
 				if hexColor.MatchString(v.FrameColor) {
-					color = ui.Hex(v.FrameColor)
+					color = s.Hex(v.FrameColor)
 				}
-				if ui.ColorWell(c, &color).Label(i18n.T("aot.color")).Disabled(custom).Changed() {
+
+				ui.ColorWell(bindui.Value(&color)).Label(i18n.T("aot.color")).Disabled(custom).OnChange(bindui.Action(func() {
 					v.FrameColor = fmt.Sprintf("#%02x%02x%02x", color.R, color.G, color.B)
-				}
+				}))
 			})
-			kit.Row(c, i18n.T("aot.thickness"), "", func() {
-				kit.NumberField(c, &v.FrameThickness, 1, 15, 1, "px", i18n.T("aot.thickness")).Disabled(custom)
+			kit.Row(i18n.T("aot.thickness"), "", func() {
+				kit.NumberField(&v.FrameThickness, 1, 15, 1, "px", i18n.T("aot.thickness")).Disabled(custom)
 			})
-			kit.Row(c, i18n.T("aot.opacity"), "", func() {
-				kit.NumberField(c, &v.FrameOpacity, 10, 100, 1, "%", i18n.T("aot.opacity")).Disabled(custom)
+			kit.Row(i18n.T("aot.opacity"), "", func() {
+				kit.NumberField(&v.FrameOpacity, 10, 100, 1, "%", i18n.T("aot.opacity")).Disabled(custom)
 			})
-			kit.Toggle(c, &v.RoundCorners, i18n.T("aot.rounded"), "").Disabled(custom)
+			kit.Toggle(&v.RoundCorners, i18n.T("aot.rounded"), "").Disabled(custom)
 		})
 		if !valid {
-			kit.Stack(c, "", "", func() { kit.InlineError(c, i18n.T("aot.numberRange")) })
+			kit.Stack("", "", func() { kit.InlineError(i18n.T("aot.numberRange")) })
 		}
 	})
-	kit.Group(c, icons.BellRing, i18n.T("settingsDesign.feedback"), "", func() {
-		kit.Toggle(c, &v.Sound, i18n.T("aot.sound"), "").Disabled(busy)
+	kit.Group(icons.BellRing, i18n.T("settingsDesign.feedback"), "", func() {
+		kit.Toggle(&v.Sound, i18n.T("aot.sound"), "").Disabled(busy)
 	})
 }
 
-func (t *pinTab) advanced(c *ui.Context, busy bool) {
+func (t *pinTab) advanced(busy bool) {
 	v := &t.draft.Value
-	kit.Group(c, icons.Gamepad2, i18n.T("settingsDesign.usageLimits"), "", func() {
-		kit.Toggle(c, &v.BlockInGameMode, i18n.T("aot.game"), "").Disabled(busy)
-		kit.Stack(c, i18n.T("aot.exclusions"), "", func() {
-			area := ui.TextArea(c, &t.exclusions).FillWidth().MinHeight(96).Font(kit.MonoFont).
+	kit.Group(icons.Gamepad2, i18n.T("settingsDesign.usageLimits"), "", func() {
+		kit.Toggle(&v.BlockInGameMode, i18n.T("aot.game"), "").Disabled(busy)
+		kit.Stack(i18n.T("aot.exclusions"), "", func() {
+
+			area := bindui.Area(&t.exclusions).Style(s.Width(s.Fill), s.MinHeight(96), s.Font(kit.MonoFont)).
 				Label(i18n.T("aot.exclusions")).Disabled(busy)
 			// Dropped programs join the list once each.
-			widgets.DropArea(c, t.env, area, widgets.DropFiles, true, busy || t.draft == nil, func(paths []string, err error) {
+			widgets.DropArea(t.env, area, widgets.DropFiles, true, busy || t.draft == nil, func(paths []string, err error) {
 				if err != nil {
 					t.err = err.Error()
 					return

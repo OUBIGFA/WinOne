@@ -11,6 +11,7 @@ import (
 	"testing"
 	"winone/internal/ai"
 	"winone/internal/resultwindow"
+	"winone/modules/nativeui/bindui"
 )
 
 func TestQuickAssistantChatActionsAndLayouts(t *testing.T) {
@@ -24,7 +25,7 @@ func TestQuickAssistantChatActionsAndLayouts(t *testing.T) {
 			var inputs []string
 			p.Actions.Send = func(text string) { sent = text }
 			p.Actions.Quick = func(a resultwindow.SelectionAction) { inputs = append(inputs, a.ID+":"+p.Prompt) }
-			tt := ui.NewTester(p.View, 520, 600)
+			tt := bindui.NewTester(p.View, 520, 600)
 			tt.SetLocale(LocaleTag(lang))
 			assertCentered := func() {
 				t.Helper()
@@ -38,7 +39,7 @@ func TestQuickAssistantChatActionsAndLayouts(t *testing.T) {
 					t.Fatalf("actions not centered in region: region=%+v first=%+v last=%+v", bar, first, last)
 				}
 				inputBox, ok := tt.Find(p.T("消息输入框", "Message input box"))
-				divider, dividerOK := tt.Find(p.T("分隔条", "Divider"))
+				divider, dividerOK := tt.Find(p.T("调整输入框高度", "Resize message input"))
 				if !ok || !dividerOK || math.Abs(float64(first.Y+first.H/2-(divider.Y+divider.H+inputBox.Y)/2)) > 1 {
 					t.Fatalf("quick icons must be centered between the divider and input border: divider=%+v input=%+v icon=%+v", divider, inputBox, first)
 				}
@@ -80,11 +81,11 @@ func TestQuickAssistantChatActionsAndLayouts(t *testing.T) {
 				t.Fatal(inputs)
 			}
 			p.Messages = []Message{{Role: "user", Text: "请解释闭包。"}, {Role: "assistant", Text: "闭包是能访问外部作用域变量的函数。\n\n它可以在外层函数返回后继续保存这些变量。", ProviderName: "示例服务", ProviderIcon: "openai", Model: "示例模型"}}
-			tt.Frame()
+			tt.Update()
 			save("conversation")
 			p.Pending = &Message{Role: "assistant", Text: "正在整理一个示例…", Reasoning: "检查变量作用域。", ProviderName: "示例服务", Model: "示例模型"}
 			p.Busy = true
-			tt.Frame()
+			tt.Update()
 			save("streaming")
 			if _, ok := tt.Find(p.T("停止", "Stop")); !ok {
 				t.Fatal("streaming cannot be stopped")
@@ -92,13 +93,13 @@ func TestQuickAssistantChatActionsAndLayouts(t *testing.T) {
 			p.Busy = false
 			p.Pending.State = "failed"
 			p.Error = p.T("连接失败，请检查 AI 服务后重试。", "Connection failed. Check AI services and retry.")
-			tt.Frame()
+			tt.Update()
 			save("error")
 			p.Pending = nil
 			p.Error = ""
 			for _, size := range [][2]int{{320, 300}, {520, 600}, {1000, 700}} {
-				tt.SetSize(size[0], size[1])
-				tt.Frame()
+				tt.Resize(float32(size[0]), float32(size[1]))
+				tt.Update()
 				assertCentered()
 				for _, label := range []string{p.T("输入消息", "Message"), p.T("发送", "Send"), p.T("翻译", "Translate"), p.T("切换供应商和模型", "Change provider and model")} {
 					box, ok := tt.Find(label)
@@ -111,7 +112,7 @@ func TestQuickAssistantChatActionsAndLayouts(t *testing.T) {
 			for n := 0; n < 18; n++ {
 				p.QuickActions = append(p.QuickActions, resultwindow.SelectionAction{ID: fmt.Sprintf("custom-%d", n), Name: fmt.Sprintf("自定义 %d", n), Icon: "polish", Kind: "ai", Prompt: "Summarize", Enabled: true})
 			}
-			tt.SetSize(320, 400)
+			tt.Resize(320, 400)
 			if err := tt.Click(p.T("更多", "More")); err != nil {
 				t.Fatal(err)
 			}
@@ -119,7 +120,7 @@ func TestQuickAssistantChatActionsAndLayouts(t *testing.T) {
 			if err := tt.ChooseMenuItem("自定义 17"); err != nil {
 				t.Fatal(err)
 			}
-			tt.Frame()
+			tt.Update()
 			if len(inputs) != 3 || inputs[2] != "custom-17:测试内容" {
 				t.Fatal("overflow menu did not run its original action", inputs)
 			}

@@ -7,13 +7,13 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"winone/modules/nativeui/bindui"
+
 	"os"
 	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
-
-	"github.com/egoist/mygo/ui"
 
 	"winone/desktopmygo/core"
 	"winone/desktopmygo/host"
@@ -150,21 +150,25 @@ func (h *Harness) SetHandler(handler Handler) { h.mu.Lock(); h.handler = handler
 
 // Settle waits for the page's requests, applies their results on the test
 // goroutine (the UI thread of a Tester) and draws, until nothing is left.
-func (h *Harness) Settle(tt *ui.Tester) {
-	for range 100 {
+func (h *Harness) Settle(tt *bindui.Tester) {
+	for pass := range 100 {
 		h.work.Wait()
 		h.mu.Lock()
 		posted := h.posted
 		h.posted = nil
 		h.mu.Unlock()
 		if len(posted) == 0 {
+			if pass == 0 && !tt.PopupFocused() {
+				tt.Update()
+				continue
+			}
 			tt.Frame()
 			return
 		}
 		for _, fn := range posted {
 			fn()
 		}
-		tt.Frame()
+		tt.Update()
 	}
 	h.t.Fatal("the page keeps starting requests")
 }

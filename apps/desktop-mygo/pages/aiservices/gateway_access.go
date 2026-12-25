@@ -4,12 +4,14 @@ import (
 	"cmp"
 	"encoding/json"
 	"fmt"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"slices"
 	"strings"
 	"winone/desktopmygo/i18n"
 	"winone/desktopmygo/kit"
 	"winone/desktopmygo/kit/icons"
+	"winone/modules/nativeui/bindui"
 )
 
 type callerLimit struct {
@@ -178,7 +180,8 @@ func (a *gatewayAccessPanel) action(p *page, action string, k callerKey, extra .
 		}
 	})
 }
-func (a *gatewayAccessPanel) View(c *ui.Context, p *page) {
+func (a *gatewayAccessPanel) View(p *page) {
+	c := ui.Current()
 	p.env.Activity.Report("ai-gateway-access", a.dirty(), a.api.busy, a.discard)
 	if a.fields == nil {
 		a.fields = fields{}
@@ -205,20 +208,22 @@ func (a *gatewayAccessPanel) View(c *ui.Context, p *page) {
 		})
 	}
 
-	a.api.notice(c, func() { a.load(p) })
+	a.api.notice(func() { a.load(p) })
 	// Exchanging a workload identity issues the same keys, so its folded
 	// group stays next to them.
-	ui.Column(c).FillWidth().Gap(12).Children(func() {
-		kit.Group(c, icons.ShieldCheck, accessT("title"), accessT("hint"), func() {
-			ui.Row(c).FillWidth().Padding(12, kit.RowPadX).Gap(8).AlignItems(ui.Center).Wrap().Children(func() {
-				if kit.Button(c, accessT("add"), icons.Plus, false).Disabled(a.api.busy || a.dirty()).Clicked() {
+	ui.Column().Style(s.Width(s.Fill), s.Gap(12)).Children(func() {
+		kit.Group(icons.ShieldCheck, accessT("title"), accessT("hint"), func() {
+			ui.Row().Style(s.Width(s.Fill), s.Padding(12, kit.RowPadX), s.Gap(8), s.Align(s.Center), s.Wrap(true)).Children(func() {
+
+				kit.Button(accessT("add"), icons.Plus, false).Disabled(a.api.busy || a.dirty()).OnClick(bindui.Action(func() {
 					a.creating = true
 					a.temporary = false
 					a.browser = false
 					a.name, a.secret = "", ""
 					a.edit = nil
-				}
-				if kit.Button(c, accessT("issue"), icons.Clock, false).Disabled(a.api.busy || a.dirty()).Clicked() {
+				}))
+
+				kit.Button(accessT("issue"), icons.Clock, false).Disabled(a.api.busy || a.dirty()).OnClick(bindui.Action(func() {
 					a.creating = true
 					a.temporary = true
 					a.ttl = "1h"
@@ -227,15 +232,15 @@ func (a *gatewayAccessPanel) View(c *ui.Context, p *page) {
 					a.issueTokens, a.issueCost = 0, 0
 					a.issueReadOnly = false
 					a.edit = nil
-				}
-				ui.Spacer(c).Grow(1)
-				if kit.IconButton(c, icons.RefreshCw, i18n.T("common.refresh")).Disabled(a.api.busy || a.dirty()).Clicked() {
+				}))
+				ui.Spacer().Style(s.Grow(1))
+				kit.IconButton(icons.RefreshCw, i18n.T("common.refresh")).Disabled(a.api.busy || a.dirty()).OnClick(bindui.Action(func() {
 					a.load(p)
-				}
+				}))
 			})
 			if a.state != nil {
 				for index, k := range a.state.Keys {
-					c := c.Key(k.ID)
+
 					hint := k.Masked
 					if k.Off {
 						hint += " · " + accessT("disabled")
@@ -243,18 +248,18 @@ func (a *gatewayAccessPanel) View(c *ui.Context, p *page) {
 					if k.Expires != "" {
 						hint += " · " + accessT("expires") + " " + k.Expires
 					}
-					kit.Row(c, k.Name, kit.Visible(hint), func() {
-						if kit.IconButton(c, icons.ArrowUp, accessT("moveUp")).Disabled(a.api.busy || a.dirty() || index == 0).Clicked() {
+					kit.Row(k.Name, kit.Visible(hint), func() {
+						kit.IconButton(icons.ArrowUp, accessT("moveUp")).Disabled(a.api.busy || a.dirty() || index == 0).OnClick(bindui.Action(func() {
 							a.action(p, "move-key", k, map[string]any{"index": index - 1})
-						}
-						if kit.IconButton(c, icons.ArrowDown, accessT("moveDown")).Disabled(a.api.busy || a.dirty() || index+1 == len(a.state.Keys)).Clicked() {
+						}))
+						kit.IconButton(icons.ArrowDown, accessT("moveDown")).Disabled(a.api.busy || a.dirty() || index+1 == len(a.state.Keys)).OnClick(bindui.Action(func() {
 							a.action(p, "move-key", k, map[string]any{"index": index + 1})
-						}
-						if kit.Button(c, i18n.T("common.edit"), icons.Pencil, false).Disabled(a.api.busy).Clicked() {
+						}))
+						kit.Button(i18n.T("common.edit"), icons.Pencil, false).Disabled(a.api.busy).OnClick(bindui.Action(func() {
 							a.begin(p, k)
-						}
-						if kit.IconButton(c, icons.Copy, accessT("copy")).Disabled(a.api.busy).Clicked() {
-							services := c.Services()
+						}))
+						kit.IconButton(icons.Copy, accessT("copy")).Disabled(a.api.busy).OnClick(bindui.Action(func() {
+							services := c
 							a.api.request(p, "POST", "/api/winone/gateway/copy", map[string]string{"id": k.ID}, func(raw json.RawMessage) {
 								var out struct {
 									Secret string `json:"secret"`
@@ -264,58 +269,62 @@ func (a *gatewayAccessPanel) View(c *ui.Context, p *page) {
 									p.env.Toast(i18n.T("gateway.copied"))
 								}
 							})
-						}
+						}))
 					})
 				}
 			}
+
 			if a.revealed != "" {
-				kit.Stack(c, accessT("newSecret"), accessT("newSecretHint"), func() {
-					kit.TextInput(c, &a.revealed).FillWidth().ReadOnly(true)
-					ui.Row(c).Gap(8).Children(func() {
-						if kit.Button(c, accessT("copy"), icons.Copy, false).Clicked() {
-							c.Services().WriteClipboard(a.revealed)
-						}
-						if kit.Button(c, i18n.T("gateway.hideKey"), icons.EyeOff, false).Clicked() {
+				kit.Stack(accessT("newSecret"), accessT("newSecretHint"), func() {
+					kit.TextInput(&a.revealed).Style(s.Width(s.Fill)).ReadOnly(true)
+					ui.Row().Style(s.Gap(8)).Children(func() {
+						kit.Button(accessT("copy"), icons.Copy, false).OnClick(bindui.Action(func() {
+
+							c.WriteClipboard(a.revealed)
+						}))
+
+						kit.Button(i18n.T("gateway.hideKey"), icons.EyeOff, false).OnClick(bindui.Action(func() {
 							a.revealed = ""
-						}
+						}))
 					})
 				})
 			}
 			if a.creating {
-				a.createView(c, p)
+				a.createView(p)
 			}
 			if a.edit != nil {
-				a.editorView(c, p)
+				a.editorView(p)
 			}
 		})
-		a.oidcView(c, p)
+		a.oidcView(p)
 	})
 }
 
-func (a *gatewayAccessPanel) createView(c *ui.Context, p *page) {
+func (a *gatewayAccessPanel) createView(p *page) {
 	// Rows own their 16 DIP inset. Mixing an outer form inset with padded
 	// toggles and numbers used to create a second, visibly shifted column.
-	ui.Column(c).FillWidth().Gap(8).Children(func() {
-		kit.Stack(c, "", "", func() { nativeText(c, accessT("name"), &a.name, a.api.busy) })
+	ui.Column().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
+		kit.Stack("", "", func() { nativeText(accessT("name"), &a.name, a.api.busy) })
+
 		if a.temporary {
-			kit.Stack(c, "", "", func() {
-				nativeText(c, accessT("ttl"), &a.ttl, a.api.busy)
-				kit.HelpHint(c, accessT("ttlHint"))
+			kit.Stack("", "", func() {
+				nativeText(accessT("ttl"), &a.ttl, a.api.busy)
+				kit.HelpHint(accessT("ttlHint"))
 			})
-			a.scopeList(c, "issueModels", accessT("models"), &a.issueModels, a.modelChoices(false), a.api.busy)
-			a.scopeList(c, "issueAccounts", accessT("accounts"), &a.issueAccounts, a.modelChoices(true), a.api.busy)
-			nativeInt(c, accessT("tokens"), &a.issueTokens, 0, 1<<53-1, a.api.busy)
-			numberRow(c, accessT("cost"), &a.issueCost, 0, 1e15, false, "0", a.api.busy, func(v *float64) { a.issueCost = value(v) })
-			kit.Toggle(c, &a.issueReadOnly, accessT("readOnly"), accessT("readOnlyHint")).Disabled(a.api.busy)
+			a.scopeList("issueModels", accessT("models"), &a.issueModels, a.modelChoices(false), a.api.busy)
+			a.scopeList("issueAccounts", accessT("accounts"), &a.issueAccounts, a.modelChoices(true), a.api.busy)
+			nativeInt(accessT("tokens"), &a.issueTokens, 0, 1<<53-1, a.api.busy)
+			numberRow(accessT("cost"), &a.issueCost, 0, 1e15, false, "0", a.api.busy, func(v *float64) { a.issueCost = value(v) })
+			kit.Toggle(&a.issueReadOnly, accessT("readOnly"), accessT("readOnlyHint")).Disabled(a.api.busy)
 		} else {
-			kit.Stack(c, "", "", func() {
-				ui.Field(c, accessT("ownSecret"), func() { kit.TextInput(c, &a.secret).FillWidth().Password().Disabled(a.api.busy) })
-				kit.HelpHint(c, accessT("ownSecretHint"))
+			kit.Stack("", "", func() {
+				ui.Field(accessT("ownSecret"), func() { kit.TextInput(&a.secret).Password(true).Style(s.Width(s.Fill)).Disabled(a.api.busy) })
+				kit.HelpHint(accessT("ownSecretHint"))
 			})
-			kit.Toggle(c, &a.browser, accessT("browser"), accessT("browserHint")).Disabled(a.api.busy)
+			kit.Toggle(&a.browser, accessT("browser"), accessT("browserHint")).Disabled(a.api.busy)
 		}
-		ui.Row(c).Padding(12, kit.RowPadX).Gap(8).Children(func() {
-			if kit.PrimaryButton(c, i18n.T("common.save"), icons.Check, a.api.busy).Disabled(a.api.busy || a.name == "").Clicked() {
+		ui.Row().Style(s.Padding(12, kit.RowPadX), s.Gap(8)).Children(func() {
+			kit.PrimaryButton(i18n.T("common.save"), icons.Check, a.api.busy).Disabled(a.api.busy || a.name == "").OnClick(bindui.Action(func() {
 				if a.temporary {
 					a.api.request(p, "POST", "/api/winone/gateway/issue", map[string]any{"name": a.name, "ttl": a.ttl, "models": a.issueModels, "accounts": a.issueAccounts, "tokens": a.issueTokens, "cost": a.issueCost, "readOnly": a.issueReadOnly}, func(raw json.RawMessage) {
 						var out struct {
@@ -336,66 +345,68 @@ func (a *gatewayAccessPanel) createView(c *ui.Context, p *page) {
 						}
 					})
 				}
-			}
-			if kit.Button(c, i18n.T("common.cancel"), nil, false).Disabled(a.api.busy).Clicked() {
+			}))
+			kit.Button(i18n.T("common.cancel"), nil, false).Disabled(a.api.busy).OnClick(bindui.Action(func() {
 				a.discard()
-			}
+			}))
 		})
 	})
 }
 
-func (a *gatewayAccessPanel) editorView(c *ui.Context, p *page) {
+func (a *gatewayAccessPanel) editorView(p *page) {
 	k := a.edit
 	locked := a.api.busy
-	ui.Column(c).FillWidth().Gap(8).Children(func() {
-		ui.Column(c).FillWidth().Padding(12, kit.RowPadX).Children(func() {
-			kit.SubTabs(c, &a.tab, []string{accessT("policy"), accessT("scope"), accessT("limits")}, nil)
+	ui.Column().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
+		ui.Column().Style(s.Width(s.Fill), s.Padding(12, kit.RowPadX)).Children(func() {
+			kit.SubTabs(&a.tab, []string{accessT("policy"), accessT("scope"), accessT("limits")}, nil)
 		})
+
 		switch a.tab {
 		case 0:
-			kit.Stack(c, "", "", func() { nativeText(c, accessT("name"), &k.Name, locked) })
-			nativeInt(c, i18n.T("ai.maxConcurrency"), &k.MaxConcurrency, 0, 1000, locked)
-			kit.HelpHint(c, upstreamT("How many requests this key may have in flight at once. Beyond it they wait in order; 0 for no limit.")).Padding(0, kit.RowPadX)
-			kit.Stack(c, "", "", func() {
-				nativeSelect(c, nativeT("keyServiceTier"), &k.ServiceTier, options("", nativeT("followRequest"), "default", nativeT("standardTier"), "priority", "priority", "ultrafast", "ultrafast"), locked)
+			kit.Stack("", "", func() { nativeText(accessT("name"), &k.Name, locked) })
+			nativeInt(i18n.T("ai.maxConcurrency"), &k.MaxConcurrency, 0, 1000, locked)
+			kit.HelpHint(upstreamT("How many requests this key may have in flight at once. Beyond it they wait in order; 0 for no limit.")).Style(s.Padding(0, kit.RowPadX))
+			kit.Stack("", "", func() {
+				nativeSelect(nativeT("keyServiceTier"), &k.ServiceTier, options("", nativeT("followRequest"), "default", nativeT("standardTier"), "priority", "priority", "ultrafast", "ultrafast"), locked)
 			})
-			kit.Toggle(c, &k.ReadOnly, accessT("readOnly"), accessT("readOnlyHint")).Disabled(locked || k.Browser)
-			kit.Toggle(c, &k.Quotas, accessT("quotas"), accessT("quotasHint")).Disabled(locked)
-			kit.Toggle(c, &k.Issues, accessT("issuer"), accessT("issuerHint")).Disabled(locked || k.Browser || k.Issuer != "" || k.Expires != "")
+			kit.Toggle(&k.ReadOnly, accessT("readOnly"), accessT("readOnlyHint")).Disabled(locked || k.Browser)
+			kit.Toggle(&k.Quotas, accessT("quotas"), accessT("quotasHint")).Disabled(locked)
+			kit.Toggle(&k.Issues, accessT("issuer"), accessT("issuerHint")).Disabled(locked || k.Browser || k.Issuer != "" || k.Expires != "")
 		case 1:
-			kit.HelpHint(c, accessT("scopeHint")).Padding(0, kit.RowPadX)
+			kit.HelpHint(accessT("scopeHint")).Style(s.Padding(0, kit.RowPadX))
 			noModels := slices.Equal(k.Models, []string{"-"})
-			kit.Toggle(c, &noModels, i18n.T("aiUpdate.noModels"), "").Disabled(locked)
+			kit.Toggle(&noModels, i18n.T("aiUpdate.noModels"), "").Disabled(locked)
 			if noModels {
 				k.Models = []string{"-"}
 			} else {
 				if slices.Equal(k.Models, []string{"-"}) {
 					k.Models = nil
 				}
-				a.scopeList(c, "models", accessT("models"), &k.Models, a.modelChoices(false), locked)
+				a.scopeList("models", accessT("models"), &k.Models, a.modelChoices(false), locked)
 			}
-			a.scopeList(c, "accounts", accessT("accounts"), &k.Accounts, a.modelChoices(true), locked)
-			kit.Stack(c, "", nativeT("keyAliasesHint"), func() {
+			a.scopeList("accounts", accessT("accounts"), &k.Accounts, a.modelChoices(true), locked)
+			kit.Stack("", nativeT("keyAliasesHint"), func() {
 				for _, name := range sortedKeys(k.Aliases) {
-					ui.Row(c.Key(name)).FillWidth().Gap(8).AlignItems(ui.Center).Children(func() {
+					ui.Row().Key(name).Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
 						model := k.Aliases[name]
-						ui.Column(c).Grow(1).MinWidth(0).Children(func() { nativeText(c, name, &model, locked) })
+						ui.Column().Style(s.Grow(1), s.MinWidth(0)).Children(func() { nativeText(name, &model, locked) })
 						k.Aliases[name] = model
-						if kit.IconButton(c, icons.Trash2, i18n.T("common.delete")+" "+name).Disabled(locked).Clicked() {
+						kit.IconButton(icons.Trash2, i18n.T("common.delete")+" "+name).Disabled(locked).OnClick(bindui.Action(func() {
 							delete(k.Aliases, name)
-						}
+						}))
 					})
 				}
-				nativeText(c, nativeT("aliasName"), &a.aliasName, locked)
-				nativeSelect(c, nativeT("aliasModel"), &a.aliasModel, a.modelChoices(false), locked)
-				ui.Row(c).Children(func() {
-					if kit.Button(c, nativeT("addAlias"), icons.Plus, false).Disabled(locked || strings.TrimSpace(a.aliasName) == "" || a.aliasModel == "").Clicked() {
+				nativeText(nativeT("aliasName"), &a.aliasName, locked)
+				nativeSelect(nativeT("aliasModel"), &a.aliasModel, a.modelChoices(false), locked)
+				ui.Row().Children(func() {
+
+					kit.Button(nativeT("addAlias"), icons.Plus, false).Disabled(locked || strings.TrimSpace(a.aliasName) == "" || a.aliasModel == "").OnClick(bindui.Action(func() {
 						if k.Aliases == nil {
 							k.Aliases = map[string]string{}
 						}
 						k.Aliases[strings.TrimSpace(a.aliasName)] = a.aliasModel
 						a.aliasName, a.aliasModel = "", ""
-					}
+					}))
 				})
 			})
 		case 2:
@@ -406,10 +417,11 @@ func (a *gatewayAccessPanel) editorView(c *ui.Context, p *page) {
 			remove := -1
 			for n := range limits {
 				w := &limits[n]
-				cc := c.Key(n)
-				ui.Column(cc).FillWidth().Padding(12, 0).Gap(12).BorderWidth(1, 0, 0, 0).BorderColor(c.Theme().Border).Children(func() {
-					kit.Stack(cc, "", "", func() {
-						nativeSelect(cc, accessT("period"), &w.Period, options("day", accessT("day"), "week", accessT("week"), "month", accessT("month"), "days", accessT("days"), "hours", accessT("hours"), "account", i18n.T("aiSync.accountWindow"), "total", i18n.T("aiSync.totalBudget")), locked)
+
+				ui.Column().Key(n).Style(s.Width(s.Fill), s.Padding(12, 0), s.Gap(12), s.BorderColor(s.Palette.Border), s.BorderWidth(1, 0, 0, 0)).Children(func() {
+					kit.Stack("", "", func() {
+
+						nativeSelect(accessT("period"), &w.Period, options("day", accessT("day"), "week", accessT("week"), "month", accessT("month"), "days", accessT("days"), "hours", accessT("hours"), "account", i18n.T("aiSync.accountWindow"), "total", i18n.T("aiSync.totalBudget")), locked)
 						if w.Period == "account" {
 							selected := w.Account + "\n" + w.AccountWindow
 							choices := []kit.SelectOption{{Value: "\n", Label: i18n.T("aiSync.chooseAccountWindow")}}
@@ -422,10 +434,11 @@ func (a *gatewayAccessPanel) editorView(c *ui.Context, p *page) {
 							if !found {
 								choices = append(choices, kit.SelectOption{Value: selected, Label: w.Account + " · " + w.AccountWindow})
 							}
-							if nativeSelect(cc, i18n.T("aiSync.accountWindow"), &selected, choices, locked) {
+
+							if nativeSelect(i18n.T("aiSync.accountWindow"), &selected, choices, locked) {
 								w.Account, w.AccountWindow, _ = strings.Cut(selected, "\n")
 							}
-							if kit.Button(cc, i18n.T("aiSync.readAccountWindows"), icons.RefreshCw, false).Disabled(locked).Clicked() {
+							kit.Button(i18n.T("aiSync.readAccountWindows"), icons.RefreshCw, false).Disabled(locked).OnClick(bindui.Action(func() {
 								a.api.request(p, "GET", "/api/caller-keys/account-windows", nil, func(raw json.RawMessage) {
 									var data struct {
 										Windows []accountWindow `json:"windows"`
@@ -434,26 +447,31 @@ func (a *gatewayAccessPanel) editorView(c *ui.Context, p *page) {
 										a.accountWindows = data.Windows
 									}
 								})
-							}
+							}))
 							if a.accountWindows != nil && len(a.accountWindows) == 0 {
-								kit.Help(cc, i18n.T("aiSync.noAccountWindows"))
+								kit.Help(i18n.T("aiSync.noAccountWindows"))
 							}
 						}
 					})
 					if w.Period == "days" {
-						nativeInt(cc, accessT("days"), &w.Days, 1, 3650, locked)
+
+						nativeInt(accessT("days"), &w.Days, 1, 3650, locked)
 					}
 					if w.Period == "hours" {
-						nativeInt(cc, accessT("hours"), &w.Hours, 1, 8760, locked)
+
+						nativeInt(accessT("hours"), &w.Hours, 1, 8760, locked)
 					}
-					nativeInt(cc, accessT("tokens"), &w.Tokens, 0, 1<<53-1, locked)
-					numberRow(cc, accessT("cost"), &w.Cost, 0, 1e15, false, "0", locked, func(v *float64) { w.Cost = value(v) })
-					kit.Toggle(cc, &w.CacheReads, accessT("cacheReads"), "").Disabled(locked)
-					a.scopeList(cc, fmt.Sprintf("limitModels%d", n), accessT("limitModels"), &w.Models, a.modelChoices(false), locked)
-					kit.Stack(cc, "", "", func() {
+
+					nativeInt(accessT("tokens"), &w.Tokens, 0, 1<<53-1, locked)
+
+					numberRow(accessT("cost"), &w.Cost, 0, 1e15, false, "0", locked, func(v *float64) { w.Cost = value(v) })
+					kit.Toggle(&w.CacheReads, accessT("cacheReads"), "").Disabled(locked)
+
+					a.scopeList(fmt.Sprintf("limitModels%d", n), accessT("limitModels"), &w.Models, a.modelChoices(false), locked)
+					kit.Stack("", "", func() {
 						if n < len(k.UsedAll) {
 							u := k.UsedAll[n]
-							kit.Help(cc, fmt.Sprintf("%s: %d tokens · $%.4f", accessT("used"), u.Tokens, u.Cost))
+							kit.Help(fmt.Sprintf("%s: %d tokens · $%.4f", accessT("used"), u.Tokens, u.Cost))
 							// An unread account window has no guessed reset date. Its
 							// budget remains binding until the original reader knows it.
 							if u.ResetUnknown {
@@ -461,21 +479,22 @@ func (a *gatewayAccessPanel) editorView(c *ui.Context, p *page) {
 								if u.Spent {
 									key = "aiSync.accountResetUnknownSpent"
 								}
-								kit.Help(cc, i18n.T(key))
+								kit.Help(i18n.T(key))
 							} else if u.Period != "total" && w.Period != "total" {
-								kit.Help(cc, accessT("reset")+" "+u.Reset)
+								kit.Help(accessT("reset") + " " + u.Reset)
 							}
-							if kit.GhostButton(cc, accessT("resetOneLimit"), icons.RotateCcw, false).Disabled(locked || !equal(k, a.saved)).Clicked() {
+							kit.GhostButton(accessT("resetOneLimit"), icons.RotateCcw, false).Disabled(locked || !equal(k, a.saved)).OnClick(bindui.Action(func() {
 								a.action(p, "reset-limit-key", *k, map[string]any{"index": n})
-							}
+							}))
 						}
 						if w.Period == "total" {
-							kit.Help(cc, i18n.T("aiSync.totalResetManual"))
+							kit.Help(i18n.T("aiSync.totalResetManual"))
 						}
-						ui.Row(cc).Children(func() {
-							if kit.GhostButton(cc, i18n.T("common.delete"), icons.Trash2, false).Disabled(locked).Clicked() {
+						ui.Row().Children(func() {
+
+							kit.GhostButton(i18n.T("common.delete"), icons.Trash2, false).Disabled(locked).OnClick(bindui.Action(func() {
 								remove = n
-							}
+							}))
 						})
 					})
 				})
@@ -484,10 +503,11 @@ func (a *gatewayAccessPanel) editorView(c *ui.Context, p *page) {
 				limits = slices.Delete(limits, remove, remove+1)
 				a.fields = fields{}
 			}
-			ui.Row(c).Padding(0, kit.RowPadX).Children(func() {
-				if kit.Button(c, accessT("addLimit"), icons.Plus, false).Disabled(locked || len(limits) >= 5).Clicked() {
+			ui.Row().Style(s.Padding(0, kit.RowPadX)).Children(func() {
+
+				kit.Button(accessT("addLimit"), icons.Plus, false).Disabled(locked || len(limits) >= 5).OnClick(bindui.Action(func() {
 					limits = append(limits, callerLimit{Period: "day"})
-				}
+				}))
 			})
 			k.Limit = nil
 			k.More = nil
@@ -496,8 +516,8 @@ func (a *gatewayAccessPanel) editorView(c *ui.Context, p *page) {
 				k.More = limits[1:]
 			}
 		}
-		ui.Row(c).FillWidth().Padding(12, kit.RowPadX).Gap(8).Wrap().Children(func() {
-			if kit.PrimaryButton(c, i18n.T("common.save"), icons.Check, locked).Disabled(locked || equal(k, a.saved)).Clicked() {
+		ui.Row().Style(s.Width(s.Fill), s.Padding(12, kit.RowPadX), s.Gap(8), s.Wrap(true)).Children(func() {
+			kit.PrimaryButton(i18n.T("common.save"), icons.Check, locked).Disabled(locked || equal(k, a.saved)).OnClick(bindui.Action(func() {
 				a.api.request(p, "POST", "/api/winone/gateway/configure", k, func(raw json.RawMessage) {
 					if a.accept(raw) {
 						for _, row := range a.state.Keys {
@@ -510,35 +530,37 @@ func (a *gatewayAccessPanel) editorView(c *ui.Context, p *page) {
 						p.env.Toast(i18n.T("common.saved"))
 					}
 				})
-			}
-			if kit.Button(c, i18n.T("common.cancel"), nil, false).Disabled(locked).Clicked() {
+			}))
+			kit.Button(i18n.T("common.cancel"), nil, false).Disabled(locked).OnClick(bindui.Action(func() {
 				a.discard()
-			}
-			if kit.Button(c, accessT("resetLimits"), icons.RotateCcw, false).Disabled(locked || !equal(k, a.saved) || k.Limit == nil).Clicked() {
+			}))
+			kit.Button(accessT("resetLimits"), icons.RotateCcw, false).Disabled(locked || !equal(k, a.saved) || k.Limit == nil).OnClick(bindui.Action(func() {
 				a.action(p, "reset-limit-key", *k)
-			}
+			}))
 			label, action := accessT("disable"), "off-key"
 			if k.Off {
 				label, action = accessT("enable"), "on-key"
 			}
-			if kit.Button(c, label, nil, false).Disabled(locked || !equal(k, a.saved)).Clicked() {
+			kit.Button(label, nil, false).Disabled(locked || !equal(k, a.saved)).OnClick(bindui.Action(func() {
 				a.action(p, action, *k)
-			}
+			}))
 			for _, v := range []struct{ label, action string }{{accessT("rotate"), "rotate-key"}, {i18n.T("common.delete"), "remove-key"}} {
-				if kit.GhostButton(c, v.label, nil, false).Disabled(locked || !equal(k, a.saved)).Clicked() {
+
+				kit.GhostButton(v.label, nil, false).Disabled(locked || !equal(k, a.saved)).OnClick(bindui.Action(func() {
 					a.confirm = v.action
-				}
+				}))
 			}
 		})
+
 		if a.confirm != "" {
-			kit.Stack(c, "", "", func() {
+			kit.Stack("", "", func() {
 				if a.confirm == "rotate-key" {
-					ui.Field(c, accessT("ownSecret"), func() { kit.TextInput(c, &a.secret).FillWidth().Password().Disabled(locked) })
+					ui.Field(accessT("ownSecret"), func() { kit.TextInput(&a.secret).Password(true).Style(s.Width(s.Fill)).Disabled(locked) })
 				}
-				kit.Notice(c, kit.Caution, "", accessT("revokeHint"), func() {
-					if kit.Button(c, accessT("confirm"), icons.Check, false).Disabled(locked).Clicked() {
+				kit.Notice(kit.Caution, "", accessT("revokeHint"), func() {
+					kit.Button(accessT("confirm"), icons.Check, false).Disabled(locked).OnClick(bindui.Action(func() {
 						a.action(p, a.confirm, *k, map[string]any{"secret": a.secret})
-					}
+					}))
 				})
 			})
 		}
@@ -565,14 +587,15 @@ func (a *gatewayAccessPanel) modelChoices(accounts bool) []kit.SelectOption {
 	}
 	return out
 }
-func (a *gatewayAccessPanel) scopeList(c *ui.Context, key, label string, values *[]string, choices []kit.SelectOption, locked bool) {
-	kit.Stack(c, "", "", func() {
-		nativeList(c, a.fields, key, label, values, locked)
+func (a *gatewayAccessPanel) scopeList(key, label string, values *[]string, choices []kit.SelectOption, locked bool) {
+	kit.Stack("", "", func() {
+		nativeList(a.fields, key, label, values, locked)
 		if len(choices) == 0 {
 			return
 		}
 		selected := ""
-		if nativeSelect(c.Key(key+"-picker"), accessT("chooseScope"), &selected, append(options("", accessT("chooseScope")), choices...), locked) && selected != "" && !slices.Contains(*values, selected) {
+
+		if nativeSelect(accessT("chooseScope"), &selected, append(options("", accessT("chooseScope")), choices...), locked) && selected != "" && !slices.Contains(*values, selected) {
 			if selected == "-" {
 				*values = []string{"-"}
 			} else {
@@ -583,8 +606,8 @@ func (a *gatewayAccessPanel) scopeList(c *ui.Context, key, label string, values 
 	})
 }
 
-func (a *gatewayAccessPanel) oidcView(c *ui.Context, p *page) {
-	kit.Disclosure(c, accessT("oidc"), "", &a.identityOpen, func() {
+func (a *gatewayAccessPanel) oidcView(p *page) {
+	kit.Disclosure(accessT("oidc"), "", &a.identityOpen, func() {
 		if a.rules == nil && !a.api.busy && a.api.err == "" {
 			a.api.request(p, "GET", "/api/winone/gateway/oidc", nil, func(raw json.RawMessage) {
 				var out struct {
@@ -595,13 +618,14 @@ func (a *gatewayAccessPanel) oidcView(c *ui.Context, p *page) {
 				}
 			})
 		}
-		kit.Stack(c, "", accessT("oidcHint"), func() {})
+		kit.Stack("", accessT("oidcHint"), func() {})
 		for _, r := range a.rules {
-			kit.Row(c.Key(r.ID), r.Issuer, kit.Visible(r.Audience), func() {
-				if kit.IconButton(c, icons.Trash2, i18n.T("common.delete")).Disabled(a.api.busy).Clicked() {
+			kit.Row(r.Issuer, kit.Visible(r.Audience), func() {
+				kit.IconButton(icons.Trash2, i18n.T("common.delete")).Disabled(a.api.busy).OnClick(bindui.Action(func() {
 					a.api.request(p, "POST", "/api/winone/gateway/oidc/remove", map[string]string{"id": r.ID}, func(json.RawMessage) { a.rules = nil })
-				}
-			})
+				}))
+			}).Key(r.ID)
+
 		}
 		choices := options("", accessT("chooseIssuer"))
 		if a.state != nil {
@@ -611,37 +635,39 @@ func (a *gatewayAccessPanel) oidcView(c *ui.Context, p *page) {
 				}
 			}
 		}
-		kit.Stack(c, "", "", func() {
-			nativeSelect(c, accessT("issuerKey"), &a.rule.Key, choices, a.api.busy)
-			nativeText(c, accessT("identityURL"), &a.rule.Issuer, a.api.busy)
-			nativeText(c, accessT("audience"), &a.rule.Audience, a.api.busy)
+		kit.Stack("", "", func() {
+			nativeSelect(accessT("issuerKey"), &a.rule.Key, choices, a.api.busy)
+			nativeText(accessT("identityURL"), &a.rule.Issuer, a.api.busy)
+			nativeText(accessT("audience"), &a.rule.Audience, a.api.busy)
 		})
-		nativeInt(c, accessT("ttlSeconds"), &a.rule.TTL, 0, 2592000, a.api.busy)
-		kit.Stack(c, "", "", func() {
+		nativeInt(accessT("ttlSeconds"), &a.rule.TTL, 0, 2592000, a.api.busy)
+		kit.Stack("", "", func() {
+
 			for _, name := range sortedKeys(a.rule.Claims) {
-				ui.Row(c.Key(name)).FillWidth().Gap(8).AlignItems(ui.End).Children(func() {
+				ui.Row().Key(name).Style(s.Width(s.Fill), s.Gap(8), s.Align(s.End)).Children(func() {
 					v := a.rule.Claims[name]
-					ui.Column(c).Grow(1).Children(func() { nativeText(c, name, &v, a.api.busy) })
+					ui.Column().Style(s.Grow(1)).Children(func() { nativeText(name, &v, a.api.busy) })
 					a.rule.Claims[name] = v
-					if kit.IconButton(c, icons.Trash2, i18n.T("common.delete")+" "+name).Disabled(a.api.busy).Clicked() {
+					kit.IconButton(icons.Trash2, i18n.T("common.delete")+" "+name).Disabled(a.api.busy).OnClick(bindui.Action(func() {
 						delete(a.rule.Claims, name)
-					}
+					}))
 				})
 			}
-			ui.Row(c).FillWidth().Gap(8).Children(func() {
-				kit.TextInput(c, &a.claimName).Grow(1).Label(accessT("claim")).Placeholder(accessT("claim"))
-				if kit.Button(c, accessT("addClaim"), icons.Plus, false).Disabled(a.api.busy || a.claimName == "").Clicked() {
+			ui.Row().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
+				kit.TextInput(&a.claimName).Style(s.Grow(1)).Label(accessT("claim")).Placeholder(accessT("claim"))
+
+				kit.Button(accessT("addClaim"), icons.Plus, false).Disabled(a.api.busy || a.claimName == "").OnClick(bindui.Action(func() {
 					if a.rule.Claims == nil {
 						a.rule.Claims = map[string]string{}
 					}
 					a.rule.Claims[a.claimName] = ""
 					a.claimName = ""
-				}
+				}))
 			})
-			ui.Row(c).Children(func() {
-				if kit.Button(c, accessT("addRule"), icons.Plus, false).Disabled(a.api.busy || a.rule.Key == "" || len(a.rule.Claims) == 0).Clicked() {
+			ui.Row().Children(func() {
+				kit.Button(accessT("addRule"), icons.Plus, false).Disabled(a.api.busy || a.rule.Key == "" || len(a.rule.Claims) == 0).OnClick(bindui.Action(func() {
 					a.api.request(p, "POST", "/api/winone/gateway/oidc", a.rule, func(json.RawMessage) { a.rule = gatewayOIDCRule{}; a.rules = nil })
-				}
+				}))
 			})
 		})
 	})

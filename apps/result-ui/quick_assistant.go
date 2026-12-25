@@ -2,7 +2,9 @@ package resultui
 
 import (
 	"strings"
+	"winone/modules/nativeui/bindui"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"winone/internal/ai"
@@ -96,6 +98,8 @@ func (c *Controller) resetConversation(clearVisible bool) {
 		c.selectedText = ""
 		c.selectionRead = ""
 	}
+	c.growthPending = false
+	c.Panel.replacingReply = false
 	c.Panel.Pending = nil
 	c.Panel.ResultPending = nil
 	c.Panel.Prompt = ""
@@ -120,26 +124,33 @@ func (p *Panel) quickActionLabel(action resultwindow.SelectionAction) string {
 // centered between the divider and the input box (user requirement). The
 // toolbar measures its buttons and moves those without room, from the
 // last, into its "More" menu; Left and Right move among them.
-func (p *Panel) quickToolbar(c *ui.Context, t *ui.Theme) {
+func (p *Panel) quickToolbar(t *ui.Theme) {
 	var actions []resultwindow.SelectionAction
 	for _, action := range p.QuickActions {
 		if action.Enabled {
 			actions = append(actions, action)
 		}
 	}
-	ui.Toolbar(c.Key("quick-actions"), func() {
+	ui.Toolbar(func() {
 		for _, action := range actions {
 			label := p.quickActionLabel(action)
-			if hint.Attach(c, selectionButton(c, action.Icon, label, p.Busy), label).Clicked() && p.Actions.Quick != nil {
-				p.Actions.Quick(action)
-			}
+			hint.Attach(selectionButton(action.Icon, label, p.Busy), label).OnClick(bindui.Action(func() {
+				if p.Actions.Quick != nil {
+					p.Actions.Quick(action)
+				}
+			}))
 		}
-	}).FillWidth().Height(quickToolbarHeight).Padding(0).Gap(4).Justify(ui.Center).Label(p.T("快捷功能", "Quick actions"))
+	}).Key("quick-actions").
+		Style(s.Width(s.Fill), s.Height(quickToolbarHeight), s.Padding(0), s.Gap(4), s.Justify(s.Center)).Label(p.T("快捷功能", "Quick actions"))
 }
 
 // ReceiveQuickInput fills a new chat or appends to an unsent draft. It never
 // sends a message or discards the conversation on a selection handoff.
 func (c *Controller) ReceiveQuickInput(text string) {
+	if v := c.Panel.vocabulary; v != nil && v.open {
+		v.stop()
+		v.open = false
+	}
 	if strings.TrimSpace(text) != "" {
 		if strings.TrimSpace(c.Panel.Prompt) == "" {
 			c.Panel.Prompt = text
@@ -162,6 +173,7 @@ func (c *Controller) openQuickFromSelection(text string) {
 	go func() {
 		var target resultwindow.WindowTarget
 		err := c.Client.Call(ctx, "quick-assistant.fromSelection", input, &target)
+
 		c.update(func() {
 			// This result process owns the user's click, including when its
 			// selection toolbar was shown inactive. Do not rely on Host focus.

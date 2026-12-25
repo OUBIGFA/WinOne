@@ -8,6 +8,7 @@ import (
 	"time"
 	"winone/desktopmygo/i18n"
 	"winone/internal/ai"
+	"winone/modules/nativeui/bindui"
 )
 
 func TestAddAndNamePersistBeforeAddressIsComplete(t *testing.T) {
@@ -37,7 +38,7 @@ func TestAddAndNamePersistBeforeAddressIsComplete(t *testing.T) {
 		}
 		return fake.handle(method, params)
 	})
-	tt := ui.NewTester(func(c *ui.Context) { h.Env.Persistence.BeginFrame(); p.View(c); h.Env.Persistence.Tick(c, false) }, 1100, 1800)
+	tt := bindui.NewTester(func() { h.Env.Persistence.BeginFrame(); p.View(); h.Env.Persistence.Tick(false) }, float32(1100), float32(1800))
 	if err := tt.Click(homeT("addManually")); err != nil {
 		t.Fatal(err)
 	}
@@ -55,9 +56,9 @@ func TestAddAndNamePersistBeforeAddressIsComplete(t *testing.T) {
 	if !ok {
 		t.Fatal("name field missing")
 	}
-	tt.ClickAt(field.Bounds.X+field.Bounds.W/2, field.Bounds.Y+field.Bounds.H/2)
+	tt.ClickAt(ui.Point{X: field.Bounds.X + field.Bounds.W/2, Y: field.Bounds.Y + field.Bounds.H/2})
 	tt.Type("My service")
-	tt.Frame()
+	tt.Update()
 	tt.Advance(time.Second)
 	settle(h, tt)
 	if p.err != "" || p.dirty() {

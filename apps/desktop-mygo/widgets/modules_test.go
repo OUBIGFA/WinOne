@@ -5,8 +5,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+	"winone/modules/nativeui/bindui"
 
-	"github.com/egoist/mygo/ui"
 	"winone/desktopmygo/testhost"
 	"winone/desktopmygo/widgets"
 )
@@ -24,20 +24,20 @@ func TestModuleStartupRefreshesUntilItSettlesWithoutFocusChange(t *testing.T) {
 		}}}, nil
 	})
 	m := widgets.NewModules(h.Env)
-	tt := ui.NewTester(m.Notices, 560, 400)
+	tt := bindui.NewTester(m.Notices, float32(560), float32(400))
 	h.Settle(tt)
 	settled.Store(true)
 	// A real elapsed refresh interval exercises the production view's timer;
 	// no focus event or explicit refresh supplies the new module state.
 	time.Sleep(1100 * time.Millisecond)
-	tt.Frame()
+	tt.Update()
 	h.Settle(tt)
 	if m.Snapshot.Modules[0].Runtime.State != "faulted" {
 		t.Fatal("startup status stayed stale without a focus change")
 	}
 	reads := len(h.Called("modules.snapshot"))
 	time.Sleep(1100 * time.Millisecond)
-	tt.Frame()
+	tt.Update()
 	h.Settle(tt)
 	if len(h.Called("modules.snapshot")) != reads {
 		t.Fatal("settled modules kept polling while idle")

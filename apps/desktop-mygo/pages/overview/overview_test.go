@@ -4,8 +4,7 @@ import (
 	"encoding/json"
 	"slices"
 	"testing"
-
-	"github.com/egoist/mygo/ui"
+	"winone/modules/nativeui/bindui"
 
 	"winone/desktopmygo/i18n"
 	"winone/desktopmygo/shell"
@@ -45,7 +44,7 @@ func TestHomeListsToolsInOrderAndTogglesThroughTheHost(t *testing.T) {
 		return nil, nil
 	})
 	page := newPage(h.Env)
-	tt := ui.NewTester(page.View, 900, 700)
+	tt := bindui.NewTester(page.View, float32(900), float32(700))
 	h.Settle(tt)
 	if !tt.HasText("截图") || !tt.HasText("程序管理") || tt.HasText("鼠标手势") {
 		t.Fatalf("tools %q", tt.Texts())
@@ -98,7 +97,7 @@ func TestHomeMatchesTheSidebar(t *testing.T) {
 		return nil, nil
 	})
 	page := newPage(h.Env)
-	tt := ui.NewTester(page.View, 900, 1400)
+	tt := bindui.NewTester(page.View, float32(900), float32(1400))
 	h.Settle(tt)
 	rows := page.rows()
 	if len(rows) != len(features) {

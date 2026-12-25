@@ -11,8 +11,9 @@ import (
 	"net/url"
 	"strings"
 	"time"
+	"winone/modules/nativeui/bindui"
 
-	"github.com/egoist/mygo/ui"
+	s "github.com/egoist/mygo/style"
 	"winone/desktopmygo/core"
 	"winone/desktopmygo/i18n"
 	"winone/desktopmygo/kit"
@@ -116,11 +117,12 @@ func (a *nativeAPI) request(p *page, method, endpoint string, body any, done fun
 	})
 }
 
-func (a *nativeAPI) notice(c *ui.Context, retry func()) {
+func (a *nativeAPI) notice(retry func()) {
 	if a.err != "" {
-		kit.Notice(c, kit.Failure, "", a.err, func() {
-			if retry != nil && kit.Button(c, i18n.T("common.retry"), icons.RefreshCw, a.busy).Disabled(a.busy).Clicked() {
-				retry()
+		kit.Notice(kit.Failure, "", a.err, func() {
+
+			if retry != nil {
+				kit.Button(i18n.T("common.retry"), icons.RefreshCw, a.busy).Disabled(a.busy).OnClick(bindui.Action(retry))
 			}
 		})
 	}
@@ -128,10 +130,10 @@ func (a *nativeAPI) notice(c *ui.Context, retry func()) {
 
 // Native diagnostics keep complete upstream data, selectable and copyable,
 // without loading HTML. Structured controls remain the primary editing surface.
-func nativeJSON(c *ui.Context, value any) {
+func nativeJSON(value any) {
 	data, err := json.MarshalIndent(value, "", "  ")
 	if err == nil {
-		kit.Mono(c, string(data)).FillWidth().MinWidth(0).Selectable()
+		kit.Mono(string(data)).Style(s.Width(s.Fill), s.MinWidth(0)).Selectable()
 	}
 }
 

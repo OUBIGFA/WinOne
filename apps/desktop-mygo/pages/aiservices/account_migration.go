@@ -1,7 +1,6 @@
 package aiservices
 
 import (
-	"github.com/egoist/mygo/ui"
 	"winone/desktopmygo/core"
 	"winone/desktopmygo/i18n"
 	"winone/desktopmygo/kit"
@@ -10,17 +9,17 @@ import (
 
 type accountWithdrawal struct{ ID, Name, Instead, Package string }
 
-func (a *accountPanel) migrationView(c *ui.Context, pr *provider, disabled bool) {
+func (a *accountPanel) migrationView(pr *provider, disabled bool) {
 	if a.withdrawn == nil {
 		return
 	}
-	kit.Notice(c, kit.Caution, i18n.T("aiSync.accountWithdrawn"), i18n.T("aiSync.antigravityWithdrawal"), func() {
-		kit.Help(c, i18n.T("aiSync.antigravityMoveHint"))
-		if kit.Button(c, i18n.T("aiSync.moveToAgy"), icons.ArrowRight, a.importBusy).Disabled(disabled || a.importBusy || !a.p.connectionSaved(pr) || len(a.accounts) == 0).Clicked() {
+	kit.Notice(kit.Caution, i18n.T("aiSync.accountWithdrawn"), i18n.T("aiSync.antigravityWithdrawal"), func() {
+		kit.Help(i18n.T("aiSync.antigravityMoveHint"))
+		kit.Button(i18n.T("aiSync.moveToAgy"), icons.ArrowRight, a.importBusy).Disabled(disabled || a.importBusy || !a.p.connectionSaved(pr) || len(a.accounts) == 0).OnClick(func() {
 			a.moveToAgy(pr)
-		}
+		})
 		for _, result := range a.moveResults {
-			kit.Help(c, result.User+" · "+nativeT("import."+result.Status))
+			kit.Help(result.User + " · " + nativeT("import."+result.Status))
 		}
 	})
 }

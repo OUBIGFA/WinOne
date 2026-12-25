@@ -5,7 +5,9 @@ import (
 	"net/url"
 	"strings"
 	"time"
+	"winone/modules/nativeui/bindui"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"winone/desktopmygo/kit"
 	"winone/desktopmygo/kit/icons"
@@ -66,33 +68,37 @@ func providerKeyNote(k providerKey) string {
 	return strings.TrimSuffix(off, " · ")
 }
 
-func (e *editor) providerKeysView(c *ui.Context, pr *provider, locked bool) {
+func (e *editor) providerKeysView(pr *provider, locked bool) {
+
 	if !e.p.connectionSaved(pr) {
 		return
 	}
 	s := &e.providerKeys
-	kit.Group(c, nil, upstreamT("Gateway keys that may use this provider"), "", func() {
-		if kit.GhostButton(c, upstreamT("Gateway keys that may use this provider"), icons.RefreshCw, s.api.busy).Disabled(locked || s.api.busy).Clicked() {
+	kit.Group(nil, upstreamT("Gateway keys that may use this provider"), "", func() {
+
+		kit.GhostButton(upstreamT("Gateway keys that may use this provider"), icons.RefreshCw, s.api.busy).Disabled(locked || s.api.busy).OnClick(bindui.Action(func() {
 			s.requested, s.loaded = true, false
 			s.api.err = ""
 			e.p.gateway.ensureRuntime()
-		}
+		}))
 		if s.requested && !s.loaded && !s.api.busy && s.api.err == "" {
 			if e.p.gateway.runtimeURL != "" {
 				s.api.request(e.p, "GET", "/api/provider-keys?provider="+url.QueryEscape(pr.ID), nil, s.accept)
 			} else if e.p.gateway.runtimeError != "" {
 				s.api.err = e.p.gateway.runtimeError
 			} else {
-				c.After(100 * time.Millisecond)
+
+				bindui.After(100 * time.Millisecond)
 			}
 		}
-		s.api.notice(c, nil)
+		s.api.notice(nil)
 		if !s.loaded {
 			return
 		}
 		if len(s.keys) == 0 {
-			kit.Help(c, upstreamT("No key"))
+			kit.Help(upstreamT("No key"))
 		}
+
 		for _, k := range s.keys {
 			k := k
 			ticked := providerKeyReaches(k)
@@ -100,19 +106,22 @@ func (e *editor) providerKeysView(c *ui.Context, pr *provider, locked bool) {
 			if name == "" {
 				name = k.ID
 			}
-			ui.Column(c.Key("provider-key:" + k.ID)).FillWidth().Children(func() {
+			ui.Column().Key("provider-key:" + k.ID).Style(style.Width(style.Fill)).Children(func() {
 				next := ticked
 				// A key held to this provider alone would be left no model,
 				// which reads as every model: upstream changes it on the key.
-				if kit.Toggle(c, &next, name, kit.Visible(providerKeyNote(k))).Disabled(locked || s.api.busy || k.Only && ticked).Changed() && next != ticked {
-					body := map[string]any{"provider": pr.ID, "add": []string{}, "remove": []string{}}
-					if next {
-						body["add"] = []string{k.ID}
-					} else {
-						body["remove"] = []string{k.ID}
+
+				kit.Toggle(&next, name, kit.Visible(providerKeyNote(k))).Disabled(locked || s.api.busy || k.Only && ticked).OnChange(bindui.Action(func() {
+					if next != ticked {
+						body := map[string]any{"provider": pr.ID, "add": []string{}, "remove": []string{}}
+						if next {
+							body["add"] = []string{k.ID}
+						} else {
+							body["remove"] = []string{k.ID}
+						}
+						s.api.request(e.p, "POST", "/api/provider-keys", body, s.accept)
 					}
-					s.api.request(e.p, "POST", "/api/provider-keys", body, s.accept)
-				}
+				}))
 			})
 		}
 	})

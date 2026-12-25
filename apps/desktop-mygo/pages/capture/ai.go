@@ -4,7 +4,9 @@ import (
 	"encoding/json"
 	"maps"
 	"reflect"
+	"winone/modules/nativeui/bindui"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"winone/desktopmygo/core"
@@ -138,20 +140,24 @@ func (a *aiSection) save() {
 	})
 }
 
-func (a *aiSection) view(c *ui.Context) {
+func (a *aiSection) view() {
 	dirty := a.dirty()
 	if a.err != "" {
-		kit.Notice(c, kit.Failure, "", a.err, func() {
-			if !dirty && kit.Button(c, i18n.T("common.retry"), icons.RefreshCw, a.loading).Disabled(a.busy()).Clicked() {
-				a.load()
+		kit.Notice(kit.Failure, "", a.err, func() {
+
+			if !dirty {
+				kit.Button(i18n.T("common.retry"), icons.RefreshCw, a.loading).Disabled(a.busy()).OnClick(bindui.Action(func() {
+					a.load()
+				}))
 			}
 		})
 	}
+
 	if a.draft == nil {
 		if a.err == "" {
-			ui.Column(c).FillWidth().Gap(16).Children(func() {
-				kit.Status(c, i18n.T("capture.loading"))
-				kit.Skeleton(c, 5)
+			ui.Column().Style(s.Width(s.Fill), s.Gap(16)).Children(func() {
+				kit.Status(i18n.T("capture.loading"))
+				kit.Skeleton(5)
 			})
 		}
 		return
@@ -163,49 +169,51 @@ func (a *aiSection) view(c *ui.Context) {
 		core.Action{Disabled: !dirty || a.busy(), Run: a.load},
 	)
 	d := &a.draft.Value
-	ui.Column(c).FillWidth().Gap(kit.GroupGap).Disabled(a.loading).Children(func() {
-		kit.Group(c, icons.ScanText, i18n.T("ai.recognitionGroup"), "", func() {
-			kit.Row(c, i18n.T("ai.ocrEngine"), "", func() {
-				kit.Segmented(c, &d.OCREngine, []kit.SelectOption{
+	ui.Column().Style(s.Width(s.Fill), s.Gap(kit.GroupGap)).Disabled(a.loading).Children(func() {
+		kit.Group(icons.ScanText, i18n.T("ai.recognitionGroup"), "", func() {
+			kit.Row(i18n.T("ai.ocrEngine"), "", func() {
+				kit.Segmented(&d.OCREngine, []kit.SelectOption{
 					{Value: "local", Label: i18n.T("ai.localOCR")},
 					{Value: "ai", Label: i18n.T("ai.sharedModel")},
 				}, i18n.T("ai.ocrEngine"))
 			})
 			if d.OCREngine == "ai" {
-				kit.Stack(c, "", "", func() {
-					a.task(c, "ocr")
-					kit.Help(c, i18n.T("ai.visionHint"))
+				kit.Stack("", "", func() {
+					a.task("ocr")
+					kit.Help(i18n.T("ai.visionHint"))
 				})
 			}
 		})
-		kit.Group(c, icons.Languages, i18n.T("ai.translationGroup"), "", func() {
+		kit.Group(icons.Languages, i18n.T("ai.translationGroup"), "", func() {
 			help := ""
 			if d.Engine != "llm" {
 				help = kit.Visible(i18n.T("ai.online"))
 			}
-			kit.Row(c, i18n.T("ai.engine"), help, func() {
-				kit.Segmented(c, &d.Engine, []kit.SelectOption{
+			kit.Row(i18n.T("ai.engine"), help, func() {
+				kit.Segmented(&d.Engine, []kit.SelectOption{
 					{Value: "google", Label: i18n.T("ai.builtin")},
 					{Value: "llm", Label: i18n.T("ai.sharedModel")},
 				}, i18n.T("ai.engine"))
 			})
 			if d.Engine == "llm" {
-				kit.Stack(c, "", "", func() { a.task(c, "translate") })
+				kit.Stack("", "", func() { a.task("translate") })
 			}
-			kit.Row(c, i18n.T("ai.target"), "", func() {
-				_, trigger := kit.Select(c, &d.Target, targets())
+			kit.Row(i18n.T("ai.target"), "", func() {
+				_, trigger := kit.Select(&d.Target, targets())
 				trigger.Label(i18n.T("ai.target"))
 			})
+
 			if d.Engine == "llm" {
-				kit.Stack(c, "", "", func() {
-					ui.Field(c, i18n.T("ai.prompt"), func() {
-						ui.TextArea(c, &d.Prompt).Placeholder(i18n.T("ai.promptDefault")).Lines(3, 12)
+				kit.Stack("", "", func() {
+					ui.Field(i18n.T("ai.prompt"), func() {
+
+						bindui.Area(&d.Prompt).Placeholder(i18n.T("ai.promptDefault")).Lines(3, 12)
 					}).Description(i18n.T("ai.promptHint"))
 				})
 			}
 		})
-		kit.Group(c, icons.MessagesSquare, i18n.T("ai.conversationGroup"), "", func() {
-			kit.Stack(c, "", "", func() { a.task(c, "chat") })
+		kit.Group(icons.MessagesSquare, i18n.T("ai.conversationGroup"), "", func() {
+			kit.Stack("", "", func() { a.task("chat") })
 		})
 	})
 }
@@ -221,13 +229,13 @@ func targets() []kit.SelectOption {
 
 // task chooses the model of one capture task: "ocr", "translate" or
 // "chat". Following the default service removes the task's entry.
-func (a *aiSection) task(c *ui.Context, task string) {
+func (a *aiSection) task(task string) {
 	d := &a.draft.Value
 	var value *widgets.AISelection
 	if selection, ok := d.Tasks[task]; ok {
 		value = &selection
 	}
-	next, changed := widgets.AIModelSelect(c, widgets.AIModelSelectOptions{
+	next, changed := widgets.AIModelSelect(widgets.AIModelSelectOptions{
 		Env: a.env, Providers: a.providers, Value: value, Label: i18n.T("ai." + task + "Task"),
 		InheritLabel: i18n.T("ai.followDefaultService"), Disabled: a.loading,
 	})

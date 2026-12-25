@@ -4,7 +4,9 @@ import (
 	"fmt"
 	"strings"
 	"time"
+	"winone/modules/nativeui/bindui"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"winone/desktopmygo/core"
 	"winone/desktopmygo/i18n"
@@ -124,7 +126,8 @@ func (e *editor) readAllowance(pr *provider) {
 
 // Platform login augments an API-key provider. It never becomes another
 // provider or replaces the key used for model calls.
-func (e *editor) planView(c *ui.Context, pr *provider, locked bool) {
+func (e *editor) planView(pr *provider, locked bool) {
+	c := ui.Current()
 	m, p := &e.plan, e.p
 	saved := p.connectionSaved(pr) && p.keys[pr.ID] == nil
 	if pr.AuthMode == "api-key" && saved {
@@ -135,11 +138,12 @@ func (e *editor) planView(c *ui.Context, pr *provider, locked bool) {
 			e.loadPlan(pr, "get")
 		}
 	}
-	kit.Group(c, icons.ChartColumn, planT("title"), planT("hint"), func() {
-		kit.Stack(c, "", "", func() {
+	kit.Group(icons.ChartColumn, planT("title"), planT("hint"), func() {
+		kit.Stack("", "", func() {
 			if !saved {
-				kit.Help(c, planT("saveFirst"))
+				kit.Help(planT("saveFirst"))
 			}
+
 			if state := m.state; state != nil && state.Kind != "" && saved {
 				name := map[string]string{"qianwen": "Qwen AI", "qianfan": "Baidu Qianfan", "stepfun": "StepFun"}[state.Kind]
 				label := planT("signIn", "name", name)
@@ -147,21 +151,23 @@ func (e *editor) planView(c *ui.Context, pr *provider, locked bool) {
 					label = planT("signInAgain", "name", name)
 				}
 				if state.Account != "" {
-					kit.Help(c, state.Account)
+					kit.Help(state.Account)
 				}
 				if state.Ended {
-					kit.Help(c, planT("ended"))
+					kit.Help(planT("ended"))
 				}
 				if state.Bookmarklet != "" {
-					kit.Help(c, planT("pasteHint"))
-					ui.Row(c).Children(func() {
-						if kit.Button(c, planT("copyBookmarklet"), icons.Copy, false).Disabled(locked).Clicked() {
-							c.Services().WriteClipboard(state.Bookmarklet)
-						}
+					kit.Help(planT("pasteHint"))
+					ui.Row().Children(func() {
+						kit.Button(planT("copyBookmarklet"), icons.Copy, false).Disabled(locked).OnClick(bindui.Action(func() {
+
+							c.WriteClipboard(state.Bookmarklet)
+						}))
 					})
 				}
-				ui.Row(c).FillWidth().Gap(8).Wrap().Children(func() {
-					if kit.Button(c, label, icons.LogIn, false).Disabled(locked || m.busy || m.quotaBusy).Clicked() {
+				ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Wrap(true)).Children(func() {
+
+					kit.Button(label, icons.LogIn, false).Disabled(locked || m.busy || m.quotaBusy).OnClick(bindui.Action(func() {
 						if m.auth != nil {
 							m.auth.Close()
 						}
@@ -169,60 +175,64 @@ func (e *editor) planView(c *ui.Context, pr *provider, locked bool) {
 						m.auth.plan = true
 						m.auth.completed = func() { e.loadPlan(pr, "get"); m.quotaRead = false; m.quotas = nil }
 						m.auth.start(accountRequest{Agent: "platform-plan", Provider: pr.ID})
-					}
-					if state.SignedIn && kit.GhostButton(c, planT("signOut"), icons.LogOut, false).Disabled(locked || m.busy || m.quotaBusy).Clicked() {
-						e.loadPlan(pr, "signout")
+					}))
+
+					if state.SignedIn {
+						kit.GhostButton(planT("signOut"), icons.LogOut, false).Disabled(locked || m.busy || m.quotaBusy).OnClick(bindui.Action(func() {
+							e.loadPlan(pr, "signout")
+						}))
 					}
 				})
 			}
 			if m.auth != nil {
 				m.auth.report()
-				kit.InlineError(c, m.auth.err)
+				kit.InlineError(m.auth.err)
 				if m.auth.job != nil {
-					m.auth.jobView(c)
+					m.auth.jobView()
 				}
 			}
-			ui.Row(c).Children(func() {
-				if kit.Button(c, planT("refresh"), icons.RefreshCw, m.quotaBusy).Disabled(locked || m.busy || m.quotaBusy || !saved).Clicked() {
+			ui.Row().Children(func() {
+				kit.Button(planT("refresh"), icons.RefreshCw, m.quotaBusy).Disabled(locked || m.busy || m.quotaBusy || !saved).OnClick(bindui.Action(func() {
 					e.readAllowance(pr)
-				}
+				}))
 			})
-			kit.InlineError(c, m.err)
+			kit.InlineError(m.err)
 			if m.quotaRead && len(m.quotas) == 0 {
-				kit.Help(c, planT("empty"))
+				kit.Help(planT("empty"))
 			}
+
 			for i, card := range m.quotas {
-				ui.Column(c.Key(i)).FillWidth().Gap(4).Children(func() {
-					kit.Label(c, strings.Trim(strings.Join([]string{card.Name, card.User, card.Plan}, " · "), " ·"))
+				ui.Column().Key(i).Style(s.Width(s.Fill), s.Gap(4)).Children(func() {
+					kit.Label(strings.Trim(strings.Join([]string{card.Name, card.User, card.Plan}, " · "), " ·"))
 					if card.Balance != "" {
-						kit.Help(c, planT("balance", "value", card.Balance))
+						kit.Help(planT("balance", "value", card.Balance))
 					}
 					if card.SharedBalance != "" {
-						kit.Help(c, planT("shared", "name", card.SharedBalance))
+						kit.Help(planT("shared", "name", card.SharedBalance))
 					}
 					for _, part := range append(card.BalanceParts, card.BalanceSplit...) {
 						text := strings.Join([]string{part.Label, part.Text, part.Error}, " ")
 						if part.Expires != nil {
 							text += " · " + planT("until", "time", part.Expires.Local().Format("2006-01-02 15:04"), "renew", "")
 						}
-						kit.Help(c, text)
+						kit.Help(text)
 					}
 					for _, w := range card.Windows {
-						kit.Help(c, allowanceWindowText(w))
+						kit.Help(allowanceWindowText(w))
 					}
 					if card.Until != nil {
-						kit.Help(c, planT("until", "time", card.Until.Local().Format("2006-01-02 15:04"), "renew", card.Renew))
+						kit.Help(planT("until", "time", card.Until.Local().Format("2006-01-02 15:04"), "renew", card.Renew))
 					}
 					if card.AsOf != nil {
-						kit.Help(c, planT("cached", "time", card.AsOf.Local().Format("2006-01-02 15:04")))
+						kit.Help(planT("cached", "time", card.AsOf.Local().Format("2006-01-02 15:04")))
 					} else if card.ReadAt != nil {
-						kit.Help(c, planT("readAt", "time", card.ReadAt.Local().Format("2006-01-02 15:04")))
+						kit.Help(planT("readAt", "time", card.ReadAt.Local().Format("2006-01-02 15:04")))
 					}
 					if card.ReadDeferred {
-						kit.Help(c, planT("deferred"))
+						kit.Help(planT("deferred"))
 					}
-					kit.InlineError(c, card.ReadError)
-					kit.InlineError(c, card.Error)
+					kit.InlineError(card.ReadError)
+					kit.InlineError(card.Error)
 				})
 			}
 		})

@@ -3,13 +3,13 @@ package resultui
 import (
 	"context"
 	"errors"
+
 	"image/png"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
-
-	"github.com/egoist/mygo/ui"
+	"winone/modules/nativeui/bindui"
 )
 
 func TestSpeechButtonsAppearBesideEachContentAction(t *testing.T) {
@@ -18,7 +18,7 @@ func TestSpeechButtonsAppearBesideEachContentAction(t *testing.T) {
 			p := NewPanel("translate", language, theme)
 			p.Original, p.Result = "Original text", "译文内容"
 			p.Messages = []Message{{Role: "assistant", Text: "First answer"}, {Role: "user", Text: "Question"}, {Role: "assistant", Text: "Second answer"}}
-			tt := ui.NewTester(p.View, 520, 900)
+			tt := bindui.NewTester(p.View, 520, 900)
 			for _, label := range []string{p.T("朗读原文", "Read original aloud"), p.T("朗读译文", "Read translation aloud"), p.T("朗读回复", "Read reply aloud")} {
 				if _, ok := tt.Find(label); !ok {
 					t.Fatalf("%s %s: missing %s", theme, language, label)
@@ -34,7 +34,7 @@ func TestSpeechActionsOwnTheirTextAndKeepCopyAtRightEdge(t *testing.T) {
 	var gotKey, gotText string
 	var gotMarkdown bool
 	p.Actions.Speak = func(key, text string, markdown bool) { gotKey, gotText, gotMarkdown = key, text, markdown }
-	tt := ui.NewTester(p.View, 520, 650)
+	tt := bindui.NewTester(p.View, 520, 650)
 	for _, tc := range []struct {
 		label, copy, key, text string
 		markdown               bool
@@ -49,7 +49,7 @@ func TestSpeechActionsOwnTheirTextAndKeepCopyAtRightEdge(t *testing.T) {
 			t.Fatalf("wrong speech target: %s %q %v", gotKey, gotText, gotMarkdown)
 		}
 		for _, width := range []int{320, 520, 1000} {
-			tt.SetSize(width, 650)
+			tt.Resize(float32(width), 650)
 			speak, found := tt.Find(tc.label)
 			copy, copyFound := tt.Find(tc.copy)
 			if !found || !copyFound || speak.X+speak.W > copy.X || copy.X+copy.W > float32(width) || speak.Y != copy.Y {
@@ -71,7 +71,7 @@ func TestSpeechReplyButtonsSwitchBetweenExactMessages(t *testing.T) {
 		calls = append(calls, key+":"+text)
 		p.SpeechKey = key
 	}
-	tt := ui.NewTester(p.View, 520, 900)
+	tt := bindui.NewTester(p.View, 520, 900)
 	for range 2 {
 		if err := tt.Click("朗读回复"); err != nil {
 			t.Fatal(err)
@@ -89,14 +89,14 @@ func TestSpeechStreamingAndEmptyContentAreDisabled(t *testing.T) {
 	p := NewPanel("translate", "zh-CN", "light")
 	calls := 0
 	p.Actions.Speak = func(string, string, bool) { calls++ }
-	tt := ui.NewTester(p.View, 520, 650)
+	tt := bindui.NewTester(p.View, 520, 650)
 	if err := tt.Click("朗读译文"); err != nil {
 		t.Fatal(err)
 	}
 	p.ResultPending = &Message{Text: "Partial translation", State: "running"}
 	p.Pending = &Message{Role: "assistant", Text: "Partial answer", State: "running"}
 	p.Busy = true
-	tt.Frame()
+	tt.Update()
 	if err := tt.Click("朗读译文"); err != nil {
 		t.Fatal(err)
 	}
@@ -107,7 +107,7 @@ func TestSpeechStreamingAndEmptyContentAreDisabled(t *testing.T) {
 		t.Fatal("empty/streaming text was spoken")
 	}
 	p.Pending.State, p.Busy = "stopped", false
-	tt.Frame()
+	tt.Update()
 	if err := tt.Click("朗读回复"); err != nil {
 		t.Fatal(err)
 	}
@@ -191,7 +191,7 @@ func TestSpeechVisualStates(t *testing.T) {
 		p := NewPanel("translate", "zh-CN", theme)
 		p.Original, p.Result = "Read the complete original text aloud.", "点击朗读按钮，即可听取这一段译文。"
 		p.Messages = []Message{{Role: "assistant", Text: "每条 AI 回复都有独立的朗读按钮。", Model: "示例模型"}}
-		tt := ui.NewTester(p.View, 520, 660)
+		tt := bindui.NewTester(p.View, 520, 660)
 		for _, state := range []string{"idle", "loading", "playing", "error"} {
 			p.SpeechKey, p.SpeechLoading = "", false
 			if state == "loading" || state == "playing" {
@@ -201,7 +201,7 @@ func TestSpeechVisualStates(t *testing.T) {
 			if state == "error" {
 				p.SpeechErrorKey, p.SpeechError = "result", "朗读失败，请检查网络和音频输出后重试"
 			}
-			tt.Frame()
+			tt.Update()
 			if state == "loading" || state == "playing" {
 				if _, ok := tt.Find("停止朗读"); !ok {
 					t.Fatal("active speech has no stop action")

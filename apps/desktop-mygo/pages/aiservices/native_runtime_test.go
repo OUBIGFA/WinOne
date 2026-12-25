@@ -8,7 +8,9 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"winone/modules/nativeui/bindui"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"winone/desktopmygo/testhost"
 	"winone/internal/ai"
@@ -16,7 +18,7 @@ import (
 
 // This test owns the real Magpie process, profile and vendor fixture. Native
 // controls issue production HTTP requests, not a copied routing implementation.
-func nativeAIWithRuntime(t *testing.T) (*page, *testhost.Harness, *ui.Tester, *ai.GatewayProcess) {
+func nativeAIWithRuntime(t *testing.T) (*page, *testhost.Harness, *bindui.Tester, *ai.GatewayProcess) {
 	if os.Getenv("WINONE_NETWORK_TESTS") != "1" {
 		t.Skip("network tests are excluded from automatic verification; set WINONE_NETWORK_TESTS=1 to run explicitly")
 	}
@@ -62,9 +64,9 @@ func nativeAIWithRuntime(t *testing.T) (*page, *testhost.Harness, *ui.Tester, *a
 	t.Cleanup(p.Close)
 	// Production pages use the shell's shared scroller. Keep that boundary
 	// here so policies added above recording never make the bottom unreachable.
-	tt := ui.NewTester(func(c *ui.Context) {
-		ui.Scroll(c).Size(1100, 1600).Children(func() { p.View(c) })
-	}, 1100, 1600)
+	tt := bindui.NewTester(func() {
+		ui.ScrollView().Style(s.Width(1100), s.Height(1600)).Children(func() { p.View() })
+	}, float32(1100), float32(1600))
 	settle(h, tt)
 	return p, h, tt, router
 }

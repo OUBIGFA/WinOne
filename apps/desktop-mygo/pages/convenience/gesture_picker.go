@@ -1,7 +1,9 @@
 package convenience
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"winone/modules/nativeui/bindui"
 
 	"winone/desktopmygo/core"
 	"winone/desktopmygo/i18n"
@@ -65,67 +67,76 @@ func (p *pathPicker) list() {
 	})
 }
 
-func (p *pathPicker) View(c *ui.Context, disabled bool, pick func(strokeWindow)) {
-	ui.Column(c).FillWidth().Gap(8).Children(func() {
-		ui.Row(c).Gap(8).Wrap().Children(func() {
-			drag := kit.Button(c, i18n.T("stroke.addPath"), icons.Crosshair, false).Disabled(disabled || p.busy).
+func (p *pathPicker) View(disabled bool, pick func(strokeWindow)) {
+	ui.Column().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
+		ui.Row().Style(s.Gap(8), s.Wrap(true)).Children(func() {
+			drag := kit.Button(i18n.T("stroke.addPath"), icons.Crosshair, false).Disabled(disabled || p.busy).
 				Description(i18n.T("stroke.dragPath"))
 			if p.dragging {
-				drag.Cursor(ui.CursorCrosshair)
+
+				drag.Style(s.Cursor(s.CursorCrosshair))
 			}
 			// Pressing takes the pointer; its release, wherever it is,
 			// names the window under it.
-			drag.HandleInput(func(ev ui.InputEvent) bool {
+
+			drag.OnPointer(func(ev ui.PointerEvent) {
+				defer func() {
+					if ev.Kind == ui.PointerRelease {
+						bindui.Refresh()
+					} else {
+						drag.Repaint()
+					}
+				}()
 				switch {
-				case ev.Kind == ui.InputPointerDown && ev.Button == 0:
+				case ev.Kind == ui.PointerPress && ev.Button == 0:
 					p.dragging = true
-					return true
-				case ev.Kind == ui.InputPointerUp && p.dragging:
+					return
+				case ev.Kind == ui.PointerRelease && p.dragging:
 					p.dragging = false
 					p.capture(pick)
-					return true
+					return
 				}
-				return false
+				return
 			})
-			if kit.Button(c, i18n.T("stroke.chooseWindow"), icons.Monitor, false).Disabled(disabled || p.busy).Clicked() {
+			kit.Button(i18n.T("stroke.chooseWindow"), icons.Monitor, false).Disabled(disabled || p.busy).OnClick(bindui.Action(func() {
 				p.list()
-			}
+			}))
 		})
 		if p.err != "" {
-			kit.Notice(c, kit.Failure, "", p.err, nil)
+			kit.Notice(kit.Failure, "", p.err, nil)
 		}
 	})
 	if !p.open {
 		return
 	}
-	theme := c.Theme()
-	kit.Dialog(c, &p.open, kit.DialogOptions{
+
+	kit.Dialog(&p.open, kit.DialogOptions{
 		Title: i18n.T("stroke.windows"), Width: 576, Cancel: i18n.T("common.close"),
 		Body: func() {
-			ui.Row(c).Children(func() {
-				if kit.Button(c, i18n.T("stroke.refreshWindows"), icons.RefreshCw, p.busy).Disabled(p.busy).Clicked() {
+			ui.Row().Children(func() {
+				kit.Button(i18n.T("stroke.refreshWindows"), icons.RefreshCw, p.busy).Disabled(p.busy).OnClick(bindui.Action(func() {
 					p.list()
-				}
+				}))
 			})
 			if len(p.windows) == 0 {
-				kit.Help(c, i18n.T("stroke.noWindows"))
+				kit.Help(i18n.T("stroke.noWindows"))
 			}
-			ui.Column(c).FillWidth().Gap(4).Role(ui.RoleList).Children(func() {
+			ui.Column().Style(s.Width(s.Fill), s.Gap(4)).Role(ui.RoleList).Children(func() {
 				for _, target := range p.windows {
-					b := ui.ButtonBase(c.Key(target.Window)).FillWidth().Padding(8).Justify(ui.Start).Radius(kit.ItemRadius).Label(target.Title)
-					if b.Hovered() {
-						b.Background(theme.SurfaceHover)
-					}
+					b := ui.ButtonBase().Key(target.Window).Style(s.Width(s.Fill), s.Padding(8), s.Justify(s.Start), s.Radius(kit.ItemRadius)).Label(target.Title)
+
+					b.Style(s.Hover(s.Background(s.Palette.SurfaceHover)))
 					b.Children(func() {
-						ui.Column(c).FillWidth().MinWidth(0).Gap(4).Children(func() {
-							ui.Text(c, target.Title).SingleLine().Ellipsis("…").MinWidth(0)
-							kit.Help(c, target.ProcessPath)
+						ui.Column().Style(s.Width(s.Fill), s.MinWidth(0), s.Gap(4)).Children(func() {
+							ui.Text(target.Title).Style(s.SingleLine(true), s.Ellipsis("…"), s.MinWidth(0))
+							kit.Help(target.ProcessPath)
 						})
 					})
-					if b.Clicked() {
+
+					b.OnClick(bindui.Action(func() {
 						pick(target)
 						p.open = false
-					}
+					}))
 				}
 			})
 		},

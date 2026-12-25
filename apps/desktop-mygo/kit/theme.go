@@ -60,7 +60,8 @@ type themeKey struct {
 var themes = map[themeKey]*ui.Theme{}
 
 // Colors returns the palette matching the context's theme.
-func Colors(c *ui.Context) Palette {
+func Colors() Palette {
+	c := ui.Current()
 	if c.Theme().Dark {
 		return darkPalette
 	}

@@ -3,7 +3,9 @@ package aiservices
 import (
 	"encoding/json"
 	"time"
+	"winone/modules/nativeui/bindui"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"winone/desktopmygo/i18n"
 	"winone/desktopmygo/kit"
@@ -29,7 +31,7 @@ type claudeRunMode struct {
 	} `json:"last"`
 }
 
-func (e *editor) claudeModeView(c *ui.Context, locked bool) {
+func (e *editor) claudeModeView(locked bool) {
 	p, m := e.p, &e.claudeMode
 	p.gateway.ensureRuntime()
 	if p.gateway.runtimeURL != "" {
@@ -53,53 +55,55 @@ func (e *editor) claudeModeView(c *ui.Context, locked bool) {
 			})
 		}
 	}
-	kit.Group(c, icons.Terminal, i18n.T("aiComplete.claudeMode"), "", func() {
-		kit.Toggle(c, &p.draft.Value.settings().ClaudeNoExtraUsage, i18n.T("aiSync.claudeNoExtraUsage"), i18n.T("aiSync.claudeNoExtraUsageHint")).Disabled(locked)
-		kit.Toggle(c, &p.draft.Value.settings().ClaudeRegionHold, i18n.T("aiUpdate.holdEgress"), "").Disabled(locked)
-		kit.Stack(c, "", i18n.T("aiUpdate.waysOutHint"), func() {
-			e.preferenceList(c, "claudeWaysOut", i18n.T("aiUpdate.waysOut"), &p.draft.Value.settings().ClaudeWaysOut, locked)
+	kit.Group(icons.Terminal, i18n.T("aiComplete.claudeMode"), "", func() {
+		kit.Toggle(&p.draft.Value.settings().ClaudeNoExtraUsage, i18n.T("aiSync.claudeNoExtraUsage"), i18n.T("aiSync.claudeNoExtraUsageHint")).Disabled(locked)
+		kit.Toggle(&p.draft.Value.settings().ClaudeRegionHold, i18n.T("aiUpdate.holdEgress"), "").Disabled(locked)
+		kit.Stack("", i18n.T("aiUpdate.waysOutHint"), func() {
+			e.preferenceList("claudeWaysOut", i18n.T("aiUpdate.waysOut"), &p.draft.Value.settings().ClaudeWaysOut, locked)
 		})
-		kit.Stack(c, "", "", func() {
+		kit.Stack("", "", func() {
 			s := p.draft.Value.settings()
 			mode := "tui"
 			if s.ClaudePrintMode {
 				mode = "p"
 			}
-			ui.Row(c).FillWidth().Gap(12).Wrap().AlignItems(ui.Center).Children(func() {
-				ui.Column(c).Grow(1).MinWidth(0).Disabled(locked).Children(func() {
-					if kit.Segmented(c, &mode, options("tui", i18n.T("aiComplete.claudeTUI"), "p", "claude -p"), i18n.T("aiComplete.claudeMode")) {
+			ui.Row().Style(style.Width(style.Fill), style.Gap(12), style.Wrap(true), style.Align(style.Center)).Children(func() {
+				ui.Column().Style(style.Grow(1), style.MinWidth(0)).Disabled(locked).Children(func() {
+					if kit.Segmented(&mode, options("tui", i18n.T("aiComplete.claudeTUI"), "p", "claude -p"), i18n.T("aiComplete.claudeMode")) {
 						s.ClaudePrintMode = mode == "p"
 					}
 				})
-				if kit.IconButton(c, icons.RefreshCw, i18n.T("common.refresh")).Disabled(m.api.busy).Clicked() {
+
+				kit.IconButton(icons.RefreshCw, i18n.T("common.refresh")).Disabled(m.api.busy).OnClick(bindui.Action(func() {
 					m.api.err = ""
 					m.readAt = time.Time{}
-				}
+				}))
 			})
 			if m.state != nil {
 				state := m.state
 				if !s.ClaudePrintMode && state.Why != "" && state.Why != "off" {
-					kit.Help(c, i18n.T("aiComplete.claudeWhy", "reason", claudeModeReason(state.Why)))
+					kit.Help(i18n.T("aiComplete.claudeWhy", "reason", claudeModeReason(state.Why)))
 				}
 				if state.WSL {
-					kit.Help(c, i18n.T("aiComplete.claudeWSL"))
+					kit.Help(i18n.T("aiComplete.claudeWSL"))
 				}
 				if last := state.Last; last != nil {
 					name := "claude -p"
 					if last.TUI {
 						name = i18n.T("aiComplete.claudeTUI")
 					}
-					kit.Help(c, i18n.T("aiComplete.claudeLast", "time", last.At.Local().Format("2006-01-02 15:04:05"), "mode", name))
+					kit.Help(i18n.T("aiComplete.claudeLast", "time", last.At.Local().Format("2006-01-02 15:04:05"), "mode", name))
 					if last.Why != "" {
-						kit.Help(c, claudeModeReason(last.Why))
+						kit.Help(claudeModeReason(last.Why))
 					}
 				}
 			}
-			kit.InlineError(c, m.api.err)
-			ui.Collapsible(c, i18n.T("aiComplete.claudeModeDetails"), &e.claudeModeDetails, func() {
-				kit.Help(c, i18n.T("aiComplete.claudeTUIHint"))
-				kit.Help(c, i18n.T("aiComplete.claudePrintHint"))
-				kit.Help(c, i18n.T("aiComplete.claudeFallbackHint"))
+			kit.InlineError(m.api.err)
+
+			ui.Collapsible(i18n.T("aiComplete.claudeModeDetails"), bindui.Value(&e.claudeModeDetails), func() {
+				kit.Help(i18n.T("aiComplete.claudeTUIHint"))
+				kit.Help(i18n.T("aiComplete.claudePrintHint"))
+				kit.Help(i18n.T("aiComplete.claudeFallbackHint"))
 			})
 		})
 	})

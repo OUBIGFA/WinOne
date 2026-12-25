@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"testing"
+	"winone/modules/nativeui/bindui"
 
 	"github.com/egoist/mygo/ui"
 	"winone/desktopmygo/i18n"
@@ -20,7 +21,7 @@ func TestModelRefreshDropsRetiredMetadataAndSaves(t *testing.T) {
 	pr.ModelMetadata = map[string]metadata{"gpt-b": {Value: modelMetadata{ContextWindow: ptr(32000.0)}}}
 	panel := newModelsPanel(p, pr)
 	panel.fetch(pr)
-	tt := ui.NewTester(func(c *ui.Context) { panel.View(c, p.draft.Value.find("one")) }, 900, 1200)
+	tt := bindui.NewTester(func() { panel.View(p.draft.Value.find("one")) }, float32(900), float32(1200))
 	settle(h, tt)
 	if panel.err != "" {
 		t.Fatal(panel.err)
@@ -153,7 +154,7 @@ func TestNativeModelRestoreClearsTypedContextBeforeDrawing(t *testing.T) {
 	if !ok {
 		t.Fatal("missing context input")
 	}
-	tt.ClickAt(field.Bounds.X+field.Bounds.W/2, field.Bounds.Y+field.Bounds.H/2)
+	tt.ClickAt(ui.Point{X: field.Bounds.X + field.Bounds.W/2, Y: field.Bounds.Y + field.Bounds.H/2})
 	tt.Type("200000")
 	settle(h, tt)
 	if field, ok := tt.AccessByRole(ui.RoleTextField, label); !ok || field.Value != "200000" {

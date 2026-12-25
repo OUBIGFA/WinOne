@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"winone/modules/nativeui/bindui"
 
-	"github.com/egoist/mygo/ui"
 	"winone/desktopmygo/i18n"
 )
 
@@ -65,10 +65,10 @@ func TestAccountFileImportKeepsSelectionOnFailureAndRetries(t *testing.T) {
 	})
 	a := newAccountPanel(p, p.current())
 	request := accountRequest{Agent: "codex", Provider: "one"}
-	tt := ui.NewTester(func(c *ui.Context) {
+	tt := bindui.NewTester(func() {
 		a.report()
-		a.importView(c, request, a.importBusy)
-	}, 800, 1000)
+		a.importView(request, a.importBusy)
+	}, float32(800), float32(1000))
 	if err := tt.Click(nativeT("chooseAccountFiles")); err != nil {
 		t.Fatal(err)
 	}
@@ -140,9 +140,9 @@ func TestAccountFileExportFormatsKeepTheSelectedAccountsAndDestination(t *testin
 			a := newAccountPanel(p, p.current())
 			a.exportFormat = format
 			a.accounts = []account{{User: "included@example.com"}, {User: "excluded@example.com"}}
-			tt := ui.NewTester(func(c *ui.Context) {
-				a.exportView(c, accountRequest{Agent: "codex", Provider: "one"}, a.importBusy)
-			}, 800, 1000)
+			tt := bindui.NewTester(func() {
+				a.exportView(accountRequest{Agent: "codex", Provider: "one"}, a.importBusy)
+			}, float32(800), float32(1000))
 			if err := tt.Click("excluded@example.com"); err != nil {
 				t.Fatal(err)
 			}
@@ -173,7 +173,7 @@ func TestServerCertificateReadNeedsExplicitTrustAndFollowsTheDraft(t *testing.T)
 		}
 		return f.handle(method, params)
 	})
-	tt := ui.NewTester(func(c *ui.Context) { e.connectionOptions(c, pr, p.connectionBusy) }, 800, 1600)
+	tt := bindui.NewTester(func() { e.connectionOptions(pr, p.connectionBusy) }, float32(800), float32(1600))
 	if err := tt.Click(nativeT("readCertificate")); err != nil {
 		t.Fatal(err)
 	}
@@ -200,7 +200,7 @@ func TestAccountWindowSwitchKeepsOneLimitMode(t *testing.T) {
 	pr := p.current()
 	pr.AccountWindowCaps = map[string]map[string]int{"fixture": {"5h": 80}}
 	e := newEditor(p, pr, pr.ID)
-	tt := ui.NewTester(func(c *ui.Context) { e.accountWindowCaps(c, pr, "fixture", false) }, 800, 800)
+	tt := bindui.NewTester(func() { e.accountWindowCaps(pr, "fixture", false) }, float32(800), float32(800))
 	if err := tt.Click(nativeT("windowCapMode")); err != nil {
 		t.Fatal(err)
 	}

@@ -7,6 +7,7 @@ import (
 	"testing"
 	"winone/internal/ai"
 	"winone/internal/resultwindow"
+	"winone/modules/nativeui/bindui"
 )
 
 func TestQuickWindowNeverRestoresClosedContent(t *testing.T) {
@@ -62,7 +63,7 @@ func TestResetButtonsAreVisibleAndCanCancelAnActiveRequest(t *testing.T) {
 		c.Panel.Result = "old result"
 		c.Panel.Prompt = "draft"
 		running, _ := c.begin("chat")
-		tt := ui.NewTester(c.Panel.View, 520, 600)
+		tt := bindui.NewTester(c.Panel.View, float32(520), float32(600))
 		if _, ok := tt.Find("重新开始"); !ok {
 			t.Fatal("restart button missing", source)
 		}
@@ -78,7 +79,7 @@ func TestResetButtonsAreVisibleAndCanCancelAnActiveRequest(t *testing.T) {
 func TestComposerHintDisappearsWhenTypingAndNeverReturnsLocally(t *testing.T) {
 	p := NewPanel("chat", "zh-CN", "light")
 	p.ShowComposerHint = true
-	tt := ui.NewTester(p.View, 520, 600)
+	tt := bindui.NewTester(p.View, float32(520), float32(600))
 	if _, ok := tt.Find("Enter 发送，Shift+Enter 换行"); !ok {
 		t.Fatal("first-use hint missing")
 	}
@@ -102,7 +103,7 @@ func TestComposerHintDisappearsWhenTypingAndNeverReturnsLocally(t *testing.T) {
 func TestQuickClearCannotUndoBackIntoPreviousDraft(t *testing.T) {
 	c := NewController(nil, resultwindow.Initial{Source: "quick-assistant", Mode: "chat", Language: "zh-CN"})
 	c.Panel.Busy = false
-	tt := ui.NewTester(c.Panel.View, 520, 600)
+	tt := bindui.NewTester(c.Panel.View, float32(520), float32(600))
 	tt.Type("private unsent content")
 	if c.Panel.Prompt == "" {
 		t.Fatal("fixture did not type a draft")
@@ -125,7 +126,7 @@ func TestQuickFirstUseHintFitsMinimumWindow(t *testing.T) {
 		p := c.Panel
 		p.Busy = false
 		p.ShowComposerHint = true
-		tt := ui.NewTester(p.View, 320, 300)
+		tt := bindui.NewTester(p.View, float32(320), float32(300))
 		for _, label := range []string{p.T("输入消息", "Message"), p.T("清空全部", "Clear all"), p.T("重新开始", "Restart"), p.T("发送", "Send"), p.T("Enter 发送，Shift+Enter 换行", "Enter to send, Shift+Enter for a new line")} {
 			box, ok := tt.Find(label)
 			if !ok || box.X < 0 || box.Y < 0 || box.X+box.W > 321 || box.Y+box.H > 301 {

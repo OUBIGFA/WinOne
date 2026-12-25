@@ -5,7 +5,9 @@ import (
 	"regexp"
 	"strconv"
 	"time"
+	"winone/modules/nativeui/bindui"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"winone/desktopmygo/core"
@@ -46,10 +48,10 @@ func previewPoints(g stroke.Gesture) []point {
 var penColor = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
 
 // strokeColor is the pen's color at opacity; an invalid color shows gray.
-func strokeColor(hex string, opacity float64) ui.Color {
-	c := ui.RGB(128, 128, 128)
+func strokeColor(hex string, opacity float64) s.Color {
+	c := s.RGB(128, 128, 128)
 	if penColor.MatchString(hex) {
-		c = ui.Hex(hex)
+		c = s.Hex(hex)
 	}
 	c.A = uint8(math.Round(255 * math.Max(0, math.Min(1, opacity))))
 	return c
@@ -57,7 +59,7 @@ func strokeColor(hex string, opacity float64) ui.Color {
 
 // paintTrail draws points in r: scaled to fit within padding when fit,
 // else as recorded; a trail ends in an arrowhead showing its direction.
-func paintTrail(p *ui.Painter, r ui.Rect, points []point, color ui.Color, fit bool, width, padding float32) {
+func paintTrail(p *ui.Painter, r ui.Rect, points []point, color s.Color, fit bool, width, padding float32) {
 	if len(points) < 2 || width == 0 || color.A == 0 {
 		return
 	}
@@ -92,46 +94,55 @@ func paintTrail(p *ui.Painter, r ui.Rect, points []point, color ui.Color, fit bo
 }
 
 // gestureThumbnail is a scene row's small trail.
-func gestureThumbnail(c *ui.Context, g stroke.Gesture, color string) ui.Element {
+func gestureThumbnail(g stroke.Gesture, color string) ui.Element {
 	points := previewPoints(g)
 	ink := strokeColor(color, 1)
-	return ui.Box(c).Size(64, 48).Shrink(0).Role(ui.RoleImage).Label(i18n.T("stroke.preview")+": "+g.Name).
+	return ui.Box().Style(s.Width(64), s.Height(48), s.NoShrink(true)).Role(ui.RoleImage).Label(i18n.T("stroke.preview") + ": " + g.Name).
 		Draw(func(p *ui.Painter, r ui.Rect) { paintTrail(p, r, points, ink, true, 2, 8) })
 }
 
 // gesturePreview is the gesture's large trail. A click, or a right click,
 // records it again; a middle click resets it.
-func gesturePreview(c *ui.Context, g stroke.Gesture, color string, disabled bool, record, reset func()) {
-	t, pal := c.Theme(), kit.Colors(c)
+func gesturePreview(g stroke.Gesture, color string, disabled bool, record, reset func()) {
+	pal := kit.Colors()
 	points := previewPoints(g)
 	ink := strokeColor(color, 1)
-	b := ui.ButtonBase(c).FillWidth().Radius(kit.PanelRadius).Border(1, pal.Hairline).Background(t.Background).
-		Label(i18n.T("stroke.preview")).Disabled(disabled).Cursor(ui.CursorPointer)
-	b.HandleInput(func(ev ui.InputEvent) bool {
-		if ev.Kind != ui.InputPointerDown || disabled {
-			return false
+
+	b := ui.ButtonBase().Style(s.Width(s.Fill), s.Radius(kit.PanelRadius), s.BorderWidth(1), s.BorderColor(pal.Hairline), s.Background(s.Palette.Background), s.Cursor(s.CursorPointer)).Label(i18n.T("stroke.preview")).Disabled(disabled)
+
+	b.OnPointer(func(ev ui.PointerEvent) {
+		defer func() {
+			if ev.Kind == ui.PointerRelease {
+				bindui.Refresh()
+			} else {
+				b.Repaint()
+			}
+		}()
+		if ev.Kind != ui.PointerPress || disabled {
+			return
 		}
 		switch ev.Button {
 		case 1:
 			record()
-			return true
+			return
 		case 2:
 			reset()
-			return true
+			return
 		}
-		return false
+		return
 	})
 	b.Children(func() {
-		ui.Column(c).FillWidth().Children(func() {
-			ui.Box(c).FillWidth().Height(208).Draw(func(p *ui.Painter, r ui.Rect) { paintTrail(p, r, points, ink, true, 3, 24) })
+		ui.Column().Style(s.Width(s.Fill)).Children(func() {
+			ui.Box().Style(s.Width(s.Fill), s.Height(208)).Draw(func(p *ui.Painter, r ui.Rect) { paintTrail(p, r, points, ink, true, 3, 24) })
+
 			if len(points) < 2 {
-				ui.Column(c).Padding(12).Children(func() { kit.Help(c, i18n.T("stroke.recordEmpty")) })
+				ui.Column().Style(s.Padding(12)).Children(func() { kit.Help(i18n.T("stroke.recordEmpty")) })
 			}
 		})
 	})
-	if b.Clicked() {
+	b.OnClick(bindui.Action(func() {
 		record()
-	}
+	}))
 }
 
 // triggerButtons map Stroke's trigger to MyGo's pointer buttons; the side
@@ -258,14 +269,14 @@ func (r *gestureRecorder) finish(x, y float32) {
 }
 
 // View shows the dialog while it is open.
-func (r *gestureRecorder) View(c *ui.Context) {
+func (r *gestureRecorder) View() {
 	if !r.open {
 		return
 	}
-	theme, pal := c.Theme(), kit.Colors(c)
+	pal := kit.Colors()
 	description := i18n.T("stroke.recordHint") + " " + i18n.T("stroke."+r.trigger)
 	open := r.open
-	kit.Dialog(c, &open, kit.DialogOptions{
+	kit.Dialog(&open, kit.DialogOptions{
 		Title: i18n.T("stroke.recordTitle"), Message: description, Width: 720,
 		Body: func() {
 			points := make([]point, len(r.points))
@@ -273,74 +284,86 @@ func (r *gestureRecorder) View(c *ui.Context) {
 				points[i] = point{float32(p.X), float32(p.Y)}
 			}
 			ink := strokeColor(r.pen.Color, r.pen.Opacity)
-			area := ui.Box(c).FillWidth().Height(320).Radius(kit.PanelRadius).Border(1, pal.Hairline).
-				Background(theme.Surface).Label(i18n.T("stroke.recordArea")).Cursor(ui.CursorCrosshair).
-				Draw(func(p *ui.Painter, rect ui.Rect) { paintTrail(p, rect, points, ink, false, float32(r.pen.Thickness), 0) })
+
+			area := ui.Box().Style(s.Width(s.Fill), s.Height(320), s.Radius(kit.PanelRadius), s.BorderWidth(1), s.BorderColor(pal.Hairline), s.Background(s.Palette.Surface), s.Cursor(s.CursorCrosshair)).Label(i18n.T("stroke.recordArea")).
+				Draw(func(p *ui.Painter, rect ui.Rect) {
+					paintTrail(p, rect, points, ink, false, float32(r.pen.Thickness), 0)
+				})
 			button, pointer := triggerButtons[r.trigger]
-			area.HandleInput(func(ev ui.InputEvent) bool {
+
+			area.OnPointer(func(ev ui.PointerEvent) {
+				defer func() {
+					if ev.Kind == ui.PointerRelease {
+						bindui.Refresh()
+					} else {
+						area.Repaint()
+					}
+				}()
 				if !r.ready || r.busy {
-					return false
+					return
 				}
+
 				switch ev.Kind {
-				case ui.InputPointerDown:
+				case ui.PointerPress:
 					if !pointer || ev.Button != button {
-						return false
+						return
 					}
 					r.begin(ev.X, ev.Y)
-					return true
-				case ui.InputPointerMove:
+					return
+				case ui.PointerMove:
 					r.lastPoint = point{ev.X, ev.Y}
 					// A side button is held: Windows reports it, MyGo does not.
 					if !pointer && !r.drawing {
 						if xButtonHeld(r.trigger) {
 							r.begin(ev.X, ev.Y)
 						}
-						return false
+						return
 					}
 					if r.drawing {
 						r.add(ev.X, ev.Y)
-						return true
+						return
 					}
-				case ui.InputPointerUp:
+				case ui.PointerRelease:
 					if pointer && r.drawing && ev.Button == button {
 						r.finish(ev.X, ev.Y)
-						return true
+						return
 					}
 				}
-				return false
+				return
 			})
 			// The side buttons' release is read from Windows as well.
 			if !pointer && r.drawing {
 				if xButtonHeld(r.trigger) {
-					c.After(30 * time.Millisecond)
+
+					bindui.After(30 * time.Millisecond)
 				} else {
 					r.finish(r.lastPoint.x, r.lastPoint.y)
 				}
 			}
 			has := len(r.gesture.Vectors) > 0
-			kit.Toggle(c, &r.blend, i18n.T("stroke.blend"), "").Disabled(!has || r.busy)
+			kit.Toggle(&r.blend, i18n.T("stroke.blend"), "").Disabled(!has || r.busy)
 			switch {
 			case r.busy:
-				kit.Status(c, i18n.T("stroke.recordBusy"))
+				kit.Status(i18n.T("stroke.recordBusy"))
 			case r.result != nil:
 				text := i18n.T("stroke.recordDone")
 				if m := r.result.Match; m != nil {
 					text += " · " + i18n.T("stroke.recordMatch", "name", m.Name, "score", strconv.FormatFloat(m.Score, 'f', -1, 64), "id", m.ID)
 				}
-				kit.Status(c, text)
+				kit.Status(text)
 			}
 			if r.err != "" {
-				kit.Notice(c, kit.Failure, "", r.err, nil)
+				kit.Notice(kit.Failure, "", r.err, nil)
 			}
 		},
 		Actions: func() {
-			if kit.GhostButton(c, i18n.T("stroke.cancelRecord"), nil, false).Clicked() {
+			kit.GhostButton(i18n.T("stroke.cancelRecord"), nil, false).OnClick(bindui.Action(func() {
 				r.close()
-			}
-			if kit.PrimaryButton(c, i18n.T("stroke.useRecord"), icons.Check, false).Disabled(r.result == nil || r.busy).Clicked() {
+			}))
+			kit.PrimaryButton(i18n.T("stroke.useRecord"), icons.Check, false).Disabled(r.result == nil || r.busy).OnClick(bindui.Action(func() {
 				r.use(r.result.Points, r.result.Vectors)
 				r.close()
-			}
+			}))
 		},
 	})
 	if !open {

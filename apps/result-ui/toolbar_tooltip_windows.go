@@ -8,6 +8,7 @@ import (
 	"time"
 	"unsafe"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"golang.org/x/sys/windows"
 	"winone/modules/nativeui/hint"
@@ -137,9 +138,10 @@ type toolbarTooltip struct {
 	fontScale      float32
 	highContrast   bool
 
-	rects      map[uint64]ui.Rect
-	frameItems []toolbarItemState
-	state      hintStateMachine
+	rects       map[uint64]ui.Rect
+	frameItems  []toolbarItemState
+	cancelTimer func()
+	state       hintStateMachine
 
 	visible      bool
 	renderedText string
@@ -255,6 +257,12 @@ func (t *toolbarTooltip) recordFrameItem(id uint64, label string, hovered, focus
 	if t == nil || id == 0 {
 		return
 	}
+	for i, item := range t.frameItems {
+		if item.id == id {
+			t.frameItems[i] = toolbarItemState{id: id, label: label, hovered: hovered, focused: focused, pressed: pressed}
+			return
+		}
+	}
 	t.frameItems = append(t.frameItems, toolbarItemState{
 		id:      id,
 		label:   label,
@@ -264,7 +272,8 @@ func (t *toolbarTooltip) recordFrameItem(id uint64, label string, hovered, focus
 	})
 }
 
-func (t *toolbarTooltip) sync(c *ui.Context, theme *ui.Theme) {
+func (t *toolbarTooltip) sync(theme *ui.Theme) {
+	c := ui.Current()
 	if t == nil {
 		return
 	}
@@ -284,10 +293,20 @@ func (t *toolbarTooltip) sync(c *ui.Context, theme *ui.Theme) {
 	}
 	spec := hint.Spec()
 	targetID, targetText, wait, warm := t.state.step(t.frameItems, now, spec.Delay, spec.Warm)
-	t.frameItems = t.frameItems[:0]
+	// Event handlers only report changed buttons. A delayed reveal or fade
+	// must see the last known state of every button.
+	if t.cancelTimer != nil {
+		t.cancelTimer()
+		t.cancelTimer = nil
+	}
 
 	if wait > 0 && c != nil {
-		c.After(wait)
+
+		t.cancelTimer = c.After(wait, func() {
+			if t.window != 0 {
+				t.sync(theme)
+			}
+		})
 	}
 	if targetID == 0 || targetText == "" {
 		t.hide()
@@ -309,7 +328,12 @@ func (t *toolbarTooltip) sync(c *ui.Context, theme *ui.Theme) {
 			eased := easeOutCubic(progress)
 			alpha = byte(math.Round(float64(eased * 255)))
 			if c != nil {
-				c.After(16 * time.Millisecond)
+
+				t.cancelTimer = c.After(16*time.Millisecond, func() {
+					if t.window != 0 {
+						t.sync(theme)
+					}
+				})
 			}
 		}
 	}
@@ -443,6 +467,10 @@ func (t *toolbarTooltip) freeBitmap() {
 func (t *toolbarTooltip) close() {
 	if t == nil {
 		return
+	}
+	if t.cancelTimer != nil {
+		t.cancelTimer()
+		t.cancelTimer = nil
 	}
 	t.hide()
 	if t.window != 0 {
@@ -687,7 +715,7 @@ func renderHintBitmap(text string, scale, fontScale float32, dark, highContrast 
 
 // paintHintSurface renders an antialiased rounded pill with a scaled border
 // and a 3-pass Gaussian-approximated soft elevation shadow in premultiplied BGRA.
-func paintHintSurface(pixels []byte, w, h, pad, pillW, pillH int, radius, borderWidth float32, blurR, shadowOffY int, bg, border, shadow ui.Color) {
+func paintHintSurface(pixels []byte, w, h, pad, pillW, pillH int, radius, borderWidth float32, blurR, shadowOffY int, bg, border, shadow s.Color) {
 	clear(pixels)
 	cx := float32(pad) + float32(pillW)/2
 	cy := float32(pad) + float32(pillH)/2
@@ -842,12 +870,12 @@ func clampByte(v float32) byte {
 	return byte(math.Round(float64(v)))
 }
 
-func (c *Controller) toolbarHint(context *ui.Context, button ui.Element, label string, theme *ui.Theme) {
+func (c *Controller) toolbarHint(button ui.Element, label string, theme *ui.Theme) {
 	if !c.Toolbar {
 		return
 	}
 	if c.Window == nil {
-		hint.Attach(context, button, label)
+		hint.Attach(button, label)
 		return
 	}
 	if c.tooltip == nil {
@@ -859,7 +887,15 @@ func (c *Controller) toolbarHint(context *ui.Context, button ui.Element, label s
 		}
 	}
 	id := button.ID()
-	c.tooltip.recordFrameItem(id, label, button.Hovered(), button.FocusVisible(), button.Pressed())
+
+	var hovered, pressed bool
+	syncHint := func() {
+		if c.Toolbar && c.tooltip != nil {
+			c.tooltip.recordFrameItem(id, label, hovered, button.FocusVisible(), pressed)
+			c.tooltip.sync(theme)
+		}
+	}
+	button.OnHover(func(in bool) { hovered = in; syncHint() }).OnPress(func(down bool) { pressed = down; syncHint() }).OnFocus(func(bool) { syncHint() })
 	button.DrawOver(func(_ *ui.Painter, rect ui.Rect) {
 		if c.Toolbar && c.tooltip != nil {
 			c.tooltip.recordRect(id, rect)

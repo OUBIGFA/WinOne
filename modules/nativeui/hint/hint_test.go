@@ -8,7 +8,9 @@ import (
 	"path/filepath"
 	"testing"
 	"time"
+	"winone/modules/nativeui/bindui"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"winone/modules/nativeui/design"
 	"winone/modules/nativeui/hint"
@@ -19,18 +21,20 @@ func TestHintTextUsesSmoothGrayscaleAtDisplayScales(t *testing.T) {
 		for _, dark := range []bool{false, true} {
 			t.Run(fmt.Sprintf("scale-%g-dark-%v", scale, dark), func(t *testing.T) {
 				const text = "输入说明 Tooltip"
-				tt := ui.NewTesterWith(func(c *ui.Context) {
+				tt := ui.NewTesterWith(bindui.View(func() {
+					c := ui.Current()
 					theme := design.Base(dark)
 					c.SetTheme(&theme)
-					ui.Column(c).Fill().Background(theme.Background).Padding(70).Children(func() {
-						button := ui.ButtonBase(c).Size(40, 32).Label("action")
-						hint.Attach(c, button, text)
+
+					ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(theme.Background), s.Padding(70)).Children(func() {
+						button := ui.ButtonBase().Style(s.Width(40), s.Height(32)).Label("action")
+						hint.Attach(button, text)
 					})
-				}, 400, 220, ui.TesterOptions{Preferences: ui.Preferences{ReduceMotion: true}})
+				}), 400, 220, ui.TesterOptions{Preferences: ui.Preferences{ReduceMotion: true}})
 				tt.SetScale(scale)
 				tt.Advance(0)
 				button, _ := tt.Find("action")
-				tt.Move(button.X+button.W/2, button.Y+button.H/2)
+				tt.MoveTo(ui.Point{X: button.X + button.W/2, Y: button.Y + button.H/2})
 				tt.Advance(time.Second)
 				r, ok := tt.Find(text)
 				if !ok {
@@ -62,7 +66,7 @@ func TestHintTextUsesSmoothGrayscaleAtDisplayScales(t *testing.T) {
 }
 
 func TestHintContrastAndActualHoverText(t *testing.T) {
-	luminance := func(c ui.Color) float64 {
+	luminance := func(c s.Color) float64 {
 		channel := func(v uint8) float64 {
 			x := float64(v) / 255
 			if x <= .04045 {
@@ -89,26 +93,29 @@ func TestHintContrastAndActualHoverText(t *testing.T) {
 		if blur <= 0 || shadow.A <= 0 {
 			t.Fatalf("tooltip shadow missing: blur=%v alpha=%v", blur, shadow.A)
 		}
-		tt := ui.NewTester(func(c *ui.Context) {
+		tt := ui.NewTester(bindui.View(func() {
+			c := ui.Current()
 			theme := *c.Theme()
 			theme.Dark = dark
 			if dark {
-				theme.Background = ui.Hex("#161616")
+				theme.Background = s.Hex("#161616")
 			} else {
-				theme.Background = ui.Hex("#f5f5f7")
+				theme.Background = s.Hex("#f5f5f7")
 			}
 			c.SetTheme(&theme)
-			ui.Column(c).Fill().Background(theme.Background).Padding(70).Children(func() {
-				button := ui.ButtonBase(c).Size(40, 32).Radius(8).Background(theme.Surface).Label("action").TextColor(ui.Hex("#292927"))
-				hint.Attach(c, button, "输入说明 Tooltip")
+
+			ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(theme.Background), s.Padding(70)).Children(func() {
+
+				button := ui.ButtonBase().Style(s.Width(40), s.Height(32), s.Radius(8), s.Background(theme.Surface), s.TextColor(s.Hex("#292927"))).Label("action")
+				hint.Attach(button, "输入说明 Tooltip")
 			})
-		}, 400, 220)
+		}), float32(400), float32(220))
 		tt.Advance(0)
 		rect, ok := tt.Find("action")
 		if !ok {
 			t.Fatal("button missing")
 		}
-		tt.Move(rect.X+rect.W/2, rect.Y+rect.H/2)
+		tt.MoveTo(ui.Point{X: rect.X + rect.W/2, Y: rect.Y + rect.H/2})
 		tt.Advance(time.Second)
 		if !tt.HasText("输入说明 Tooltip") {
 			t.Fatal("hover text missing")
@@ -158,16 +165,17 @@ func TestHintContrastAndActualHoverText(t *testing.T) {
 }
 
 func TestAttachSidePlacesTooltipRightAndReduceMotionShowsImmediately(t *testing.T) {
-	tt := ui.NewTesterWith(func(c *ui.Context) {
+	tt := ui.NewTesterWith(bindui.View(func() {
+		c := ui.Current()
 		theme := design.Base(false)
 		c.SetTheme(&theme)
-		ui.Column(c).Fill().Background(c.Theme().Background).Padding(24).Gap(8).Children(func() {
-			first := ui.ButtonBase(c).Size(40, 36).Radius(8).Background(c.Theme().Surface).Label("first")
-			hint.AttachSide(c, first, "侧栏展开")
-			second := ui.ButtonBase(c).Size(40, 36).Radius(8).Background(c.Theme().Surface).Label("second")
-			hint.AttachSide(c, second, "通用设置")
+		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(s.Palette.Background), s.Padding(24), s.Gap(8)).Children(func() {
+			first := ui.ButtonBase().Style(s.Width(40), s.Height(36), s.Radius(8), s.Background(s.Palette.Surface)).Label("first")
+			hint.AttachSide(first, "侧栏展开")
+			second := ui.ButtonBase().Style(s.Width(40), s.Height(36), s.Radius(8), s.Background(s.Palette.Surface)).Label("second")
+			hint.AttachSide(second, "通用设置")
 		})
-	}, 360, 180, ui.TesterOptions{Preferences: ui.Preferences{ReduceMotion: true}})
+	}), 360, 180, ui.TesterOptions{Preferences: ui.Preferences{ReduceMotion: true}})
 	tt.Advance(0)
 	firstRect, ok := tt.Find("first")
 	if !ok {
@@ -177,7 +185,7 @@ func TestAttachSidePlacesTooltipRightAndReduceMotionShowsImmediately(t *testing.
 	if !ok {
 		t.Fatal("second button missing")
 	}
-	tt.Move(secondRect.X+secondRect.W/2, secondRect.Y+secondRect.H/2)
+	tt.MoveTo(ui.Point{X: secondRect.X + secondRect.W/2, Y: secondRect.Y + secondRect.H/2})
 	tt.Advance(hint.Spec().Delay + 10*time.Millisecond)
 	tipRect, ok := tt.Find("通用设置")
 	if !ok {
@@ -206,26 +214,27 @@ func TestAttachSidePlacesTooltipRightAndReduceMotionShowsImmediately(t *testing.
 }
 
 func TestLinkPreviewRespectsDestAndProducesUnifiedTip(t *testing.T) {
-	if fn := hint.LinkPreview(nil, ""); fn != nil {
+	if fn := hint.LinkPreview(""); fn != nil {
 		t.Fatal("empty dest should return nil preview")
 	}
-	if fn := hint.LinkPreview(nil, "#section"); fn != nil {
+	if fn := hint.LinkPreview("#section"); fn != nil {
 		t.Fatal("fragment link should return nil preview")
 	}
-	tt := ui.NewTester(func(c *ui.Context) {
-		ui.Column(c).Fill().Padding(60).Children(func() {
-			link := ui.ButtonBase(c).Size(80, 24).Label("docs")
-			if fill := hint.LinkPreview(c, "https://example.com/docs"); fill != nil {
-				ui.TooltipBase(c, link, fill)
+	tt := ui.NewTester(bindui.View(func() {
+		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(60)).Children(func() {
+			link := ui.ButtonBase().Style(s.Width(80), s.Height(24)).Label("docs")
+			if fill := hint.LinkPreview("https://example.com/docs"); fill != nil {
+
+				ui.TooltipBase(link, "https://example.com/docs", fill)
 			}
 		})
-	}, 420, 200)
+	}), float32(420), float32(200))
 	tt.Advance(0)
 	r, ok := tt.Find("docs")
 	if !ok {
 		t.Fatal("link missing")
 	}
-	tt.Move(r.X+r.W/2, r.Y+r.H/2)
+	tt.MoveTo(ui.Point{X: r.X + r.W/2, Y: r.Y + r.H/2})
 	tt.Advance(time.Second)
 	if !tt.HasText("https://example.com/docs") {
 		t.Fatal("link preview tooltip missing")
