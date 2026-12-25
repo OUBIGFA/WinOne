@@ -409,14 +409,6 @@
         {
           "file": "licenses/magpie-go-github.com-MoeForge-moejs-v0.1.0-alpha.11-0-LICENSE.txt",
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
-        },
-        {
-          "file": "licenses/magpie-go-github.com-go-openapi-spec-v0.22.9-1-license.go.txt",
-          "sha256": "779a85656a126e20f906833841187ebbe3511dc8ed71ddf9f37a49fbd6bb25da"
-        },
-        {
-          "file": "licenses/magpie-go-github.com-go-openapi-spec-v0.22.9-2-license_test.go.txt",
-          "sha256": "04e4a15b49467a7cec012d18ed3edd968451491cdc2e2cadae38d0847da93fa7"
         }
       ],
       "sourceSum": "h1:/vKIFDcGKp0ktZWGbym/tJEWbk6/XOEmAVU0kqKMH+w=",
