@@ -481,7 +481,7 @@ func (s *Shell) View() {
 		c.Toast(message)
 	}
 	s.toasts = nil
-	kit.Toasts()
+	kit.Toasts(titleBarHeight)
 	// Keep Ctrl+S as an optional immediate retry/flush, without a save icon.
 	ui.Shortcut(ui.Cmd, ui.KeyS, bindui.Action(func() {
 		kit.ReopenNotices()

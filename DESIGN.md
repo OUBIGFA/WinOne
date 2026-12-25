@@ -340,7 +340,7 @@ rounded:
 
 WinOne 的动效是**克制、机械且功能性的**，只用于引导注意、确认操作和状态切换：
 
-- **节奏与曲线**：标准时长落在 140–200 ms（不超出 250 ms），使用 `ease-out` 或非过冲减速曲线；功能性位移统一采用 `kit.MotionStandard`（Fluent UI `durationNormal = 200ms`、`curveDecelerateMin = cubic-bezier(0.33, 0, 0.1, 1)`，见 `@apps/desktop-mygo/kit/motion.go`）。
+- **节奏与曲线**：标准时长落在 140–200 ms（不超出 250 ms），使用 `ease-out` 或非过冲减速曲线；功能性位移统一采用 `design.MotionStandard`（Fluent UI `durationNormal = 200ms`、`curveDecelerateMin = cubic-bezier(0.33, 0, 0.1, 1)`，见 `@modules/nativeui/design/motion.go`）。
 - **无装饰运动**：从当前位置平滑重定向，不弹跳、不放大、不悬停上浮、不延迟首帧出现、不做装饰性循环动画（仅进度加载指示器使用 `1s linear` 旋转）。
 - **提示与控件微交互**：悬停提示在 450 ms 停留延时（连续悬停热切换 350 ms）后以 140 ms `ease-out` 淡入（MyGo 与划词浮窗共用）；“i”说明图标在所在行悬停或聚焦时以 150 ms 淡入；开关滑块使用 140 ms 位移；多级菜单实现开启延时、关闭延时与安全三角区。
 - **减少动效尊重**：系统开启“减少动效”偏好时，所有位移与过渡立即就位（时长归零）。
@@ -350,7 +350,7 @@ WinOne 的动效是**克制、机械且功能性的**，只用于引导注意、
 | 开关与状态切换 | `140ms` | `0ms` | `ease-out` | `@apps/desktop-mygo/kit/layout.go` |
 | “i” 说明图标显隐 | `150ms` | `0ms` | `ease-out` | `@apps/desktop-mygo/kit/layout.go` |
 | 悬停提示淡入（含热切换） | `140ms` | `450ms`（热切换 `350ms`） | `ease-out` | `@modules/nativeui/hint/style.json` |
-| 标准功能性位移（`kit.MotionStandard`） | `200ms` | `0ms` | `cubic-bezier(0.33, 0, 0.1, 1)` | `@apps/desktop-mygo/kit/motion.go` |
+| 标准功能性位移（`design.MotionStandard`） | `200ms` | `0ms` | `cubic-bezier(0.33, 0, 0.1, 1)` | `@modules/nativeui/design/motion.go` |
 
 ## Voice & Content Strategy
 

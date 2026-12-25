@@ -103,7 +103,9 @@ func TestTimedPowerConfirmsBeforeStarting(t *testing.T) {
 		case "timed-power.start":
 			started = append(started, params)
 			task := preferences
-			return timedpower.Snapshot{State: "scheduled", Active: true, Task: &task, Deadline: time.Now().Add(time.Hour)}, nil
+			return timedpower.Snapshot{State: "running", Active: true, Task: &task, Deadline: time.Now().Add(time.Hour)}, nil
+		case "timed-power.cancel":
+			return timedpower.Snapshot{State: "cancelled"}, nil
 		}
 		t.Errorf("unexpected %s", method)
 		return nil, nil
@@ -156,4 +158,11 @@ func TestTimedPowerConfirmsBeforeStarting(t *testing.T) {
 		t.Fatalf("running task %q", tt.Texts())
 	}
 	h.Shots(t, "timedpower-running", p.View, 1000, nil)
+	if err := tt.Click(i18n.T("timedPower.cancel")); err != nil {
+		t.Fatal(err)
+	}
+	h.Settle(tt)
+	if _, found := tt.Find(i18n.T("timedPower.cancel")); found || len(h.Called("timed-power.cancel")) != 1 || !tt.HasText("倒计时时长") || !tt.HasText(i18n.T("timedPower.cancelled")) {
+		t.Fatalf("cancel failed to restore the form: %q", tt.Texts())
+	}
 }

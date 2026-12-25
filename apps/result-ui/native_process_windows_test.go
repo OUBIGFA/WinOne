@@ -211,17 +211,26 @@ func TestNativeResultProcess(t *testing.T) {
 					t.Fatal("missing work area")
 				}
 				var bounds selectionRect
+				var heights []int32
 				deadline := time.Now().Add(3 * time.Second)
 				for {
 					frameRect.Call(uintptr(handle), uintptr(unsafe.Pointer(&bounds)))
+					height := bounds.Bottom - bounds.Top
+					if n := len(heights); n == 0 || height != heights[n-1] {
+						if n > 0 && height < heights[n-1] {
+							t.Fatalf("growth reversed: %v -> %d", heights, height)
+						}
+						heights = append(heights, height)
+					}
 					if bounds.Top == info.Work.Top && bounds.Bottom == info.Work.Bottom {
 						break
 					}
 					if time.Now().After(deadline) {
 						t.Fatalf("result did not grow: bounds=%+v work=%+v", bounds, info.Work)
 					}
-					time.Sleep(20 * time.Millisecond)
+					time.Sleep(5 * time.Millisecond)
 				}
+				t.Logf("native result heights in pixels: %v", heights)
 				send(resultwindow.Command{Kind: "close", ID: "growth"})
 				await("results.closed", "growth")
 				// Exercise the production learning route and real bundled dictionary

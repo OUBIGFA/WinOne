@@ -229,7 +229,6 @@ func (t *powerTab) View(locked bool) {
 	t.env.Activity.Report("timed-power", false, t.busy, nil)
 	t.modules.Notices()
 	// The sidebar and page share one read, including starts and cancellations.
-	t.live.Frame()
 	t.status = t.live.Status
 	if disabled {
 		t.status = nil
@@ -296,6 +295,7 @@ func (t *powerTab) current() {
 	s := t.status
 
 	if s != nil && s.Active && s.Task != nil {
+		now := t.live.Clock()
 		kit.Panel(func() {
 			ui.Column().Style(style.Width(style.Fill), style.Gap(12), style.Align(style.Center), style.Padding(24, 0)).Children(func() {
 				// The caption names the number under it; other states say
@@ -306,7 +306,7 @@ func (t *powerTab) current() {
 				}
 				ui.Text(caption).Style(style.FontSize(kit.HelpSize()), style.TextColor(style.Palette.TextMuted))
 
-				ui.Text(remaining(s.Deadline, time.Now())).Style(style.FontSize(theme.Rem(3.5)), style.FontWeight(500), style.Font(kit.MonoFont)).Label(i18n.T("timedPower.remaining"))
+				ui.Text(func() string { return remaining(s.Deadline, now()) }).Style(style.FontSize(theme.Rem(3.5)), style.FontWeight(500), style.Font(kit.MonoFont)).Label(i18n.T("timedPower.remaining"))
 				ui.Text(t.taskLabel(*s.Task) + " · " + s.Deadline.Local().Format("2006/1/2 15:04:05")).Style(style.TextColor(style.Palette.TextMuted))
 				kit.Button(i18n.T("timedPower.cancel"), icons.Square, t.busy).Disabled(t.busy || s.State == "executing").OnClick(bindui.Action(func() {
 					var next timedpower.Snapshot

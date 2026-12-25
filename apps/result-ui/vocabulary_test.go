@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 	"winone/internal/ai"
@@ -257,6 +258,64 @@ func TestRetryRendersOneAnswerAndRestoresOnFailure(t *testing.T) {
 		if !tt.HasText("Previous translation") || tt.HasText("New translation") {
 			t.Fatal(tt.Texts())
 		}
+	}
+}
+
+func TestWindowGrowthFollowsStreamAndYieldsToUser(t *testing.T) {
+	work := selectionRect{-1600, -120, 0, 920}
+	start := selectionRect{-900, 360, -420, 840}
+	for _, reduce := range []bool{false, true} {
+		c := &Controller{}
+		var context *ui.Context
+		tt := ui.NewTester(func() { context = ui.Current() }, 420, 420)
+		tt.SetPreferences(ui.Preferences{ReduceMotion: reduce, TextScale: 1})
+		rect := start
+		step := func(overflow float32) {
+			t.Helper()
+			prev := rect
+			context.Post(func() { rect = c.growthStep(rect, work, overflow, 144) })
+			tt.Frame()
+			if rect.Left != start.Left || rect.Right != start.Right || rect.Top < work.Top || rect.Bottom > work.Bottom || rect.Bottom-rect.Top < prev.Bottom-prev.Top {
+				t.Fatalf("invalid growth: %+v -> %+v", prev, rect)
+			}
+		}
+		step(120)
+		firstTarget := grownBounds(start, work, 120, 144)
+		if reduce {
+			if rect != firstTarget || c.growth != nil {
+				t.Fatal("reduced motion did not settle immediately", rect)
+			}
+		} else {
+			tt.Advance(30 * time.Millisecond)
+			step(0)
+			if rect == start || rect == firstTarget {
+				t.Fatal("no intermediate height", rect)
+			}
+		}
+		step(2000)
+		for range 16 {
+			step(0)
+		}
+		if rect.Top != work.Top || rect.Bottom != work.Bottom || c.growth != nil {
+			t.Fatal("did not settle at work area", rect)
+		}
+		if !reduce {
+			rect = start
+			step(120)
+			rect.Top -= 30
+			user := rect
+			step(0)
+			if c.growth != nil || rect != user {
+				t.Fatal("manual resize overwritten", rect)
+			}
+			step(120)
+			c.sequence++
+			step(0)
+			if c.growth != nil || rect != user {
+				t.Fatal("canceled reply still growing", rect)
+			}
+		}
+		tt.Close()
 	}
 }
 

@@ -6,8 +6,47 @@ import (
 	"winone/modules/nativeui/bindui"
 
 	"github.com/egoist/mygo/ui"
+	"winone/desktopmygo/i18n"
 	"winone/desktopmygo/testhost"
+	"winone/modules/nativeui/design"
 )
+
+func TestSidebarSelectionAndHover(t *testing.T) {
+	h := testhost.New(t, func(string, json.RawMessage) (any, error) { return nil, nil })
+	s := New(h.Env, &feedbackWindow{}, Options{Directory: h.Env.Directory})
+	t.Cleanup(s.Discarded)
+	defer i18n.SetLocale(i18n.Chinese)
+	for _, locale := range []string{i18n.Chinese, i18n.English} {
+		i18n.SetLocale(locale)
+		for _, dark := range []bool{false, true} {
+			for _, width := range []float32{64, 240} {
+				s.sidebarWidth = width
+				tt := bindui.NewTester(func() {
+					ui.Current().SetTheme(kitTheme(dark))
+					s.sidebar()
+				}, width, 800)
+				tt.SetScale(1.5)
+				for _, item := range pages() {
+					name := i18n.T(item.title)
+					if err := tt.Click(name); err != nil {
+						t.Fatal(err)
+					}
+					a, ok := tt.AccessNamed(name)
+					if !ok || !a.Selected || s.page != item.id {
+						t.Fatalf("%s: missing selection (%v, %v)", name, ok, a.Selected)
+					}
+					r := a.Bounds
+					gotR, gotG, gotB, _ := tt.Image().At(int((r.X+6)*1.5), int((r.Y+r.H/2)*1.5)).RGBA()
+					want := design.Colors(dark).Selected
+					if uint8(gotR>>8) != want.R || uint8(gotG>>8) != want.G || uint8(gotB>>8) != want.B {
+						t.Fatalf("%s at %v, dark=%v: hover changed selected fill to #%02x%02x%02x", name, r, dark, gotR>>8, gotG>>8, gotB>>8)
+					}
+				}
+				tt.Close()
+			}
+		}
+	}
+}
 
 // Exercise the real title bar and the same live view across theme changes.
 func TestTitleLogoFollowsTheme(t *testing.T) {

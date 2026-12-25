@@ -3,10 +3,12 @@ package core
 import (
 	"fmt"
 	"math"
+	"reflect"
 	"time"
-	"winone/modules/nativeui/bindui"
 
+	"github.com/egoist/mygo/ui"
 	"winone/internal/timedpower"
+	"winone/modules/nativeui/bindui"
 )
 
 // TimedPower shares one live task between the page and the global sidebar.
@@ -15,7 +17,8 @@ type TimedPower struct {
 	env        *Env
 	Status     *timedpower.Snapshot
 	Err        string
-	updated    time.Time
+	clock      *ui.Signal[time.Time]
+	cancelTick func()
 	reading    bool
 	generation uint64
 	closed     bool
@@ -24,26 +27,42 @@ type TimedPower struct {
 func NewTimedPower(env *Env) *TimedPower { return &TimedPower{env: env} }
 
 func (p *TimedPower) Read() {
+	p.read(nil)
+}
+
+func (p *TimedPower) read(clock *ui.Context) {
 	if p.reading || p.closed {
 		return
 	}
 	p.reading = true
 	version := p.generation
-	Go(p.env, func() (timedpower.Snapshot, error) {
+	post := p.env.Post
+	if clock != nil {
+		post = clock.Post
+	}
+	p.env.spawn(func() {
 		var s timedpower.Snapshot
 		err := p.env.Host.CallInto("timed-power.snapshot", nil, &s)
-		return s, err
-	}, func(s timedpower.Snapshot, err error) {
-		p.reading = false
-		if p.closed || version != p.generation {
-			return
-		}
-		p.updated = time.Now()
-		if err != nil {
-			p.Err = err.Error()
-			return
-		}
-		p.Update(s)
+		post(func() {
+			p.reading = false
+			if p.closed || version != p.generation {
+				return
+			}
+			if err != nil {
+				if p.Err == err.Error() {
+					return
+				}
+				p.Err = err.Error()
+			} else {
+				if p.Err == "" && reflect.DeepEqual(p.Status, &s) {
+					return
+				}
+				p.Update(s)
+			}
+			if clock != nil {
+				bindui.Notify(clock)
+			}
+		})
 	})
 }
 
@@ -52,25 +71,41 @@ func (p *TimedPower) Invalidate() { p.generation++ }
 
 func (p *TimedPower) Update(s timedpower.Snapshot) {
 	p.Invalidate()
+	if !s.Active {
+		p.stopClock()
+	}
 	p.Status = &s
 	p.Err = ""
-	p.updated = time.Now()
 }
 
-func (p *TimedPower) Clear() { p.Invalidate(); p.Status = nil; p.Err = "" }
+func (p *TimedPower) Clear() { p.Invalidate(); p.stopClock(); p.Status = nil; p.Err = "" }
 func (p *TimedPower) Close() { p.closed = true; p.Clear() }
 
-// Frame is safe to call from both consumers; reading prevents duplicate work.
-func (p *TimedPower) Frame() {
-
-	if p.closed || p.Status == nil || !p.Status.Active {
-		return
+func (p *TimedPower) stopClock() {
+	if p.cancelTick != nil {
+		p.cancelTick()
+		p.cancelTick, p.clock = nil, nil
 	}
+}
 
-	bindui.After(time.Second)
-	if time.Since(p.updated) >= time.Second {
-		p.Read()
+// Clock is shared by the sidebar and the page. A document refresh between
+// pointer down and up removes the pressed element, so ordinary ticks and
+// unchanged Host replies must update only the timer text and progress.
+func (p *TimedPower) Clock() func() time.Time {
+	if p.clock != nil {
+		return p.clock.Get
 	}
+	c := ui.Current()
+	now := ui.NewSignal(time.Now())
+	p.clock = now
+	var tick func()
+	tick = func() {
+		now.Set(time.Now())
+		p.read(c)
+		p.cancelTick = c.After(time.Second, tick)
+	}
+	p.cancelTick = c.After(time.Second, tick)
+	return now.Get
 }
 
 func PowerRemaining(deadline, now time.Time) string {

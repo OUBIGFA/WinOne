@@ -37,6 +37,7 @@ type Controller struct {
 	speechEpoch           uint64
 	growthPending         bool
 	growthScheduled       bool
+	growth                *windowGrowth
 	composerHintRequested bool
 }
 

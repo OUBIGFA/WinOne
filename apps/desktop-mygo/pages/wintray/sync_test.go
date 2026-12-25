@@ -16,6 +16,38 @@ import (
 	"winone/modules/wintray/applications"
 )
 
+func TestProgramSelectionKeepsNeutralFill(t *testing.T) {
+	f := setup(t, "running", programDocument("reader", "Reader", "reader.exe"), programDocument("editor", "Editor", "editor.exe"))
+	for _, dark := range []bool{false, true} {
+		tt := bindui.NewTester(func() {
+			ui.Current().SetTheme(kit.Theme(ui.Current().Preferences(), dark))
+			f.page.View()
+		}, 1300, 850)
+		f.h.Settle(tt)
+		for _, name := range []string{"Reader", "Editor"} {
+			if err := tt.Click(name); err != nil {
+				t.Fatal(err)
+			}
+			f.h.Settle(tt)
+			item, ok := tt.AccessByRole(ui.RoleListItem, name)
+			r := item.Bounds
+			if !ok || !item.Selected || f.page.active().Name != name {
+				t.Fatalf("selection missing: %q %+v", name, r)
+			}
+			got := color.NRGBAModel.Convert(tt.Image().At(int(r.X+6), int(r.Y+r.H/2)))
+			want := color.NRGBA{R: 0xe4, G: 0xe4, B: 0xe7, A: 255}
+			if dark {
+				want = color.NRGBA{R: 0x30, G: 0x30, B: 0x30, A: 255}
+			}
+			if got != want {
+				t.Errorf("selected %s dark=%t: got %v, want %v", name, dark, got, want)
+			}
+		}
+		tt.Close()
+	}
+	f.h.Shots(t, "program-selection", f.page.View, 850, nil)
+}
+
 func TestLatestStartupModeKeepsScheduleIndependent(t *testing.T) {
 	f := setup(t, "running", programDocument("reader", "Reader", `C:\Apps\reader.exe`))
 	if f.tt.HasText(i18n.T("wintray.startup")) {

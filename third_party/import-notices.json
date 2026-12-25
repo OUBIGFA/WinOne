@@ -407,8 +407,8 @@
           "sha256": "34ef2eb5444fa422632f5ec1c2033f947d953f96c569e23e0ad8f78a6921f6bf"
         },
         {
-          "path": "apps/desktop-mygo/kit/motion.go",
-          "sha256": "8043db48275036e877b31cd88d0ced363c09b85447030fa5e8b6b321c46233ad"
+          "path": "modules/nativeui/design/motion.go",
+          "sha256": "644955e2024fed09ab9b32d724e1ed4e79eeeee5810dcb78ba7e7ff69650bb32"
         }
       ]
     },

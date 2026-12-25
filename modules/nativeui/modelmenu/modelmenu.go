@@ -251,7 +251,7 @@ func Menu(trigger ui.Element, state *State, o Options) (string, bool) {
 					row := func(key, value, label string, mark func(), badge func(), indent float32) {
 						chosen := value == o.Selected
 						lit := state.lit && value == state.highlight
-						r := ui.ButtonBase().Key(key).Style(style.Width(style.Fill), style.Padding(8, 8, 8, indent), style.Gap(8), style.Radius(design.RadiusSM), style.Justify(style.Start), style.Align(style.Center)).Role(ui.RoleListItem).Selected(chosen).Label(label).Description(label)
+						r := ui.ButtonBase().Key(key).Style(style.Width(style.Fill), style.Padding(8, 8, 8, indent), style.Gap(8), style.Radius(design.RadiusSM), style.Justify(style.Start), style.Align(style.Center)).Role(ui.RoleListItem).AccessSelected(chosen).Label(label).Description(label)
 
 						switch {
 						case chosen:

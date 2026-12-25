@@ -69,9 +69,7 @@ func (p *page) programRow(index int, app program) {
 	selected := app.ID == p.selected
 	blocked := p.blocked()
 	row := ui.Row().Key(app.ID).Style(s.Width(s.Fill), s.Padding(8, 12), s.Gap(8), s.Align(s.Center), s.Radius(t.Radius)).
-		Focusable().Role(ui.RoleListItem).Label(name).Selected(selected)
-	// Selected marks the row for assistive technology; the list shows it
-	// with the window's own selection fill rather than the accent.
+		Focusable().Role(ui.RoleListItem).Label(name).AccessSelected(selected)
 
 	switch {
 	case selected:

@@ -106,7 +106,7 @@ func TestToastHasAnExplicitCloseBeforeItsTimeoutAndPreservesActions(t *testing.T
 			c.AddToast(ui.Toast{Title: "Notification", Timeout: time.Minute, Action: "Undo", OnAction: func() { actions++ }})
 			emit = false
 		}
-		Toasts()
+		Toasts(0)
 	}, float32(560), float32(400))
 	if !tt.HasText("Notification") || !tt.HasText("Undo") {
 		t.Fatal("native toast or action missing")

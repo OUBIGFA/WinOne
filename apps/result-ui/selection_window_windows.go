@@ -4,7 +4,10 @@ import (
 	"errors"
 	"math"
 	"unsafe"
+
+	"github.com/egoist/mygo/ui"
 	"winone/modules/nativeui/bindui"
+	"winone/modules/nativeui/design"
 )
 
 type selectionRect struct{ Left, Top, Right, Bottom int32 }
@@ -14,41 +17,111 @@ type selectionMonitor struct {
 	Flags         uint32
 }
 
-// Keep larger initial results inside the current monitor's usable area. Sizes
-// here are physical pixels, matching Win32; MyGo receives the normal resize
-// notification and lays out the same shared content at its logical DPI size.
-func fitResultWindow(window, monitor uintptr) error {
-	return sizeResultWindow(window, monitor, 0)
+type windowGrowth struct {
+	height     *ui.Animated
+	last, work selectionRect
+	epoch      uint64
 }
 
-// Measure the laid-out reading surface, including wrapped text and tables.
-// Post the native resize outside the frame, and coalesce streamed updates.
+func (c *Controller) stopGrowth() {
+	if c.growth != nil {
+		c.growth.height.Stop()
+		c.growth = nil
+	}
+}
+
+// Take at most one native step per frame. Window.Update runs after
+// TrackScroll publishes the final layout, including a non-streaming reply.
 func (c *Controller) scheduleGrowth() {
-	if !c.growthPending || c.growthScheduled || c.Window == nil || c.Toolbar || c.Panel.vocabulary != nil && c.Panel.vocabulary.open {
+	if (!c.growthPending && c.growth == nil) || c.growthScheduled || c.Window == nil {
 		return
 	}
+	measure := c.growthPending
 	c.growthPending = false
-	if !c.Panel.Configuration.AutoGrowResults {
+	if !c.Panel.Configuration.AutoGrowResults && c.growth == nil {
 		return
 	}
 	c.growthScheduled = true
 	epoch := c.sequence
 	c.Window.Update(func() {
 		c.growthScheduled = false
-		if c.ctx.Err() != nil || epoch != c.sequence || !c.Panel.Configuration.AutoGrowResults || c.Panel.vocabulary != nil && c.Panel.vocabulary.open {
+		if c.ctx.Err() != nil || epoch != c.sequence || c.Toolbar || !c.Panel.Configuration.AutoGrowResults || c.Panel.vocabulary != nil && c.Panel.vocabulary.open {
+			c.stopGrowth()
 			return
 		}
-		// MyGo publishes TrackScroll after running all AfterFrame hooks.
-		// Reading here sees this frame, including a non-streaming single reply.
-		overflow := c.Panel.scroll.MaxY()
-		if overflow <= 0 {
-			return
+		var overflow float32
+		if measure {
+			overflow = c.Panel.scroll.MaxY()
 		}
-		if err := sizeResultWindow(c.Window.NativeHandle(), 0, overflow); err != nil {
+		if err := c.growWindow(c.Window.NativeHandle(), overflow); err != nil {
+			c.stopGrowth()
 			c.Panel.Error = err.Error()
 			bindui.Refresh()
 		}
 	})
+}
+
+func (c *Controller) growWindow(window uintptr, overflow float32) error {
+	if overflow <= 0 && c.growth == nil {
+		return nil
+	}
+	rect, work, dpi, err := resultBounds(window, 0)
+	if err != nil {
+		return err
+	}
+	previous := c.growth
+	next := c.growthStep(rect, work, overflow, dpi)
+	if g := c.growth; g != nil && g != previous {
+		// A native resize is not a MyGo paint change. Frames without a
+		// dirty element skip AfterFrame, but still advance the animation.
+		ui.OnFrame(func(ui.Frame) bool {
+			if c.growth != g {
+				return false
+			}
+			c.scheduleGrowth()
+			return true
+		})
+	}
+	if next != rect {
+		if ok, _, _ := frameUser.NewProc("SetWindowPos").Call(window, 0, uintptr(next.Left), uintptr(next.Top), uintptr(next.Right-next.Left), uintptr(next.Bottom-next.Top), 0x14); ok == 0 {
+			return errors.New("无法增高结果窗口")
+		}
+	}
+	return nil
+}
+
+// A new streamed line redirects the same track. A user move, resize or
+// monitor change takes precedence over the previously measured target.
+func (c *Controller) growthStep(rect, work selectionRect, overflow float32, dpi uintptr) selectionRect {
+	if g := c.growth; g != nil {
+		if g.last != rect || g.work != work {
+			c.stopGrowth()
+			return rect
+		}
+		if g.epoch != c.sequence {
+			c.stopGrowth()
+		}
+	}
+	height := rect.Bottom - rect.Top
+	if overflow > 0 {
+		target := grownBounds(rect, work, overflow, dpi)
+		if target != rect {
+			if c.growth == nil {
+				c.growth = &windowGrowth{height: ui.NewAnimated(float32(height), design.MotionStandard), work: work, epoch: c.sequence}
+			}
+			c.growth.height.Set(float32(target.Bottom - target.Top))
+		}
+	}
+	g := c.growth
+	if g == nil {
+		return rect
+	}
+	next := int32(math.Round(float64(g.height.Peek())))
+	g.last = grownBounds(rect, work, float32(next-height), 96)
+	if g.height.Settled() {
+		c.growth = nil
+	}
+	return g.last
 }
 
 func grownBounds(rect, work selectionRect, overflow float32, dpi uintptr) selectionRect {
@@ -62,38 +135,36 @@ func grownBounds(rect, work selectionRect, overflow float32, dpi uintptr) select
 	return rect
 }
 
-func sizeResultWindow(window, monitor uintptr, overflow float32) error {
+func resultBounds(window, monitor uintptr) (rect, work selectionRect, dpi uintptr, err error) {
 	if monitor == 0 {
 		monitor, _, _ = frameUser.NewProc("MonitorFromWindow").Call(window, 2)
 	}
 	info := selectionMonitor{}
 	info.Size = uint32(unsafe.Sizeof(info))
 	if ok, _, _ := frameUser.NewProc("GetMonitorInfoW").Call(monitor, uintptr(unsafe.Pointer(&info))); ok == 0 {
-		return errors.New("无法读取结果窗口屏幕范围")
+		return rect, work, 0, errors.New("无法读取结果窗口屏幕范围")
 	}
-	var rect selectionRect
 	if ok, _, _ := frameRect.Call(window, uintptr(unsafe.Pointer(&rect))); ok == 0 {
-		return errors.New("无法读取结果窗口尺寸")
+		return rect, work, 0, errors.New("无法读取结果窗口尺寸")
 	}
-	dpi, _, _ := frameDPI.Call(window)
+	dpi, _, _ = frameDPI.Call(window)
 	if dpi == 0 {
 		dpi = 96
 	}
-	if overflow > 0 {
-		target := grownBounds(rect, info.Work, overflow, dpi)
-		if target == rect {
-			return nil
-		}
-		if ok, _, _ := frameUser.NewProc("SetWindowPos").Call(window, 0, uintptr(target.Left), uintptr(target.Top), uintptr(target.Right-target.Left), uintptr(target.Bottom-target.Top), 0x14); ok == 0 {
-			return errors.New("无法增高结果窗口")
-		}
-		return nil
+	return rect, info.Work, dpi, nil
+}
+
+// Fit the initial window immediately, before it becomes visible.
+func fitResultWindow(window, monitor uintptr) error {
+	rect, work, dpi, err := resultBounds(window, monitor)
+	if err != nil {
+		return err
 	}
 	margin := int32(12 * dpi / 96)
-	width := min(rect.Right-rect.Left, max(1, info.Work.Right-info.Work.Left-2*margin))
-	height := min(rect.Bottom-rect.Top, max(1, info.Work.Bottom-info.Work.Top-2*margin))
-	x := max(info.Work.Left+margin, min(rect.Left, info.Work.Right-margin-width))
-	y := max(info.Work.Top+margin, min(rect.Top, info.Work.Bottom-margin-height))
+	width := min(rect.Right-rect.Left, max(1, work.Right-work.Left-2*margin))
+	height := min(rect.Bottom-rect.Top, max(1, work.Bottom-work.Top-2*margin))
+	x := max(work.Left+margin, min(rect.Left, work.Right-margin-width))
+	y := max(work.Top+margin, min(rect.Top, work.Bottom-margin-height))
 	if ok, _, _ := frameUser.NewProc("SetWindowPos").Call(window, 0, uintptr(x), uintptr(y), uintptr(width), uintptr(height), 0x14); ok == 0 {
 		return errors.New("无法调整结果窗口到屏幕范围")
 	}

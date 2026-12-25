@@ -23,9 +23,28 @@ import (
 
 	"winone/desktopmygo/core"
 	"winone/desktopmygo/shell"
+	"winone/internal/host"
 	"winone/internal/settings"
+	"winone/internal/timedpower"
 	"winone/internal/transport"
 )
+
+type countdownHost struct {
+	*nativeProbeHost
+	state json.RawMessage
+	polls chan struct{}
+}
+
+func (h *countdownHost) Handle(r host.Request) host.Response {
+	if r.Method == "timed-power.snapshot" {
+		select {
+		case h.polls <- struct{}{}:
+		default:
+		}
+		return host.Response{ID: r.ID, Result: h.state}
+	}
+	return h.nativeProbeHost.Handle(r)
+}
 
 // These tests run the real window lifecycle in children on a private desktop.
 // The only Host is the read-only pipe fixture; all settings/placement files
@@ -41,7 +60,7 @@ func TestWindowCloseLifecycle(t *testing.T) {
 		t.Fatal(err)
 	}
 	var timings []map[string]any
-	for _, mode := range []string{"unset", "legacy-on", "legacy-off", "tray", "dirty", "busy", "slow-disposal"} {
+	for _, mode := range []string{"unset", "legacy-on", "legacy-off", "tray", "dirty", "busy", "slow-disposal", "countdown"} {
 		t.Run(mode, func(t *testing.T) {
 			directory := filepath.Join(root, mode)
 			if err := os.MkdirAll(directory, 0700); err != nil {
@@ -59,7 +78,23 @@ func TestWindowCloseLifecycle(t *testing.T) {
 				keep := mode != "legacy-off"
 				h.snapshot.Settings.Startup = &settings.StartupPreferences{KeepUIRunning: &keep, PreferAdministrator: true}
 			}
-			go transport.Serve(ctx, listener, h)
+			var service transport.Handler = h
+			polls := make(chan struct{}, 2)
+			if mode == "countdown" {
+				for i, m := range h.snapshot.Modules {
+					if m.ID == "timed-power" {
+						h.snapshot.Modules[i].State = "running"
+					}
+				}
+				task := timedpower.Defaults()
+				task.DryRun = true
+				state, err := json.Marshal(timedpower.Snapshot{Active: true, State: "running", Task: &task, Deadline: time.Now().Add(time.Hour)})
+				if err != nil {
+					t.Fatal(err)
+				}
+				service = &countdownHost{h, state, polls}
+			}
+			go transport.Serve(ctx, listener, service)
 			cmd := exec.CommandContext(ctx, self, "--close-window-helper", pipe, directory, mode)
 			cmd.Dir = directory
 			gpu := "0"
@@ -120,7 +155,25 @@ func TestWindowCloseLifecycle(t *testing.T) {
 			if mode == "tray" {
 				wparam = 1 // Host's tray-exit WM_CLOSE contract
 			}
-			if ok, _, err := user32.NewProc("PostMessageW").Call(window, 0x10, wparam, 0); ok == 0 {
+			if mode == "countdown" {
+				// Wait for a live tick, then click the real caption control. WM_CLOSE
+				// alone would bypass the toast viewport and the hit test entirely.
+				await(func() bool { return len(polls) == 2 }, 3*time.Second, "countdown never polled")
+				class, _ := windows.UTF16PtrFromString("MyGoSurface")
+				surface, _, _ := procFindWindowExW.Call(window, 0, uintptr(unsafe.Pointer(class)), 0)
+				var bounds windows.Rect
+				if ok, _, err := user32.NewProc("GetClientRect").Call(surface, uintptr(unsafe.Pointer(&bounds))); ok == 0 {
+					t.Fatal(err)
+				}
+				dpi, _, _ := user32.NewProc("GetDpiForWindow").Call(surface)
+				point := uintptr(bounds.Right) - 23*dpi/96 | (22*dpi/96)<<16
+				started = time.Now()
+				for _, message := range []uintptr{0x200, 0x201, 0x202} {
+					if ok, _, err := postStartupInput.Call(surface, message, 0, point); ok == 0 {
+						t.Fatal(err)
+					}
+				}
+			} else if ok, _, err := user32.NewProc("PostMessageW").Call(window, 0x10, wparam, 0); ok == 0 {
 				t.Fatal(err)
 			}
 			if mode == "dirty" || mode == "busy" {

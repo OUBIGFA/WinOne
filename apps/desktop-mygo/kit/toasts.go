@@ -10,10 +10,12 @@ import (
 
 // Toasts keeps MyGo's existing timing, hover/focus pause, action and Escape
 // lifecycle, adding only the explicit native close control required by WinOne.
-func Toasts() {
+func Toasts(topInset float32) {
 	ui.ToastViewportBase(func(viewport ui.Element) {
-
-		viewport.Style(s.Padding(16)).Style(s.Align(s.End), s.Gap(8))
+		// The viewport remains present even with no toasts. Its empty space
+		// must never intercept caption or content clicks.
+		const gap = 16
+		viewport.PassThrough(true).Style(s.Padding(topInset+gap, gap, gap), s.Align(s.End), s.Gap(8))
 	}, func(parts ui.ToastParts) {
 
 		toast := parts.Toast

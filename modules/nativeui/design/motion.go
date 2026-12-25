@@ -1,4 +1,4 @@
-package kit
+package design
 
 import (
 	"time"

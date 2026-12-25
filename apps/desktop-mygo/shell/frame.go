@@ -164,7 +164,7 @@ func (s *Shell) navItem(item pageSpec, compact bool) {
 	t, p := c.Theme(), kit.Colors()
 	title := i18n.T(item.title)
 	selected := item.id == s.page
-	row := ui.ButtonBase().Key(item.id).Style(style.Width(style.Fill), style.Height(36), style.Gap(8), style.Align(style.Center), style.Radius(t.Radius)).Label(title).Selected(selected)
+	row := ui.ButtonBase().Key(item.id).Style(style.Width(style.Fill), style.Height(36), style.Gap(8), style.Align(style.Center), style.Radius(t.Radius)).Label(title).AccessSelected(selected)
 	if compact {
 
 		hint.
@@ -193,9 +193,6 @@ func (s *Shell) navItem(item pageSpec, compact bool) {
 			ui.Icon(item.icon).Style(style.FontSize(18), style.TextColor(color))
 		})
 		if !compact {
-			// Selected gives the row the accent's text color, meant for an
-			// accent fill; the row's fill is neutral, so the label keeps
-			// the text color.
 			text := ui.Text(title).Style(style.SingleLine(true), style.Grow(1), style.MinWidth(0), style.Shrink(1), style.TextAlign(style.Start), style.TextColor(color))
 			if selected {
 

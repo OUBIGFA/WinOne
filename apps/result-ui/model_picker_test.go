@@ -10,6 +10,7 @@ import (
 	"testing"
 	"winone/internal/ai"
 	"winone/modules/nativeui/bindui"
+	"winone/modules/nativeui/design"
 )
 
 // Optional images come from the same native view used by capture and selection.
@@ -26,6 +27,16 @@ func TestModelPickerLayoutAndKeyboardAcrossWindows(t *testing.T) {
 				tt.SetScale(1.5)
 				if err := tt.Click("切换供应商和模型"); err != nil {
 					t.Fatal(err)
+				}
+				selected, ok := tt.AccessByRole(ui.RoleListItem, p.Configuration.Providers[0].Models[0])
+				if !ok || !selected.Selected {
+					t.Fatal("model list lost its active selection")
+				}
+				r := selected.Bounds
+				red, green, blue, _ := tt.Image().At(int((r.X+8)*1.5), int((r.Y+r.H/2)*1.5)).RGBA()
+				fill := design.Colors(theme == "dark").Selected
+				if uint8(red>>8) != fill.R || uint8(green>>8) != fill.G || uint8(blue>>8) != fill.B {
+					t.Fatalf("selected model at %+v: got #%02x%02x%02x", r, red>>8, green>>8, blue>>8)
 				}
 				for _, label := range []string{"搜索供应商或模型", "可用模型", "使用任务默认"} {
 					box, ok := tt.Find(label)
