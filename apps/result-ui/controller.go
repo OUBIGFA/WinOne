@@ -132,6 +132,12 @@ func (c *Controller) Ready() {
 // A saved settings edit becomes available on returning to a pinned window.
 // Keep an invalidated temporary choice visible until the user selects again.
 func (c *Controller) RefreshServices() {
+	// Ready already loads the toolbar's configuration. Its first press also
+	// activates the window. Refreshing here would replace the pressed button
+	// before release, so MyGo could no longer deliver its click.
+	if c.Toolbar {
+		return
+	}
 	go func() {
 		var configuration ai.Configuration
 		if err := c.Client.Call(c.ctx, "ai.configuration.get", nil, &configuration); err != nil {

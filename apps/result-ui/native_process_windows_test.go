@@ -20,6 +20,7 @@ import (
 	"winone/internal/protocol"
 	"winone/internal/resultwindow"
 	"winone/internal/transport"
+	"winone/modules/nativeui/bindui"
 )
 
 // This opt-in probe runs the production executable with a pipe owned by the
@@ -36,7 +37,10 @@ func (h *nativeResultHost) Handle(r host.Request) host.Response {
 		h.requests <- r
 	case "ai.configuration.get":
 		value = ai.Configuration{AutoGrowResults: true}
-	case "ai.generate.start":
+	case "quick-assistant.fromSelection":
+		h.requests <- r
+		return host.Response{ID: r.ID, Error: &host.RPCError{Code: "probe", Message: "No foreground transfer in the probe"}}
+	case "ai.generate.start", "ai.translate.start":
 		h.requests <- r
 		return host.Response{ID: r.ID, Error: &host.RPCError{Code: "configuration", Message: "请先配置 AI 服务"}}
 	case "results.composerHint.claim":
@@ -128,9 +132,10 @@ func TestNativeResultProcess(t *testing.T) {
 						}
 					}
 				}
+				const draft = "Isolated draft · 隔离测试草稿"
 				open := func(id, source string, toolbar bool) uintptr {
 					t.Helper()
-					send(resultwindow.Command{Kind: "open", Initial: &resultwindow.Initial{ID: id, Token: "probe-token", Pipe: pipe, HostPID: uint32(os.Getpid()), Mode: "chat", Source: source, Toolbar: toolbar, Theme: theme, Language: language, Text: "Isolated draft · 隔离测试草稿", Quick: resultwindow.QuickOptions{AlwaysOnTop: true}}})
+					send(resultwindow.Command{Kind: "open", Initial: &resultwindow.Initial{ID: id, Token: "probe-token", Pipe: pipe, HostPID: uint32(os.Getpid()), Mode: "chat", Source: source, Toolbar: toolbar, Theme: theme, Language: language, Text: draft, Quick: resultwindow.QuickOptions{AlwaysOnTop: true}}})
 					ready := await("results.ready", id)
 					window, err := strconv.ParseUint(ready["window"], 10, 64)
 					if err != nil || window == 0 || ready["token"] != "probe-token" {
@@ -157,8 +162,14 @@ func TestNativeResultProcess(t *testing.T) {
 						t.Log(string(data))
 					}
 				}
-				for _, toolbar := range []bool{true, false} {
-					id := fmt.Sprint("selection-", toolbar)
+				// Each action needs a fresh inactive toolbar for its first click.
+				panel := NewPanel("chat", language, theme)
+				for _, test := range []struct{ id, label, method string }{
+					{"selection-translate", panel.T("翻译", "Translate"), "ai.translate.start"},
+					{"selection-quick", panel.T("在快捷助手中打开", "Open in Quick assistant"), "quick-assistant.fromSelection"},
+					{"selection-result", "", ""},
+				} {
+					id, toolbar := test.id, test.label != ""
 					window := open(id, "selection", toolbar)
 					ex, _, _ := style.Call(window, ^uintptr(19))
 					ws, _, _ := style.Call(window, ^uintptr(15))
@@ -171,9 +182,18 @@ func TestNativeResultProcess(t *testing.T) {
 						t.Fatalf("resize policy toolbar=%v style=%#x", toolbar, ws)
 					}
 					if toolbar {
-						verifyNativeToolbarHint(t, window)
-					}
-					if !toolbar {
+						surface := verifyNativeToolbarHint(t, window)
+						clickToolbarButton(t, window, surface, panel, test.label)
+						select {
+						case r := <-h.requests:
+							var params resultwindow.SelectionHandoff
+							if err := json.Unmarshal(r.Params, &params); err != nil || r.Method != test.method || params.Session != id || params.Text != draft {
+								t.Fatalf("unexpected toolbar request %s %+v", r.Method, params)
+							}
+						case <-time.After(3 * time.Second):
+							t.Fatalf("first click did not trigger %s", test.label)
+						}
+					} else {
 						var client struct{ Left, Top, Right, Bottom int32 }
 						frameUser.NewProc("GetClientRect").Call(window, uintptr(unsafe.Pointer(&client)))
 						x, y := int32(client.Right/2), int32(1)
@@ -285,7 +305,32 @@ func TestNativeResultProcess(t *testing.T) {
 	}
 }
 
-func verifyNativeToolbarHint(t *testing.T, window uintptr) {
+func clickToolbarButton(t *testing.T, window, surface uintptr, panel *Panel, label string) {
+	t.Helper()
+	c := &Controller{Panel: panel, Toolbar: true}
+	w, height := c.ToolbarDimensions()
+	view := bindui.NewTester(c.View, float32(w), float32(height))
+	button, ok := view.Find(label)
+	if !ok {
+		t.Fatalf("missing toolbar button %q", label)
+	}
+	var bounds selectionRect
+	frameUser.NewProc("GetClientRect").Call(surface, uintptr(unsafe.Pointer(&bounds)))
+	x := uintptr((button.X + button.W/2) * float32(bounds.Right) / float32(w))
+	y := uintptr((button.Y + button.H/2) * float32(bounds.Bottom) / float32(height))
+	send := frameUser.NewProc("SendMessageW")
+	activation, _, _ := send.Call(surface, wmMouseActivate, window, 1|0x0201<<16)
+	if activation != 1 {
+		t.Fatalf("unexpected activation policy %d", activation)
+	}
+	// A normal press spans several frames. Back-to-back messages would
+	// miss a view rebuild caused by focus between button down and up.
+	send.Call(surface, 0x0201, 1, x|y<<16)
+	time.Sleep(100 * time.Millisecond)
+	send.Call(surface, 0x0202, 0, x|y<<16)
+}
+
+func verifyNativeToolbarHint(t *testing.T, window uintptr) uintptr {
 	t.Helper()
 	// Focus opens the same popup as hover. Use a targeted Tab message because
 	// Windows immediately cancels synthetic hover on a non-input desktop;
@@ -329,6 +374,7 @@ func verifyNativeToolbarHint(t *testing.T, window uintptr) {
 	if ex&required != required {
 		t.Fatalf("hint must be transparent and non-activating: ex=%#x", ex)
 	}
+	return surface
 }
 
 // Keep the startup probe independently runnable: unlike the window probe it
