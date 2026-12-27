@@ -1,5 +1,14 @@
 # 开发状态
 
+## v0.1.3 正式发布（2026-12-27）
+
+- [GitHub Release](https://github.com/OUBIGFA/WinOne/releases/tag/v0.1.3) 标题为 `WinOne 0.1.3`，已公开并设为最新正式版；附注标签 `v0.1.3`（对象 `6d93f9337d2e783f79637738aee04bc571fc4843`）指向提交 `9234543245c64a389c1a2fbf8f05c275eacb59f1`。发布正文与 [0.1.3 发布说明](releases/v0.1.3.md) 一致。
+- 唯一公开附件为 `WinOne-setup.exe`，130,115,000 字节，SHA-256 `c39d62dd1450624a9cc49508a09b41450716fffbc0d7ecc7606788e40fe352ee`。重新下载线上附件后核对大小与摘要一致；不解压执行安装器，直接回读内嵌载荷，715 个文件全部匹配。固定安装器、匹配卸载器、校验文件及发布元数据同步更新。
+- GitHub `Windows source checks` 运行 `52051474867` 在同提交通过。统一入口从干净提交完成前端、Go、Rust、C++、.NET、原生 UI 与结果窗测试，并核对来源、许可、715 项载荷和安装器产物。7 个产品 Go 程序均记录干净提交 `92345432`；AI 程序固定 Magpie `b1623bb` 和本地适配提交 `92345432`。
+- 第一次统一构建在并发负载下有两项时序相关测试失败：`TestStartupWaitsForOneSnapshotInsteadOfQueuingAbandonedProbes` 超过 2 秒门槛，`TestChildStdinWorksAsInheritedInput` 退出码为 1。两项在同提交上单独复跑通过，第二次统一构建全部通过；失败日志保留在发布报告。
+- 发布未运行安装器生命周期专项、真实用户安装、联网服务或第三方账号测试；物理 HDR、异构显卡和多显示器组合未复验。安装器未签名，未修改用户真实安装和配置。
+- 发布证据、构建与测试日志及线上回执位于 `dist/reports/release-0.1.3/`。候选压缩包和旧固定安装器分别保留在 `_temp/release-0.1.3/package/` 与 `_temp/release-0.1.3/prior-release/`。
+
 ## 划词工具栏首次点击（2026-12-26）
 
 工具栏首次获得焦点时会重复读取 AI 配置。若配置在鼠标松开前返回，界面会重建按下的按钮，导致第一次点击失效。`Controller.RefreshServices` 现在跳过工具栏。窗口初始化仍加载配置，切换到结果窗后仍可在重新获得焦点时刷新。
