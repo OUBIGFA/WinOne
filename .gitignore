@@ -51,5 +51,7 @@ modules/**/*.exe
 !/third_party/croc/src/webassets/dist/
 /third_party/croc/src/webassets/dist/*
 !/third_party/croc/src/webassets/dist/.gitkeep
+# Local handoff notes are not part of the product or repository history.
+/HANDOFF.md
 # Keep this final: ignore _temp at every depth, after all negation rules.
 _temp/
