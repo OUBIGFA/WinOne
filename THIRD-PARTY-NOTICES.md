@@ -12,7 +12,7 @@
 | Go x/sys | Windows 系统调用 | BSD-3-Clause |
 | WinTray | 程序启动、窗口与托盘管理；跟进 89c246a 的已安装应用、商店应用启动与窗口/托盘识别、原图标、文件位置和启动方式迁移；追加 8747013 的管理员运行副本识别与托盘收纳修复；保留 WinOne Host/Worker 协调、统一页面与托盘适配。来源及摘要见 third_party/wintray-source.json，完整能力对照见 docs/wintray-sync-20261119.md | MIT，全文见 modules/wintray/LICENSE |
 | React / React DOM | 设置界面 | MIT |
-| MyGo v1.0.0-beta.17.0.20261228044223-95ad679f8847 | 原生设置窗口与共享结果窗；保留窗口、组件、Markdown、表格换行、Windows 文件拖入、异步 GPU 初始化和标准复制键接入。来源与摘要见 `third_party/mygo-winone/source.json`，不修改用户的 Go 模块缓存 | MIT；依赖许可原文与 SHA-256 见 `third_party/desktop-mygo-notices.json` 和 `third_party/result-ui-notices.json`，构建核对实际链接模块 |
+| MyGo v1.0.0-beta.17.0.20261228060740-b3a88da8dcda | 原生设置窗口与共享结果窗；保留窗口、组件、Markdown、表格换行、Windows 文件拖入、异步 GPU 初始化和标准复制键接入。来源与摘要见 `third_party/mygo-winone/source.json`，不修改用户的 Go 模块缓存 | MIT；依赖许可原文与 SHA-256 见 `third_party/desktop-mygo-notices.json` 和 `third_party/result-ui-notices.json`，构建核对实际链接模块 |
 | Solar Icons Linear | MyGo 原生设置窗口、共享结果窗、截图工具栏及托盘菜单图标；按 `third_party/solar-icons.json` 的映射从锁定源码生成，不自绘替代 | MIT AND CC-BY-4.0；原文分别随图标资产保留，来源、版本、归属和 SHA-256 见 `third_party/solar-icons.json` 与 `third_party/sources.json` |
 | Lucide React 1.27.0 | 旧 React 前端仍使用的界面图标依赖；不作为 MyGo、结果窗、截图工具栏或托盘菜单的图标来源 | ISC，Feather 派生图标同时保留 MIT；原文 `third_party/licenses/lucide.txt`，依赖和 SHA-256 见 `third_party/runtime-notices.json` |
 | [HoverDict 0.4.0](https://github.com/IOputting/HoverDict) | 翻译生词本、复习队列、快捷键、历史与导出，按原始提交 `943df36` 移植到 Go 和 MyGo | GPL-3.0-only，文件与许可见 `third_party/import-notices.json` |

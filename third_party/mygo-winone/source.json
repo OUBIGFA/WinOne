@@ -1,11 +1,11 @@
 {
   "module": "github.com/egoist/mygo",
-  "version": "v1.0.0-beta.17.0.20261228044223-95ad679f8847",
+  "version": "v1.0.0-beta.17.0.20261228060740-b3a88da8dcda",
   "repository": "https://github.com/egoist/mygo",
-  "commit": "95ad679f8847329d51e9535a901adb4de36a9ed7",
-  "moduleSum": "h1:M5laW6esTsGtJIJXWi9/eWcpRNb4DFD2UDFJPzqNHQo=",
+  "commit": "b3a88da8dcda6ffe2c9d1f5ca23e7de428f52c78",
+  "moduleSum": "h1:W4d1QmQgryNpjlYIHIrZnjsxP7OkeWnqAntYqjcBOKs=",
   "license": "MIT",
-  "notice": "licenses/desktop-go-github.com-egoist-mygo-v1.0.0-beta.17.0.20261228044223-95ad679f8847-LICENSE.txt",
+  "notice": "licenses/desktop-go-github.com-egoist-mygo-v1.0.0-beta.17.0.20261228060740-b3a88da8dcda-LICENSE.txt",
   "licenseSHA256": "f0b56f4ab53beb6e18c5e155219c2e2b6000b5475c0ae3ddb3af3894fd9349b4",
   "scope": "Windows Shell cross-integrity file drop, Markdown table wrapping, Ctrl+Insert in selectable paragraphs and offscreen fill preparation during MyGo's asynchronous D3D11 initialization.",
   "patches": [
@@ -35,7 +35,7 @@
     },
     {
       "path": "ui/textselect.go",
-      "sha256": "2ef2d02184019ecd5e8d0cd212eafdb73f9886a46dc77b2722f19405b97bd4ff",
+      "sha256": "71d945c14e030ebead72f2149470b6c972c260d2713601e95800c27e5bce0128",
       "edits": [
         {
           "oldText": "case k.Key == KeyC && k.Mods == Cmd:",
@@ -45,7 +45,7 @@
     },
     {
       "path": "ui/richtext.go",
-      "sha256": "e9077cecc12e6c3fa90eadda1df04718bd6908936e21175697a82cf145feb981",
+      "sha256": "e6497f7d40b7f89ea7a8429e8a8f33df026a06a5faf18d128ae83e4f2d3db4aa",
       "edits": [
         {
           "oldText": "case k.Key == KeyC && k.Mods == Cmd:",
