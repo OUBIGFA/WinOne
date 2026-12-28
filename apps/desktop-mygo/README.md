@@ -5,7 +5,7 @@
 ## 工具链
 
 - Go 1.27.3：`dist/resources/tools/go-1.27.3/bin/go.exe`。命令前设置 `GOROOT` 为该目录，`GOTOOLCHAIN=local`，`CGO_ENABLED=0`，`GOCACHE=dist/resources/cache/go`。
-- MyGo 文档与源码：`dist/resources/sources/mygo-winone-v1.0.0-beta.16.0.20261225143737-7e1257add19d/docs/ui/`（组件说明）和 `ui/`（实现）。先查文档，再写代码，不要猜 API。
+- MyGo 文档与源码：`dist/resources/sources/mygo-winone-v1.0.0-beta.17.0.20261228044223-95ad679f8847/docs/ui/`（组件说明）和 `ui/`（实现）。先查文档，再写代码，不要猜 API。
 - 正式构建：`build/build-desktop-mygo.ps1 -OutputDirectory _temp/<任务>/build`（图标检查、测试、vet、生产构建）。
 
 ## 包结构

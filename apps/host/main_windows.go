@@ -14,6 +14,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"time"
 	"winone/internal/adminstartup"
 	"winone/internal/catalog"
@@ -297,6 +298,8 @@ func run() (runErr error) {
 	defer shortcuts.registrar.Close()
 	gates := map[string]*modules.Gate{}
 	strokeChanged := make(chan struct{}, 1)
+	var restoring atomic.Bool
+	restoring.Store(true)
 	var refreshCaptureReadiness func()
 	for _, entry := range []struct {
 		manifest catalog.Manifest
@@ -323,7 +326,14 @@ func run() (runErr error) {
 			stop = func() error { return stopWinTray(ctx, runtime) }
 		}
 		if manifest.ID == "stroke" {
-			start = func() error { return startStroke(runtime) }
+			start = func() error {
+				// During startup reconcile the saved intent and preferences
+				// normally. The supervisor starts the listener after recovery.
+				if restoring.Load() {
+					return nil
+				}
+				return startStroke(runtime)
+			}
 			status = func() host.Module { return strokeStatus(runtime) }
 		}
 		if manifest.ID == "capture" {
@@ -511,6 +521,8 @@ func run() (runErr error) {
 	if err := store.Recover(); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 	}
+	restoring.Store(false)
+	go superviseStroke(ctx, configurationJobs, moduleState, gates["stroke"], strokeWorker, *data, func() bool { return store.RecoveryError() == nil }, strokeChanged)
 	service.RegisterModule("shortcuts", func() host.Module { return host.Module{ID: "shortcuts", Name: "快捷键", State: "ready"} }, shortcuts.handle)
 	go shortcuts.run(ctx, service)
 	for _, manifest := range catalog.Builtins() {
@@ -571,15 +583,6 @@ func run() (runErr error) {
 	if store.RecoveryError() == nil && quickGate.Enabled() {
 		_ = quickModule.start()
 	}
-	if store.RecoveryError() == nil && gates["stroke"].Enabled() {
-		// Use the same transition as the module page: preserve startup errors
-		// in its status and allow retry while the saved intent remains enabled.
-		if err := gates["stroke"].SetEnabled(moduleState.Snapshot().Revision, true); err != nil {
-			_ = recordHostEvent(*data, "stroke.start.failed", err)
-			fmt.Fprintln(os.Stderr, err)
-		}
-	}
-	go superviseStroke(ctx, configurationJobs, moduleState, gates["stroke"], strokeWorker, *data, func() bool { return store.RecoveryError() == nil }, strokeChanged)
 	checkResidency := func() residency.State {
 		tray := observedModule{gate: gates["wintray"], worker: wintray, idle: idleTrayLifetime(store, *autorun)}
 		state := residencyState(*pipe, store, tray, observedModule{gate: gates["capture"], worker: capture}, observedModule{gate: gates["always-on-top"], worker: alwaysOnTop})

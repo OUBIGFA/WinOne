@@ -42,7 +42,14 @@ func TestNativeHostStartup(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(filepath.Dir(self), "WinOne.WinTray.exe"), worker, 0600); err != nil {
 		t.Fatal(err)
 	}
-	for _, mode := range []string{"missing", "reservation-released", "slow-module"} {
+	strokeDirectory := filepath.Join(filepath.Dir(self), "stroke")
+	if err := os.MkdirAll(strokeDirectory, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(strokeDirectory, "WinOne.Stroke.exe"), worker, 0600); err != nil {
+		t.Fatal(err)
+	}
+	for _, mode := range []string{"missing", "reservation-released", "slow-module", "slow-stroke", "restore-stroke"} {
 		t.Run(mode, func(t *testing.T) {
 			directory := filepath.Join(root, mode)
 			if err := os.MkdirAll(directory, 0700); err != nil {
@@ -50,17 +57,24 @@ func TestNativeHostStartup(t *testing.T) {
 			}
 			// Disable system modules before the real Host reads this profile.
 			configuration := `{"committed":{"schemaVersion":1,"revision":0,"builtinVersion":5,"values":{"host":{"schemaVersion":1,"revision":0,"theme":"light","language":"zh-CN","openShortcut":"","startup":{"runAtLogon":false,"startMinimized":true}}},"moduleEnabled":{"always-on-top":false,"capture":false,"quick-assistant":false,"selection":false,"stroke":false,"timed-power":false,"wintray":false}}}`
-			if mode == "slow-module" {
-				configuration = strings.Replace(configuration, `"wintray":false`, `"wintray":true`, 1)
+			slowModule := ""
+			switch mode {
+			case "slow-module":
+				slowModule = "wintray"
+			case "slow-stroke", "restore-stroke":
+				slowModule = "stroke"
+			}
+			if slowModule != "" {
+				configuration = strings.Replace(configuration, `"`+slowModule+`":false`, `"`+slowModule+`":true`, 1)
 			}
 			if err := os.WriteFile(filepath.Join(directory, "configuration.json"), []byte(configuration), 0600); err != nil {
 				t.Fatal(err)
 			}
-			// Match saved intent before Host starts: otherwise disabling absent
-			// test components enters recovery and silently bypasses module startup.
+			// restore-stroke simulates an interruption before the enabled
+			// configuration reached module-state.json.
 			records := map[string]any{}
 			for _, id := range []string{"always-on-top", "capture", "quick-assistant", "selection", "stroke", "timed-power", "wintray"} {
-				records[id] = map[string]any{"enabled": mode == "slow-module" && id == "wintray", "pendingStop": false}
+				records[id] = map[string]any{"enabled": id == slowModule && mode != "restore-stroke", "pendingStop": false}
 			}
 			state, _ := json.Marshal(map[string]any{"schemaVersion": 5, "revision": 0, "modules": records})
 			if err := os.WriteFile(filepath.Join(directory, "module-state.json"), state, 0600); err != nil {
@@ -119,7 +133,18 @@ func TestNativeHostStartup(t *testing.T) {
 					t.Error(err)
 				}
 			})
-			if mode == "slow-module" && time.Since(started) >= 2*time.Second {
+			if slowModule == "stroke" {
+				state := ""
+				for _, module := range snapshot.Modules {
+					if module.ID == slowModule {
+						state = module.State
+					}
+				}
+				if state != "starting" {
+					t.Fatalf("first snapshot reported stroke state %q while startup was running", state)
+				}
+			}
+			if slowModule != "" && time.Since(started) >= 2*time.Second {
 				t.Fatalf("settings waited for the slow module: %s", time.Since(started))
 			}
 			// Reopening a window must connect to the same running Host.
@@ -135,7 +160,7 @@ func TestNativeHostStartup(t *testing.T) {
 				t.Fatal("reopening replaced an already running Host")
 			}
 			t.Logf("real Host ready in %s; reopening reused PID %d", time.Since(started), server.PID())
-			if mode == "slow-module" {
+			if slowModule != "" {
 				// The failed worker must remain visible after fast Host readiness;
 				// returning an early snapshot must not fabricate module success.
 				deadline := time.Now().Add(6 * time.Second)
@@ -145,7 +170,7 @@ func TestNativeHostStartup(t *testing.T) {
 					}
 					failed := false
 					for _, module := range snapshot.Modules {
-						failed = failed || module.ID == "wintray" && module.State == "faulted"
+						failed = failed || module.ID == slowModule && module.State == "faulted"
 					}
 					if failed {
 						break

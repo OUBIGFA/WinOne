@@ -60,7 +60,7 @@ func TestWindowCloseLifecycle(t *testing.T) {
 		t.Fatal(err)
 	}
 	var timings []map[string]any
-	for _, mode := range []string{"unset", "legacy-on", "legacy-off", "tray", "dirty", "busy", "slow-disposal", "countdown"} {
+	for _, mode := range []string{"unset", "legacy-on", "legacy-off", "tray", "dirty", "busy", "slow-disposal", "queued-update", "countdown"} {
 		t.Run(mode, func(t *testing.T) {
 			directory := filepath.Join(root, mode)
 			if err := os.MkdirAll(directory, 0700); err != nil {
@@ -229,7 +229,7 @@ func TestWindowCloseLifecycle(t *testing.T) {
 // MyGo's native loop must run on the main goroutine, not testing's test
 // goroutine. Only explicitly selected private-desktop children take this path.
 func TestMain(m *testing.M) {
-	if os.Getenv("WINONE_MYGO_HOST_STARTUP_CHECK_DIR") != "" && filepath.Base(os.Args[0]) == "WinOne.WinTray.exe" {
+	if os.Getenv("WINONE_MYGO_HOST_STARTUP_CHECK_DIR") != "" && (filepath.Base(os.Args[0]) == "WinOne.WinTray.exe" || filepath.Base(os.Args[0]) == "WinOne.Stroke.exe") {
 		time.Sleep(4 * time.Second)
 		os.Exit(1)
 	}
@@ -260,7 +260,7 @@ func runWindowCloseHelper() error {
 	page := &lifecyclePage{directory: directory, mode: mode}
 	shell.Register("overview", core.Workspace, func(env *core.Env) core.Page {
 		if mode == "startup-input" {
-			return &startupInputPage{directory: directory, env: env}
+			return &startupInputPage{directory: directory}
 		}
 		page.env = env
 		return page
@@ -295,6 +295,11 @@ func (p *lifecyclePage) View() {
 }
 
 func (p *lifecyclePage) Close() {
+	if p.mode == "queued-update" {
+		// WM_CLOSE has been accepted, but the native content still exists.
+		// A completion queued here must not run against the disposed page.
+		p.env.Post(func() { p.err = fmt.Errorf("update ran after close") })
+	}
 	if p.mode == "slow-disposal" {
 		if err := os.WriteFile(filepath.Join(p.directory, "disposing"), nil, 0600); err != nil {
 			p.err = err

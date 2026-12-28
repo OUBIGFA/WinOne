@@ -18,7 +18,6 @@ import (
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"golang.org/x/sys/windows"
-	"winone/desktopmygo/core"
 	"winone/internal/transport"
 )
 
@@ -36,7 +35,6 @@ var postStartupInput = user32.NewProc("PostMessageW")
 // so the parent does not confuse layout or handle creation with a live frame.
 type startupInputPage struct {
 	directory string
-	env       *core.Env
 	text      string
 	clicks    int
 	prior     startupInputState
@@ -45,7 +43,6 @@ type startupInputPage struct {
 func (p *startupInputPage) View() {
 	var state startupInputState
 	ui.Column().Style(style.Width(style.Fill)).Children(func() {
-
 		ui.Button("Startup input check").Draw(func(_ *ui.Painter, r ui.Rect) { state.Button = r }).OnClick(bindui.Action(func() {
 			p.clicks++
 		}))
@@ -56,7 +53,9 @@ func (p *startupInputPage) View() {
 		if p.prior.Field.W > 0 && state.GPU == p.prior.GPU && state.Text == p.prior.Text && state.Clicks == p.prior.Clicks {
 			return // Do not create an update/paint loop merely to emit receipts.
 		}
-		p.env.Post(func() {
+		// Writing a receipt is not a model change. Rebuilding the page here
+		// would replace the controls between the press and the release.
+		ui.Current().Post(func() {
 			if state.Button.W == 0 || state.Field.W == 0 || state == p.prior {
 				return
 			}
@@ -138,9 +137,15 @@ func TestWindowStartupInputAndGPUHandoff(t *testing.T) {
 	if window == 0 || surface == 0 {
 		t.Fatal("owned native input surface missing")
 	}
+	dpi, _, err := user32.NewProc("GetDpiForWindow").Call(surface)
+	if dpi == 0 {
+		t.Fatal(err)
+	}
+	scale := float32(dpi) / 96
 	click := func(r ui.Rect) {
 		t.Helper()
-		point := uintptr(uint32(int(r.X+r.W/2))&0xffff | uint32(int(r.Y+r.H/2))<<16)
+		// Draw reports logical coordinates; WM_LBUTTON* takes client pixels.
+		point := uintptr(uint32((r.X+r.W/2)*scale)&0xffff | uint32((r.Y+r.H/2)*scale)<<16)
 		for _, message := range []uintptr{0x201, 0x202} { // WM_LBUTTONDOWN/UP on our private surface.
 			if ok, _, e := postStartupInput.Call(surface, message, 0, point); ok == 0 {
 				t.Fatal(e)
@@ -192,7 +197,7 @@ func TestWindowStartupInputAndGPUHandoff(t *testing.T) {
 	if !bytes.Contains(output.Bytes(), []byte("drawn on the GPU")) {
 		t.Fatal("actual GPU rendering was not observed")
 	}
-	if (clickedBeforeGPU || typedBeforeGPU) && !bytes.Contains(output.Bytes(), []byte("drawn in memory")) {
+	if (clickedBeforeGPU || typedBeforeGPU) && !bytes.Contains(output.Bytes(), []byte("drawn on the CPU")) {
 		t.Fatal("pre-GPU input did not have an actual CPU-rendered frame")
 	}
 }

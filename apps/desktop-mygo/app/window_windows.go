@@ -32,6 +32,7 @@ type window struct {
 	instance *instance
 	place    *placement
 	startup  *startupTrace
+	refresh  *ui.FrameLoop
 
 	approved bool
 	shown    bool
@@ -57,12 +58,7 @@ func runWindow(o Options, launch plan) error {
 	}
 	w := &window{options: o, launch: launch, client: client, instance: inst, stop: make(chan struct{}), startup: newStartupTrace()}
 	w.startup.stage("window-setup")
-	env := &core.Env{Host: client, Dialogs: dialogs{w: w}}
-	env.Post = func(fn func()) {
-		if w.win != nil && !w.win.IsDestroyed() {
-			w.win.Update(bindui.Action(fn))
-		}
-	}
+	env := &core.Env{Host: client, Dialogs: dialogs{w: w}, Post: w.post}
 	env.WebViews = func(o mygo.WebViewOptions) (*mygo.WebView, error) {
 		if w.win == nil || w.win.IsDestroyed() {
 			return nil, errors.New(i18n.T("web.unavailable"))
@@ -76,6 +72,7 @@ func runWindow(o Options, launch plan) error {
 		return err
 	}
 	w.startup.instrument(env)
+	opened := make(chan struct{})
 	w.shell = shell.New(env, w, shell.Options{
 		Directory: o.Directory,
 		EnsureHost: func() (internalhost.Snapshot, error) {
@@ -84,19 +81,53 @@ func runWindow(o Options, launch plan) error {
 				w.startup.snapshot.Store(true)
 				w.startup.stage("host-snapshot")
 			}
+			// A warm Host can answer before the native window exists. Only
+			// the worker waits; the UI thread never waits for a snapshot.
+			<-opened
 			return snapshot, err
 		},
 		StartupWarning: launch.warning,
 		OpenSettings:   o.OpenSettings,
 	})
 	w.place = &placement{directory: o.Directory}
-	mygo.App.WhenReady(w.open)
+	mygo.App.WhenReady(func() {
+		w.open()
+		close(opened)
+	})
 	mygo.App.OnQuit(func() {
 		close(w.stop)
 		client.Cancel()
 		w.instance.close()
 	})
+	// Start the first Host read in parallel with MyGo and window creation.
+	w.shell.Start()
 	return mygo.App.Run()
+}
+
+// Window.Update can drain a queued callback after WM_CLOSE has detached
+// the content. Check on the UI thread before touching the page or ui.Current.
+func (w *window) post(fn func()) {
+	w.win.Update(func() {
+		if w.win.IsDestroyed() || w.client.Cancelled() {
+			return
+		}
+		if fn != nil {
+			fn()
+		}
+		if w.win.IsDestroyed() {
+			return
+		}
+		// Keep the displayed controls hittable until layout can replace
+		// them. Multiple completions before that frame need one rebuild.
+		if w.refresh == nil {
+			w.refresh = ui.OnFrame(func(ui.Frame) bool {
+				bindui.Refresh()
+				return false
+			})
+		} else {
+			w.refresh.Start()
+		}
+	})
 }
 
 // settingsWindowOptions keeps the installed window and its native startup
@@ -157,14 +188,13 @@ func (w *window) open() {
 		}()
 	})
 	w.startup.stage("native-window-shown")
-	w.shell.Start()
 }
 
 // wake runs when another launch asks for the window.
 func (w *window) wake(settings bool) {
 	w.reveal()
 	w.shell.Wake(settings)
-	w.win.Update(bindui.Refresh)
+	w.post(nil)
 }
 
 func (w *window) reveal() {
@@ -186,7 +216,7 @@ func (w *window) onClose(e *mygo.CloseEvent) {
 		// The shell asks about the unsaved changes or waits for the work.
 		e.PreventDefault()
 		w.reveal()
-		w.win.Update(bindui.Refresh)
+		w.post(nil)
 		return
 	}
 	// The guard has accepted closing. Hide before placement I/O or page

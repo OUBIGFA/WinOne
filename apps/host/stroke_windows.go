@@ -43,13 +43,23 @@ func superviseStroke(ctx context.Context, queue *host.ConfigurationQueue, state 
 							if ctx.Err() != nil || !configurationReady() || worker.Status().State == "unavailable" {
 								return
 							}
-							retryAt = time.Now().Add(10 * time.Second) // bound repeated immediate exits
-							_ = recordHostEvent(directory, "stroke.listener.unavailable", errors.New(worker.Status().Detail))
+							// Starting the enabled listener for the first time is
+							// normal. Only an actual restart is a recovery.
+							restarting := worker.HasStarted()
+							if restarting {
+								_ = recordHostEvent(directory, "stroke.listener.unavailable", errors.New(worker.Status().Detail))
+							}
 							// The captured revision rejects a disable that raced the exit event.
 							if err := gate.SetEnabled(current.Revision, true); err != nil {
 								delay = 10 * time.Second
-								_ = recordHostEvent(directory, "stroke.recovery.failed", err)
-							} else {
+								retryAt = time.Now().Add(delay)
+								event := "stroke.start.failed"
+								if restarting {
+									event = "stroke.recovery.failed"
+								}
+								_ = recordHostEvent(directory, event, err)
+							} else if restarting {
+								retryAt = time.Now().Add(10 * time.Second) // bound repeated immediate exits
 								_ = recordHostEvent(directory, "stroke.listener.restored", nil)
 							}
 						}()

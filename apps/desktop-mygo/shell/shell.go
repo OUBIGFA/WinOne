@@ -101,7 +101,8 @@ type pending struct {
 	saveWaitUntil time.Time
 }
 
-// New makes the shell; call Start once the window exists.
+// New makes the shell. Start can read the Host while the window opens,
+// provided the first result is posted only once the window is ready.
 func New(env *core.Env, window WindowPort, opts Options) *Shell {
 	s := &Shell{env: env, window: window, opts: opts, page: "overview", ui: loadUIState(opts.Directory)}
 	env.Power = core.NewTimedPower(env)

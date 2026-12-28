@@ -1,11 +1,11 @@
 {
   "module": "github.com/egoist/mygo",
-  "version": "v1.0.0-beta.16.0.20261225143737-7e1257add19d",
+  "version": "v1.0.0-beta.17.0.20261228044223-95ad679f8847",
   "repository": "https://github.com/egoist/mygo",
-  "commit": "7e1257add19d08ec8858834c1f75cb982c9c81cc",
-  "moduleSum": "h1:rxZzwPSVwUiIPQZIWX65t1W4UadglIcjw0ADRCEYYBU=",
+  "commit": "95ad679f8847329d51e9535a901adb4de36a9ed7",
+  "moduleSum": "h1:M5laW6esTsGtJIJXWi9/eWcpRNb4DFD2UDFJPzqNHQo=",
   "license": "MIT",
-  "notice": "licenses/desktop-go-github.com-egoist-mygo-v1.0.0-beta.16.0.20261225143737-7e1257add19d-LICENSE.txt",
+  "notice": "licenses/desktop-go-github.com-egoist-mygo-v1.0.0-beta.17.0.20261228044223-95ad679f8847-LICENSE.txt",
   "licenseSHA256": "f0b56f4ab53beb6e18c5e155219c2e2b6000b5475c0ae3ddb3af3894fd9349b4",
   "scope": "Windows Shell cross-integrity file drop, wrapping Markdown tables within the reading column and Windows Ctrl+Insert in selectable paragraphs. MyGo supplies the retained signal engine, asynchronous D3D11 initialization and text input shortcuts.",
   "patches": [
@@ -25,7 +25,7 @@
     },
     {
       "path": "ui/textselect.go",
-      "sha256": "7a22f27c1c6c96f7cf7e5c3950a5c87b51696aaccd137cc6d5eebbd78fe7def5",
+      "sha256": "2ef2d02184019ecd5e8d0cd212eafdb73f9886a46dc77b2722f19405b97bd4ff",
       "edits": [
         {
           "oldText": "case k.Key == KeyC && k.Mods == Cmd:",
@@ -35,7 +35,7 @@
     },
     {
       "path": "ui/richtext.go",
-      "sha256": "04db28cee01decdcc0be27edb9438fc74f8b5515b6779897e9f248be82b8f8b7",
+      "sha256": "e9077cecc12e6c3fa90eadda1df04718bd6908936e21175697a82cf145feb981",
       "edits": [
         {
           "oldText": "case k.Key == KeyC && k.Mods == Cmd:",

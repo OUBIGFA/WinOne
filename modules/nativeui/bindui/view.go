@@ -72,10 +72,6 @@ func Track(field *string, el ui.Element, selection func() (int, int), set func(i
 	if doc == nil {
 		return
 	}
-	if saved := doc.restore; saved != nil && saved.field == field {
-		el.AutoFocus()
-		set(saved.start, saved.end)
-	}
 	remember := func() {
 		if el.Focused() {
 			a, b := selection()
@@ -83,6 +79,14 @@ func Track(field *string, el ui.Element, selection func() (int, int), set func(i
 		} else if doc.focus != nil && doc.focus.field == field {
 			doc.focus = nil
 		}
+	}
+	// Another key or a Host reply can arrive before the next layout.
+	// Keep the replacement editor ready for input in the same update.
+	el.OnFocus(func(bool) { remember() })
+	if saved := doc.restore; saved != nil && saved.field == field {
+		el.Focus()
+		set(saved.start, saved.end)
+		remember()
 	}
 	ui.AfterFrame(remember)
 	el.OnChange(remember)
