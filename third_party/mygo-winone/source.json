@@ -7,8 +7,18 @@
   "license": "MIT",
   "notice": "licenses/desktop-go-github.com-egoist-mygo-v1.0.0-beta.17.0.20261228044223-95ad679f8847-LICENSE.txt",
   "licenseSHA256": "f0b56f4ab53beb6e18c5e155219c2e2b6000b5475c0ae3ddb3af3894fd9349b4",
-  "scope": "Windows Shell cross-integrity file drop, wrapping Markdown tables within the reading column and Windows Ctrl+Insert in selectable paragraphs. MyGo supplies the retained signal engine, asynchronous D3D11 initialization and text input shortcuts.",
+  "scope": "Windows Shell cross-integrity file drop, Markdown table wrapping, Ctrl+Insert in selectable paragraphs and offscreen fill preparation during MyGo's asynchronous D3D11 initialization.",
   "patches": [
+    {
+      "path": "internal/gpu/d3d11/shared.go",
+      "sha256": "57892ff6f1819665ab2a93b99b248fba3f1ec78933f55a7f9c33e3403054d010",
+      "edits": [
+        {
+          "oldText": "func prepareDevice() {\n\td, err := newWindowDevice(newDevice())\n\tif err == nil {",
+          "newText": "func prepareDevice() {\n\td, err := newWindowDevice(newDevice())\n\tif err == nil {\n\t\tprepareWindowDraw(d)"
+        }
+      ]
+    },
     {
       "path": "internal/windows/surface_drop.go",
       "sha256": "3494eb5f6b7a60f6df17d15f16c9c5944388c1424d935555c654fe4b7d10c91d",
@@ -63,6 +73,14 @@
     }
   ],
   "additions": [
+    {
+      "path": "internal/gpu/d3d11/prepare_draw_windows.go",
+      "source": "prepare_draw_windows.go"
+    },
+    {
+      "path": "internal/gpu/d3d11/prepare_draw_windows_test.go",
+      "source": "prepare_draw_windows_test.go"
+    },
     {
       "path": "ui/winone_copy_shortcut.go",
       "source": "copy_shortcut.go"

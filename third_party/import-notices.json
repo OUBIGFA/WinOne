@@ -417,8 +417,9 @@
       "repository": "https://github.com/egoist/mygo",
       "commit": "95ad679f8847329d51e9535a901adb4de36a9ed7",
       "license": "MIT",
-      "scope": "Windows Shell cross-integrity file drop, wrapping Markdown tables within the reading column and Windows Ctrl+Insert in selectable paragraphs. MyGo supplies the retained signal engine, asynchronous D3D11 initialization and text input shortcuts.",
+      "scope": "Windows Shell cross-integrity file drop, Markdown table wrapping, Ctrl+Insert in selectable paragraphs and offscreen fill preparation during MyGo's asynchronous D3D11 initialization.",
       "sourceFiles": [
+        "internal/gpu/d3d11/shared.go",
         "internal/windows/surface_drop.go",
         "ui/textselect.go",
         "ui/richtext.go",
@@ -432,8 +433,16 @@
       ],
       "files": [
         {
+          "path": "third_party/mygo-winone/prepare_draw_windows.go",
+          "sha256": "daab778b1beb16130820b57019aa314aac6aafcab62ca6ac8f55500c696e7e95"
+        },
+        {
+          "path": "third_party/mygo-winone/prepare_draw_windows_test.go",
+          "sha256": "0051daa708333693dc42ae6a8de13537597e98c8c1f14d24ede4e37a1fb9f0dc"
+        },
+        {
           "path": "third_party/mygo-winone/source.json",
-          "sha256": "76e92e74dced79c427a493ad086d7cd01c8bf5a8058553c76a7851517d019523"
+          "sha256": "e19f61319b2a851a54c134222415a66fd32e215849e15df91d59262fc8f28d58"
         },
         {
           "path": "third_party/mygo-winone/copy_shortcut.go",

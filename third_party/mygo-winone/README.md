@@ -2,7 +2,7 @@
 
 按[架构与性能约定](../../docs/working-rules/architecture-performance.md)跟进 `github.com/egoist/mygo` 的最新开发版。模块版本、完整提交、Go h1 校验值和 MIT 许可全文路径见 [source.json](source.json)。
 
-`build/prepare-mygo-filedrop.ps1` 校验锁定模块和许可，把完整上游复制到仓库生成缓存 `dist/resources/sources/mygo-winone-<版本>/`，再应用 `source.json` 声明的文件拖入、表格换行与标准复制键适配。异步 GPU 初始化由上游提供。脚本保存并逐文件校验缓存摘要，不改用户的 Go 模块缓存。构建设置窗、结果窗和运行 `test-native-ui` 时自动准备，直接调用 Go 前须先执行此入口。
+`build/prepare-mygo-filedrop.ps1` 校验锁定模块和许可，把完整上游复制到仓库生成缓存 `dist/resources/sources/mygo-winone-<版本>/`，再应用 `source.json` 声明的文件拖入、表格换行、标准复制键与首次绘制适配。脚本保存并逐文件校验缓存摘要，不改用户的 Go 模块缓存。构建设置窗、结果窗和运行 `test-native-ui` 时自动准备，直接调用 Go 前须先执行此入口。
 
 兼容方式直接移植 WinOne 原 Rust `component_file_drop.rs`：只为管理员进程建立 Shell `WM_DROPFILES` 接收窗口，仅放行文件转移消息，外部拖动期间才显示；普通 OLE 路径原样保留。不自建 UI 命中派送：消息立即调用上游 `surface.dropFiles`，沿用 MyGo 已有的剪裁、模态层、嵌套入口与文件事件。不改证书、代理、系统设置、持久化服务或原生输入行为。
 
@@ -10,7 +10,9 @@
 
 ## Windows 原生窗口启动
 
-普通不透明窗口使用上游 CPU 渲染器绘制完整可交互页面，同时在后台创建 D3D11 设备。设备就绪后，UI 线程用当前窗口创建交换链并切换至 GPU；焦点、输入、页面状态和就绪定义保持原样。CPU 帧缓冲在接管时释放，提前关闭时由取消路径释放稍后返回的设备。透明材质和嵌入网页使用的合成表面保留原初始化路径。
+普通不透明窗口先用 CPU 绘制页面。MyGo 在后台创建 D3D11 设备。部分驱动要到第一次绘制时才编译着色器。若此时有窗口已登记异步回调，`prepare_draw_windows.go` 在交出设备前用离屏纹理绘制通用、纯色和带样式的填充，完成后释放临时资源。失败时记录原因，窗口仍按上游流程绘制。软件设备和仅有同步合成窗口的启动不执行这一步。
+
+窗口线程仍负责创建交换链和显示页面。首次启动测试须保留驱动初始化耗时，分别核对按钮可用时间和首次 GPU 帧。升级时在生成的 MyGo 模块中运行 `go test ./internal/gpu/d3d11 -run 'WinOne|PrepareMakesTheDevice|RendererWaitsForPrepare'`，检查设备交接与释放。
 
 真实窗口检查入口为 `build/test-desktop-mygo-close.ps1 -UseGPU`。性能诊断 `build/benchmark-native-startup.ps1 -ObserveGPUHandoff` 单独记录 GPU 接管，不参与 300 ms 启动预算判定。
 
