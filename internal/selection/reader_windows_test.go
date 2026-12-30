@@ -57,8 +57,9 @@ func TestReaderFixture(t *testing.T) {
 				continue
 			}
 			count++
-			if os.Getenv("WINONE_SELECTION_SESSION_EMPTY_ONCE") == "1" && count == 1 {
-				_ = json.NewEncoder(os.Stdout).Encode(Selection{Status: "empty"})
+			statuses := strings.Fields(os.Getenv("WINONE_SELECTION_SESSION_STATUSES"))
+			if count <= len(statuses) {
+				_ = json.NewEncoder(os.Stdout).Encode(Selection{Status: statuses[count-1]})
 				continue
 			}
 			_ = json.NewEncoder(os.Stdout).Encode(Selection{Status: "selected", Text: fmt.Sprintf("pid=%d count=%d", os.Getpid(), count)})
@@ -135,7 +136,7 @@ func TestReaderPreservesManualIntentAndPointerOrigin(t *testing.T) {
 	}
 	t.Setenv("WINONE_SELECTION_READER_FIXTURE", "request")
 	for _, event := range []Event{
-		{Kind: "selection", Window: 123, ProcessID: 456, Point: [2]int32{90, 80}, Origin: [2]int32{10, 20}, OriginValid: true},
+		{Kind: "selection", Window: 123, ProcessID: 456, Point: [2]int32{90, 80}, Origin: [2]int32{10, 20}, OriginValid: true, Drag: true},
 		{Kind: "manual", Window: 123, ProcessID: 456, Keyboard: true},
 	} {
 		got, err := readSelection(context.Background(), self, event, 10*time.Second)
@@ -146,12 +147,13 @@ func TestReaderPreservesManualIntentAndPointerOrigin(t *testing.T) {
 			Window        uint64
 			PID           uint32
 			Manual        bool
+			Drag          bool
 			Point, Origin []int32
 		}
 		if err := json.Unmarshal([]byte(got.Text), &request); err != nil {
 			t.Fatal(err)
 		}
-		if request.Window != 123 || request.PID != 456 || request.Manual != (event.Kind == "manual") {
+		if request.Window != 123 || request.PID != 456 || request.Manual != (event.Kind == "manual") || request.Drag != event.Drag {
 			t.Fatalf("reader lost source or manual intent: %+v", request)
 		}
 		if event.Keyboard {
@@ -282,6 +284,40 @@ func TestReaderRejectsSensitivePayloadAndTerminatesHungProcessTree(t *testing.T)
 		}
 	}
 }
+func TestReaderFirstDragRechecksDelayedSelectionBeforeCopy(t *testing.T) {
+	self, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("WINONE_SELECTION_READER_FIXTURE", "session")
+	for _, tc := range []struct {
+		statuses string
+		want     string
+	}{
+		{"empty", "selected"},
+		{"copyable", "selected"},
+		{"copyable empty", "empty"},
+		{"copyable stale", "stale"},
+		{"copyable sensitive", "sensitive"},
+		{"copyable copyable", "copyable"},
+	} {
+		t.Run(tc.statuses, func(t *testing.T) {
+			t.Setenv("WINONE_SELECTION_SESSION_STATUSES", tc.statuses)
+			client := NewReaderClient(self)
+			defer client.Close()
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			got, err := client.querySelection(ctx, Event{
+				Kind: "selection", Window: 1, ProcessID: 1, Point: [2]int32{90, 20},
+				Origin: [2]int32{10, 20}, OriginValid: true, Drag: true, TextCursor: true, CursorSampled: true,
+			})
+			if err != nil || got.Status != tc.want || tc.want == "selected" && !strings.Contains(got.Text, "count=2") {
+				t.Fatalf("got %+v, %v; want %s", got, err, tc.want)
+			}
+		})
+	}
+}
+
 func TestReaderClientReusesWarmWorkerRecoversFromCrashAndKillsHungTree(t *testing.T) {
 	self, err := os.Executable()
 	if err != nil {

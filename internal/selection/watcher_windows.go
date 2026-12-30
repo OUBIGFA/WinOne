@@ -49,6 +49,7 @@ var focusCallback = windows.NewCallback(focusHook)
 type Event struct {
 	Origin         [2]int32
 	OriginValid    bool
+	Drag           bool
 	Kind           string
 	Window         uintptr
 	ProcessID      uint32
@@ -358,6 +359,7 @@ func mouseHook(code int32, message uintptr, data unsafe.Pointer) uintptr {
 						Point:          [2]int32{input.X, input.Y},
 						Origin:         [2]int32{w.gesture.lastOriginX, w.gesture.lastOriginY},
 						OriginValid:    true,
+						Drag:           w.gesture.lastDrag,
 						TextCursor:     textCursor,
 						StandardCursor: standardCursor,
 						CursorSampled:  sampled,

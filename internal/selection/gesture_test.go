@@ -30,11 +30,11 @@ func TestGestureRecognizesSelectionButNotClicksOrWindowChanges(t *testing.T) {
 		t.Fatal("single click is not a selection")
 	}
 	g.Pointer(true, 11, 10, 200, 1, false)
-	if !g.Pointer(false, 11, 10, 210, 1, false) {
-		t.Fatal("double click was missed")
+	if !g.Pointer(false, 11, 10, 210, 1, false) || g.lastDrag {
+		t.Fatal("double click was missed or classified as a drag")
 	}
 	g.Pointer(true, 10, 10, 900, 1, false)
-	if !g.Pointer(false, 160, 80, 1000, 1, false) {
+	if !g.Pointer(false, 160, 80, 1000, 1, false) || !g.lastDrag {
 		t.Fatal("drag selection was missed")
 	}
 	g.Pointer(true, 10, 10, 1500, 1, false)
@@ -44,9 +44,9 @@ func TestGestureRecognizesSelectionButNotClicksOrWindowChanges(t *testing.T) {
 	// A cross-window release invalidates the prior click anchor; re-anchor on window 1 first.
 	g.Pointer(true, 10, 10, 1650, 1, false)
 	g.Pointer(false, 10, 10, 1660, 1, false)
-	g.Pointer(true, 10, 10, 1700, 1, true)
-	if !g.Pointer(false, 10, 10, 1710, 1, true) {
-		t.Fatal("shift click was missed")
+	g.Pointer(true, 110, 10, 1700, 1, true)
+	if !g.Pointer(false, 110, 10, 1710, 1, true) || g.lastDrag {
+		t.Fatal("shift click was missed or classified as a drag")
 	}
 }
 

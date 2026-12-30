@@ -27,8 +27,15 @@ try{
  & $go run github.com/akavel/rsrc@v0.10.2 -manifest (Join-Path $root 'build/windows/app.manifest') -ico (Join-Path $root 'internal/branding/icon.ico') -o $resource
  if($LASTEXITCODE -ne 0){throw 'Selection Windows resources failed'}
  $env:WINONE_SELECTION_RESOURCE=$resource
- if(-not $SkipTests){& $cargo test --locked --manifest-path (Join-Path $root 'modules/selection/native/Cargo.toml') --target-dir $target
- if($LASTEXITCODE -ne 0){throw 'Selection renderer tests failed'}}
+ if(-not $SkipTests){
+  $testArgs=@('--locked','--manifest-path',(Join-Path $root 'modules/selection/native/Cargo.toml'),'--target-dir',$target)
+  & $cargo test @testArgs
+  if($LASTEXITCODE -ne 0){throw 'Selection renderer tests failed'}
+  if($env:WINONE_SELECTION_DOCUMENT_PROBE){
+   & $cargo test @testArgs -- --ignored --exact tests::nested_group_owns_selection_inside_empty_document
+   if($LASTEXITCODE -ne 0){throw 'Selection document probe failed'}
+  }
+ }
  & $cargo build --release --locked --manifest-path (Join-Path $root 'modules/selection/native/Cargo.toml') --target-dir $target
  if($LASTEXITCODE -ne 0){throw 'Selection renderer build failed'}
  $ErrorActionPreference='Stop'

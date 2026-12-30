@@ -12,6 +12,7 @@ internal static class Program
     [DllImport("kernel32.dll")] static extern bool TerminateProcess(IntPtr process,uint exitCode);
     [STAThread] static int Main(string[] args)
     {
+        if (args is ["--document"]) return SelectionDocument.Run();
         if(args.Length>1 && args[0]=="--guard") return SelectionTestGuard.Run(args[1..]);
         if(args.Length>1 && args[0]=="--guard-child") {
             int result=Main(args[1..]);

@@ -41,6 +41,7 @@ type Gesture struct {
 	clickTime                uint32
 	prevUpX, prevUpY         int32
 	prevUpValid              bool
+	lastDrag                 bool
 	lastOriginX, lastOriginY int32
 }
 
@@ -83,7 +84,7 @@ func (g *Gesture) PointerWithRect(down bool, x, y int32, stamp uint32, window ui
 	if !drag && !double && shiftSelect {
 		originX, originY = g.prevUpX, g.prevUpY
 	}
-	g.lastOriginX, g.lastOriginY = originX, originY
+	g.lastOriginX, g.lastOriginY, g.lastDrag = originX, originY, drag
 	g.prevUpX, g.prevUpY, g.prevUpValid = x, y, true
 	// Keep the click chain: the third click commonly expands a word to a
 	// paragraph. Dropping it after a double click also dismisses its toolbar.

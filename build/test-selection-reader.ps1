@@ -5,7 +5,8 @@ param(
     [string]$GoExe = 'go',
     [string]$DotnetExe = 'dotnet',
     [string]$TargetDirectory = 'dist/resources/cache/rust-selection',
-    [switch]$NativeOnly
+    [switch]$NativeOnly,
+    [switch]$DocumentOnly
 )
 # Explicit foreground tests use only generated text in their own window. This
 # prototype does not register hooks or enter the product's default build.
@@ -25,17 +26,22 @@ foreach ($path in @($output, $target)) {
 $cargo = (Get-Command $CargoExe -ErrorAction Stop).Source
 $savedRustc = $env:RUSTC
 $savedNativeOnly = $env:WINONE_SELECTION_NATIVE_ONLY
+$savedDocumentProbe = $env:WINONE_SELECTION_DOCUMENT_PROBE
 try {
     $env:RUSTC = Join-Path (Split-Path $cargo -Parent) 'rustc.exe'
     $env:WINONE_SELECTION_NATIVE_ONLY = if ($NativeOnly) { '1' } else { '0' }
     # Cargo uses stderr for normal progress. Exit codes define success.
     $ErrorActionPreference = 'Continue'
-    & (Join-Path $root 'build/build-selection.ps1') -CargoExe $cargo -GoExe $GoExe -TargetDirectory $target -OutputDirectory $readerDirectory
     & $DotnetExe build (Join-Path $root 'tests/selection-probe/SelectionProbe.csproj') -c Release -p:RestoreLockedMode=true --nologo -v:q
     if ($LASTEXITCODE -ne 0) { throw 'Selection fixture build failed' }
-    & (Join-Path $root 'tests/selection-probe/bin/Release/net10.0-windows/WinOne.Selection.Probe.exe') --reader (Join-Path $readerDirectory 'WinOne.Selection.exe') --output $output
+    $probe = Join-Path $root 'tests/selection-probe/bin/Release/net10.0-windows/WinOne.Selection.Probe.exe'
+    $env:WINONE_SELECTION_DOCUMENT_PROBE = $probe
+    & (Join-Path $root 'build/build-selection.ps1') -CargoExe $cargo -GoExe $GoExe -TargetDirectory $target -OutputDirectory $readerDirectory
+    if ($DocumentOnly) { return }
+    & $probe --reader (Join-Path $readerDirectory 'WinOne.Selection.exe') --output $output
     if ($LASTEXITCODE -ne 0) { throw 'Selection reader integration failed; inspect the preserved output' }
 } finally {
     $env:RUSTC = $savedRustc
     $env:WINONE_SELECTION_NATIVE_ONLY = $savedNativeOnly
+    $env:WINONE_SELECTION_DOCUMENT_PROBE = $savedDocumentProbe
 }

@@ -7,7 +7,7 @@ use std::io::{BufRead, BufReader, Read, Write};
 use std::sync::mpsc::{sync_channel, SyncSender};
 use std::time::{Duration, Instant};
 use windows::Win32::{
-    Foundation::{HWND, POINT},
+    Foundation::{E_NOTIMPL, HWND, POINT},
     System::{Com::*, Ole::*, Variant::{VARIANT, VT_ARRAY, VT_BSTR, VT_DISPATCH, VT_I4, VT_R8, VT_UNKNOWN, VariantClear}},
     UI::{Accessibility::*, WindowsAndMessaging::*},
 };
@@ -22,6 +22,8 @@ struct Request {
     point: Option<[f64; 2]>,
     #[serde(default)]
     origin: Option<[f64; 2]>,
+    #[serde(default)]
+    drag: bool,
     #[serde(default)]
     manual: bool,
     #[serde(default)]
@@ -302,11 +304,38 @@ fn segment_intersects_rect(a: [f64; 2], b: [f64; 2], rect: [f64; 4]) -> bool {
     t0 <= t1
 }
 
+// Some renderers only build selectable lines after a text capability query.
+// Request the capability on press, without reading any text or selection.
+fn wake_text_provider(hit: &IUIAutomationElement) {
+    unsafe {
+        let Ok(kind) = hit.CurrentControlType() else { return };
+        if !is_text_container(kind)
+            || !hit.CurrentIsPassword().is_ok_and(|password| !password.as_bool())
+        {
+            return;
+        }
+        if get_text_pattern(hit).is_none() && kind == UIA_GroupControlTypeId {
+            // A paragraph may belong to a parent document's text provider.
+            let _ = hit.GetCurrentPattern(UIA_TextChildPatternId);
+        }
+    }
+}
+
 fn retrieve_with(automation: &IUIAutomation, request: &Request) -> Result<Reply, &'static str> {
     if request.wake {
         let window = HWND(request.window as *mut _);
         if request.window != 0 && unsafe { IsWindow(Some(window)).as_bool() } {
             wake_chromium_accessibility(window, request.point);
+            if source_current(request) && let Some([x, y]) = request.point {
+                let pt = POINT { x: x as i32, y: y as i32 };
+                unsafe {
+                    if GetAncestor(WindowFromPoint(pt), GA_ROOT) == window
+                        && let Ok(hit) = automation.ElementFromPoint(pt)
+                    {
+                        wake_text_provider(&hit);
+                    }
+                }
+            }
         }
         return Ok(Reply::status("woken"));
     }
@@ -368,11 +397,14 @@ fn is_interactive_non_text_control(kind: UIA_CONTROLTYPE_ID) -> bool {
         || kind == UIA_TreeItemControlTypeId
 }
 
-fn is_automatic_copy_text_control(kind: UIA_CONTROLTYPE_ID) -> bool {
-    kind == UIA_EditControlTypeId
-        || kind == UIA_DocumentControlTypeId
+fn is_text_container(kind: UIA_CONTROLTYPE_ID) -> bool {
+    kind == UIA_DocumentControlTypeId
         || kind == UIA_TextControlTypeId
         || kind == UIA_GroupControlTypeId
+}
+
+fn is_automatic_copy_text_control(kind: UIA_CONTROLTYPE_ID) -> bool {
+    kind == UIA_EditControlTypeId || is_text_container(kind)
 }
 
 // Automatic clipboard fallback follows selection-hook's proven gates:
@@ -663,6 +695,61 @@ impl SelectionContext {
 mod tests {
     use super::*;
 
+    // Run from test-selection-reader.ps1 on a private desktop. Exercise real
+    // cross-process UIA ranges without requiring a switch to the input desktop.
+    #[test]
+    #[ignore = "requires the isolated selection document probe"]
+    fn nested_group_owns_selection_inside_empty_document() {
+        use std::process::{Command, Stdio};
+        let exe = std::env::var_os("WINONE_SELECTION_DOCUMENT_PROBE").unwrap();
+        let mut child = Command::new(exe).arg("--document")
+            .stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
+        let mut lines = BufReader::new(child.stdout.take().unwrap()).lines();
+        let (_apartment, automation) = init_automation().unwrap();
+        for scenario in ["cold", "empty", "null", "full", "caret", "copy-only", "edit", "button", "password"] {
+            let request: Request = serde_json::from_str(&lines.next().unwrap().unwrap()).unwrap();
+            assert_eq!(request.pid, child.id());
+            let path = unsafe {
+                let root = automation.ElementFromHandle(HWND(request.window as *mut _)).unwrap();
+                let id = VARIANT::from("Paragraph");
+                let condition = automation.CreatePropertyCondition(UIA_AutomationIdPropertyId, &id).unwrap();
+                let paragraph = root.FindFirst(TreeScope_Descendants, &condition).unwrap();
+                if scenario == "cold" {
+                    wake_text_provider(&paragraph);
+                }
+                selection_path(&request, &automation, &root, paragraph)
+            };
+            if scenario == "password" {
+                assert_eq!(path.err(), Some("sensitive"));
+                writeln!(child.stdin.as_mut().unwrap(), "next").unwrap();
+                continue;
+            }
+            let path = path.unwrap();
+            let result = read_path_selection(&request, &path);
+            let context = SelectionContext { focus: None, paths: vec![path], pointer_paths: 1 };
+            assert_eq!(context.allows_copy(&request, &result), scenario == "copy-only", "{scenario}");
+            match scenario {
+                "cold" | "empty" | "null" | "full" => {
+                    let reply = result.unwrap();
+                    let expected = if scenario == "full" { "Before 选中的文字 after" } else { "选中的文字" };
+                    assert_eq!(reply.text.as_deref(), Some(expected), "{scenario}");
+                    assert!(!reply.rectangles.is_empty());
+                }
+                "caret" | "edit" => assert_eq!(result.err(), Some("empty")),
+                "copy-only" => {
+                    for other in [Request { drag: false, ..request }, Request { text_cursor: false, standard_cursor: true, ..request }] {
+                        let read = read_path_selection(&other, &context.paths[0]);
+                        assert!(!context.allows_copy(&other, &read));
+                    }
+                }
+                "button" => assert!(result.is_err()),
+                _ => unreachable!(),
+            }
+            writeln!(child.stdin.as_mut().unwrap(), "next").unwrap();
+        }
+        assert!(child.wait().unwrap().success());
+    }
+
     #[test]
     fn empty_focus_does_not_suppress_an_unsupported_pointer_target() {
         let mut failures = CandidateFailures::default();
@@ -694,6 +781,7 @@ mod tests {
             pid: 2,
             point: Some([20.0, 20.0]),
             origin: Some([10.0, 20.0]),
+            drag: true,
             manual: false,
             select_all: false,
             text_cursor: true,
@@ -757,6 +845,7 @@ mod tests {
         let request: Request = serde_json::from_str(r#"{"window":123,"pid":456,"point":[10,20]}"#).unwrap();
         assert!(!request.manual);
         assert!(!request.select_all);
+        assert!(!request.drag);
         assert!(!request.text_cursor);
         assert!(!request.cursor_sampled);
         assert!(!request.wake);
@@ -786,13 +875,30 @@ mod tests {
 }
 
 fn read_path_selection(request: &Request, path: &[IUIAutomationElement]) -> Result<Reply, &'static str> {
+    // Prefer the full document so a link cannot truncate a multi-paragraph
+    // selection. Virtual documents can instead publish ranges on a nested
+    // group. Check those from the widest to the narrowest, never past an Edit.
+    let Some((scope, kind)) = path.iter().enumerate().find_map(|(i, element)| {
+        let kind = unsafe { element.CurrentControlType() }.ok()?;
+        (kind == UIA_EditControlTypeId || kind == UIA_DocumentControlTypeId).then_some((i, kind))
+    }) else {
+        return read_text_controls(request, path.iter());
+    };
+    let result = read_text_controls(request, path[scope..].iter());
+    if scope == 0 || kind == UIA_EditControlTypeId || !matches!(result, Err("empty" | "unsupported" | "unavailable")) {
+        return result;
+    }
+    match read_text_controls(request, path[..scope].iter().rev()) {
+        Err("unsupported") => result,
+        nested => nested,
+    }
+}
+
+fn read_text_controls<'a>(request: &Request, elements: impl Iterator<Item = &'a IUIAutomationElement>) -> Result<Reply, &'static str> {
     unsafe {
         let diagnostics = std::env::var_os("WINONE_SELECTION_DIAGNOSTICS").is_some();
-        // Inline links can expose an empty or partial selection. Read from
-        // their nearest Edit/Document scope; never escape an empty Edit field.
-        let scope = path.iter().position(|element| element.CurrentControlType().is_ok_and(|kind|
-            kind == UIA_EditControlTypeId || kind == UIA_DocumentControlTypeId)).unwrap_or(0);
-        for element in path.iter().skip(scope) {
+        let mut empty_range = false;
+        for element in elements {
             let kind = element.CurrentControlType().map_err(|_| "unavailable")?;
             let pattern = get_text_pattern(element);
             if diagnostics {
@@ -801,15 +907,35 @@ fn read_path_selection(request: &Request, path: &[IUIAutomationElement]) -> Resu
                 eprintln!("selection control: pid={:?}, type={:?}, textPattern={}", element.CurrentProcessId(), element.CurrentControlType(), pattern.is_some());
             }
             if let Some(pattern) = pattern {
-                // A readable document is not necessarily a selection provider.
-                // Such controls still need their native copy command.
-                if pattern.SupportedTextSelection().map_err(|_| "unavailable")? == SupportedTextSelection_None {
-                    if kind == UIA_EditControlTypeId { return Err("unsupported") }
-                    continue;
-                }
-                let ranges = pattern.GetSelection().map_err(|_| "unavailable")?;
-                let count = ranges.Length().map_err(|_| "unavailable")?;
+                // Capability flags can lag a freshly mounted selection. Ask
+                // for explicit ranges first. S_OK + null is a legal absence
+                // of ranges, surfaced as Error::empty by windows-rs.
+                let ranges = match pattern.GetSelection() {
+                    Ok(ranges) => Some(ranges),
+                    Err(e) if e.code().is_ok() => None,
+                    Err(e) if e.code() == E_NOTIMPL || e.code().0 as u32 == UIA_E_NOTSUPPORTED => {
+                        if kind == UIA_EditControlTypeId { return Err("unsupported") }
+                        continue;
+                    }
+                    Err(_) => return Err("unavailable"),
+                };
+                let count = ranges.as_ref().map(|r| r.Length()).transpose().map_err(|_| "unavailable")?.unwrap_or(0);
                 if !(0..=32).contains(&count) { return Err("too_large") }
+                let Some(ranges) = ranges.filter(|_| count != 0) else {
+                    if pattern.SupportedTextSelection().is_ok_and(|value| value == SupportedTextSelection_None) {
+                        if kind == UIA_EditControlTypeId { return Err("unsupported") }
+                        continue;
+                    }
+                    // A virtual document can advertise selection support yet
+                    // return no ranges at all. Only a text drag can then use
+                    // the legacy / guarded copy path. A caret is a real range.
+                    if kind == UIA_DocumentControlTypeId {
+                        let drag = request.drag && request.text_cursor && request.origin.is_some() && request.point.is_some();
+                        return Err(if drag { "unsupported" } else { "empty" });
+                    }
+                    if kind == UIA_EditControlTypeId { return Err("empty") }
+                    continue;
+                };
                 let mut text = String::new();
                 let mut boxes = vec![];
                 for index in 0..count {
@@ -834,6 +960,7 @@ fn read_path_selection(request: &Request, path: &[IUIAutomationElement]) -> Resu
                 }
                 if text.trim().is_empty() {
                     if kind == UIA_EditControlTypeId || kind == UIA_DocumentControlTypeId { return Err("empty") }
+                    empty_range = true;
                     continue;
                 }
                 if let Some([x, y]) = request.point {
@@ -861,7 +988,7 @@ fn read_path_selection(request: &Request, path: &[IUIAutomationElement]) -> Resu
                 }
             }
         }
-        Err("unsupported")
+        Err(if empty_range { "empty" } else { "unsupported" })
     }
 }
 

@@ -71,9 +71,8 @@ func (c *ReaderClient) Close() error {
 	return nil
 }
 
-// Wake hints the warm reader to initialize a dormant Chromium/Electron
-// accessibility tree on mouse-down, before the user finishes dragging.
-// It runs only when the reader slot is idle and never blocks a real read.
+// Wake asks an idle reader to initialize the accessibility tree on mouse-down,
+// before the user finishes dragging.
 func (c *ReaderClient) Wake(ctx context.Context, window uintptr, pid uint32, point [2]int32) {
 	if c == nil || window == 0 || pid == 0 {
 		return
@@ -116,23 +115,29 @@ func (c *ReaderClient) readSelection(ctx context.Context, event Event, timeout t
 	case <-ctx.Done():
 		return Selection{}, ctx.Err()
 	}
-	request := buildReaderRequest(event)
-	result, err := c.queryWithRetry(ctx, request)
+	result, err := c.querySelection(ctx, event)
 	if err != nil {
 		return Selection{}, err
 	}
-	if !event.Keyboard && event.Kind != "manual" && result.Status == "empty" && ctx.Err() == nil {
-		// Low-level mouse-up fires before the target thread processes
-		// WM_LBUTTONUP and commits its double-click/drag selection. One brief
-		// re-query after letting the target message loop run avoids losing
-		// valid fast double-clicks and drags without touching the clipboard.
-		if sleepContext(ctx, 25*time.Millisecond) {
-			if retry, retryErr := c.queryWithRetry(ctx, request); retryErr == nil && retry.Status != "empty" {
-				result = retry
-			}
-		}
-	}
 	return finalizeSelection(ctx, event, result)
+}
+
+func (c *ReaderClient) querySelection(ctx context.Context, event Event) (Selection, error) {
+	request := buildReaderRequest(event)
+	result, err := c.queryWithRetry(ctx, request)
+	if err != nil || event.Keyboard || event.Kind == "manual" {
+		return result, err
+	}
+	// The hook can beat WM_LBUTTONUP or the first accessible text snapshot.
+	// Give a text drag the same single read-only retry as an empty selection.
+	// Only the latest response may authorize a clipboard operation.
+	if result.Status == "empty" || result.Status == "copyable" && event.Drag && event.TextCursor {
+		if !sleepContext(ctx, 25*time.Millisecond) {
+			return Selection{}, ctx.Err()
+		}
+		return c.queryWithRetry(ctx, request)
+	}
+	return result, nil
 }
 
 func (c *ReaderClient) queryWithRetry(ctx context.Context, request map[string]any) (Selection, error) {
@@ -372,6 +377,9 @@ func buildReaderRequest(event Event) map[string]any {
 		request["point"] = event.Point
 		if event.OriginValid {
 			request["origin"] = event.Origin
+			if event.Drag {
+				request["drag"] = true
+			}
 		}
 		if event.CursorSampled {
 			request["cursor_sampled"] = true

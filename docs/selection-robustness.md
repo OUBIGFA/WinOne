@@ -11,9 +11,10 @@
 ## 当前流程
 
 1. 在独立读取进程中核对前台窗口、进程、焦点和鼠标起止点的归属；检查候选路径的密码属性。来源失效或敏感字段立即停止。
-2. 按鼠标起点、终点、焦点收集并去重候选路径。优先读取明确的 UIA 选区；该路径没有选区能力时，再读取旧无障碍接口明确返回的选中文字。`Name`、`Value` 和整篇文档均不作为选区。
+2. 按鼠标起点、终点、焦点收集并去重候选路径。鼠标按下时，空闲读取器可先请求正文的文本接口，让按需加载的应用准备选区。读取时优先取文档提供的完整选区，文档没给出选文时再查命中路径上的段落和文本。遇到输入框就留在框内。该路径没有选区能力时，再读取旧无障碍接口明确返回的选中文字。`Name`、`Value` 和整篇文档均不作为选区。
 3. 读取器按实际目标记录失败状态。其他控件的空选区不覆盖目标的“接口不支持”。只有原生窗口代理、正文树尚未就绪时，保留有上限的结构事件等待；成功路径不等待。
 4. 自动触发的兼容复制回退遵循对象选择与手势门禁（2026-12-24 收紧）：
+   - 有些自绘文档声明支持选区，实际只返回空列表或空指针。此时，仅当用户确实拖动且按下或松开时出现文本光标，才允许进一步尝试兼容复制。复制前复用鼠标松开后的单次只读重查，以最新结果为准。只有插入光标的范围仍算空选区。
    - UIA `SelectionItemPattern` 已选对象项（无 `TextPattern` 的 `TreeItem`、`TabItem`、`DataItem`）及 MSAA `IAccessible::get_accSelection` 返回的非文本对象角色统一标记为 `non_text`，直接拒绝自动与手动复制回退，避免复制文件、树节点或表格行对象。
    - 桌面与任务栏壳层窗口（`Progman`、`WorkerW`、`Shell_TrayWnd`、`Shell_SecondaryTrayWnd`）在非 `IDC_IBEAM` 光标下的鼠标拖拽、双击不发起自动读取；`Shift+Click` 仅在无 `Ctrl`/`Alt` 修饰且同一窗口内存在前一次点击锚点时才识别为扩选。
    - 自动 `Ctrl+A` 仅允许 UIA/MSAA 只读选区读取，绝不合成复制按键；鼠标操作命中滚动条、滑块、标题栏、标签页、按钮、表头、菜单、工具栏、树控件等交互控件，或呈缩放/自定义非标准光标时，均不进入自动复制回退。
@@ -35,6 +36,7 @@ MyGo 0.9.0 的基础输入框与可选段落原先只接受 `Ctrl+C`。在共享
 
 - `build/test-selection.ps1`：离线检查手势、复制键、组合键释放、用户并发复制/剪切识别、手动意图与鼠标来源传递、读取取消和子进程回收，以及 Host 的选区会话与诊断。
 - `build/build-selection.ps1`：读取决策回归与 Rust 读取器编译。已用旧逻辑复现焦点结果覆盖目标的问题。
+- 在私有桌面运行 `build/test-selection-reader.ps1 -DocumentOnly`，配合独立的 `-OutputDirectory` 和本地工具链，检查跨进程文档与段落选区、延迟加载、复制资格和敏感字段。该模式不切换前台，不发送复制键。
 - `build/test-native-ui.ps1 -Modules desktop-mygo -Packages github.com/egoist/mygo/ui -Run '^TestWinOneStandardCopy'`：真实组件的内存渲染，覆盖精确跨段选区、输入内容不变、原复制键、空选区及密码。旧实现复现不响应标准复制键，第一次接入还暴露只复制末段的问题；最终由共享派发统一处理。
 
 Go 协议测试的独立测试程序在 `TestMain` 先处理读取协议，避免递归运行整套测试和污染 JSON 输出。协议断言使用测试专用启动预算，产品 1.5 秒读取超时未放宽；取消与挂起进程树仍单独验证。
@@ -51,7 +53,10 @@ Go 协议测试的独立测试程序在 `TestMain` 先处理读取协议，避�
 
 ## 对照来源
 
-仅核对接口行为，没有引入 AyuGram 源码或新的第三方依赖。
+仅核对接口行为，没有引入上游源码或新的第三方依赖。
+
+- [Cherry Studio 2.2.12](https://github.com/CherryHQ/cherry-studio/blob/v2.2.12/src/main/services/selection/SelectionService.ts) 使用 [selection-hook 2.1.2](https://github.com/0xfullex/selection-hook/blob/v2.1.2/src/windows/core/engine.cc)，依次尝试 UIA、旧无障碍接口与受限的兼容复制。
+- OpenCode 桌面端的 [Rune 文本接口](https://github.com/anomalyco/rune/blob/68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd/crates/rune-a11y/src/windows/text_move.rs) 可以在文档支持选区时返回空指针。[文本节点加载条件](https://github.com/anomalyco/rune/blob/68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd/crates/rune-a11y/src/windows/wrapper.rs) 说明了哪些接口查询会请求生成正文行。
 
 - [AyuGram 7.2.9 消息列表实现](https://github.com/AyuGram/AyuGramDesktop/blob/d4b7546e77f93ac4c9bb53a3fcf7e9ffbbecf1b5/Telegram/SourceFiles/history/history_inner_widget.cpp)：消息角色、复制命令与复制限制。
 - [Qt 标准快捷键](https://doc.qt.io/qt-6/qkeysequence.html#standard-shortcuts)：Windows Copy 的 `Ctrl+C` 和 `Ctrl+Ins`。
