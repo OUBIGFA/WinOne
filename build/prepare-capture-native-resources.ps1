@@ -2,16 +2,16 @@ param([string]$Downloader,[switch]$BuildDependencies,[string]$VcpkgExe)
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 $sourceRoot=Join-Path $root 'dist/resources/sources'
-$source=Join-Path $sourceRoot 'Tools3000-v1.4.11'
+$source=Join-Path $sourceRoot 'Tools3000-v1.7.25'
 $lock=Get-Content -LiteralPath (Join-Path $root 'third_party/tools3000/source.json') -Raw -Encoding utf8|ConvertFrom-Json
-$archive=Join-Path $sourceRoot 'Tools3000-v1.4.11.tar.gz'
+$archive=Join-Path $sourceRoot 'Tools3000-v1.7.25.tar.gz'
 & (Join-Path $PSScriptRoot 'assert-temporary-path.ps1') -Path $source -ReusableCache
 New-Item -ItemType Directory -Force -Path $sourceRoot|Out-Null
 if(-not(Test-Path -LiteralPath $source)){
     if(-not(Test-Path -LiteralPath $archive)){
         if(-not $Downloader){$found=Get-Command aria2-next -ErrorAction SilentlyContinue;if($found){$Downloader=$found.Source}}
         if(-not $Downloader){throw 'Pass the aria2-next downloader path to prepare the pinned community source'}
-        & $Downloader -d $sourceRoot -o 'Tools3000-v1.4.11.tar.gz' --auto-file-renaming=false --allow-overwrite=true $lock.archiveURL
+        & $Downloader -d $sourceRoot -o 'Tools3000-v1.7.25.tar.gz' --auto-file-renaming=false --allow-overwrite=true $lock.archiveURL
         if($LASTEXITCODE){throw 'Community source download failed'}
     }
     if((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant() -ne $lock.archiveSHA256){throw 'Community source archive checksum differs; preserve it for inspection'}
@@ -55,7 +55,7 @@ if($BuildDependencies){
         $env:VCPKG_MAX_CONCURRENCY='4';$env:VCPKG_DISABLE_METRICS='1'
         foreach($folder in @($env:VCPKG_DOWNLOADS,$env:X_VCPKG_REGISTRIES_CACHE,(Join-Path $workingCache 'binary'))){New-Item -ItemType Directory -Force -Path $folder|Out-Null}
         & $VcpkgExe install --triplet=x64-windows-winone "--overlay-triplets=$(Join-Path $workingRoot 'build/capture-native-triplets')" `
-            "--x-manifest-root=$(Join-Path $workingRoot 'dist/resources/sources/Tools3000-v1.4.11')" "--x-install-root=$workingCache/installed" `
+            "--x-manifest-root=$(Join-Path $workingRoot 'dist/resources/sources/Tools3000-v1.7.25')" "--x-install-root=$workingCache/installed" `
             "--x-buildtrees-root=$workingCache/buildtrees" "--x-packages-root=$workingCache/packages" --disable-metrics
         if($LASTEXITCODE){throw 'Pinned native dependency build failed'}
     } finally {

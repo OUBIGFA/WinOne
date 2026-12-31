@@ -323,9 +323,14 @@ func (t *task) direct(ctx context.Context) error {
 	}
 	public := options.RelayAddress == "" && options.RelayAddress6 == "" && !options.OnlyLocal && options.IP == ""
 	if public {
-		relays := publicrelay.Relays()
+		// Keep croc's relay snapshot inside the transfer workspace.
+		resolver := publicrelay.Resolver{CacheFile: filepath.Join(t.spec.DataDir, "relay-directory.json")}
+		directory, err := resolver.Resolve(ctx)
+		if err != nil {
+			return err
+		}
+		relays := directory.Addresses
 		var index int
-		var err error
 		if options.SharedSecret == "" {
 			index, _, err = publicrelay.SelectFirst(ctx, relays, publicrelay.ProbeTimeout, tcp.MeasureServerLatencyContext)
 			if err == nil {
@@ -339,6 +344,9 @@ func (t *task) direct(ctx context.Context) error {
 		}
 		options.RelayAddress = relays[index]
 		options.PublicRelay = true
+		if !options.IsSender {
+			options.RelayCandidates = directory.Candidates(options.SharedSecret)
+		}
 	} else if options.SharedSecret == "" {
 		var err error
 		options.SharedSecret, err = codephrase.Generate()

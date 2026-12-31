@@ -44,7 +44,8 @@ wire protocol.
   Only `AllowedIPs` is populated; the optional preshared key stays zero.
 - `tailcat_test.go`: includes croc's client revocation regression test.
 - `croc_compat_test.go`: verifies historical connection blobs, 64-bit region
-  IDs, numeric JSON display, and peer configuration compatibility.
+  IDs, numeric JSON display, peer configuration compatibility, and TCP draining
+  against the live Tailscale/gVisor netstack.
 
 `SOURCE_HASHES.sha256` records SHA-256 hashes of the exact original upstream
 files before local patches. These hashes retain the snapshot's provenance;
@@ -58,9 +59,29 @@ b35b0c74dd88209210756d72e0c9413b8f53078cdf8c57d7cf3b569336fa6af3  tailcat.go
 9c188c59c09aa67ab5d96d2c95eeeadc46e5e6258a9ef52a648d87464fe6e91b  pickregion_js.go
 ```
 
-Croc uses stable `tailscale.com v1.104.1` instead of Tailcat's pre-release
-Tailscale pseudo-version, requiring Go 1.27.1 or newer. The gVisor dependency
-remains pinned at `v0.0.0-20260926034703-66ed76bcb72f`.
+Croc uses the stable Tailscale module pinned in `go.mod` instead of Tailcat's
+pre-release Tailscale pseudo-version. The root `go.mod` records the required Go
+version. The gVisor dependency is pinned to the Go-compatible snapshot at
+`v0.0.0-20261207201845-820ace4e285a` from its `go` branch. The next snapshot
+includes the [netip migration](https://github.com/google/gvisor/commit/1c5e804fd9196ade0ceffe6c073a39d6fc5c9889),
+which removes APIs used by Tailscale v1.106.5. Recheck newer snapshots when
+Tailscale adopts the new netstack API.
+
+For Go dependency updates, select a compatible snapshot from gVisor's `go` branch
+after a broad upgrade. Its default branch uses Bazel and lacks generated files
+required by standard Go builds; `@latest` can select that incompatible source tree.
+
+```bash
+GOWORK=off go get -u -v ./...
+GOWORK=off go get gvisor.dev/gvisor@820ace4e285a
+GOWORK=off go mod tidy
+```
+
+Review the resulting versions to ensure the branch selection did not downgrade
+Tailscale or other dependencies. Check native tests, the focused race tests, and
+release cross-builds before keeping an updated snapshot. Croc's TCP draining
+also depends on Tailscale's private `ipstack` field and gVisor's
+`Stack.RegisteredEndpoints`; build checks alone do not validate that path.
 
 ## Updating
 

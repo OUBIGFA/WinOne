@@ -37,10 +37,14 @@ await adapt('src/capture/CursorOverlay.cpp', [
 ]);
 
 await adapt('src/ocr/OcrEngine.cpp', [
+    ['#include <opencv2/objdetect.hpp>\n#include <opencv2/objdetect/barcode.hpp>', ''],
+    ['std::vector<OcrEngineSource> buildDeepOcrEngineSources(', '#if 0 // Only used by the upstream DeepOCR path.\nstd::vector<OcrEngineSource> buildDeepOcrEngineSources('],
+    ['std::wstring formatSingleOcrSourceShortName(', '#endif\nstd::wstring formatSingleOcrSourceShortName('],
+    ['#include <ZXing/ReadBarcode.h>', '#include <ReadBarcode.h>'],
     ['#include "ocr/OcrEngine.h"', '#include "ocr/OcrEngine.h"\n#include "community_hooks.h"\n#include "barcode.h"'],
     ['bool OcrEngine::isAvailable() const {', 'bool OcrEngine::isAvailable() const {\n    return winone::community::ocrAvailable();\n#if 0'],
     ['bool OcrEngine::initialize() {', '#endif\n}\n\nbool OcrEngine::initialize() {\n    return winone::community::ocrAvailable();\n#if 0'],
-    ['    return isAvailable();\n}', '    return isAvailable();\n#endif\n}'],
+    ['    LOG_DEBUG("OcrEngine: deferred WinRT Windows.Media.Ocr probe until first use");\n    return true;\n}', '    return isAvailable();\n#endif\n}'],
     ['std::vector<OcrResult> OcrEngine::extractText(const cv::Mat& image, const std::string& scriptModeOverride) {',
      'std::vector<OcrResult> OcrEngine::extractText(const cv::Mat& image, const std::string& scriptModeOverride) {\n    (void)scriptModeOverride;\n    return winone::community::ocr(image);\n#if 0'],
     ['OcrPageExtraction OcrEngine::extractPage(const cv::Mat& image, const std::string& scriptModeOverride) {',
@@ -48,14 +52,60 @@ await adapt('src/ocr/OcrEngine.cpp', [
     ['std::string OcrEngine::recognizeToText(', '#endif\n}\n\nstd::string OcrEngine::recognizeToText('],
 ]);
 
+// Keep the upstream multi-pass search and final downscaled quiet zone. Use
+// WinOne's decoder for that last pass too, avoiding objdetect's DNN runtime.
+{
+    const file = 'src/ocr/OcrEngine.cpp';
+    const text = prepared.get(file).toString('utf8');
+    const helper = text.indexOf('        auto appendOpenCvDecoded =');
+    const zxing = text.indexOf('        auto runZxingPass =', helper);
+    const fallback = text.indexOf('            const cv::Point2f fbOffset(', zxing);
+    const end = text.indexOf('        const auto elapsedMs =', fallback);
+    if (helper < 0 || zxing < 0 || fallback < 0 || end < 0) throw Error('Barcode fallback changed');
+    prepared.set(file, Buffer.from(text.slice(0, helper) + text.slice(zxing, fallback) + `            if (runZxingPass(fbPadded, fbInvScale, fbPad, {0.0f, 0.0f},
+                             ZXing::Binarizer::GlobalHistogram, ZXing::BarcodeFormat::Any)) {
+                hitLayer = "L3-zxing";
+            }
+        }
+
+` + text.slice(end)));
+}
 // Pin language menus read the active shared OCR's state, without constructing
 // four unused OpenCV networks merely to ask which model generation is present.
-for (const relative of ['src/capture/PinWindowInput.cpp', 'src/capture/PinWindowOcr.cpp']) {
+for (const relative of ['src/capture/PinWindowInput.cpp', 'src/capture/PinWindowOcr.cpp',
+    'src/capture/PinWindowRender.cpp', 'src/capture/PinWindowTranslate.cpp',
+    'src/capture/PinWindowContextMenuActions.cpp', 'src/capture/TransientResultOverlay.cpp',
+    'src/ocr/OcrResultWindowWorkbench.cpp']) {
     let text = prepared.get(relative).toString('utf8');
     text = text.replace('#include "ocr/DeepOcrEngine.h"', '#include "ocr_model_state.h"');
-    text = text.replaceAll('tools3000::ocr::DeepOcrEngine::instance()', 'winone::community::ocrModelState()');
+    text = text.replace(/(?:tools3000::ocr::)?DeepOcrEngine::instance\(\)/g, 'winone::community::ocrModelState()');
+    // Model deployment belongs to the WinOne installer. These upstream
+    // windows can re-run recognition, but cannot fetch a second engine.
+    if (text.includes('engine.startModelDownload(')) {
+        const start = text.indexOf('    if (!st.downloading) {', text.indexOf('::triggerDeepOcrUpgrade() {'));
+        const end = text.indexOf('    m_waitingDeepOcrUpgrade = true;', start);
+        if (start < 0 || end < 0) throw Error('OCR upgrade action changed: ' + relative);
+        const close = text.indexOf('\n}', end);
+        text = text.slice(0, start) + (relative.includes('Workbench') ? '    return false;' : '') + text.slice(close);
+    }
     prepared.set(relative, Buffer.from(text));
 }
+// Forward the actual start of the shared OCR job. The bundled engine does
+// not report DeepOCR's model-download, CPU or script-refinement stages.
+{
+    const file = 'src/capture/PinMemoryGovernor.cpp';
+    const text = prepared.get(file).toString('utf8');
+    const start = text.indexOf('                struct StageGuard {');
+    const end = text.indexOf('                if (customExtractorCopy)', start);
+    if (start < 0 || end < 0) throw Error('Pin OCR scheduler changed');
+    prepared.set(file, Buffer.from(text.slice(0, start)
+        + '                if (currentJob.onStage) currentJob.onStage(tools3000::ocr::OcrRecognitionStage::DeepMultiLineRecognizing, 0, {});\n'
+        + text.slice(end)));
+}
+await adapt('src/capture/PinWindowOcr.cpp', [
+    ['        tools3000::ocr::formatOcrStageFeedback(stage, count, detail, zh, msgW, badgeW);',
+     '        msgW = zh ? L"正在识别…" : L"Recognizing…";'],
+]);
 await adapt('src/ocr/OcrEngine.cpp', [
     ['#include "ocr/DeepOcrEngine.h"', '// Recognition and lifetime are owned by WinOne.'],
     ['    DeepOcrEngine::instance().shutdown();', '    // Shared OCR is shut down by the Host, not by a pin window.'],
@@ -107,83 +157,7 @@ namespace Util { ${gdi} }
     prepared.set('winone/snow_display.h',Buffer.from(header));
     prepared.set('src/capture/WinOneDisplay.cpp',Buffer.from(adapted));
 }
-await adapt('src/capture/ScrollCapture.h', [
-    ['    cv::Mat m_lastFrame;', `    cv::Mat m_lastFrame;
-    int winoneRowsBelow = 0;
-    bool winonePrepend(const cv::Mat& frame, const ScrollFrameTransition& reverse);`],
-]);
-await adapt('src/capture/ScrollCapture.cpp', [
-    ['        appendFrame(frame, nullptr);\n        std::string fatalErr;', `        if (!m_lastFrame.empty()) {
-            const auto transition = analyzeFrameTransition(m_lastFrame, frame);
-            if (transition.isBackwardScroll) {
-                if (!winonePrepend(frame, analyzeFrameTransition(frame, m_lastFrame))) m_lastTooFastTickMs.store(GetTickCount64());
-                return;
-            }
-        }
-        appendFrame(frame, nullptr);
-        std::string fatalErr;`],
-    ['void ScrollCapture::clearStorage() {\n    std::lock_guard<std::recursive_mutex> lock(m_captureMutex);', `void ScrollCapture::clearStorage() {
-    std::lock_guard<std::recursive_mutex> lock(m_captureMutex);
-    winoneRowsBelow = 0;`],
-    ['                    } else if (tr.isBackwardScroll) {\n                        // 用户手动向上回滚或触底弹性回弹：静默忽略，绝不误报「滚动过快」也不污染末帧基准', `                    } else if (tr.isBackwardScroll) {
-                        const auto reverse = analyzeFrameTransition(frame, lastRef);
-                        if (!winonePrepend(frame, reverse)) {
-                            m_lastTooFastTickMs.store(GetTickCount64(), std::memory_order_release);
-                            continue;
-                        }`],
-    ['void ScrollCapture::appendFrame(const cv::Mat& frame, const ScrollFrameTransition* precomputed) {', `bool ScrollCapture::winonePrepend(const cv::Mat& frame, const ScrollFrameTransition& reverse) {
-    if (!reverse.matched || reverse.isUnchanged || reverse.isBackwardScroll || reverse.scrollDelta < 4) return false;
-    std::unique_lock<std::recursive_mutex> lock(m_captureMutex);
-    if (frame.size() != m_lastFrame.size() || frame.type() != m_lastFrame.type()) return false;
-    const int currentTop = m_totalRows.load() - frame.rows - winoneRowsBelow;
-    const int growth = std::max(0, reverse.scrollDelta - currentTop);
-    if (!growth) {
-        winoneRowsBelow += reverse.scrollDelta;
-        m_lastFrame = frame.clone();
-        return true;
-    }
-    const int header = reverse.stickyTopRows;
-    if (header < 0 || header + growth + reverse.stickyBottomRows > frame.rows || m_frameCount.load() >= m_options.maxFrames) return false;
-    const std::size_t stride = static_cast<std::size_t>(frame.cols) * frame.elemSize();
-    const std::size_t bytes = stride * growth;
-    if (m_options.maxOutputBytes && bytes + m_segmentBytes > m_options.maxOutputBytes) return false;
-    auto first = frame.rowRange(0, header + growth).clone();
-    if (!m_spilledSegments.empty() || (m_options.maxInMemoryStagingBytes && m_residentSegmentBytes + bytes > m_options.maxInMemoryStagingBytes)) {
-        if (!spillResidentSegments() || m_spilledSegments.empty() || m_spilledSegments.front().rows <= header) return false;
-        if (!appendSpilledSegment(first)) return false;
-        m_spilledSegments.front().offset += header * stride;
-        m_spilledSegments.front().rows -= header;
-        std::rotate(m_spilledSegments.begin(), m_spilledSegments.end() - 1, m_spilledSegments.end());
-    } else {
-        if (m_segments.empty() || m_segments.front().rows <= header) return false;
-        m_segments.front() = m_segments.front().rowRange(header, m_segments.front().rows).clone();
-        m_segments.insert(m_segments.begin(), first);
-        m_residentSegmentBytes += bytes;
-    }
-    winoneRowsBelow += reverse.scrollDelta;
-    m_segmentBytes += bytes;
-    m_totalRows.fetch_add(growth);
-    m_lastFrame = frame.clone();
-    const auto count = m_frameCount.fetch_add(1) + 1;
-    auto progress = m_progressCb;
-    lock.unlock();
-    if (progress) progress(frame, count);
-    return true;
-}
-
-void ScrollCapture::appendFrame(const cv::Mat& frame, const ScrollFrameTransition* precomputed) {`],
-    ['        const ScrollFrameTransition& tr = precomputed ? *precomputed : (localTr = analyzeFrameTransition(m_lastFrame, frame));', `        auto tr = precomputed ? *precomputed : (localTr = analyzeFrameTransition(m_lastFrame, frame));
-        if (winoneRowsBelow && tr.matched && !tr.isUnchanged && !tr.isBackwardScroll && tr.scrollDelta > 0) {
-            if (tr.scrollDelta <= winoneRowsBelow) {
-                winoneRowsBelow -= tr.scrollDelta;
-                m_lastFrame = frame.clone();
-                return;
-            }
-            tr.scrollDelta -= winoneRowsBelow;
-            tr.lowerStartRow += winoneRowsBelow;
-        }`],
-    ['    m_totalRows.fetch_add(remaining, std::memory_order_acq_rel);', '    winoneRowsBelow = 0;\n    m_totalRows.fetch_add(remaining, std::memory_order_acq_rel);'],
-]);
+// ScrollCapturePan now owns reverse stitching, deduplication and spill storage.
 await adapt('src/capture/MarkupEngine.h', [
     ['    void pushUndoSnapshot();', `    void pushUndoSnapshot();
     void winoneApplyGroup(const MarkupSnapshot& snapshot) {
@@ -198,12 +172,19 @@ await adapt('src/capture/CaptureOverlay.h', [
     void setWinOneDelivery(WinOneDelivery callback) { m_winoneDelivery = std::move(callback); }
     void setWinOneCanvasOwner(std::function<bool()> callback) { m_winoneCanvasOwner = std::move(callback); }
     HWND winoneWindow() const { return m_hwnd; }
+    void winoneShowCanvas(bool show) {
+        if (!show) stopFocusRetryTimer();
+        showOrHideSecondaryWindows(show);
+        ShowWindow(m_hwnd, show ? SW_SHOW : SW_HIDE);
+    }
     CaptureState& winoneState() { return m_state; }
     void winoneInvalidate() { m_renderer.markMarkupDirty(); m_renderer.invalidate(); }
     bool winoneRefreshPixels() { return m_renderer.updateScreenBitmap(m_state.frozenScreen); }
     bool winoneRefreshPixelsFrom(const cv::Mat& image) { return m_renderer.updateScreenBitmap(image); }
     bool winoneResizeRenderSurface(UINT width, UINT height, float scale) {
-        const auto target = m_renderer.getRenderTarget();
+        Microsoft::WRL::ComPtr<ID2D1HwndRenderTarget> target;
+        auto* surface = m_renderer.getRenderTarget();
+        if (!surface || FAILED(surface->QueryInterface(IID_PPV_ARGS(&target)))) return false;
         return target && SUCCEEDED(target->Resize(D2D1::SizeU(width, height))) && m_renderer.updateDpiScale(scale);
     }
     bool isOverlayVisible() const {`],
@@ -251,8 +232,8 @@ await adapt('src/capture/CaptureState.h', [
     cv::Mat frozenScreen;`],
 ]);
 
-await adapt('src/capture/CaptureOverlay.cpp', [
-    ['#include "capture/CursorOverlay.h"', '#include "capture/CursorOverlay.h"\n#include "snow_display.h"'],
+await adapt('src/capture/CaptureOverlayMultiMonitor.cpp', [
+    ["#include \"capture/CaptureOverlay.h\"", "#include \"capture/CaptureOverlay.h\"\n#include \"snow_display.h\""],
     ['    HDC hdcScreen = GetDC(nullptr);', `    ::ScreenCapture::dropCachedFrames();
     auto displayPixels = ::ScreenCapture::capture(x, y, w, h);
     if (displayPixels.size() == static_cast<size_t>(w) * h * 4) {
@@ -260,36 +241,60 @@ await adapt('src/capture/CaptureOverlay.cpp', [
         return true;
     }
     HDC hdcScreen = GetDC(nullptr);`],
-    ['void CaptureOverlay::confirmSelection(CaptureCompletion completion) {', `void CaptureOverlay::confirmSelection(CaptureCompletion completion) {
-    if (m_state.winoneBeforeOutput && !m_state.winoneBeforeOutput()) return;`],
-    ['void CaptureOverlay::shutdown() {', 'void CaptureOverlay::shutdown() {\n    m_input.shutdownDetection();'],
     ['bool CaptureOverlay::freezeScreen() {\n    releaseFrozenSurface();', `bool CaptureOverlay::freezeScreen() {
     releaseFrozenSurface();
     // Only the separately built private-desktop probe exports this provider.
     using Fixture = bool(*)(void*);
     if (auto fixture = reinterpret_cast<Fixture>(GetProcAddress(GetModuleHandleW(nullptr), "WinOneNativeCaptureFixture")))
         return fixture(&m_state.frozenScreen);`],
-    ['    CaptureRegion region{x1 + offsetX, y1 + offsetY, w, h, m_state.cornerRadius};', `    CaptureRegion region{x1 + offsetX, y1 + offsetY, w, h, m_state.cornerRadius};
+]);
+// Restored desktop frames belong to the normal selection canvas. A modeless
+// pin is sized to the work area and would turn a full desktop into a long image.
+await adapt('src/capture/CaptureOverlay.h', [
+    ['RecordScopeMode initialRecordScope = RecordScopeMode::Region);',
+     'RecordScopeMode initialRecordScope = RecordScopeMode::Region, const cv::Mat& restoredScreen = {});'],
+]);
+await adapt('src/capture/CaptureOverlay.cpp', [
+    ['RecordScopeMode initialRecordScope) {', 'RecordScopeMode initialRecordScope, const cv::Mat& restoredScreen) {'],
+    ['if (self->m_state.state.load() == OverlayState::Idle || self->m_state.hoverMenu.modalDialogActive ||',
+     'if (!self->isOverlayVisible() || self->m_state.state.load() == OverlayState::Idle || self->m_state.hoverMenu.modalDialogActive ||'],
+    ['const auto freezeStarted = std::chrono::steady_clock::now();\n    if (!freezeScreen()) {',
+     `const auto freezeStarted = std::chrono::steady_clock::now();
+    if (!restoredScreen.empty()) {
+        releaseFrozenSurface();
+        m_state.frozenScreen = restoredScreen;
+    } else if (!freezeScreen()) {`],
+    ['    m_state.isMarkupToolActive = true;\n\n    // 尽量保持在贴图', '    m_state.isMarkupToolActive = false;\n\n    // 尽量保持在贴图'],
+    ['void CaptureOverlay::confirmSelection(CaptureCompletion completion) {', `void CaptureOverlay::confirmSelection(CaptureCompletion completion) {
+    if (m_state.winoneBeforeOutput && !m_state.winoneBeforeOutput()) return;`],
+    ['void CaptureOverlay::shutdown() {', 'void CaptureOverlay::shutdown() {\n    m_input.shutdownDetection();'],
+
+    ['    CaptureRegion region{x1 + offsetX, y1 + offsetY, w, h, collage ? 0.0f : m_state.cornerRadius};', `    CaptureRegion region{x1 + offsetX, y1 + offsetY, w, h, collage ? 0.0f : m_state.cornerRadius};
     // Keep editor completion callbacks intact when Host rejects a delivery.
     // Pin edits are owned by PinWindow and retain its normal completion path.
+    auto finishWinOne = [this](bool trimMemory) {
+        syncCaptureTextEditingBridge(false);
+        m_state.state = OverlayState::Idle;
+        ReleaseCapture();
+        ShortcutHintOverlay::instance().hide();
+        cleanupAfterDelivery(trimMemory);
+    };
     if (m_winoneRecording && m_state.mode == OverlayMode::RecordRegion) {
         if (!m_winoneRecording(region, m_state.recordSetup)) return;
-        cleanupAfterDelivery(false);
-        ShortcutHintOverlay::instance().hide();
+        finishWinOne(false);
         return;
     }
     if (m_winoneDelivery && m_state.mode != OverlayMode::RecordRegion && m_winoneCanvasOwner && m_winoneCanvasOwner()) {
         const cv::Mat& shown = m_state.winoneShowTranslated && !m_state.winoneTranslated.empty()
             ? m_state.winoneTranslated : cropped;
         if (!m_winoneDelivery(region, shown, completion)) return;
-        cleanupAfterDelivery(true);
-        ShortcutHintOverlay::instance().hide();
+        finishWinOne(true);
         return;
     }`],
     ['void CaptureOverlay::resetTransientOverlayState() {', 'void CaptureOverlay::resetTransientOverlayState() {\n    m_state.winoneScrollReady = false;\n    m_state.winoneLiveCapture = false;\n    m_state.winoneMoveTool = false;\n    m_state.winoneRegionTool = false;\n    m_state.winoneProgress = -1;\n    m_state.winoneProgressText.clear();\n    m_state.winoneTranslated.release();\n    m_state.winoneShowTranslated = false;'],
-    ['            return self->m_input.handleMessage(hwnd, msg, wParam, lParam);', `            if (self->m_state.winoneCollectionInput && self->m_state.winoneCollectionInput(hwnd,msg,wParam,lParam)) return 0;
+    ['            return self->m_input.handleMessage(primaryHwnd, msg, wParam, forwardedLParam);', `            if (self->m_state.winoneCollectionInput && self->m_state.winoneCollectionInput(primaryHwnd,msg,wParam,forwardedLParam)) return 0;
             const bool wasSelecting = self->m_state.state.load() == OverlayState::Selecting;
-            const auto result = self->m_input.handleMessage(hwnd, msg, wParam, lParam);
+            const auto result = self->m_input.handleMessage(primaryHwnd, msg, wParam, forwardedLParam);
             if (msg == WM_LBUTTONUP && wasSelecting && self->m_state.state.load() == OverlayState::Selected && self->m_state.winoneSelected)
                 self->m_state.winoneSelected();
             return result;`],
@@ -308,10 +313,10 @@ await adapt('src/capture/CaptureOverlay.cpp', [
     prepared.set(relative, Buffer.from(text.slice(0, begin) + body + text.slice(end)));
 }
 {
-    const relative = 'src/capture/ScrollCaptureOverlay.cpp';
+    const relative = 'src/capture/ScrollCaptureOverlayControlBar.cpp';
     let text = prepared.get(relative).toString('utf8');
     const begin = text.indexOf('    const std::array<RECT, 10> candidates = {');
-    const end = text.indexOf('\n    RECT chosen = candidates.back();', begin);
+    const end = text.indexOf('\n        chosen = candidates.back();', begin);
     if (begin < 0 || end < 0) throw Error('Community scrolling toolbar placement changed');
     text = text.slice(0, begin) + `    // Keep every candidate centered on the captured picture. Only screen
     // clamping may move it horizontally; avoid covering the capture if possible.
@@ -329,22 +334,17 @@ await adapt('src/capture/CaptureOverlay.cpp', [
 await adapt('src/capture/WindowElementDetector.h', [
     ['    ~WindowElementDetector();', '    ~WindowElementDetector();\n    void shutdown();'],
 ]);
+{
+    const file = 'src/core/utils/OutOfProcessFileDialog.cpp';
+    const text = prepared.get(file).toString('utf8');
+    const first = text.indexOf('    // 严格白名单');
+    const last = text.indexOf('    return buf;', first);
+    if (first < 0 || last < 0) throw Error('File-dialog host check changed');
+    prepared.set(file, Buffer.from(text.slice(0, first) +
+        '    if (filenameLower != L"winone.capture.exe" && filenameLower != L"winone.nativecapture.probe.exe") return {};\n' + text.slice(last)));
+}
 await adapt('src/core/utils/OutOfProcessFileDialog.cpp', [
-    ['            1, &hProcess, FALSE, 250, QS_SENDMESSAGE | QS_PAINT);', '            1, &hProcess, FALSE, 250, QS_ALLINPUT);'],
-    ['        while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE | PM_QS_SENDMESSAGE | PM_QS_PAINT)) {', `        // Cross-process ownership attaches the dialog and capture input queues.
-        // Drain every message category, including hardware input and internal
-        // activation events; posted-message-only tests cannot detect starvation.
-        while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) {
-            if (msg.message == WM_QUIT) {
-                TerminateProcess(hProcess, ERROR_CANCELLED);
-                WaitForSingleObject(hProcess, 5000);
-                PostQuitMessage(static_cast<int>(msg.wParam));
-                return;
-            }
-            // Keep modal-owner actions blocked without leaving their input in
-            // the shared queue. Other windows and Host timers remain responsive.
-            if (msg.hwnd == modalOwner && ((msg.message >= WM_KEYFIRST && msg.message <= WM_KEYLAST) ||
-                (msg.message >= WM_MOUSEFIRST && msg.message <= WM_MOUSELAST))) continue;`],
+    // Upstream pumps QS_ALLINPUT and disables the modal owner while waiting.
     ['    STARTUPINFOW si{};', `    struct OwnedDialogJob { HANDLE handle = CreateJobObjectW(nullptr, nullptr); ~OwnedDialogJob() { if (handle) CloseHandle(handle); } } childJob;
     JOBOBJECT_EXTENDED_LIMIT_INFORMATION limits{};
     limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
@@ -368,22 +368,12 @@ await adapt('src/capture/WindowElementDetector.cpp', [
 await adapt('src/capture/CaptureInput.h', [
     ['    void endDetectionSession();', '    void endDetectionSession();\n    void shutdownDetection() { m_elementDetector.shutdown(); }'],
 ]);
-// Advance the existing damped spring three stable steps per frame. Increasing
-// dt instead would destabilize its Euler integration during rapid retargets.
-await adapt('src/capture/CaptureInputKeyboard.cpp', [
-    ['                        float force = -k * (pos - target) - d * vel;\n                        vel += force * dt;\n                        pos += vel * dt;',
-     `                        for (int step = 0; step < 3; ++step) {
-                            const float force = -k * (pos - target) - d * vel;
-                            vel += force * dt;
-                            pos += vel * dt;
-                        }`],
-]);
 await adapt('src/core/utils/WinUtils.h', [
     ['    static bool isWindowVisibleOnCurrentDesktop(HWND hwnd);',
      '    static bool isWindowVisibleOnCurrentDesktop(HWND hwnd);\n    static void releaseThreadDesktopManager();'],
 ]);
 {
-    const relative = 'src/core/utils/WinUtils.cpp';
+    const relative = 'src/core/utils/WinUtilsWindowDwm.cpp';
     let text = prepared.get(relative).toString('utf8').replace(/\r\n/g, '\n');
     const first = text.indexOf('    struct ThreadLocalVdm {');
     const last = text.indexOf('    thread_local ThreadLocalVdm tlsVdm;', first);
@@ -410,29 +400,22 @@ await adapt('src/capture/WindowElementDetector.cpp', [
 
 // Do not report a successful capture of fabricated pixels after a failed OS
 // capture. The private test target provides its explicit fixture above instead.
-{
-    const relative = 'src/capture/CaptureOverlay.cpp';
-    let text = prepared.get(relative).toString('utf8');
-    const start = text.indexOf('    } else if (');
-    const marker = text.indexOf('启用安全底图兜底');
-    if (marker < 0) throw Error('Upstream failed-capture branch changed');
-    const branch = text.lastIndexOf('    } else if (', marker);
-    const end = text.indexOf('    } else {', marker);
-    if (start < 0 || branch < 0 || end < 0) throw Error('Cannot isolate upstream failed-capture branch');
-    text = text.slice(0, branch) + text.slice(end);
-    prepared.set(relative, Buffer.from(text));
-}
+// Failed freezes now cancel directly in CaptureOverlay::startCapture.
 
 await adapt('src/capture/CaptureRendererMarkup.cpp', [
     ['    if (!state.markupBaseReady || state.markup.elementCount() == 0 || !m_renderTarget) return;',
      '    if (!m_renderTarget || (!(state.winoneShowTranslated && !state.winoneTranslated.empty()) && (!state.markupBaseReady || state.markup.elementCount() == 0))) return;'],
-    ['        cv::Mat composite = state.markup.getCompositeImage(true);',
-     '        cv::Mat composite = state.winoneShowTranslated && !state.winoneTranslated.empty() ? state.winoneTranslated : state.markup.getCompositeImage(true);'],
+    ['        cv::Mat composite = state.markup.getCompositeImage(true, state.isManipulating);',
+     '        cv::Mat composite = state.winoneShowTranslated && !state.winoneTranslated.empty() ? state.winoneTranslated : state.markup.getCompositeImage(true, state.isManipulating);'],
+]);
+// Only the isolated probe reads GDI-compatible pixels and resizes its HWND.
+await adapt('src/capture/CaptureOverlayMultiMonitor.cpp', [
+    ['multi_monitor_policy::parseOverlayRendererPreference(configuredRenderer);',
+     'GetProcAddress(GetModuleHandleW(nullptr), "WinOneNativeRenderedFrame") ? CaptureOverlayRendererPreference::Software : multi_monitor_policy::parseOverlayRendererPreference(configuredRenderer);'],
 ]);
 await adapt('src/capture/CaptureRenderer.cpp', [
-    ['    auto hwndProps = D2D1::HwndRenderTargetProperties(', `    if (GetProcAddress(GetModuleHandleW(nullptr), "WinOneNativeRenderedFrame"))
-        rtProps.usage = D2D1_RENDER_TARGET_USAGE_GDI_COMPATIBLE;
-    auto hwndProps = D2D1::HwndRenderTargetProperties(`],
+    ['            hr = m_d2dFactory->CreateHwndRenderTarget(swProps,',
+     '            if (GetProcAddress(GetModuleHandleW(nullptr), "WinOneNativeRenderedFrame")) swProps.usage = D2D1_RENDER_TARGET_USAGE_GDI_COMPATIBLE;\n            hr = m_d2dFactory->CreateHwndRenderTarget(swProps,'],
 ]);
 await adapt('src/capture/CaptureRenderer.h', [
     ['    Microsoft::WRL::ComPtr<IDWriteTextFormat> m_infoTextFormat;',
@@ -450,20 +433,41 @@ await adapt('src/capture/CaptureRenderer.cpp', [
     m_winoneToolbarTextFormat = std::move(toolbarFormat);
     m_infoTextFormat = std::move(infoFormat);`],
 ]);
-{
-    const relative = 'src/capture/CaptureRendererHud.cpp';
-    let text = prepared.get(relative).toString('utf8');
-    const anchor = 'recoverFromDeviceLoss(m_renderTarget->EndDraw());';
-    if (text.split(anchor).length !== 4) throw Error('Community frame presentation changed');
-    text = text.replaceAll(anchor, `if (state.winoneCollectionDraw) state.winoneCollectionDraw(m_renderTarget.Get(),m_infoTextFormat.Get(),m_infoTextBrush.Get(),m_infoBgBrush.Get());
-        if (auto readback = reinterpret_cast<void(*)(void*)>(GetProcAddress(GetModuleHandleW(nullptr), "WinOneNativeRenderedFrame")))
-            readback(m_renderTarget.Get());
-        recoverFromDeviceLoss(m_renderTarget->EndDraw());`);
-    prepared.set(relative, Buffer.from(text));
+await adapt('src/capture/CaptureRenderer.h', [
+    ["    void renderLogicalScene(CaptureState& state, const MonitorViewportSurface* activeVp);", "    void renderLogicalScene(CaptureState& state, const MonitorViewportSurface* activeVp);\n    void renderWinOneScene(CaptureState& state, const MonitorViewportSurface* activeVp);"],
+]);
+await adapt('src/capture/CaptureRendererHud.cpp', [
+    ["void CaptureRenderer::renderLogicalScene(CaptureState& state, const MonitorViewportSurface* activeVp) {", `void CaptureRenderer::renderLogicalScene(CaptureState& state, const MonitorViewportSurface* activeVp) {
+    renderWinOneScene(state, activeVp);
+    if (!m_renderTarget) return;
+    const auto dx = activeVp ? -static_cast<float>(activeVp->spec.logicalOffsetX) : 0.f;
+    const auto dy = activeVp ? -static_cast<float>(activeVp->spec.logicalOffsetY) : 0.f;
+    m_renderTarget->SetTransform(D2D1::Matrix3x2F::Translation(dx, dy));
+    const auto drawWinOneProgress = [&] {
+        if (state.winoneProgress < 0 || state.winoneProgressText.empty() || !m_infoTextFormat) return;
+        const auto size = logicalCanvasSize();
+        const float width = (std::min)(400.f, size.width - 32.f);
+        const float x = (std::max)(16.f, ((std::min)(state.dragStart.x, state.dragEnd.x) + (std::max)(state.dragStart.x, state.dragEnd.x) - width) * .5f);
+        const float y = (std::min)(size.height - 68.f, static_cast<float>((std::max)(state.dragStart.y, state.dragEnd.y)) + 12.f);
+        m_renderTarget->FillRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(x, y, x + width, y + 48), 6, 6), m_infoBgBrush.Get());
+        m_renderTarget->DrawTextW(state.winoneProgressText.c_str(), static_cast<UINT32>(state.winoneProgressText.size()),
+            m_infoTextFormat.Get(), D2D1::RectF(x + 12, y + 4, x + width - 12, y + 31), m_infoTextBrush.Get());
+        m_renderTarget->FillRectangle(D2D1::RectF(x + 12, y + 36, x + width - 12, y + 40), m_dimBrush.Get());
+        m_renderTarget->FillRectangle(D2D1::RectF(x + 12, y + 36, x + 12 + (width - 24) * std::clamp(state.winoneProgress, 0.f, 1.f), y + 40), m_borderBrush.Get());
+    };
+    drawWinOneProgress();
+    if (state.winoneCollectionDraw)
+        state.winoneCollectionDraw(m_renderTarget.Get(), m_infoTextFormat.Get(), m_infoTextBrush.Get(), m_infoBgBrush.Get());
+    m_renderTarget->SetTransform(D2D1::Matrix3x2F::Identity());
+    if (auto readback = reinterpret_cast<void(*)(void*)>(GetProcAddress(GetModuleHandleW(nullptr), "WinOneNativeRenderedFrame")))
+        readback(m_renderTarget.Get());
 }
 
+void CaptureRenderer::renderWinOneScene(CaptureState& state, const MonitorViewportSurface* activeVp) {`],
+]);
+
 await adapt('src/capture/CaptureInputCommands.cpp', [
-    ['    switch (button.command) {', `    switch (button.command) {
+    ['    switch (button.command) {\n        case ToolbarCommand::SelectTool:', `    switch (button.command) {
         case ToolbarCommand::WinOneScan:
             if (m_state->winoneScan) m_state->winoneScan(); return;
         case ToolbarCommand::WinOnePrevious: if (m_state->winoneAction) m_state->winoneAction("previous"); return;
@@ -509,18 +513,28 @@ await adapt('src/capture/CaptureInputCommands.cpp', [
             transitionToRecordMode(*m_state);
             m_state->recordSetup.format = RecordFormat::GIF;
             m_state->recordSetup.fps = 15;
-            m_renderer->markMarkupDirty(); m_renderer->invalidate(); return;`],
+            m_renderer->markMarkupDirty(); m_renderer->invalidate(); return;
+        case ToolbarCommand::SelectTool:`],
     ['                if(m_cancelCb) m_cancelCb(); \n                ocrCb(region, cropped);', '                ocrCb(region, cropped);'],
     ['                if (m_cancelCb) m_cancelCb();\n                trCb(region, cropped);', '                trCb(region, cropped);'],
 ]);
 await adapt('src/capture/CaptureShortcutPolicy.h', [
+    ['        const CaptureNormalizedModifiers res = resolveLiveModifierKeys(raw);',
+     `        // On a non-input desktop GetAsyncKeyState cannot see the keyboard.
+        // Preserve that desktop's queued modifier state in this case.
+        BOOL inputDesktop = TRUE;
+        if (GetUserObjectInformationW(GetThreadDesktop(GetCurrentThreadId()), UOI_IO,
+                                      &inputDesktop, sizeof(inputDesktop), nullptr) && !inputDesktop)
+            raw.hasPendingKeyUpInQueue = true;
+        const CaptureNormalizedModifiers res = resolveLiveModifierKeys(raw);`],
     ['? CaptureShortcutAction::QuickSaveSelection\n                        : CaptureShortcutAction::SaveSelectionAs;',
      '? CaptureShortcutAction::SaveSelectionAs\n                        : CaptureShortcutAction::QuickSaveSelection;'],
-    ['        if (ctx.editingText) {', `        if (ctx.editingText && ctrl && vk == 'S') {
+    ['        if (ctx.editingText) {\n            if (vk == VK_ESCAPE) {', `        if (ctx.editingText && ctrl && vk == 'S') {
             out.action = shift ? CaptureShortcutAction::SaveSelectionAs : CaptureShortcutAction::QuickSaveSelection;
             return out;
         }
-        if (ctx.editingText) {`],
+        if (ctx.editingText) {
+            if (vk == VK_ESCAPE) {`],
 ]);
 await adapt('src/capture/CaptureInputCommands.cpp', [
     ['void CaptureInput::triggerSaveSelectionAs(HWND hwnd) {', `void CaptureInput::triggerSaveSelectionAs(HWND hwnd) {
@@ -532,7 +546,17 @@ await adapt('src/capture/CaptureInputCommands.cpp', [
         return;
     }`],
 ]);
+await adapt('src/capture/CaptureInputBeautyAndPopovers.cpp', [
+    ['if (rightAction == CaptureCompletionAction::QuickSave) { triggerQuickSave(); return; }',
+     'if (rightAction == CaptureCompletionAction::SaveAs) { triggerSaveSelectionAs(hwnd); return; }'],
+]);
+await adapt('src/capture/CaptureToolbarAccessibility.h', [
+    ['case ToolbarCommand::QuickSave: return bindings::saveDescription(zh);',
+     `case ToolbarCommand::QuickSave: return zh ? L"保存" : L"Save";
+        case ToolbarCommand::WinOneSaveAs: return zh ? L"另存为" : L"Save as";`],
+]);
 await adapt('src/capture/CaptureRendererToolbar.cpp', [
+    ['L"另存为 · 右键快速保存" : L"Save As · Right-click to quick save"', 'L"保存" : L"Save"'],
     ['            bool isDisabled = false;', `            if (!button.isSecondary) {
                 if (button.command == ToolbarCommand::SelectTool)
                     isActiveTool = state.isMarkupToolActive && button.tool == state.currentTool &&
@@ -554,7 +578,7 @@ await adapt('src/capture/CaptureRendererToolbar.cpp', [
             return;
 
 ` + text.slice(end);
-    const scroll = '            RECT capRect = {x1 + offsetX, y1 + offsetY, x1 + offsetX + w, y1 + offsetY + h};';
+    const scroll = '    RECT capRect = {x1 + offsetX, y1 + offsetY, x1 + offsetX + w, y1 + offsetY + h};';
     if (text.split(scroll).length !== 2) throw Error('Community scroll selection changed');
     text = text.replace(scroll, scroll + `
             if (m_state->winoneScroll) {
@@ -573,6 +597,8 @@ await adapt('src/capture/CaptureInputKeyboard.cpp', [
                     }`],
 ]);
 await adapt('src/capture/CaptureInteractionPolicy.h', [
+    ['return isRightClick ? CaptureCompletionAction::QuickSave : CaptureCompletionAction::SaveAs;',
+     'return isRightClick ? CaptureCompletionAction::SaveAs : CaptureCompletionAction::QuickSave;'],
     ['    // 4. 命中当前激活图元手柄或画布已有图元：进入编辑/选中', `    // Ordinary screenshot double-clicks confirm even with an annotation tool
     // selected. Text editing, controls, long images and recording keep their
     // own input behavior; the UI and selection-handle guards above still apply.
@@ -585,9 +611,15 @@ await adapt('src/capture/CaptureInteractionPolicy.h', [
 ]);
 await adapt('src/capture/CaptureInputMouse.cpp', [
     [`                    case DoubleClickIntent::ConfirmSelectionAndCopy:
+                        if (cleanupFirstClickArtifactsBeforeConfirm(*m_state, ghostElementIdToIgnore)) {
+                            m_renderer->markMarkupDirty();
+                        }
                         if (m_confirmCb) m_confirmCb({CaptureCompletionAction::Default});`,
      `                    case DoubleClickIntent::ConfirmSelectionAndCopy:
                         if (m_state->isLongImageMode()) return 0;
+                        if (cleanupFirstClickArtifactsBeforeConfirm(*m_state, ghostElementIdToIgnore)) {
+                            m_renderer->markMarkupDirty();
+                        }
                         if (m_confirmCb) m_confirmCb({m_state->mode == OverlayMode::Screenshot
                             ? CaptureCompletionAction::Copy : CaptureCompletionAction::Default});`],
     ['                cv::Point local = inSelection ? toMarkupPoint(point) : cv::Point{0, 0};', `                cv::Point local = inSelection ? toMarkupPoint(point) : cv::Point{0, 0};
@@ -621,20 +653,22 @@ await adapt('src/capture/CaptureInputMouse.cpp', [
             }`],
 ]);
 await adapt('src/capture/CaptureInput.cpp', [
+    ['const MarkupColor mainCol = fillOn ? m_state->currentShapeFillColor : m_state->currentColor;\n            auto* elem = m_state->markup.drawRectangle',
+     'const MarkupColor mainCol = fillOn && !m_state->winoneCoverTool ? m_state->currentShapeFillColor : m_state->currentColor;\n            auto* elem = m_state->markup.drawRectangle'],
     ['            auto* elem = m_state->markup.addWatermark(start, end, wmText, 0.22f, -30.0f);', `            if (!m_state->winoneStamp.empty()) wmText = m_state->winoneStamp;
             auto* elem = m_state->markup.addWatermark(start, end, wmText, m_state->winoneStampOpacity, m_state->winoneStampAngle);`],
     ['#include "capture/CaptureInputInternal.h"', '#include "capture/CaptureInputInternal.h"\n#include "markup_preferences.h"'],
     ['void CaptureInput::setCurrentTool(MarkupTool tool) {', `void CaptureInput::setCurrentTool(MarkupTool tool) {
-    winone::capture::markup_preferences::load(*m_state, tool);
     m_state->winoneCoverTool = false;
     m_state->winoneMoveTool = false; m_state->winoneRegionTool = false;
     `],
+    ['    m_state->currentTool = tool;\n    if (slotPrefChanged)', '    winone::capture::markup_preferences::load(*m_state, tool);\n    m_state->currentTool = tool;\n    if (slotPrefChanged)'],
     ['void CaptureInput::toggleOrSetTool(MarkupTool tool) {', `void CaptureInput::toggleOrSetTool(MarkupTool tool) {
     // Cover shares the rectangle renderer, but is a separate toolbar tool.
     if (tool == MarkupTool::Rectangle && m_state->winoneCoverTool) {
         setCurrentTool(tool); return;
     }`],
-    ['    executeToolbarCommand(button);\n    if (m_renderer)', '    executeToolbarCommand(button);\n    winone::capture::markup_preferences::save(*m_state);\n    if (m_renderer)'],
+
     ['            return handleMouseMessage(hwnd, msg, wParam, lParam);', `        {
             const auto result = handleMouseMessage(hwnd, msg, wParam, lParam);
             if (msg == WM_LBUTTONUP || msg == WM_LBUTTONDBLCLK)
@@ -647,6 +681,10 @@ await adapt('src/capture/CaptureInput.cpp', [
                 winone::capture::markup_preferences::save(*m_state);
             return result;
         }`],
+]);
+await adapt('src/capture/CaptureInputBeautyAndPopovers.cpp', [
+    ['#include "capture/CaptureInputInternal.h"', '#include "capture/CaptureInputInternal.h"\n#include "markup_preferences.h"'],
+    ['    executeToolbarCommand(button);\n    if (m_renderer)', '    executeToolbarCommand(button);\n    winone::capture::markup_preferences::save(*m_state);\n    if (m_renderer)'],
 ]);
 await adapt('src/capture/CaptureInputCommands.cpp', [
     ['#include "capture/CaptureInputInternal.h"', '#include "capture/CaptureInputInternal.h"\n#include "markup_preferences.h"'],
@@ -669,7 +707,7 @@ await adapt('src/capture/CaptureInputCommands.cpp', [
 {
     const relative = 'src/capture/CaptureToolbarLayout.cpp';
     let text = prepared.get(relative).toString('utf8');
-    const begin = text.indexOf('    std::vector<ButtonSpec> specs;\n    // 形状工具组');
+    const begin = text.indexOf('    std::vector<ButtonSpec> specs;\n    std::vector<std::string> order;');
     const end = text.indexOf('\n    return specs;\n}', begin);
     if (begin < 0 || end < 0) throw Error('Community screenshot toolbar changed');
     text = text.slice(0, begin) + `    std::vector<ButtonSpec> specs;
@@ -805,15 +843,15 @@ await adapt('src/capture/CaptureInputCommands.cpp', [
     if (text.split(badgeEnd).length !== 2) throw Error('Community number bitmap seam changed');
     text = text.replace(badgeEnd, '        return badgeMat;');
     text = text.replace('class MosaicHandler : public DefaultBoxHandler {', `void renderSnipasteStyleNumberBadge(cv::Mat& canvas, int number, cv::Point center,
-        const cv::Scalar& color, bool fill, float scale, NumberBadgeShape shape, NumberFormat format) {
-        const auto bitmap = createNumberBadgeBitmap(number, color, fill, scale, shape, format);
+        const cv::Scalar& color, bool fill, float scale, NumberBadgeShape shape, NumberFormat format, bool hideLabel) {
+        const auto bitmap = createNumberBadgeBitmap(number, color, fill, scale, shape, format, hideLabel);
         blendOverlay(canvas, bitmap, center.x - bitmap.cols / 2, center.y - bitmap.rows / 2);
     }
 
 class MosaicHandler : public DefaultBoxHandler {`);
     text = text.replace('namespace markup_detail {\nvoid renderUnifiedSpotlights', `cv::Mat winoneNumberBadgeBitmap(const MarkupElement& element) {
     return createNumberBadgeBitmap(element.numberValue, element.color.toCvScalar(), element.fill,
-        winone::number_label::badgeScale(element), element.numberShape, element.numberFormat);
+        winone::number_label::badgeScale(element), element.numberShape, element.numberFormat, element.hideNumberLabel);
 }
 
 namespace markup_detail {
@@ -830,10 +868,10 @@ void renderUnifiedSpotlights`);
     handler = handler.slice(0,halfBegin) + '        const int halfW = std::max(halfH, winone::number_label::badgeHalfWidth(element));\n' + handler.slice(halfEnd);
     handler = handler.replaceAll('element.numberShape == NumberBadgeShape::RoundedSquare && halfW > halfH',
         'element.numberShape == NumberBadgeShape::RoundedSquare');
-    handler = handler.replace('            element.thickness = std::clamp(element.thickness + delta, 1.0f, 28.0f);',
-        `            const float dpi = element.dpiScale > 0 ? element.dpiScale : 1.f;
-            element.thickness = std::clamp(element.fontSize / dpi + delta / dpi, 1.0f, 256.0f);
-            winone::number_label::syncSizeFromThickness(element);`);
+    const resize = '                element.thickness = std::clamp((clampedScale - 0.76f) / 0.08f, 1.0f, 28.0f);';
+    if (handler.split(resize).length !== 2) throw Error('Number size mapping changed');
+    handler = handler.replace(resize,
+        '                element.thickness = std::clamp(static_cast<float>(targetSizeFactor) * 22.f, 1.f, 256.f);\n                winone::number_label::syncSizeFromThickness(element);');
     const bounds = '        return badgeBox;';
     if (handler.split(bounds).length !== 2) throw Error('Community number bounds changed');
     handler = handler.replace(bounds, '        const auto label = winone::number_label::bubbleBounds(element);\n        return label.empty() ? badgeBox : (badgeBox | label);');
@@ -841,8 +879,8 @@ void renderUnifiedSpotlights`);
         '    HitArea hitTest(const MarkupElement& element, cv::Point pt, int padding) const override {\n        if (winone::number_label::bubbleBounds(element).contains(pt)) return HitArea::Body;');
     handler = handler.replace('        renderSnipasteStyleNumberBadge(canvas, element.numberValue, element.startPt, color,',
         '        winone::number_label::renderBackground(canvas, element);\n        renderSnipasteStyleNumberBadge(canvas, element.numberValue, element.startPt, color,');
-    handler = handler.replace('                                       element.fill, effScale, element.numberShape, element.numberFormat);',
-        '                                       element.fill, effScale, element.numberShape, element.numberFormat);\n        winone::number_label::render(canvas, element);');
+    handler = handler.replace('                                       element.hideNumberLabel);',
+        '                                       element.hideNumberLabel);\n        winone::number_label::render(canvas, element);');
     text = text.slice(0, begin) + handler + text.slice(end);
     prepared.set(relative, Buffer.from(text));
 }
@@ -864,7 +902,7 @@ await adapt('src/capture/MarkupEngine.cpp', [
     ['    m_nextNumbers = snapshot.nextNumbers;', '    m_nextNumbers = snapshot.nextNumbers;\n    recalculateNextNumbers();'],
 ]);
 {
-    const relative = 'src/capture/CaptureRenderer.cpp';
+    const relative = 'src/capture/CaptureRendererSizeHud.cpp';
     let text = prepared.get(relative).toString('utf8');
     const method = text.indexOf('void CaptureRenderer::drawSizeInfo(');
     const begin = text.indexOf('    std::vector<HudObstacle> obstacles;', method);
@@ -892,6 +930,8 @@ await adapt('src/capture/MarkupEngine.cpp', [
 {
     const relative = 'src/capture/CaptureRendererMarkup.cpp';
     let text = '#include "number_label.h"\n' + prepared.get(relative).toString('utf8');
+    text = text.replace('const auto& fc = state.currentShapeFillColor;',
+        'const auto& fc = state.winoneCoverTool ? state.currentColor : state.currentShapeFillColor;');
     const begin = text.indexOf('        case MarkupTool::Number: {', text.indexOf('void CaptureRenderer::drawActiveMarkupPreview'));
     const end = text.indexOf('        case MarkupTool::Magnifier:', begin);
     if (begin < 0 || end < 0) throw Error('Community number preview changed');
@@ -930,6 +970,20 @@ for (const relative of ['src/capture/CaptureInputMouse.cpp', 'src/capture/Captur
     text = text.replaceAll(/(m_state->activeElement->thickness = static_cast<float>\((?:val|newW)\);)/g,
         '$1\n                            winone::number_label::syncSizeFromThickness(*m_state->activeElement);');
     prepared.set(relative, Buffer.from(text));
+}
+// Use the same logical size for the wheel, keyboard, resize handle and editor.
+{
+    const file = 'src/capture/CaptureInputKeyboard.cpp';
+    let text = prepared.get(file).toString('utf8');
+    for (const [start, end] of [
+        ['                } else if (effectiveTool == MarkupTool::Number) {', '                } else {\n                    const int maxW'],
+        ['                    } else if (m_state->activeElement && m_state->activeElement->tool == MarkupTool::Number) {\n                        const float nextScale', '                    } else {\n                        m_state->currentStrokeWidth = std::clamp'],
+    ]) {
+        const first = text.indexOf(start), last = text.indexOf(end, first);
+        if (first < 0 || last < 0) throw Error('Number input path changed');
+        text = text.slice(0, first) + text.slice(last);
+    }
+    prepared.set(file, Buffer.from(text));
 }
 await adapt('src/capture/CaptureInputKeyboard.cpp', [
     ['effectiveTool == MarkupTool::Blur) ? 32 : 28;', 'effectiveTool == MarkupTool::Blur) ? 32 : effectiveTool == MarkupTool::Number ? 256 : 28;'],
@@ -993,13 +1047,27 @@ await adapt('src/capture/MarkupEngine.cpp', [
         renderElement(canvas, shadow, false);
     }`],
 ]);
-await adapt('src/capture/MarkupEngineShapes.cpp', [
-    ['    } else if (style == LineStyle::DashDot) {', `    } else if (style == LineStyle::DashDotDot) {
-        const float gap = (std::max)(5.0f, 1.6f * t) + t;
-        const float dot = (std::max)(1.0f, 0.20f * t);
-        pattern = {(std::max)(10.0f, 2.2f * t), gap, dot, gap, dot, gap};
-    } else if (style == LineStyle::DashDot) {`],
-]);
+// Fit a second dot into each period of the native open/closed dash geometry.
+{
+    const file = 'src/capture/MarkupDashGeometry.h';
+    let text = prepared.get(file).toString('utf8');
+    const style = 'if (style == LineStyle::DashDot) {';
+    if (text.split(style).length !== 3) throw Error('Dash geometry changed');
+    text = text.replaceAll(style, `if (style == LineStyle::DashDot || style == LineStyle::DashDotDot) {
+        const int gaps = style == LineStyle::DashDotDot ? 3 : 2;`)
+        .replace('d0 + 2.0f * g0', 'd0 + gaps * g0')
+        .replace('2 * k + leadGap', 'gaps * k + leadGap').replace('2 * bestK + leadGap', 'gaps * bestK + leadGap')
+        .replace('bm.dashLen + 2.0f * bm.dashDotGap', 'bm.dashLen + gaps * bm.dashDotGap')
+        .replace('d + 2.0f * g', 'd + gaps * g')
+        .replace('cursor += g;\n                res.dots.push_back(detail::sampleAlongArc(ring, cum, cursor));',
+            `for (int dot = 1; dot < gaps; ++dot) {
+                    cursor += g;
+                    res.dots.push_back(detail::sampleAlongArc(ring, cum, cursor));
+                }`)
+        .replace('res.dots.push_back(detail::sampleWrappedClosedPoint(ring, cum, s0 + d + g));',
+            'for (int dot = 1; dot < gaps; ++dot) res.dots.push_back(detail::sampleWrappedClosedPoint(ring, cum, s0 + d + dot * g));');
+    prepared.set(file, Buffer.from(text));
+}
 {
     const relative = 'src/capture/MarkupEngineEffects.cpp';
     let text = prepared.get(relative).toString('utf8');
@@ -1038,6 +1106,7 @@ await adapt('src/capture/MarkupEngineShapes.cpp', [
     if (begin < 0 || end < 0) throw Error('Upstream recording countdown seam changed');
     text = text.slice(0, begin) + 'static std::wstring resolveCountdownEffectTip(bool) { return {}; }\n' + text.slice(end);
     text = text.replace('        ScreenRecorder::instance().skipCountdown();', '        // WinOne starts recording directly; no countdown worker is running.');
+    text = text.replaceAll(' || (ScreenRecorder::instance().activeTargetWindow() != nullptr)', '');
     if (text.includes('ScreenRecorder::instance()')) throw Error('Unmapped community recording call');
     prepared.set(relative, Buffer.from(text));
 }
@@ -1080,9 +1149,9 @@ ${anchor}`);
     prepared.set(relative,Buffer.from(text));
 }
 await adapt('src/capture/CaptureToolbarLayout.cpp', [
-    ['    float priPanelX = std::clamp(selectionRect.left, screenMargin, maxPriX);', `    // All capture/recording preparation bars share the selected picture's center.
-    float priPanelX = std::clamp((selectionRect.left + selectionRect.right - priPanelW) * .5f, screenMargin, maxPriX);`],
-    ['        float secPanelX = std::clamp(priPanelX, screenMargin, maxSecX);', `        // Anchor tool properties to the actual triggering button, including
+    ['    float priPanelX = std::clamp(selectionRect.left, minViewportX, maxPriX);', `    // All capture/recording preparation bars share the selected picture's center.
+    float priPanelX = std::clamp((selectionRect.left + selectionRect.right - priPanelW) * .5f, minViewportX, maxPriX);`],
+    ['        float secPanelX = std::clamp(priPanelX, minViewportX, maxSecX);', `        // Anchor tool properties to the actual triggering button, including
         // after wrapping or dragging the main toolbar.
         float anchorCenter = (state.primaryToolbarRect.left + state.primaryToolbarRect.right) * .5f;
         for (const auto& button : state.toolbarButtons) {
@@ -1092,7 +1161,7 @@ await adapt('src/capture/CaptureToolbarLayout.cpp', [
                 break;
             }
         }
-        float secPanelX = std::clamp(anchorCenter - secPanelW * .5f, screenMargin, maxSecX);`],
+        float secPanelX = std::clamp(anchorCenter - secPanelW * .5f, minViewportX, maxSecX);`],
     ['        const float rawX = foundAnchor ? anchorRect.left : (baseBarRect.left + margin);',
      '        const float rawX = ((foundAnchor ? anchorRect.left + anchorRect.right : baseBarRect.left + baseBarRect.right) - popupW) * .5f;'],
     ['    const CaptureOptions* options) {', '    const CaptureOptions* options) {\n    if (!button.tooltipHint.empty() && !button.isSecondary) return button.tooltipHint;'],
@@ -1120,11 +1189,13 @@ await adapt('src/capture/CaptureToolbarLayout.cpp', [
 await adapt('src/capture/CaptureRendererToolbar.cpp', [
     ['    const float rawX = foundAnchor ? anchorRect.left : (baseBarRect.left + margin);',
      '    const float rawX = ((foundAnchor ? anchorRect.left + anchorRect.right : baseBarRect.left + baseBarRect.right) - popupW) * .5f;'],
-    ['    float menuX = anchor.left;', '    float menuX = (anchor.left + anchor.right - menuW) * .5f;'],
 ]);
-await adapt('src/capture/CaptureOverlay.cpp', [
-    ['        WS_POPUP,\n        initX, initY, initW, initH,',
-     '        WS_POPUP | WS_CLIPCHILDREN,\n        initX, initY, initW, initH,'],
+await adapt('src/capture/CaptureRendererPopovers.cpp', [
+    ["    float menuX = std::clamp(anchor.left, minMenuX, maxMenuX);", "    float menuX = std::clamp((anchor.left + anchor.right - menuW) * .5f, minMenuX, maxMenuX);"],
+]);
+await adapt('src/capture/CaptureOverlayMultiMonitor.cpp', [
+    ["            WS_POPUP,\n            spec.screenRect.left, spec.screenRect.top,", "            WS_POPUP | WS_CLIPCHILDREN,\n            spec.screenRect.left, spec.screenRect.top,"],
+    ["            WS_POPUP,\n            virtualBounds.left, virtualBounds.top,", "            WS_POPUP | WS_CLIPCHILDREN,\n            virtualBounds.left, virtualBounds.top,"],
 ]);
 await adapt('src/capture/CaptureInputKeyboard.cpp', [
     ['        case WM_KEYDOWN: {', `        case WM_KEYDOWN: {
@@ -1179,30 +1250,7 @@ await adapt('src/capture/PinWindowTranslate.cpp', [
         return;
     }`],
 ]);
-{
-    const relative = 'src/capture/CaptureRendererHud.cpp';
-    let text = prepared.get(relative).toString('utf8');
-    const begin = text.indexOf('void CaptureRenderer::render(CaptureState& state) {');
-    if (begin < 0) throw Error('Community capture rendering entry changed');
-    let body = text.slice(begin);
-    const anchor = '    applyThemeColors();';
-    if (body.split(anchor).length !== 2) throw Error('Community capture render theme anchor changed');
-    body = body.replace(anchor, `    const auto drawWinOneProgress = [&] {
-        if (state.winoneProgress < 0 || state.winoneProgressText.empty() || !m_infoTextFormat) return;
-        const auto size = m_renderTarget->GetSize();
-        const float width = (std::min)(400.f, size.width - 32.f);
-        const float x = (std::max)(16.f, ((std::min)(state.dragStart.x, state.dragEnd.x) + (std::max)(state.dragStart.x, state.dragEnd.x) - width) * .5f);
-        const float y = (std::min)(size.height - 68.f, static_cast<float>((std::max)(state.dragStart.y, state.dragEnd.y)) + 12.f);
-        m_renderTarget->FillRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(x, y, x + width, y + 48), 6, 6), m_infoBgBrush.Get());
-        m_renderTarget->DrawTextW(state.winoneProgressText.c_str(), static_cast<UINT32>(state.winoneProgressText.size()),
-            m_infoTextFormat.Get(), D2D1::RectF(x + 12, y + 4, x + width - 12, y + 31), m_infoTextBrush.Get());
-        m_renderTarget->FillRectangle(D2D1::RectF(x + 12, y + 36, x + width - 12, y + 40), m_dimBrush.Get());
-        m_renderTarget->FillRectangle(D2D1::RectF(x + 12, y + 36, x + 12 + (width - 24) * std::clamp(state.winoneProgress, 0.f, 1.f), y + 40), m_borderBrush.Get());
-    };
-${anchor}`);
-    body = body.replaceAll('recoverFromDeviceLoss(m_renderTarget->EndDraw());', 'drawWinOneProgress();\n        recoverFromDeviceLoss(m_renderTarget->EndDraw());');
-    prepared.set(relative, Buffer.from(text.slice(0, begin) + body));
-}
+
 await adapt('src/capture/PinWindow.h', [
     ['    static void refreshAllVisualsAndGroupBar();', `    static void refreshAllVisualsAndGroupBar();
     std::vector<cv::Mat> winoneFrames;
@@ -1276,12 +1324,15 @@ await adapt('src/capture/PinContextMenuModel.cpp', [
             data.items.push_back(std::move(play));
         }`],
 ]);
-await adapt('src/capture/PinWindowInput.cpp', [
+await adapt('src/capture/PinWindowContextMenuActions.cpp', [
+    ['#include "capture/PinWindowInternal.h"', '#include "capture/PinWindowInternal.h"\n#include "community_hooks.h"'],
     ['    snap.isFolded = self->isFolded();', '    snap.winoneSolo = self->winoneSolo; snap.winoneAnimated = !self->winoneFrames.empty(); snap.winonePlaying = self->winonePlaying;\n    snap.isFolded = self->isFolded();'],
     ['        case PinMenuAction::ToggleFold:', `        case PinMenuAction::WinOneSolo: self->winoneToggleSolo(); break;
         case PinMenuAction::WinOneAnimation: winone::community::endpoint<void(*)(HWND,const char*)>("WinOneNativeAnimatedPin")(self->hwnd(),nullptr); break;
         case PinMenuAction::WinOnePlay: self->winonePlay(!self->winonePlaying); break;
         case PinMenuAction::ToggleFold:`],
+]);
+await adapt('src/capture/PinWindowInput.cpp', [
     ['        case WM_TIMER: {', `        case WM_TIMER: {
             if (self && wParam == 91) { try { self->winoneNextFrame(); } catch (...) { self->winonePlay(false); } return 0; }`],
     ['                if (self->m_hwnd == hwnd) {', '                if (self->winoneSolo) self->winoneToggleSolo();\n                if (self->m_hwnd == hwnd) {'],
@@ -1289,10 +1340,14 @@ await adapt('src/capture/PinWindowInput.cpp', [
 {
     const relative='src/capture/PinWindow.cpp';
     let text=prepared.get(relative).toString('utf8');
-    const begin=text.indexOf('bool savePinnedImage(HWND owner, const cv::Mat& image) {');
+    const begin=text.indexOf('bool savePinnedImage(HWND owner,');
     const end=text.indexOf('\n}\n',begin);
     if(begin<0||end<0)throw Error('Community pin save boundary changed');
-    text='#include "community_hooks.h"\n'+text.slice(0,begin)+`bool savePinnedImage(HWND owner, const cv::Mat& image) {
+    text='#include "community_hooks.h"\n'+text.slice(0,begin)+`bool savePinnedImage(HWND owner,
+                     const cv::Mat& image,
+                     std::string_view noteUtf8,
+                     const cv::Mat* cleanBaseImage,
+                     const std::vector<MarkupElement>* markupElements) {
     return winone::community::endpoint<bool(*)(HWND,const void*)>("WinOneNativeSavePin")(owner,&image);
 }`+text.slice(end+2);
     prepared.set(relative,Buffer.from(text));
@@ -1304,7 +1359,9 @@ await adapt('src/capture/RecordingIndicator.h', [
     bool winonePinned() const { return m_winonePinned; }
     POINT winoneControlCenter(int index) const {
         const RECT r = index == 0 ? m_snapshotBtn : index == 1 ? m_pauseBtn : m_stopBtn;
-        return {static_cast<LONG>((r.left+r.right)*.5f*m_dpiScale), static_cast<LONG>((r.top+r.bottom)*.5f*m_dpiScale)};
+        // Button rectangles use panel coordinates. The probe clicks in client pixels.
+        return {static_cast<LONG>(((r.left+r.right)*.5f+kShadowPadXLogical)*m_dpiScale),
+                static_cast<LONG>(((r.top+r.bottom)*.5f+kShadowPadTopLogical)*m_dpiScale)};
     }
     void toggleWinOnePinned() {
         m_winonePinned = !m_winonePinned;
@@ -1318,23 +1375,22 @@ await adapt('src/capture/RecordingIndicator.h', [
 await adapt('src/capture/RecordingIndicator.cpp', [
     ['#include "recording_bridge.h"', '#include "recording_bridge.h"\n#include "toolbar_icons.h"'],
     ['L"抓拍高清截图", L"Take Snapshot"', 'L"固定录制控制栏", L"Pin recording controls"'],
-    ['m_hoverSnapshot, false, false, false, 1.0f, isDark);', 'm_hoverSnapshot, m_winonePinned, false, false, 1.0f, isDark);'],
-    ['            CaptureVectorIcons::renderIcon(m_renderTarget.Get(), m_d2dFactory.Get(), CaptureIconId::ActionSnapshot, snapIconRc, m_textBrush.Get(), 1.0f);', `            D2D1_MATRIX_3X2_F transform{}; m_renderTarget->GetTransform(&transform);
+    ['m_pressedButton == IndicatorButton::Snapshot, false, false, 1.0f, isDark);', 'm_winonePinned, false, false, 1.0f, isDark);'],
+    ['            CaptureVectorIcons::renderIcon(m_renderTarget.Get(), m_d2dFactory.Get(), CaptureIconId::ActionSnapshot, snapIconRc, pickIconBrush(m_hoverSnapshot), 1.0f);', `            D2D1_MATRIX_3X2_F transform{}; m_renderTarget->GetTransform(&transform);
             if (m_winonePinned) m_renderTarget->SetTransform(D2D1::Matrix3x2F::Rotation(45,
                 D2D1::Point2F((snapIconRc.left + snapIconRc.right) / 2, (snapIconRc.top + snapIconRc.bottom) / 2)) * transform);
             winone::icons::render(m_renderTarget.Get(), "pin", isDark, snapIconRc);
             m_renderTarget->SetTransform(transform);`],
 ]);
 await adapt('src/capture/RecordingIndicator.cpp', [
-    ['    auto hwndProps = D2D1::HwndRenderTargetProperties(', `    if(GetProcAddress(GetModuleHandleW(nullptr),"WinOneNativeRenderedFrame"))rtProps.usage=D2D1_RENDER_TARGET_USAGE_GDI_COMPATIBLE;
-    auto hwndProps = D2D1::HwndRenderTargetProperties(`],
+    // The indicator now renders to a DC, including in the private probe.
     ['    const HRESULT hrEnd = m_renderTarget->EndDraw();', `    if(auto readback=reinterpret_cast<void(*)(void*)>(GetProcAddress(GetModuleHandleW(nullptr),"WinOneNativeRenderedFrame")))readback(m_renderTarget.Get());
     const HRESULT hrEnd = m_renderTarget->EndDraw();`],
     ['out.pauseBtn = {out.snapshotBtn.right + 5, btnY, out.snapshotBtn.right + 5 + BTN_SIZE, btnY + BTN_SIZE};',
      'out.pauseBtn = {out.snapshotBtn.right + 5, btnY, out.snapshotBtn.right + 5 + 76, btnY + BTN_SIZE};'],
     ['out.stopBtn = {out.pauseBtn.right + 5, btnY, out.pauseBtn.right + 5 + BTN_SIZE, btnY + BTN_SIZE};',
      'out.stopBtn = {out.pauseBtn.right + 5, btnY, out.pauseBtn.right + 5 + 76, btnY + BTN_SIZE};'],
-    ['            CaptureVectorIcons::renderIcon(m_renderTarget.Get(), m_d2dFactory.Get(),\n                m_paused ? CaptureIconId::ActionRecordStart : CaptureIconId::ActionRecordPause,\n                pIconRc, m_textBrush.Get(), 1.0f);',
+    ['            CaptureVectorIcons::renderIcon(m_renderTarget.Get(), m_d2dFactory.Get(),\n                m_paused ? CaptureIconId::ActionRecordStart : CaptureIconId::ActionRecordPause,\n                pIconRc, pickIconBrush(m_hoverPause, m_paused), 1.0f);',
      '            const auto label=m_paused?(isZh?L"继续":L"Resume"):(isZh?L"暂停":L"Pause");\n            m_renderTarget->DrawTextW(label,static_cast<UINT32>(wcslen(label)),m_textFormat.Get(),pIconRc,m_textBrush.Get());'],
     ['        CaptureVectorIcons::renderIcon(m_renderTarget.Get(), m_d2dFactory.Get(),\n            CaptureIconId::ActionRecordStop, sIconRc,\n            stopIconBrush ? stopIconBrush.Get() : m_textBrush.Get(), 1.0f);',
      '        const auto stopLabel=isZh?L"结束":L"Finish";\n        m_renderTarget->DrawTextW(stopLabel,static_cast<UINT32>(wcslen(stopLabel)),m_textFormat.Get(),sIconRc,stopIconBrush ? stopIconBrush.Get() : m_textBrush.Get());'],
@@ -1342,7 +1398,7 @@ await adapt('src/capture/RecordingIndicator.cpp', [
 {
     const relative = 'src/capture/RecordingIndicator.cpp';
     let text = prepared.get(relative).toString('utf8');
-    const anchor = 'LRESULT CALLBACK RecordingIndicator::indicatorWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {\n    auto* self = reinterpret_cast<RecordingIndicator*>(GetWindowLongPtrW(hwnd, GWLP_USERDATA));';
+    const anchor = "        [&]() -> LRESULT {\n            auto* self = reinterpret_cast<RecordingIndicator*>(GetWindowLongPtrW(hwnd, GWLP_USERDATA));";
     if (text.split(anchor).length !== 2) throw Error('Community recording window procedure changed');
     text = text.replace(anchor, anchor + `
     if (self && msg == WM_ACTIVATE && LOWORD(wParam) == WA_INACTIVE && !self->m_winonePinned && !self->m_saving && !self->m_completed) {
@@ -1403,7 +1459,8 @@ await adapt('src/capture/FloatingGlassBar.cpp', [
     palette.panelBorder = winone::hint::border();
     return palette;`],
     ['#include "capture/FloatingGlassBar.h"', '#include "capture/FloatingGlassBar.h"\n#include "hint_style.h"'],
-    ['    p.accentSubtle = p.accentSoftBg;', `    // Use the existing WinOne neutral palette; the community layout and
+    ['\n    p.accentSubtle = p.accentSoftBg;', `
+    // Use the existing WinOne neutral palette; the community layout and
     // rendering primitives stay intact.
     p.panelBg = D2D1::ColorF(isDark ? 0x1f1f1f : 0xffffff, 1);
     p.panelHoverBg = D2D1::ColorF(isDark ? 0x2e2e2e : 0xe8e8eb, 1);
@@ -1419,17 +1476,11 @@ await adapt('src/capture/FloatingGlassBar.cpp', [
     p.chipBg = D2D1::ColorF(isDark ? 0x242424 : 0xececee, 1);
     p.chipHoverBg = p.hoverBg; p.chipText = p.primaryText; p.chipBorder = p.panelBorder;
     p.accentSubtle = p.accentSoftBg;`],
-    ['        renderShadow(ambientSteps, sizeof(ambientSteps) / sizeof(ambientSteps[0]));\n        renderShadow(keySteps, sizeof(keySteps) / sizeof(keySteps[0]));',
+    ['        renderShadow(ambientSteps, sizeof(ambientSteps) / sizeof(ambientSteps[0]));\n                renderShadow(keySteps, sizeof(keySteps) / sizeof(keySteps[0]));',
      '        renderShadow(keySteps, 1);'],
 ]);
 // A minimap viewport is an overlay on the image, not a selected button face.
-await adapt('src/capture/ScrollCaptureOverlay.h', [
-    ['        int compactLevel = 0;', '        for(auto& spec:specs)spec.keycap.clear(); // Local shortcuts are listed in Settings.\n        int compactLevel = 0;'],
-]);
-await adapt('src/capture/ScrollCaptureOverlay.cpp', [
-    ['L"已停滚 · 回车裁切/完成" : L"Stopped · Enter to trim"', 'L"已停滚" : L"Stopped"'],
-    ['L"已暂停 · 回车裁切/完成" : L"Paused · Enter to trim"', 'L"已暂停" : L"Paused"'],
-]);
+// The upstream control bar now uses mode controls instead of keycaps.
 {
     const actions=JSON.parse(await fs.readFile(path.join(root,'internal/captureprefs/shortcuts.json'),'utf8'));
     const rows=actions.map(a=>`{"${a.id}","${a.key}",ToolbarCommand::${a.command},MarkupTool::${a.tool||'Rectangle'}}`).join(',\n');
@@ -1473,12 +1524,12 @@ inline std::pair<bool,ToolbarButton> canvasKey(const CaptureState& state,WPARAM 
 await adapt('src/capture/CaptureState.h', [['    WinOneRecordCodec,','    WinOneNoop, WinOneScan, WinOnePrevious, WinOneNext, WinOneHistory, WinOneRepeat, WinOneCursor, WinOneRecordCodec,']]);
 await adapt('src/capture/CaptureInputKeyboard.cpp', [
     ['#include "capture/CaptureInputInternal.h"', '#include "capture/CaptureInputInternal.h"\n#include "canvas_shortcuts.h"'],
-    ['            const auto decision = CaptureShortcutPolicy::resolveKeyDown(keyCtx, wParam, ctrl, shift, alt);', `            const auto custom = winone::capture::canvasKey(*m_state,wParam,ctrl,shift,alt);
+    ['            auto decision = CaptureShortcutPolicy::resolveKeyDown(', `            const auto custom = winone::capture::canvasKey(*m_state,wParam,ctrl,shift,alt);
             if (!keyCtx.editingText && custom.first) {
                 if(!isAutoRepeat && custom.second.command!=ToolbarCommand::WinOneNoop)executeToolbarCommand(custom.second);
                 return 0;
             }
-            const auto decision = CaptureShortcutPolicy::resolveKeyDown(keyCtx, wParam, ctrl, shift, alt);`],
+            auto decision = CaptureShortcutPolicy::resolveKeyDown(`],
 ]);
 await adapt('src/capture/CaptureInput.h', [
     ['    void endDetectionSession();', `    void endDetectionSession();
@@ -1494,8 +1545,8 @@ await adapt('src/capture/CaptureInput.h', [
     ['#include "capture/CaptureState.h"', '#include "capture/CaptureState.h"\n#include "selection_snap.h"'],
 ]);
 await adapt('src/capture/CaptureInputMouse.cpp', [
-    ['                    m_state->dragEnd = m_state->currentCursor;', '                    m_state->dragEnd = winoneSnapPoint(m_state->currentCursor);'],
-    ['            m_state->dragEnd = {GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};', '            m_state->dragEnd = winoneSnapPoint({GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)});'],
+    ["                applySelectionDragCursorUpdate(*m_state, m_state->currentCursor, isLiveSpaceDown(), canvasMaxW, canvasMaxH, false);", "                applySelectionDragCursorUpdate(*m_state, winoneSnapPoint(m_state->currentCursor), isLiveSpaceDown(), canvasMaxW, canvasMaxH, false);"],
+    ["            applySelectionDragCursorUpdate(*m_state, releasePt, spaceDownOnRelease, canvasMaxW, canvasMaxH, true);", "            applySelectionDragCursorUpdate(*m_state, winoneSnapPoint(releasePt), spaceDownOnRelease, canvasMaxW, canvasMaxH, true);"],
     ['                    int dx = m_state->currentCursor.x - m_state->selAdjustLast.x;\n                    int dy = m_state->currentCursor.y - m_state->selAdjustLast.y;\n                    adjustSelection(m_state->selAdjustHandle, dx, dy);', `                    const auto snapped = winoneSnapPoint(m_state->currentCursor);
                     int dx = snapped.x - m_state->selAdjustLast.x;
                     int dy = snapped.y - m_state->selAdjustLast.y;
@@ -1565,7 +1616,7 @@ ${anchor}`);
     text=text.slice(0,fpsBegin)+fps+text.slice(fpsEnd);
     prepared.set(relative,Buffer.from(text));
 }
-await adapt('src/capture/CaptureRendererToolbar.cpp', [
+await adapt('src/capture/CaptureRendererPopovers.cpp', [
     ['#include "capture/CaptureRendererInternal.h"', '#include "capture/CaptureRendererInternal.h"\n#include "toolbar_customize.h"'],
     ['    // 几何规格与自适应留白 (MECE 双列对齐，杜绝重叠与横向跑动)', `    if (state.dropdownMenu.type == DropdownType::WinOneToolbar) {
         float toolbarLabelWidth = 0;
@@ -1577,7 +1628,7 @@ await adapt('src/capture/CaptureRendererToolbar.cpp', [
     // 几何规格与自适应留白 (MECE 双列对齐，杜绝重叠与横向跑动)`],
 ]);
 await adapt('src/capture/CaptureRendererToolbar.cpp', [
-    ['            float labelW = 0.0f;\n            float textH = 14.0f * scale;\n            if (m_dwriteFactory && m_infoTextFormat) {\n                ComPtr<IDWriteTextLayout> layout;\n                if (SUCCEEDED(m_dwriteFactory->CreateTextLayout(\n                    labelPart.c_str(), static_cast<UINT32>(labelPart.size()),\n                    m_infoTextFormat.Get(), 800.0f * scale, 100.0f * scale, layout.GetAddressOf())) && layout) {',
+    ['        float labelW = 0.0f;\n        float textH = 14.0f * scale;\n        if (m_dwriteFactory && m_infoTextFormat) {\n            ComPtr<IDWriteTextLayout> layout;\n            if (SUCCEEDED(m_dwriteFactory->CreateTextLayout(\n                labelPart.c_str(), static_cast<UINT32>(labelPart.size()),\n                m_infoTextFormat.Get(), 800.0f * scale, 100.0f * scale, layout.GetAddressOf())) && layout) {',
      `            kbdPart.clear(); // Canvas shortcuts live in WinOne settings, not hover hints.
             ComPtr<IDWriteTextFormat> tipFmtOwner;
             if (m_dwriteFactory) {
@@ -1600,101 +1651,26 @@ await adapt('src/capture/CaptureRendererToolbar.cpp', [
                     labelPart.c_str(), static_cast<UINT32>(labelPart.size()),
                     tipFmt, (std::max)(1.f, winone::hint::maxWidth - 2.f * winone::hint::paddingX) * scale,
                     10000.0f * scale, layout.GetAddressOf())) && layout) {`],
-    ['            const float padX = 10.0f * scale;\n            const float kbdGap = kbdPart.empty() ? 0.0f : 8.0f * scale;\n            float tw = padX * 2.0f + labelW + kbdGap + kbdW;\n            float th = 26.0f * scale;',
+    ['        const float padX = 10.0f * scale;\n        const float kbdGap = kbdPart.empty() ? 0.0f : 8.0f * scale;\n        float tw = padX * 2.0f + labelW + kbdGap + kbdW;\n        float th = 26.0f * scale;',
      `            const float padX = winone::hint::paddingX * scale;
             const float kbdGap = kbdPart.empty() ? 0.0f : 8.0f * scale;
             float tw = padX * 2.0f + labelW + kbdGap + kbdW;
             float th = (std::max)(textH, std::ceil(winone::hint::fontSize * winone::hint::lineHeight * scale)) + 2.0f * winone::hint::paddingY * scale;`],
-    ['            FloatingGlassBar::drawGlassPanel(m_renderTarget.Get(), tipRect, 7.5f * scale, true);',
+    ["const auto tipPal = FloatingGlassBar::resolveThemePalette();", "const auto tipPal = FloatingGlassBar::resolveHudPalette();"],
+    ['        FloatingGlassBar::drawGlassPanel(m_renderTarget.Get(), tipRect, 8.5f * scale, tipDark, scale);',
      '            winone::hint::draw(m_renderTarget.Get(), tipRect, scale);'],
-    ['            if (m_infoTextFormat && textBrush) {\n                TextFormatScope scopeLabel(m_infoTextFormat.Get(), DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_PARAGRAPH_ALIGNMENT_CENTER, DWRITE_WORD_WRAPPING_NO_WRAP);\n                m_renderTarget->DrawText(labelPart.c_str(), static_cast<UINT32>(labelPart.size()),\n                    m_infoTextFormat.Get(),',
+    ['        if (m_infoTextFormat && textBrush) {\n            TextFormatScope scopeLabel(m_infoTextFormat.Get(), DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_PARAGRAPH_ALIGNMENT_CENTER, DWRITE_WORD_WRAPPING_NO_WRAP);\n            m_renderTarget->DrawText(labelPart.c_str(), static_cast<UINT32>(labelPart.size()),\n                m_infoTextFormat.Get(),',
      `            if (tipFmt && textBrush) {
                 TextFormatScope scopeLabel(tipFmt, DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_PARAGRAPH_ALIGNMENT_CENTER, DWRITE_WORD_WRAPPING_WRAP);
                 m_renderTarget->DrawText(labelPart.c_str(), static_cast<UINT32>(labelPart.size()),
                     tipFmt,`],
     ['#include "capture/CaptureRendererInternal.h"', '#include "capture/CaptureRendererInternal.h"\n#include "hint_style.h"'],
 ]);
-await adapt('src/capture/PinWindowRender.cpp', [
-    ['#include "capture/PinWindowInternal.h"', '#include "capture/PinWindowInternal.h"\n#include "hint_style.h"'],
-    [`            const float margin = 4.0f * dpiScale;
-            const float measuredW = measureUiTextWidth(tipText, dpiScale);
-            const float maxAvailW = (std::max)(40.0f * dpiScale, size.width - 2.0f * margin);
-            const float tipW = std::clamp(std::ceil(measuredW + 20.0f * dpiScale), 44.0f * dpiScale, maxAvailW);
-            const float maxTipX = (std::max)(margin, size.width - tipW - margin);
-            const float tipX = std::clamp(anchorX - tipW * 0.5f, margin, maxTipX);
-            const float desiredTipH = (std::max)(baseTipRect.bottom - baseTipRect.top, 24.0f * dpiScale);
-            const float tipH = (baseTipRect.top + desiredTipH + margin <= size.height)
-                ? desiredTipH
-                : (baseTipRect.bottom - baseTipRect.top);
-            const D2D1_RECT_F tipRect = D2D1::RectF(tipX, baseTipRect.top, tipX + tipW, baseTipRect.top + tipH);
-
-            // 贴图工具栏悬停提示气泡（Tooltip HUD）恒定采用高级暗房深色，保持操作心流
-            const auto tipPal = FloatingGlassBar::resolveHudPalette();
-            FloatingGlassBar::drawGlassPanel(m_renderTarget.Get(), tipRect, 5.0f * dpiScale, true);
-            ComPtr<ID2D1SolidColorBrush> tipTextBr;
-            D2D1_COLOR_F tipTxtCol = tipPal.textPrimary;
-            tipTxtCol.a *= m_hoverAlpha;
-            m_renderTarget->CreateSolidColorBrush(tipTxtCol, tipTextBr.GetAddressOf());
-            const D2D1_RECT_F tipTextRect = D2D1::RectF(
-                tipRect.left + 6.0f * dpiScale,
-                tipRect.top,
-                (std::max)(tipRect.left + 6.0f * dpiScale, tipRect.right - 6.0f * dpiScale),
-                tipRect.bottom);
-            m_renderTarget->DrawTextW(
-                tipText, static_cast<UINT32>(wcslen(tipText)),
-                m_uiCenterTextFormat.Get(), tipTextRect, tipTextBr ? tipTextBr.Get() : textBrush.Get(),
-                D2D1_DRAW_TEXT_OPTIONS_CLIP);`,
-     `            const float margin = 4.0f * dpiScale;
-            ComPtr<IDWriteTextFormat> pinTipFmt;
-            if (m_dwriteFactory) {
-                const wchar_t* uiFont = winone::hint::fontFamily;
-                const wchar_t* localeName = tools3000::core::trWCstrFor(isZh, L"zh-CN", L"en-US");
-                if (SUCCEEDED(m_dwriteFactory->CreateTextFormat(
-                        uiFont, nullptr, static_cast<DWRITE_FONT_WEIGHT>(winone::hint::fontWeight), DWRITE_FONT_STYLE_NORMAL,
-                        DWRITE_FONT_STRETCH_NORMAL, winone::hint::fontSize * dpiScale, localeName,
-                        pinTipFmt.GetAddressOf())) && pinTipFmt) {
-                    pinTipFmt->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
-                    pinTipFmt->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
-                    pinTipFmt->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
-                }
-            }
-            float measuredW = measureUiTextWidth(tipText, dpiScale);
-            if (pinTipFmt && m_dwriteFactory) {
-                ComPtr<IDWriteTextLayout> tipLayout;
-                if (SUCCEEDED(m_dwriteFactory->CreateTextLayout(
-                        tipText, static_cast<UINT32>(wcslen(tipText)), pinTipFmt.Get(),
-                        4096.0f * (std::max)(1.0f, dpiScale), 64.0f * (std::max)(1.0f, dpiScale),
-                        tipLayout.GetAddressOf())) && tipLayout) {
-                    DWRITE_TEXT_METRICS tm{};
-                    if (SUCCEEDED(tipLayout->GetMetrics(&tm))) measuredW = tm.widthIncludingTrailingWhitespace;
-                }
-            }
-            const float maxAvailW = (std::min)(winone::hint::maxWidth * dpiScale,
-                (std::max)(40.0f * dpiScale, size.width - 2.0f * margin));
-            const float tipW = std::clamp(std::ceil(measuredW + 2.0f * winone::hint::paddingX * dpiScale), 44.0f * dpiScale, maxAvailW);
-            const float maxTipX = (std::max)(margin, size.width - tipW - margin);
-            const float tipX = std::clamp(anchorX - tipW * 0.5f, margin, maxTipX);
-            const float desiredTipH = (std::max)(baseTipRect.bottom - baseTipRect.top,
-                std::ceil(winone::hint::fontSize * winone::hint::lineHeight * dpiScale) + 2.0f * winone::hint::paddingY * dpiScale);
-            const float tipH = (baseTipRect.top + desiredTipH + margin <= size.height)
-                ? desiredTipH
-                : (baseTipRect.bottom - baseTipRect.top);
-            const D2D1_RECT_F tipRect = D2D1::RectF(tipX, baseTipRect.top, tipX + tipW, baseTipRect.top + tipH);
-
-            winone::hint::draw(m_renderTarget.Get(), tipRect, dpiScale, m_hoverAlpha);
-            ComPtr<ID2D1SolidColorBrush> tipTextBr;
-            m_renderTarget->CreateSolidColorBrush(winone::hint::foreground(m_hoverAlpha), tipTextBr.GetAddressOf());
-            const float textPadX = (std::min)(winone::hint::paddingX * dpiScale, (tipRect.right - tipRect.left) * 0.25f);
-            const D2D1_RECT_F tipTextRect = D2D1::RectF(
-                tipRect.left + textPadX,
-                tipRect.top,
-                (std::max)(tipRect.left + textPadX, tipRect.right - textPadX),
-                tipRect.bottom);
-            m_renderTarget->DrawTextW(
-                tipText, static_cast<UINT32>(wcslen(tipText)),
-                pinTipFmt ? pinTipFmt.Get() : m_uiCenterTextFormat.Get(),
-                tipTextRect, tipTextBr ? tipTextBr.Get() : textBrush.Get(),
-                D2D1_DRAW_TEXT_OPTIONS_CLIP);`],
+await adapt('src/capture/PinFloatingBarWindow.cpp', [
+    ["#include \"capture/PinFloatingBarWindow.h\"", "#include \"capture/PinFloatingBarWindow.h\"\n#include \"hint_style.h\""],
+    ["            uiFont, nullptr, DWRITE_FONT_WEIGHT_SEMI_BOLD, DWRITE_FONT_STYLE_NORMAL,\n            DWRITE_FONT_STRETCH_NORMAL, fontPx, locale, m_tooltipFmt.GetAddressOf())) || !m_tooltipFmt) {", "            winone::hint::fontFamily, nullptr, static_cast<DWRITE_FONT_WEIGHT>(winone::hint::fontWeight), DWRITE_FONT_STYLE_NORMAL,\n            DWRITE_FONT_STRETCH_NORMAL, winone::hint::fontSize * s, locale, m_tooltipFmt.GetAddressOf())) || !m_tooltipFmt) {"],
+    ["            const float tipW = (std::max)(44.0f * s, measureTooltipWidth(tooltipText) + 16.0f * s);\n            const float tipH = 24.0f * s;\n            const float tipGap = 5.0f * s;", "            const float tipW = (std::min)(winone::hint::maxWidth * s, measureTooltipWidth(tooltipText) + 2 * winone::hint::paddingX * s);\n            const float tipH = (std::ceil(winone::hint::fontSize * winone::hint::lineHeight) + 2 * winone::hint::paddingY) * s;\n            const float tipGap = winone::hint::offset * s;"],
+    ["        FloatingGlassBar::drawGlassPanel(m_dcTarget.Get(), tipLocalRect, 6.0f * s, hudPal.isDark, s);", "        winone::hint::draw(m_dcTarget.Get(), tipLocalRect, s);"],
 ]);
 // Geometry comes from the same source as the surface; upstream defaults must
 // not keep a separate capture/pin gap or minimum line height.

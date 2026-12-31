@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(WinOneCaptureNative VERSION 1.4.11 LANGUAGES CXX C)
+project(WinOneCaptureNative VERSION 1.7.25 LANGUAGES CXX C)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -23,7 +23,7 @@ find_package(nlohmann_json CONFIG REQUIRED)
 find_package(sol2 CONFIG REQUIRED)
 find_package(Lua REQUIRED)
 find_package(fmt CONFIG REQUIRED)
-find_package(OpenCV CONFIG REQUIRED COMPONENTS core imgproc imgcodecs photo objdetect)
+find_package(OpenCV CONFIG REQUIRED COMPONENTS core imgproc imgcodecs photo)
 find_package(ZLIB REQUIRED)
 find_path(FFMPEG_INCLUDE_DIR libavcodec/avcodec.h REQUIRED)
 find_library(AVCODEC_LIBRARY avcodec REQUIRED)
@@ -46,7 +46,21 @@ file(GLOB OCR_SOURCES CONFIGURE_DEPENDS "${UPSTREAM}/src/ocr/*.cpp")
 list(FILTER CAPTURE_SOURCES EXCLUDE REGEX "/PluginEntry\\.cpp$")
 set(OCR_SOURCES "${UPSTREAM}/src/ocr/OcrEngine.cpp" "${UPSTREAM}/src/ocr/OcrTableReconstructor.cpp" "${UPSTREAM}/src/ocr/OcrResultWindow.cpp")
 string(TIMESTAMP TOOLS3000_BUILD_DATE "%Y-%m-%d")
-configure_file("${UPSTREAM}/src/core/Version.h.in" "${CMAKE_BINARY_DIR}/generated/Tools3000Version.h" @ONLY)
+set(TOOLS3000_VERSION "${PROJECT_VERSION}")
+configure_file("${UPSTREAM}/src/core/Version.cpp.in" "${CMAKE_BINARY_DIR}/generated/Tools3000Version.cpp" @ONLY)
+list(APPEND CORE_SOURCES "${CMAKE_BINARY_DIR}/generated/Tools3000Version.cpp")
+list(APPEND OCR_SOURCES "${UPSTREAM}/src/ocr/OcrParagraphMergePolicy.cpp"
+    "${UPSTREAM}/src/ocr/OcrWorkbenchDocument.cpp" "${UPSTREAM}/src/ocr/OcrResultWindowWorkbench.cpp")
+
+# The native palette adapter uses only Rust's standard library.
+set(DISPLAY_LIB "${CMAKE_BINARY_DIR}/tools3000_display_rs.lib")
+add_custom_command(OUTPUT "${DISPLAY_LIB}"
+    COMMAND "${WINONE_RUSTC}" --edition 2021 --crate-name tools3000_display_rs
+        -C metadata=tools3000_display_rs --crate-type staticlib --target x86_64-pc-windows-msvc
+        -C opt-level=3 -C panic=abort "${UPSTREAM}/src/color/native.rs" -o "${DISPLAY_LIB}"
+    DEPENDS "${UPSTREAM}/src/color/native.rs" "${UPSTREAM}/src/color/display.rs" "${UPSTREAM}/src/color/accents.rs"
+    VERBATIM)
+add_custom_target(winone_capture_palette DEPENDS "${DISPLAY_LIB}")
 
 add_library(Tools3000Core SHARED ${CORE_SOURCES})
 target_compile_definitions(Tools3000Core PRIVATE TOOLS3000CORE_EXPORTS)
@@ -54,7 +68,7 @@ target_include_directories(Tools3000Core PUBLIC "${UPSTREAM}/src" "${UPSTREAM}/w
 target_link_libraries(Tools3000Core PUBLIC
     spdlog::spdlog nlohmann_json::nlohmann_json sol2::sol2 ${LUA_LIBRARIES} fmt::fmt ZLIB::ZLIB
     user32 shell32 advapi32 dbghelp psapi shlwapi winhttp crypt32 bcrypt uiautomationcore oleaut32 ole32
-    dwmapi gdiplus imm32 shcore propsys windowsapp d2d1 dwrite d3d11 dxgi dcomp)
+    dwmapi gdiplus imm32 shcore propsys windowsapp d2d1 dwrite d3d11 dxgi dcomp wbemuuid)
 
 add_library(winone_capture_engine STATIC ${CAPTURE_SOURCES} ${OCR_SOURCES})
 target_compile_definitions(winone_capture_engine PRIVATE PLUGIN_EXPORTS)
@@ -64,6 +78,8 @@ target_link_libraries(winone_capture_engine PUBLIC Tools3000Core ${OpenCV_LIBS}
     ${AVCODEC_LIBRARY} ${AVFORMAT_LIBRARY} ${AVUTIL_LIBRARY} ${SWSCALE_LIBRARY} ${SWRESAMPLE_LIBRARY}
     ${WEBP_LIBRARY} ${WEBPMUX_LIBRARY} d2d1 dwrite d3d11 dxgi dxguid dwmapi mfplat mfreadwrite mfuuid
     shlwapi shell32 user32 gdi32 ole32 oleaut32 advapi32 comctl32 windowscodecs winhttp windowsapp shcore imm32 ws2_32)
+add_dependencies(winone_capture_engine winone_capture_palette)
+target_link_libraries(winone_capture_engine PUBLIC "${DISPLAY_LIB}" ntdll userenv synchronization winmm)
 target_sources(winone_capture_engine PRIVATE toolbar_icons.cpp barcode.cpp)
 target_link_libraries(winone_capture_engine PRIVATE ZXing::ZXing)
 target_include_directories(winone_capture_engine PRIVATE "${UPSTREAM}/winone")

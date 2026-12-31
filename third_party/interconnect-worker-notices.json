@@ -15,6 +15,30 @@
     },
     {
       "kind": "go",
+      "name": "filippo.io/nistec",
+      "version": "v0.0.4",
+      "notices": [
+        {
+          "sourceFile": "LICENSE",
+          "file": "licenses/toolchain-Go-LICENSE.txt",
+          "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
+        }
+      ]
+    },
+    {
+      "kind": "go",
+      "name": "github.com/alexbrainman/sspi",
+      "version": "v0.0.0-20250919150558-7d374ff0d59e",
+      "notices": [
+        {
+          "sourceFile": "LICENSE",
+          "file": "licenses/result-go-github.com-fyne-io-image-v0.1.1-2-LICENSE.txt",
+          "sha256": "dd26a7abddd02e2d0aba97805b31f248ef7835d9e10da289b22e3b8ab78b324d"
+        }
+      ]
+    },
+    {
+      "kind": "go",
       "name": "github.com/anmitsu/go-shlex",
       "version": "v0.0.0-20200514113438-38f4b401e2be",
       "notices": [
@@ -39,8 +63,25 @@
     },
     {
       "kind": "go",
+      "name": "github.com/cloudflare/circl",
+      "version": "v1.6.5",
+      "notices": [
+        {
+          "sourceFile": "ecc/p384/LICENSE",
+          "file": "licenses/interconnect-github.com-cloudflare-circl-v1.6.5-ecc-p384-LICENSE.txt",
+          "sha256": "18951c084f68bce792efa2037685466628ebc1c67f4bff8b7147f3d5050e50a4"
+        },
+        {
+          "sourceFile": "LICENSE",
+          "file": "licenses/magpie-go-github.com-cloudflare-circl-v1.6.3-0-LICENSE.txt",
+          "sha256": "b0da1764fe4d13d610b695536fc3f2ebc362482d053a1cd258e36975bc6b97a7"
+        }
+      ]
+    },
+    {
+      "kind": "go",
       "name": "github.com/coder/websocket",
-      "version": "v1.8.15",
+      "version": "v1.8.17",
       "notices": [
         {
           "sourceFile": "LICENSE.txt",
@@ -58,6 +99,23 @@
           "sourceFile": "LICENSE",
           "file": "licenses/interconnect-github.com-creachadair-msync-v0.10.1-LICENSE.txt",
           "sha256": "1d45f7789b678c742a045d7a6923c2762f667dc2523b9b4c01fe240d24c83083"
+        }
+      ]
+    },
+    {
+      "kind": "go",
+      "name": "github.com/cronokirby/saferith",
+      "version": "v0.33.0",
+      "notices": [
+        {
+          "sourceFile": "LICENSE",
+          "file": "licenses/interconnect-github.com-cronokirby-saferith-v0.33.0-LICENSE.txt",
+          "sha256": "6d18204bd2f491153e8ad86767bdccedaf238e2a7bc2a1fee592888dfcfe2735"
+        },
+        {
+          "sourceFile": "LICENSE_go",
+          "file": "licenses/magpie-go-modernc.org-memory-v1.12.1-1-LICENSE-GO.txt",
+          "sha256": "2d36597f7117c38b006835ae7f537487207d8ec407aa9d9980794b2030cbc067"
         }
       ]
     },
@@ -88,7 +146,7 @@
     {
       "kind": "go",
       "name": "github.com/fxamacker/cbor/v2",
-      "version": "v2.9.6",
+      "version": "v2.10.0",
       "notices": [
         {
           "sourceFile": "LICENSE",
@@ -100,7 +158,7 @@
     {
       "kind": "go",
       "name": "github.com/gaissmai/bart",
-      "version": "v0.30.0",
+      "version": "v0.31.2",
       "notices": [
         {
           "sourceFile": "LICENSE",
@@ -112,11 +170,11 @@
     {
       "kind": "go",
       "name": "github.com/go-json-experiment/json",
-      "version": "v0.0.0-20260820222146-c27c302e5fc3",
+      "version": "v1.27.2",
       "notices": [
         {
           "sourceFile": "LICENSE",
-          "file": "licenses/interconnect-github.com-go-json-experiment-json-v0.0.0-20260820222146-c27c302e5fc3-LICENSE.txt",
+          "file": "licenses/magpie-go-github.com-go-json-experiment-json-v0.0.0-20251027170946-4849db3c2f7e-0-LICENSE.txt",
           "sha256": "14a34c4db2d21bf9cf80d028b802cd22fed9bf597a6c2db7ce30ee6ffd04967a"
         }
       ]
@@ -172,13 +230,8 @@
     {
       "kind": "go",
       "name": "github.com/klauspost/compress",
-      "version": "v1.20.1",
+      "version": "v1.21.0",
       "notices": [
-        {
-          "sourceFile": "LICENSE",
-          "file": "licenses/interconnect-github.com-klauspost-compress-v1.20.1-LICENSE.txt",
-          "sha256": "0d9e582ee4bff57bf1189c9e514e6da7ce277f9cd3bc2d488b22fbb39a6d87cf"
-        },
         {
           "sourceFile": "gzhttp/LICENSE",
           "file": "licenses/interconnect-github.com-klauspost-compress-v1.20.1-gzhttp-LICENSE.txt",
@@ -191,13 +244,13 @@
         },
         {
           "sourceFile": "internal/snapref/LICENSE",
-          "file": "licenses/interconnect-github.com-klauspost-compress-v1.20.1-internal-snapref-LICENSE.txt",
+          "file": "licenses/interconnect-github.com-klauspost-compress-v1.20.1-snappy-LICENSE.txt",
           "sha256": "f69f157b0be75da373605dbc8bbf142e8924ee82d8f44f11bcaf351335bf98cf"
         },
         {
-          "sourceFile": "s2/LICENSE",
-          "file": "licenses/interconnect-github.com-klauspost-compress-v1.20.1-s2-LICENSE.txt",
-          "sha256": "08683b14bda8ae3538abf19e1879e853a39e3b8276a8d673363b529d15a61c1a"
+          "sourceFile": "LICENSE",
+          "file": "licenses/magpie-go-github.com-klauspost-compress-v1.18.3-0-LICENSE.txt",
+          "sha256": "0d9e582ee4bff57bf1189c9e514e6da7ce277f9cd3bc2d488b22fbb39a6d87cf"
         },
         {
           "sourceFile": "s2/cmd/internal/filepathx/LICENSE",
@@ -208,6 +261,11 @@
           "sourceFile": "s2/cmd/internal/readahead/LICENSE",
           "file": "licenses/interconnect-github.com-klauspost-compress-v1.20.1-s2-cmd-internal-readahead-LICENSE.txt",
           "sha256": "10fa24a602fde465db603cd5d546e37e33642a73cd24ddf5910be81724fec8b2"
+        },
+        {
+          "sourceFile": "s2/LICENSE",
+          "file": "licenses/interconnect-github.com-klauspost-compress-v1.20.1-s2-LICENSE.txt",
+          "sha256": "08683b14bda8ae3538abf19e1879e853a39e3b8276a8d673363b529d15a61c1a"
         },
         {
           "sourceFile": "snappy/LICENSE",
@@ -221,7 +279,7 @@
         },
         {
           "sourceFile": "zstd/internal/xxhash/LICENSE.txt",
-          "file": "licenses/interconnect-github.com-klauspost-compress-v1.20.1-zstd-internal-xxhash-LICENSE.txt.txt",
+          "file": "licenses/magpie-go-github.com-cespare-xxhash-v2-v2.3.0-0-LICENSE.txt",
           "sha256": "f566a9f97bacdaf00d9f21dd991e81dc11201c4e016c86b470799429a1c9a79c"
         }
       ]
@@ -313,11 +371,11 @@
     {
       "kind": "go",
       "name": "github.com/pires/go-proxyproto",
-      "version": "v0.15.0",
+      "version": "v0.16.0",
       "notices": [
         {
           "sourceFile": "LICENSE",
-          "file": "licenses/interconnect-github.com-pires-go-proxyproto-v0.15.0-LICENSE.txt",
+          "file": "licenses/interconnect-github.com-pires-go-proxyproto-v0.8.1-LICENSE.txt",
           "sha256": "666f1951be1d543e744818d232bb311a4a310fd1d344288642c796fca39af3c7"
         }
       ]
@@ -325,7 +383,7 @@
     {
       "kind": "go",
       "name": "github.com/pkg/sftp",
-      "version": "v1.13.11",
+      "version": "v1.13.13",
       "notices": [
         {
           "sourceFile": "LICENSE",
@@ -361,13 +419,8 @@
     {
       "kind": "go",
       "name": "github.com/schollz/croc/v11",
-      "version": "v11.5.5",
+      "version": "v11.7.5",
       "notices": [
-        {
-          "sourceFile": "LICENSE",
-          "file": "licenses/interconnect-github.com-schollz-croc-v11-v11.5.5-LICENSE.txt",
-          "sha256": "0de8a5845e8f6b92e1d27461d164466f39557ccbc986b07d906571a3c4e851b6"
-        },
         {
           "sourceFile": "internal/cli/LICENSE",
           "file": "licenses/interconnect-github.com-schollz-croc-v11-v11.5.5-internal-cli-LICENSE.txt",
@@ -379,14 +432,9 @@
           "sha256": "a7ec3a027e22a28126dc3ad95ffc301dbc46a92cb6d66af2e2635c1abf9bc863"
         },
         {
-          "sourceFile": "packaging/distributions/debian/copyright",
-          "file": "licenses/interconnect-github.com-schollz-croc-v11-v11.5.5-packaging-distributions-debian-copyright.txt",
-          "sha256": "9515e7b6e1b75164c697076bb927c6501fe5a1d3baf393f6273ad4f68baa0b10"
-        },
-        {
-          "sourceFile": "packaging/distributions/fedora/license-report.json",
-          "file": "licenses/interconnect-github.com-schollz-croc-v11-v11.5.5-packaging-distributions-fedora-license-report.json.txt",
-          "sha256": "edefdb7a6634f162f6ee31433a0a3ef4f7ceb25acafb4b6154e28aebbf0b99d3"
+          "sourceFile": "LICENSE",
+          "file": "licenses/interconnect-github.com-schollz-croc-v11-v11.5.5-LICENSE.txt",
+          "sha256": "0de8a5845e8f6b92e1d27461d164466f39557ccbc986b07d906571a3c4e851b6"
         },
         {
           "sourceFile": "src/codephrase/wordlists/LICENSE.txt",
@@ -398,11 +446,11 @@
     {
       "kind": "go",
       "name": "github.com/schollz/pake/v3",
-      "version": "v3.2.0",
+      "version": "v3.2.2",
       "notices": [
         {
           "sourceFile": "LICENSE",
-          "file": "licenses/interconnect-github.com-schollz-pake-v3-v3.2.0-LICENSE.txt",
+          "file": "licenses/interconnect-github.com-schollz-peerdiscovery-v1.7.6-LICENSE.txt",
           "sha256": "212186b36a3918811ed69d8df18254c8e468f11dd68c690e231f55ff9bd98dc1"
         }
       ]
@@ -416,6 +464,33 @@
           "sourceFile": "LICENSE",
           "file": "licenses/interconnect-github.com-schollz-peerdiscovery-v1.7.6-LICENSE.txt",
           "sha256": "212186b36a3918811ed69d8df18254c8e468f11dd68c690e231f55ff9bd98dc1"
+        }
+      ]
+    },
+    {
+      "kind": "go",
+      "name": "github.com/schollz/pqpake",
+      "version": "v0.1.0",
+      "notices": [
+        {
+          "sourceFile": "LICENSE",
+          "file": "licenses/interconnect-github.com-schollz-pqpake-v0.1.0-LICENSE.txt",
+          "sha256": "9d7ff1a0c820e103bec808c7fb78524a097deddd99df2f4b1faff0f2b0616973"
+        },
+        {
+          "sourceFile": "NOTICE",
+          "file": "licenses/interconnect-github.com-schollz-pqpake-v0.1.0-NOTICE.txt",
+          "sha256": "b4655cf3090db5c6174a5e2dc9c838278692823030734571257b3210e3ecf6b4"
+        },
+        {
+          "sourceFile": "typescript/LICENSE",
+          "file": "licenses/interconnect-github.com-schollz-pqpake-v0.1.0-LICENSE.txt",
+          "sha256": "9d7ff1a0c820e103bec808c7fb78524a097deddd99df2f4b1faff0f2b0616973"
+        },
+        {
+          "sourceFile": "typescript/NOTICE",
+          "file": "licenses/interconnect-github.com-schollz-pqpake-v0.1.0-typescript-NOTICE.txt",
+          "sha256": "322e2676fc7d22df3cef8942b968fc74bd3a494cfd3b4eb80a5fe457c1c1eaa2"
         }
       ]
     },
@@ -458,7 +533,7 @@
     {
       "kind": "go",
       "name": "github.com/tailscale/gliderssh",
-      "version": "v0.3.4-0.20260716005906-1a0f895faf28",
+      "version": "v0.3.4-0.20261026144310-31f7cf365d3a",
       "notices": [
         {
           "sourceFile": "LICENSE",
@@ -482,7 +557,7 @@
     {
       "kind": "go",
       "name": "github.com/tailscale/hujson",
-      "version": "v0.0.0-20260727124030-b80ff77dac4f",
+      "version": "v0.0.0-20261214173757-8cf2fc3ee7af",
       "notices": [
         {
           "sourceFile": "LICENSE",
@@ -494,11 +569,11 @@
     {
       "kind": "go",
       "name": "github.com/tailscale/tailcat",
-      "version": "v0.7.0",
+      "version": "v0.8.0",
       "notices": [
         {
           "sourceFile": "LICENSE",
-          "file": "licenses/interconnect-github.com-tailscale-tailcat-v0.7.0-LICENSE.txt",
+          "file": "licenses/interconnect-tailscale.com-v1.104.1-LICENSE.txt",
           "sha256": "a7ca6186a7963a0a60740f6047760eecd7a0234e8c38bd7e1e0bbcb324bda45b"
         }
       ]
@@ -518,11 +593,11 @@
     {
       "kind": "go",
       "name": "github.com/tailscale/wireguard-go",
-      "version": "v0.0.0-20260928213032-417aef361226",
+      "version": "v0.0.0-20261204003109-5d2f71d36889",
       "notices": [
         {
           "sourceFile": "LICENSE",
-          "file": "licenses/interconnect-github.com-tailscale-wireguard-go-v0.0.0-20260928213032-417aef361226-LICENSE.txt",
+          "file": "licenses/interconnect-golang.zx2c4.com-wintun-v0.0.0-20230126152724-0fa3db229ce2-LICENSE.txt",
           "sha256": "91276db973f25602d1aa43491f59cbc84cb88e6f151e1d0cc82a755563ce0195"
         }
       ]
@@ -542,7 +617,7 @@
     {
       "kind": "go",
       "name": "github.com/twmb/murmur3",
-      "version": "v1.2.1",
+      "version": "v1.2.2",
       "notices": [
         {
           "sourceFile": "LICENSE",
@@ -590,11 +665,11 @@
     {
       "kind": "go",
       "name": "golang.org/x/crypto",
-      "version": "v0.58.0",
+      "version": "v0.62.0",
       "notices": [
         {
           "sourceFile": "LICENSE",
-          "file": "licenses/interconnect-golang.org-x-crypto-v0.58.0-LICENSE.txt",
+          "file": "licenses/toolchain-Go-LICENSE.txt",
           "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
         }
       ]
@@ -602,11 +677,11 @@
     {
       "kind": "go",
       "name": "golang.org/x/exp",
-      "version": "v0.0.0-20260908205506-85c1c2202aba",
+      "version": "v0.0.0-20261217223541-e6460879a3b2",
       "notices": [
         {
           "sourceFile": "LICENSE",
-          "file": "licenses/interconnect-golang.org-x-exp-v0.0.0-20260908205506-85c1c2202aba-LICENSE.txt",
+          "file": "licenses/toolchain-Go-LICENSE.txt",
           "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
         }
       ]
@@ -614,11 +689,11 @@
     {
       "kind": "go",
       "name": "golang.org/x/net",
-      "version": "v0.61.0",
+      "version": "v0.65.0",
       "notices": [
         {
           "sourceFile": "LICENSE",
-          "file": "licenses/interconnect-golang.org-x-net-v0.61.0-LICENSE.txt",
+          "file": "licenses/toolchain-Go-LICENSE.txt",
           "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
         }
       ]
@@ -626,11 +701,11 @@
     {
       "kind": "go",
       "name": "golang.org/x/sync",
-      "version": "v0.24.0",
+      "version": "v0.25.0",
       "notices": [
         {
           "sourceFile": "LICENSE",
-          "file": "licenses/interconnect-golang.org-x-sync-v0.24.0-LICENSE.txt",
+          "file": "licenses/toolchain-Go-LICENSE.txt",
           "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
         }
       ]
@@ -638,11 +713,11 @@
     {
       "kind": "go",
       "name": "golang.org/x/sys",
-      "version": "v0.49.0",
+      "version": "v0.51.0",
       "notices": [
         {
           "sourceFile": "LICENSE",
-          "file": "licenses/interconnect-golang.org-x-sys-v0.49.0-LICENSE.txt",
+          "file": "licenses/toolchain-Go-LICENSE.txt",
           "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
         }
       ]
@@ -650,11 +725,11 @@
     {
       "kind": "go",
       "name": "golang.org/x/term",
-      "version": "v0.47.0",
+      "version": "v0.49.0",
       "notices": [
         {
           "sourceFile": "LICENSE",
-          "file": "licenses/interconnect-golang.org-x-term-v0.47.0-LICENSE.txt",
+          "file": "licenses/toolchain-Go-LICENSE.txt",
           "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
         }
       ]
@@ -662,11 +737,11 @@
     {
       "kind": "go",
       "name": "golang.org/x/text",
-      "version": "v0.43.0",
+      "version": "v0.45.0",
       "notices": [
         {
           "sourceFile": "LICENSE",
-          "file": "licenses/interconnect-golang.org-x-text-v0.43.0-LICENSE.txt",
+          "file": "licenses/toolchain-Go-LICENSE.txt",
           "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
         }
       ]
@@ -710,7 +785,7 @@
     {
       "kind": "go",
       "name": "gvisor.dev/gvisor",
-      "version": "v0.0.0-20260926034703-66ed76bcb72f",
+      "version": "v0.0.0-20261207201845-820ace4e285a",
       "notices": [
         {
           "sourceFile": "LICENSE",
@@ -722,17 +797,17 @@
     {
       "kind": "go",
       "name": "tailscale.com",
-      "version": "v1.104.1",
+      "version": "v1.106.8",
       "notices": [
-        {
-          "sourceFile": "LICENSE",
-          "file": "licenses/interconnect-tailscale.com-v1.104.1-LICENSE.txt",
-          "sha256": "a7ca6186a7963a0a60740f6047760eecd7a0234e8c38bd7e1e0bbcb324bda45b"
-        },
         {
           "sourceFile": "derp/xdp/headers/LICENSE.BSD-2-Clause",
           "file": "licenses/interconnect-tailscale.com-v1.104.1-derp-xdp-headers-LICENSE.BSD-2-Clause.txt",
           "sha256": "e1638b9a0c68ca90fad3df1d6b4e430804d2fbdc15e58d02cffddfae38953bbf"
+        },
+        {
+          "sourceFile": "LICENSE",
+          "file": "licenses/interconnect-tailscale.com-v1.104.1-LICENSE.txt",
+          "sha256": "a7ca6186a7963a0a60740f6047760eecd7a0234e8c38bd7e1e0bbcb324bda45b"
         },
         {
           "sourceFile": "tempfork/spf13/cobra/LICENSE.txt",
@@ -749,11 +824,112 @@
     {
       "kind": "toolchain",
       "name": "Go",
-      "version": "go1.27.3",
+      "version": "go1.27.4",
       "notices": [
         {
-          "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad",
-          "file": "licenses/magpie-go-golang.org-x-text-v0.39.0-0-LICENSE.txt"
+          "sourceFile": "LICENSE",
+          "file": "licenses/toolchain-Go-LICENSE.txt",
+          "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
+        },
+        {
+          "sourceFile": "src/cmd/compile/internal/ssa/_gen/vendor/golang.org/x/tools/LICENSE",
+          "file": "licenses/toolchain-Go-LICENSE.txt",
+          "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
+        },
+        {
+          "sourceFile": "src/cmd/vendor/github.com/google/pprof/LICENSE",
+          "file": "licenses/rust-utf8_iter-1.0.4-LICENSE-APACHE.txt",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        },
+        {
+          "sourceFile": "src/cmd/vendor/github.com/google/pprof/third_party/svgpan/LICENSE",
+          "file": "licenses/interconnect-Go-go1.27.4-src-cmd-vendor-github.com-google-pprof-third_party-svgpan-LICENSE.txt",
+          "sha256": "154c946c17de61ca71d28e13673d76a5798e6e25995a7397fbae157afc8f62b4"
+        },
+        {
+          "sourceFile": "src/cmd/vendor/github.com/ianlancetaylor/demangle/LICENSE",
+          "file": "licenses/interconnect-Go-go1.27.4-src-cmd-vendor-github.com-ianlancetaylor-demangle-LICENSE.txt",
+          "sha256": "b73277f7730993ef8e7f80aed83e5309762fed4d77eced982abb2c00657c074d"
+        },
+        {
+          "sourceFile": "src/cmd/vendor/golang.org/x/arch/LICENSE",
+          "file": "licenses/interconnect-Go-go1.27.4-src-cmd-vendor-golang.org-x-arch-LICENSE.txt",
+          "sha256": "8cda009bd927676a95ee7ce2dae921442ac4d9584d041b56ecfcba6839032f0b"
+        },
+        {
+          "sourceFile": "src/cmd/vendor/golang.org/x/build/LICENSE",
+          "file": "licenses/toolchain-Go-LICENSE.txt",
+          "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
+        },
+        {
+          "sourceFile": "src/cmd/vendor/golang.org/x/mod/LICENSE",
+          "file": "licenses/toolchain-Go-LICENSE.txt",
+          "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
+        },
+        {
+          "sourceFile": "src/cmd/vendor/golang.org/x/sync/LICENSE",
+          "file": "licenses/toolchain-Go-LICENSE.txt",
+          "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
+        },
+        {
+          "sourceFile": "src/cmd/vendor/golang.org/x/sys/LICENSE",
+          "file": "licenses/toolchain-Go-LICENSE.txt",
+          "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
+        },
+        {
+          "sourceFile": "src/cmd/vendor/golang.org/x/telemetry/LICENSE",
+          "file": "licenses/toolchain-Go-LICENSE.txt",
+          "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
+        },
+        {
+          "sourceFile": "src/cmd/vendor/golang.org/x/term/LICENSE",
+          "file": "licenses/toolchain-Go-LICENSE.txt",
+          "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
+        },
+        {
+          "sourceFile": "src/cmd/vendor/golang.org/x/text/LICENSE",
+          "file": "licenses/toolchain-Go-LICENSE.txt",
+          "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
+        },
+        {
+          "sourceFile": "src/cmd/vendor/golang.org/x/tools/LICENSE",
+          "file": "licenses/toolchain-Go-LICENSE.txt",
+          "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
+        },
+        {
+          "sourceFile": "src/cmd/vendor/rsc.io/markdown/LICENSE",
+          "file": "licenses/magpie-go-modernc.org-memory-v1.12.1-1-LICENSE-GO.txt",
+          "sha256": "2d36597f7117c38b006835ae7f537487207d8ec407aa9d9980794b2030cbc067"
+        },
+        {
+          "sourceFile": "src/crypto/internal/boring/LICENSE",
+          "file": "licenses/interconnect-Go-go1.27.4-src-crypto-internal-boring-LICENSE.txt",
+          "sha256": "56210f826b8f0fbac3160dfe55c97f4019eb6cdda3963b5a0eab8a8bdb62360e"
+        },
+        {
+          "sourceFile": "src/runtime/testdata/testgoroutineleakprofile/goker/LICENSE",
+          "file": "licenses/interconnect-Go-go1.27.4-src-runtime-testdata-testgoroutineleakprofile-goker-LICENSE.txt",
+          "sha256": "f99df8ae6da6de047ed002d9dbe8682d9a19c88e9a7473abdadf3ac206621a85"
+        },
+        {
+          "sourceFile": "src/vendor/golang.org/x/crypto/LICENSE",
+          "file": "licenses/toolchain-Go-LICENSE.txt",
+          "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
+        },
+        {
+          "sourceFile": "src/vendor/golang.org/x/net/LICENSE",
+          "file": "licenses/toolchain-Go-LICENSE.txt",
+          "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
+        },
+        {
+          "sourceFile": "src/vendor/golang.org/x/sys/LICENSE",
+          "file": "licenses/toolchain-Go-LICENSE.txt",
+          "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
+        },
+        {
+          "sourceFile": "src/vendor/golang.org/x/text/LICENSE",
+          "file": "licenses/toolchain-Go-LICENSE.txt",
+          "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
         }
       ]
     }

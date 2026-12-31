@@ -12,12 +12,12 @@
 | Go x/sys | Windows 系统调用 | BSD-3-Clause |
 | WinTray | 程序启动、窗口与托盘管理；跟进 89c246a 的已安装应用、商店应用启动与窗口/托盘识别、原图标、文件位置和启动方式迁移；追加 8747013 的管理员运行副本识别与托盘收纳修复；保留 WinOne Host/Worker 协调、统一页面与托盘适配。来源及摘要见 third_party/wintray-source.json，完整能力对照见 docs/wintray-sync-20261119.md | MIT，全文见 modules/wintray/LICENSE |
 | React / React DOM | 设置界面 | MIT |
-| MyGo v1.0.0-beta.17.0.20261228060740-b3a88da8dcda | 原生设置窗口与共享结果窗；保留窗口、组件、Markdown、表格换行、Windows 文件拖入、异步 GPU 初始化和标准复制键接入。来源与摘要见 `third_party/mygo-winone/source.json`，不修改用户的 Go 模块缓存 | MIT；依赖许可原文与 SHA-256 见 `third_party/desktop-mygo-notices.json` 和 `third_party/result-ui-notices.json`，构建核对实际链接模块 |
+| MyGo v1.0.0-beta.19.0.20261231014907-4081b485cd99 | 原生设置窗口与共享结果窗；保留窗口、组件、Markdown、表格换行、Windows 文件拖入、异步 GPU 初始化和标准复制键接入。来源与摘要见 `third_party/mygo-winone/source.json`，不修改用户的 Go 模块缓存 | MIT；依赖许可原文与 SHA-256 见 `third_party/desktop-mygo-notices.json` 和 `third_party/result-ui-notices.json`，构建核对实际链接模块 |
 | Solar Icons Linear | MyGo 原生设置窗口、共享结果窗、截图工具栏及托盘菜单图标；按 `third_party/solar-icons.json` 的映射从锁定源码生成，不自绘替代 | MIT AND CC-BY-4.0；原文分别随图标资产保留，来源、版本、归属和 SHA-256 见 `third_party/solar-icons.json` 与 `third_party/sources.json` |
 | Lucide React 1.27.0 | 旧 React 前端仍使用的界面图标依赖；不作为 MyGo、结果窗、截图工具栏或托盘菜单的图标来源 | ISC，Feather 派生图标同时保留 MIT；原文 `third_party/licenses/lucide.txt`，依赖和 SHA-256 见 `third_party/runtime-notices.json` |
 | [HoverDict 0.4.0](https://github.com/IOputting/HoverDict) | 翻译生词本、复习队列、快捷键、历史与导出，按原始提交 `943df36` 移植到 Go 和 MyGo | GPL-3.0-only，文件与许可见 `third_party/import-notices.json` |
-| Magpie | 共享 AI 适配器与独立本地网关；锁定 `b1623bb44948fb85f0f71183df6efdd46fe45637`。账号认证适配器锁定 `eb2f1cd82795dbfb09ca730a53b62aab705b1be2`，随包保留 67 个固定账号适配器，包括已有 Antigravity 连接继续使用的旧适配器。对应连接、账号、请求头预设、完整模型与媒体目录、密钥及网关能力见 `docs/capture-ai-20261215.md` | MIT；适配归属见 `third_party/import-notices.json`，依赖和账号资源清单见 `third_party/ocr-ai-notices.json`、`third_party/ai-plugins.json` |
-| Magpie 代理字段 | 同一 `b1623bb` 的地址校验与纯辅助函数；按原算法拒绝未配置的命名代理，沿用 WinOne 的供应商/账号独立代理 | MIT；原始许可和逐文件 SHA-256 见 `third_party/magpie-proxy-source.json` |
+| Magpie | 共享 AI 适配器与独立本地网关；锁定 `a85d2670652ace250746018cb8bddaab17e942f1`。账号认证适配器锁定 `e23fc2f88d098f2b9fa60d158f7b01efee1bd2cc`，随包保留 67 个固定账号适配器，包括已有 Antigravity 连接继续使用的旧适配器。对应连接、账号、请求头预设、完整模型与媒体目录、密钥及网关能力见 `docs/capture-ai-20261215.md` | MIT；适配归属见 `third_party/import-notices.json`，依赖和账号资源清单见 `third_party/ocr-ai-notices.json`、`third_party/ai-plugins.json` |
+| Magpie 代理字段 | 同一 `a85d267` 的地址校验与纯辅助函数；按原算法拒绝未配置的命名代理，沿用 WinOne 的供应商/账号独立代理 | MIT；原始许可和逐文件 SHA-256 见 `third_party/magpie-proxy-source.json` |
 | Magpie 模型规则匹配 | 直接抽取同一版本的计划与模型规则解析，复用 regexp2 v1.11.5 的有时限后行/前行断言匹配 | Magpie MIT；regexp2 MIT，原文与 SHA-256 见 `third_party/runtime-notices.json`，两个原生宿主另有对应清单 |
 | Magpie 内置 JSON Schema | 使用该版本 `third_party/jsonschema` 的实际替代源码及原始许可，依赖锁保留其本地替代关系 | Apache-2.0；实际原文及 SHA-256 见 `third_party/ocr-ai-notices.json` 的 `github.com/santhosh-tekuri/jsonschema/v6` v6.0.3 记录 |
 | Cindy 共享字体与折叠动效 | 保留设置界面仍使用的字体准备、减少动效判断和折叠控件；源码已独立，不引用已移除模块 | Apache-2.0；独立保存原始 LICENSE 与 NOTICE，具体来源与文件摘要见 `third_party/import-notices.json` 的 `cindy-shared-fonts`、`cindy-shared-motion` |
@@ -28,7 +28,7 @@
 | 本次接入组件 | 用途与来源 | 许可证与即时核对 |
 | --- | --- | --- |
 | open-claude-ui `02d021fceaf2a907f9e63a8125621bdda1b85d60` | CDS 2.0 控件几何、动效令牌与菜单层级，适配 WinOne 黑白灰设置；不是 Anthropic 官方组件库 | MIT；原文 `third_party/licenses/open-claude-ui-02d021f-LICENSE.txt`，改编文件与摘要见 `third_party/import-notices.json` |
-| windows-capture 2.0.1 | 原生 WGC 捕获；Media Foundation 流式适配沿用其公开模式，改用有界输入队列与池化 IBuffer | MIT；完整依赖许可见 `third_party/recording-notices.json` |
+| windows-capture 2.1.0 | 原生 WGC 捕获；Media Foundation 流式适配沿用其公开模式，改用有界输入队列与池化 IBuffer | MIT；完整依赖许可见 `third_party/recording-notices.json` |
 | SnowAir Lite 0.1.33 | 适配 Windows 分屏采集、HDR 色调映射、旋转和回退，替换依赖、日志及生命周期 | Apache-2.0，保留 LICENSE 与 NOTICE，见 `third_party/capture-native-notices.json` |
 | ZXing-C++ 3.2.2 | 静态链接二维码和一维条码解码器，不引入写码器 | Apache-2.0，另附 libzueci BSD-3-Clause 和 UTF-8 解码许可，见 `third_party/capture-native-notices.json` |
 | gifski 1.34.0 | 静态链接的 GIF 流式编码器；不启用 CLI、PNG 序列帧或 FFmpeg 功能 | AGPL-3.0-or-later；许可从该发行包记录的精确提交补齐，见 `third_party/license-origins.json` |
@@ -45,7 +45,7 @@ OCR 使用 RapidOCRLite 5.0.0a16 官方 Windows x64 SDK，提交 `d26a04c2ea2479
 OCR 生命周期仅调研参考 SnapFind（MIT，提交 `39416254c48aa7633254ecb79f890802fea2b401`），未引入其代码、模型或运行依赖。低内存说明与本机冷/热调用对照见 `docs/capture-experience-repair.md`；未采用会增加首次识别等待的闲置卸载策略。
 # FileShare · 互联助手局域网服务
 
-FileShare 1.0.13, commit `7228df100f687cd33332331e9c590606623408e4`,
+FileShare 1.1.0, commit `b7831f4548fcf5fd34eb183c60c1df12e298db5c`,
 is distributed under MIT. The Rust HTTP engine and browser assets are reused
 directly; WinOne adapts the desktop management, data paths, authentication and
 shutdown boundaries. Original license: `third_party/file-share/LICENSE`.
@@ -53,12 +53,12 @@ Source and changes: `third_party/file-share/WINONE.md`. Transitive dependency
 licenses: `third_party/interconnect-lan-notices.json`.
 # croc file transfer
 
-Interconnect directly reuses [croc v11.5.5](https://github.com/schollz/croc/tree/8a806c36956533f9c003c55f16e31fcf14133f8e) (MIT), including the original transfer and encrypted storage clients. Adaptations are documented in third_party/croc/WINONE.md. Transfer and Tailcat roles share one executable, with a separate process for every task. Original dependency licenses and their SHA-256 values are listed in third_party/interconnect-worker-notices.json; upstream notices remain in third_party/croc/THIRD_PARTY_NOTICES.md.
+Interconnect directly reuses [croc v11.7.5](https://github.com/schollz/croc/tree/e233c0a1ae68eba29a0dcd7a33e2b6234b020bc2) (MIT), including the original transfer and encrypted storage clients. Adaptations are documented in third_party/croc/WINONE.md. Transfer and Tailcat roles share one executable, with a separate process for every task. Original dependency licenses and their SHA-256 values are listed in third_party/interconnect-worker-notices.json; upstream notices remain in third_party/croc/THIRD_PARTY_NOTICES.md.
 
 # Tailcat · 持续分享与 TCP 通道
 
 
-直接使用官方 Tailcat v0.7.0，提交 `15ab9e68bfc6534a61797d7af28cedd42b54a3a5`，BSD-3-Clause。TCP 转发生命周期参考其 `cmd/tailcat/forward.go`，WinOne 适配进程监督与 FileShare 的标准 HTTP 网关。原始许可、Go 工具链及传递依赖记录见 `third_party/interconnect-peer-notices.json`，改编文件与摘要见 `third_party/import-notices.json`。Tailcat-Box 仅用于调研，未复制其 PolyForm Noncommercial 实现。
+直接使用官方 Tailcat v0.8.0，提交 `b9491c13c63925af4119aca70bd21b1691ff3d5b`，BSD-3-Clause。TCP 转发生命周期参考其 `cmd/tailcat/forward.go`，WinOne 适配进程监督与 FileShare 的标准 HTTP 网关。原始许可、Go 工具链及传递依赖记录见 `third_party/interconnect-worker-notices.json`，改编文件与摘要见 `third_party/import-notices.json`。Tailcat-Box 仅用于调研，未复制其 PolyForm Noncommercial 实现。
 
 ## 贴图原位翻译
 

@@ -1,8 +1,8 @@
 # croc in WinOne
 
-Source: https://github.com/schollz/croc/tree/8a806c36956533f9c003c55f16e31fcf14133f8e
+Source: https://github.com/schollz/croc/tree/e233c0a1ae68eba29a0dcd7a33e2b6234b020bc2
 
-Version: v11.5.5. License: MIT; upstream notices and module locks are retained.
+Version: v11.7.5. License: MIT; upstream notices and module locks are retained.
 WinOne directly calls the original croc and storeclient packages. Cryptography,
 relay selection, transfer framing, reconnect, filesystem checks and stored
 transfer verification remain upstream implementations.

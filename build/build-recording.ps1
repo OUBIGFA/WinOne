@@ -48,7 +48,7 @@ try {
         Invoke-RecordingTool $cargo @('build','--release','--locked','--manifest-path',$manifest,'--target-dir',$target,'--examples') 'Recording probe build failed'
         Invoke-RecordingTool $cargo @('build','--release','--locked','--manifest-path',$manifest,'--target-dir',$target) 'Recording library build failed'
         Copy-Item -LiteralPath (Join-Path $target 'release/winone_recording.dll') -Destination (Join-Path $output 'WinOne.Recording.dll') -Force
-        $runtime=@{schemaVersion=1;version='0.1.0';capture='windows-capture 2.0.1';gif='gifski 1.34.0';sha256=(Get-FileHash -LiteralPath (Join-Path $output 'WinOne.Recording.dll') -Algorithm SHA256).Hash.ToLowerInvariant()}
+        $runtime=@{schemaVersion=1;version='0.1.0';capture='windows-capture 2.1.0';gif='gifski 1.34.0';sha256=(Get-FileHash -LiteralPath (Join-Path $output 'WinOne.Recording.dll') -Algorithm SHA256).Hash.ToLowerInvariant()}
         [IO.File]::WriteAllText((Join-Path $output 'recording-runtime.json'),($runtime|ConvertTo-Json),[Text.UTF8Encoding]::new($false))
     }
 }finally{$env:PATH=$priorPath;$env:LIB=$priorLib;$env:RUSTC=$priorRustc}

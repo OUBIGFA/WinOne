@@ -1,4 +1,4 @@
-// Generated from yetone/magpie b1623bb44948fb85f0f71183df6efdd46fe45637; MIT.
+// Generated from yetone/magpie a85d2670652ace250746018cb8bddaab17e942f1; MIT.
 // Host uses inline proxies; named references are checked against an empty upstream list.
 // See third_party/magpie-proxy-source.json.
 package ai
@@ -79,7 +79,7 @@ func validateMagpieProxy(p string) error {
 	}
 	if IsSSHAddress(raw) {
 		// a login goes with it, which an address alone can't hold
-		return fmt.Errorf("an SSH server is added as a saved proxy: Settings › Network › Add proxy › SSH")
+		return fmt.Errorf("an SSH server is added as a saved proxy: Settings › Network and sharing › Add proxy › SSH")
 	}
 	u, err := url.Parse(raw)
 	if err != nil || u.Host == "" || !slices.Contains([]string{"http", "https", "socks5", "socks5h"}, u.Scheme) {

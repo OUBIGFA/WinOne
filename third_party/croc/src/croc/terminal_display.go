@@ -4,8 +4,10 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"net/netip"
 	"os"
 	"path"
+	"regexp"
 	"strings"
 	"time"
 
@@ -55,6 +57,17 @@ func (c *Client) clearReceiveStatus() {
 }
 
 func (c *Client) newProgressBar(max int64, description string, throttle time.Duration) *progressbar.ProgressBar {
+	if display := c.ensureProgressDisplay(false); display != nil {
+		display.begin(max, description, c.finishedNum+1)
+		return progressbar.NewOptions64(max,
+			progressbar.OptionSetWriter(io.Discard),
+			progressbar.OptionOnCompletion(c.fmtPrintUpdate),
+		)
+	}
+	return c.newDataUnitProgressBar(max, description, throttle, c.fmtPrintUpdate)
+}
+
+func (c *Client) newDataUnitProgressBar(max int64, description string, throttle time.Duration, completed func()) *progressbar.ProgressBar {
 	output, colorEnabled := termui.Output(os.Stderr)
 	return termui.NewProgress(termui.ProgressConfig{
 		Max:          max,
@@ -63,14 +76,22 @@ func (c *Client) newProgressBar(max int64, description string, throttle time.Dur
 		ColorEnabled: colorEnabled,
 		Hidden:       c.Options.SendingText,
 		Throttle:     throttle,
-		OnCompletion: func() {
-			c.fmtPrintUpdate()
-		},
+		OnCompletion: completed,
 	})
 }
 
 func quotedFilename(name string, colorEnabled bool) string {
 	return "'" + termui.Filename(name, colorEnabled) + "'"
+}
+
+// Native clients use 32 hex digits or a UUID. Browser clients prefix a UUID with "web-".
+var machineIDPattern = regexp.MustCompile(`^([[:xdigit:]]{32}|(web-)?[[:xdigit:]]{8}(-[[:xdigit:]]{4}){3}-[[:xdigit:]]{12})$`)
+
+func displayMachineID(id string) string {
+	if !machineIDPattern.MatchString(id) {
+		return "unknown"
+	}
+	return id
 }
 
 func peerIP(address string) string {
@@ -81,9 +102,29 @@ func peerIP(address string) string {
 	return strings.Trim(address, "[]")
 }
 
+// displayIP returns an empty string for unusable addresses so a valid fallback
+// can take precedence. IPv6 zones are arbitrary text and must never be printed.
+func displayIP(address string) string {
+	address = strings.TrimSpace(address)
+	if endpoint, err := netip.ParseAddrPort(address); err == nil {
+		return endpoint.Addr().WithZone("").String()
+	}
+	if strings.HasPrefix(address, "[") && strings.HasSuffix(address, "]") {
+		address = address[1 : len(address)-1]
+	}
+	ip, err := netip.ParseAddr(address)
+	if err != nil {
+		return ""
+	}
+	return ip.WithZone("").String()
+}
+
 func formatTransferDirection(isSender, peerToPeer bool, localAddress, peerAddress string) string {
-	local := peerIP(localAddress)
-	peer := peerIP(peerAddress)
+	local := displayIP(localAddress)
+	peer := displayIP(peerAddress)
+	if peer == "" {
+		peer = "unknown"
+	}
 	if !peerToPeer || local == "" {
 		if isSender {
 			return "->" + peer
@@ -121,8 +162,8 @@ func (c *Client) transferDirection() string {
 }
 
 func preferredPeerIP(fallback, relayObserved string) string {
-	fallback = peerIP(fallback)
-	observed := peerIP(relayObserved)
+	fallback = displayIP(fallback)
+	observed := displayIP(relayObserved)
 	if isPublicIP(observed) {
 		return observed
 	}
@@ -154,6 +195,15 @@ func isPublicIP(address string) bool {
 }
 
 func formatNoTransferSummary(files []FileInfo, unchanged int, colorEnabled bool) string {
+	if len(files) > 0 {
+		allSkipped := true
+		for _, file := range files {
+			allSkipped = allSkipped && file.skipReason != nil
+		}
+		if allSkipped {
+			return "\rNo supported files to transfer.\n"
+		}
+	}
 	if unchanged > 0 && unchanged == len(files) {
 		detail := fmt.Sprintf("all %d files", unchanged)
 		if unchanged == 1 {
@@ -162,4 +212,27 @@ func formatNoTransferSummary(files []FileInfo, unchanged int, colorEnabled bool)
 		return "\rAlready up to date: " + detail + "\n"
 	}
 	return "\rNo files transferred.\n"
+}
+
+func (c *Client) startSendProgress() {
+	if c.firstSend {
+		return
+	}
+	output, _ := termui.Output(os.Stderr)
+	fmt.Fprintf(output, "\nSending (%s)\n", c.transferDirection())
+	c.firstSend = true
+	// if there are empty files, show them as already have been transferred now
+	for i := range c.FilesToTransfer {
+		if c.FilesToTransfer[i].Size == 0 {
+			// setup the progressbar and takedown the progress bar for empty files
+			description := fmt.Sprintf("%-*s", c.longestFilename, c.FilesToTransfer[i].Name)
+			if len(c.FilesToTransfer) == 1 {
+				description = c.FilesToTransfer[i].Name
+				// description = ""
+			}
+
+			c.setProgressBar(c.newProgressBar(1, formatDescription(description), 0))
+			c.finishProgress()
+		}
+	}
 }

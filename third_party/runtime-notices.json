@@ -297,7 +297,7 @@
     {
       "kind": "upstream",
       "name": "PowerToys",
-      "version": "d1362dcd60746b36f718eddf082738987910f6db",
+      "version": "355381810c104d8da23931306ffb646b14a94d56",
       "notices": [
         {
           "sourceFile": "LICENSE",
@@ -307,7 +307,7 @@
         {
           "sourceFile": "NOTICE.md",
           "file": "licenses/upstream-PowerToys-NOTICE-md.txt",
-          "sha256": "515416cd9bcca6c2ecae245ae583e61c46edb88a513731b9e4c1b060162cdb75"
+          "sha256": "6e5432f63829a29896fadd0912f86d48aad44f0f9d1fccfcbce158f71fb8d14b"
         }
       ]
     },

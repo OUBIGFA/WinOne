@@ -20,7 +20,8 @@ Copy-Item -LiteralPath (Join-Path $root 'modules/ai-magpie/patches/catalog_embed
 Set-Hook 'internal/settings/settings.go' @{
  'b, err := json.MarshalIndent(s, "", "  ")'='if _,ok:=WinOneLoad();ok{s.GitHubToken="";s.OTel.Headers=nil}; b, err := json.MarshalIndent(s, "", "  ")'
  'func SetGatewayConversations(on bool) error {'='func SetGatewayConversations(on bool) error { if _,ok:=WinOneLoad();ok{return winOneSetGatewayConversations(on)};'
- 'func Shared() Settings {'='func Shared() Settings { if s,ok:=WinOneLoad();ok{return s};'
+ # Shared and provider request snapshots now read through Ref.
+ 'func Ref() *Settings {'='func Ref() *Settings { if s:=WinOneSettings.Load();s!=nil{return s};'
  'func SharedModelIDs() map[string]string {'='func SharedModelIDs() map[string]string { if s,ok:=WinOneLoad();ok{return s.ModelIDs};'
  'func Load() Settings {'='func Load() Settings { if s,ok:=WinOneLoad();ok{return s.clone()};'
  'func LoadChecked() (Settings, error) {'='func LoadChecked() (Settings, error) { if s,ok:=WinOneLoad();ok{return s.clone(),nil};'

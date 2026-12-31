@@ -104,9 +104,9 @@ $text=$text.Replace('func sharedAll() []Provider {',"func sharedAll() []Provider
 # Embedded providers live in memory, so include that same snapshot in its gate.
 $agentAccounts=Join-Path $source 'internal/provider/agent_accounts.go'
 $text=[IO.File]::ReadAllText($agentAccounts)
-$hook='for _, p := range storedFile().Providers {'
+$hook='for _, p := range storedProviders() {'
 if(-not $text.Contains($hook)){throw 'Upstream agent account lookup changed'}
-$text=$text.Replace($hook,'providers := WinOneProviders; if providers == nil { providers = storedFile().Providers }; for _, p := range providers {')
+$text=$text.Replace($hook,'var providers []*Provider; if WinOneProviders == nil { providers = storedProviders() } else { for i := range WinOneProviders { providers = append(providers, &WinOneProviders[i]) } }; for _, p := range providers {')
 [IO.File]::WriteAllText($agentAccounts,$text,$encoding)
 [IO.File]::WriteAllText((Join-Path $source 'internal/provider/winone_embedded.go'),"package provider`n// Set once before serving a WinOne request; never persisted.`nvar WinOneProviders []Provider`nfunc WinOneAccountIDs() []string { return append([]string(nil), accountIDs...) }`n// Use the original endpoint fill/migration for a private unsaved connection.`nfunc WinOneOpenCodeEndpoints(p Provider) Provider { p.openCodeEndpoints(); return p }`nfunc winOneConfiguredProviders() []Provider { result := make([]Provider, len(WinOneProviders)); for i, p := range WinOneProviders { result[i] = normalize(p) }; return result }`n",$encoding)
 $models=Join-Path $source 'internal/provider/models.go'

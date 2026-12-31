@@ -8,8 +8,14 @@
       "source": "git+https://github.com/CM-idea/SnowAir@ef40880c3c9eeebec5b6105da48d2b3a243e474d",
       "runtimeFiles": [],
       "notices": [
-        {"file": "licenses/capture-native-snowair-0.1.33-LICENSE.txt", "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08"},
-        {"file": "licenses/capture-native-snowair-0.1.33-NOTICE.txt", "sha256": "76647b8137b74372fbfa7a99bd63f501685cab31a4b2f4f9fdd581312409788e"}
+        {
+          "file": "licenses/capture-native-snowair-0.1.33-LICENSE.txt",
+          "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08"
+        },
+        {
+          "file": "licenses/capture-native-snowair-0.1.33-NOTICE.txt",
+          "sha256": "76647b8137b74372fbfa7a99bd63f501685cab31a4b2f4f9fdd581312409788e"
+        }
       ]
     },
     {
@@ -215,17 +221,17 @@
     {
       "kind": "native",
       "name": "Tools3000 native capture",
-      "version": "1.4.11",
+      "version": "1.7.25",
       "repository": "https://github.com/yuan278501381/Tools3000",
-      "commit": "f0e968ba937e7e3df9f3f5a8d627be8b19e398dd",
+      "commit": "9eec22568b3a52342f5845f402a1e53c6dd6c474",
       "notices": [
         {
-          "file": "licenses/tools3000-v1.4.11-LICENSE.txt",
+          "file": "licenses/tools3000-v1.7.25-LICENSE.txt",
           "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
         },
         {
-          "file": "licenses/tools3000-v1.4.11-LICENSE-EXCEPTION.txt",
-          "sha256": "1804fc4e16618ad931eb3057b84f1065adde9852b432fb5279882a6b61821ebc"
+          "file": "licenses/tools3000-v1.7.25-LICENSE-EXCEPTION.txt",
+          "sha256": "741e1740d973779635c5f0bd8873dc9ff3a5ad96aecfe9e4790ece29acf3aed8"
         }
       ],
       "runtimeFiles": []

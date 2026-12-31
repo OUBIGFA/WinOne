@@ -70,6 +70,6 @@ $source=(& git -C $SourceDirectory show ($Revision+':'+$relative)) -join [Enviro
 if($LASTEXITCODE -ne 0){throw 'Cannot read upstream rest writer'}
 $from='func (s *Server) restAfterMarked(c candidate, status int, header http.Header, body []byte, sharedPool bool) Rest {'
 if(-not $source.Contains($from)){throw 'Upstream rest writer boundary changed'}
-$source=$source.Replace($from,$from+' if WinOneTransportOnly { return Rest{Why:failureOf(c,status,body),Status:status,By:"off",Until:time.Now()} };')
+$source=$source.Replace($from,$from+' if WinOneTransportOnly { return Rest{Why:failureOf(&c,status,body),Status:status,By:"off",Until:time.Now()} };')
 [IO.File]::WriteAllText((Join-Path $SourceDirectory $relative),$source+[Environment]::NewLine,$utf8)
 Copy-Item -LiteralPath (Join-Path $root 'modules/ai-magpie/plugin_registry_test.go') -Destination (Join-Path $SourceDirectory 'internal/plugin/winone_registry_test.go')

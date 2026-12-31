@@ -105,6 +105,8 @@ int CaptureApp::run(HINSTANCE instance) {
     if (!window_) throw systemError("Cannot create capture dispatcher");
     MainThreadDispatcher::instance().initialize(window_);
     if (!tools3000::core::ConfigManager::instance().initialize(nativeData)) throw std::runtime_error("Cannot initialize capture preferences");
+    // Use Windows DPI without the standalone app's additional resolution multiplier.
+    tools3000::core::WinUtils::setUiScalePreference("100");
     loadSettings(); applySettings(language_);
     if (!upstream::initializeMarkupTextRenderer()) throw std::runtime_error("Cannot initialize community text renderer");
     if (!upstream::ScreenCapture::instance().initialize(instance)) throw std::runtime_error("Cannot initialize community capture engine");
@@ -463,8 +465,8 @@ json CaptureApp::command(std::string method, json parameters) {
         const json recordingUI{{"hwnd",reinterpret_cast<uintptr_t>(indicator.winoneWindow())},{"pinned",indicator.winonePinned()},{"buttons",controls}};
         json fragments=json::array();for(const auto& item:collection_.items())fragments.push_back({{"screen",item.screen},{"rect",{item.rect.x,item.rect.y,item.rect.width,item.rect.height}}});
         auto& scrollOverlay = upstream::ScrollCaptureOverlay::instance();
-        json scrollButtons=json::array();for(int i=0;i<5;++i){const auto r=scrollOverlay.buttonRectForTest(i);scrollButtons.push_back({(r.left+r.right)/2,(r.top+r.bottom)/2});}
-        const json scrollUI{{"hwnd",reinterpret_cast<uintptr_t>(scrollOverlay.controlWindowHandleForTest())},{"buttons",scrollButtons}};
+        const auto cancel = scrollOverlay.buttonRectForTest(6); // Tools3000 v1.7 ControlButtonId::Cancel
+        const json scrollUI{{"hwnd",reinterpret_cast<uintptr_t>(scrollOverlay.controlWindowHandleForTest())},{"cancel",{(cancel.left+cancel.right)/2,(cancel.top+cancel.bottom)/2}}};
         json editor = nullptr;
         if (numberEdit_) {
             SendMessageW(numberEdit_, WM_SETCURSOR, reinterpret_cast<WPARAM>(numberEdit_), MAKELPARAM(HTCLIENT, WM_MOUSEMOVE));
@@ -723,9 +725,9 @@ void CaptureApp::setOcrBackground(bool background) {
                                std::max(state.dragStart.y, state.dragEnd.y) + 10};
         ClientToScreen(canvas, &ocrFeedbackPosition_);
         if (GetCapture() == canvas) ReleaseCapture();
-        ShowWindow(canvas, SW_HIDE);
+        overlay.winoneShowCanvas(false);
     } else {
-        ShowWindow(canvas, SW_SHOW);
+        overlay.winoneShowCanvas(true);
         SetForegroundWindow(canvas);
         overlay.winoneInvalidate();
     }
@@ -970,13 +972,14 @@ void CaptureApp::resumeDraft(const std::string& jobId, const std::string& expect
     operationCancelled_->store(true); operationCancelled_ = std::make_shared<std::atomic<bool>>(false);
     auto& overlay = upstream::CaptureOverlay::instance();
     preserving_ = false;
-    const upstream::CaptureRegion placement{restored->origin.x, restored->origin.y, restored->original.cols, restored->original.rows};
     if (mode_ == "scroll-edit" || mode_ == "scroll" || mode_ == "merge-edit") {
         if (mode_ == "scroll") mode_ = "scroll-edit";
         overlay.startEditLongImage(restored->original, 0, [](const cv::Mat&, upstream::ScrollFinishAction, int) {});
     } else {
-        overlay.startEditPinnedMarkup(restored->original, {}, placement,
-            [](bool, const cv::Mat&, const cv::Mat&, std::vector<upstream::MarkupElement>) {});
+        upstream::CaptureOptions options;
+        options.showShortcutHints = false;
+        options.autoDetectWindow = false;
+        overlay.startSelection(options, upstream::OverlayMode::Screenshot, upstream::RecordScopeMode::Region, restored->original);
     }
     if (!overlay.isOverlayVisible()) throw std::runtime_error("无法恢复截图窗口");
     auto& state = overlay.winoneState();

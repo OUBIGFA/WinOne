@@ -99,20 +99,20 @@ Windows 专项验收与代码签名不作为发布前置条件；本地测试按
 
 | 固定子目录 | 用途与维护方式 |
 | --- | --- |
-| `tools/go-1.27.3` | 本机统一构建 Host、模块、MyGo 设置/结果窗、AI 与 Go 互传；旧 `go-1.27.1` 保留用于回退。运行声明保留 Go 1.26.2 的兼容记录 |
+| `tools/go-1.27.3` | 构建 Host、模块、MyGo 设置/结果窗和 AI。Go 互传按 `modules/interconnect/go.mod` 自动选择 Go 1.27.4；旧 `go-1.27.1` 保留用于回退。运行声明保留 Go 1.26.2 的兼容记录 |
 | `tools/rust-1.99.0`、`tools/nsis-3.13`、`tools/bun-1.4.2` | Rust 编译、安装器编译、AI 账号适配器运行时；Bun SHA-256 按 `third_party/ai-plugins.json` 校验 |
 | `tools/playwright-1.58.2` | 可复用的浏览器测试依赖；版本及完整性由 `build/browser-tools/package.json`、`package-lock.json` 锁定。入口设置 `WINONE_PLAYWRIGHT_MODULE`，现有布局检查直接使用；不包含浏览器安装包 |
 | `tools/node-24.16.0` | 构建脚本与保留网页前端使用 Node 24.16.0 / npm 11.13.0；`build/use-local-resources.ps1` 经 `NodeExe` 传入统一构建。官方 win-x64 ZIP SHA-256：`edaca9bd58ec8e92037dac4e877d52f6b8f430b81c18b57e264b4e2fb111cd56`；不修改系统 Node |
 | `assets/provider-icons` | 供应商图标的 128×128 PNG、`manifest.json` 和 `inputs.sha256`；由 `build/build-provider-icons.ps1` 校验并复用，源图或生成器变化后重建 |
-| `sources/PowerToys` | 锁定提交的置顶引擎及其恢复的编译依赖；由准备脚本维护 |
+| `sources/PowerToys-3553818` | 锁定提交的置顶引擎及其恢复的编译依赖；由准备脚本维护 |
 | `sources/ShareX-21.0.0`、`sources/ShareX-v21.0.0.zip` | ShareX 准备脚本的固定源码和归档 |
 | `sources/ShareX-native` | 历史截图引擎的独立源码，用于旧格式回归；生产截图不再编译或分发此引擎 |
-| `sources/Tools3000-v1.4.11`、`cache/capture-native` | 现用 C++ 截图固定源码与 vcpkg 依赖；来源由 `third_party/tools3000/source.json` 锁定。`prepare-capture-native-resources.ps1 -BuildDependencies` 准备依赖，适配副本与构建目录置于 `_temp/<任务>/` |
+| `sources/Tools3000-v1.7.25`、`cache/capture-native` | 现用 C++ 截图固定源码与 vcpkg 依赖；来源由 `third_party/tools3000/source.json` 锁定。`prepare-capture-native-resources.ps1 -BuildDependencies` 准备依赖，适配副本与构建目录置于 `_temp/<任务>/` |
 | `sources/zxing-cpp-v3.2.2` | 截图和贴图读取二维码和条码。使用 `git -c core.autocrlf=false clone --depth=1 --branch v3.2.2 https://github.com/zxing-cpp/zxing-cpp.git dist/resources/sources/zxing-cpp-v3.2.2` 准备，`build/build-capture-native.ps1` 校验提交和许可证，静态编译读取模块 |
 | `sources/snowair-ef40880` | `git -c core.autocrlf=false clone --depth=1 --branch v0.1.33-lite https://github.com/CM-idea/SnowAir.git dist/resources/sources/snowair-ef40880`。`build/prepare-capture-native.mjs` 锁定抓屏头文件、实现和 GDI 辅助函数的来源摘要，改用 WinOne 日志和普通桌面回退，不依赖 Ling |
 | `tools/dotnet-10.0.404`、`cache/nuget-native-capture` | 仅供 OCR 的 NativeAOT 编译；用户不需要安装 .NET。OCR 和测试项目各自锁定 SDK，不改变机器或其他项目 SDK |
-| `sources/magpie-b1623bb`、`sources/ai-plugins-eb2f1cd` | Magpie v0.1.7647 与 67 个账号适配器；构建核对 HEAD、锁文件及原始许可。旧来源保留用于回退；测试输出回到根 `_temp/` |
-| `sources/mygo-winone-v1.0.0-beta.17.0.20261228060740-b3a88da8dcda` | MyGo 开发版 v1.0.0-beta.17.0.20261228060740-b3a88da8dcda 的仓库管理源码副本，按 `third_party/mygo-winone/source.json` 与 `build/prepare-mygo-filedrop.ps1` 校验原模块和窄适配；设置窗口、结果窗及 nativeui 使用该副本，不修改用户 Go 模块缓存。旧版本留作历史/回退参考 |
+| `sources/magpie-a85d267`、`sources/ai-plugins-e23fc2f` | Magpie v0.1.8101 与 67 个账号适配器；构建核对 HEAD、锁文件及原始许可。旧来源保留用于回退；测试输出回到根 `_temp/` |
+| `sources/mygo-winone-v1.0.0-beta.19.0.20261231014907-4081b485cd99` | MyGo 开发版 v1.0.0-beta.19.0.20261231014907-4081b485cd99 的仓库管理源码副本，按 `third_party/mygo-winone/source.json` 与 `build/prepare-mygo-filedrop.ps1` 校验原模块和窄适配；设置窗口、结果窗及 nativeui 使用该副本，不修改用户 Go 模块缓存。旧版本留作历史/回退参考 |
 | `runtimes/rapidocrlite-5.0.0a16` | OCR 官方原生 DLL、PP-OCRv6 small 检测/识别模型和字典，共四个文件。`build/prepare-ocr.ps1 -OutputDirectory _temp/<任务>/ocr -Downloader <aria2-next>` 准备并核对 `third_party/ocr-runtime.json` 的摘要；`copy-ocr.ps1` 只复制清单文件。识别入口为 `WinOne.Ocr.exe` 原生程序。Python 仅用于构建校验、词典重建或生成测试图片，由构建者单独提供 |
 | `cache/cargo`、`cache/go`、`cache/npm` | 分别通过 `CARGO_HOME`、`GOCACHE`、`npm_config_cache` 复用 Cargo 依赖、Go 编译和 npm 下载缓存；不放测试报告 |
 | `cache/nuget-notices/microsoft.web.webview2.1.0.3800.47.nupkg` | Microsoft WebView2 SDK 原包，供 `build/verify-rust-notices.ps1 -Update -WebView2Package <路径>` 核对 Loader 与原始许可证；来源为 NuGet 官方包，SHA-256 `56c9f26bdd07916a2d1949fb58a5c7e434dfa1173577dca879206050c4e718db` |

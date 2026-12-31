@@ -253,6 +253,10 @@ func formatStoredSendInstructions(
 }
 
 func sendStored(c *cli.Context) error {
+	if c.Bool("confirm") {
+		return errors.New("--confirm is only supported for live transfers; stored transfers cannot compare verification words")
+	}
+
 	if c.String("text") != "" || c.Bool("zip") || c.Bool("git") ||
 		c.String("exclude") != "" || c.String("exclude-file") != "" {
 		return errors.New("stored mode supports regular file arguments only")
@@ -331,6 +335,10 @@ func sendStored(c *cli.Context) error {
 }
 
 func receiveStored(c *cli.Context, value string) error {
+	if c.Bool("confirm") {
+		return errors.New("--confirm is only supported for live transfers; stored transfers cannot compare verification words")
+	}
+
 	share, err := storecrypto.ParseShare(value)
 	if err != nil {
 		return err
@@ -369,19 +377,38 @@ func receiveStored(c *cli.Context, value string) error {
 	if output == "" {
 		output = "."
 	}
-	for _, file := range manifest.Files {
-		destination := filepath.Join(output, file.Name)
-		if _, statErr := os.Stat(destination); statErr == nil && !c.Bool("overwrite") {
-			if c.Bool("yes") {
-				return fmt.Errorf("destination already exists (use --overwrite): %s", destination)
-			}
-			choice, inputErr := utils.GetInputContext(c.Context, fmt.Sprintf(
-				"Replace %s? (y/N) ",
-				termui.Filename(destination, colorEnabled),
-			))
-			if inputErr != nil || !strings.EqualFold(strings.TrimSpace(choice), "y") {
-				return errors.New("stored transfer refused")
-			}
+	options := storeclient.ReceiveOptions{
+		Overwrite: c.Bool("overwrite"),
+		Confirm: func(existing []string) error {
+			return confirmStoredReceive(c, output, existing, colorEnabled)
+		},
+	}
+	err = client.ReceiveWithOptions(
+		c.Context,
+		share,
+		manifest,
+		output,
+		options,
+		storedCallbacks(c.Bool("quiet"), "Downloading"),
+	)
+	if !c.Bool("quiet") {
+		fmt.Fprintln(os.Stderr)
+	}
+	return err
+}
+
+func confirmStoredReceive(c *cli.Context, output string, existing []string, colorEnabled bool) error {
+	for _, name := range existing {
+		destination := filepath.Join(output, name)
+		if c.Bool("yes") {
+			return fmt.Errorf("destination already exists (use --overwrite): %s", destination)
+		}
+		choice, inputErr := utils.GetInputContext(c.Context, fmt.Sprintf(
+			"Replace %s? (y/N) ",
+			termui.Filename(destination, colorEnabled),
+		))
+		if inputErr != nil || !strings.EqualFold(strings.TrimSpace(choice), "y") {
+			return errors.New("stored transfer refused")
 		}
 	}
 	if !c.Bool("yes") {
@@ -394,17 +421,7 @@ func receiveStored(c *cli.Context, value string) error {
 			return errors.New("stored transfer refused")
 		}
 	}
-	err = client.Receive(
-		c.Context,
-		share,
-		manifest,
-		output,
-		storedCallbacks(c.Bool("quiet"), "Downloading"),
-	)
-	if !c.Bool("quiet") {
-		fmt.Fprintln(os.Stderr)
-	}
-	return err
+	return nil
 }
 
 func revokeStored(c *cli.Context, transferID string) error {

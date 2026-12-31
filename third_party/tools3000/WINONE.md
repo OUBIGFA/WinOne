@@ -1,9 +1,9 @@
 # Tools3000 原生截图来源
 
 - 上游：https://github.com/yuan278501381/Tools3000
-- 固定版本：v1.4.11，提交 `f0e968ba937e7e3df9f3f5a8d627be8b19e398dd`。
-- 原始归档和逐文件摘要：`source.json`。校验后的本机源码放在 `dist/resources/sources/Tools3000-v1.4.11/`；不修改来源副本。
-- 原始 GPLv3 和 Windows/WebView2 链接例外保留在本目录。第三方运行库按最终使用的依赖另行列入许可清单。
+- 固定版本：v1.7.25，提交 `9eec22568b3a52342f5845f402a1e53c6dd6c474`。
+- 原始归档和逐文件摘要：`source.json`。校验后的本机源码放在 `dist/resources/sources/Tools3000-v1.7.25/`；不修改来源副本。
+- 本目录保留原始 GPLv3 许可及 Windows 系统库和运行库的链接例外。第三方运行库按最终使用的依赖另行列入许可清单。
 - `modules/capture-native/CMakeLists.txt` 直接编译上游真实截图、OCR 与依赖 Core 源码；WinOne 适配只处理宿主协议、配置、执行结果和生命周期。
 
 默认构建与固定安装器已接入新原生目标。功能映射、真实窗口测试及未覆盖范围见 `docs/native-capture-20261125.md`。

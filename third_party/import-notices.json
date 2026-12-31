@@ -25,14 +25,14 @@
       "files": [
         {
           "path": "build/prepare-capture-native.mjs",
-          "sha256": "063fbb14fa80c78623affcbb8c2a8c5e609f8b4d194ef9eb9a1294d56daa443e"
+          "sha256": "79a3aeb64884038375be1e90ac898506384039f121c10b8a324b85e0e49bc19b"
         }
       ]
     },
     {
       "name": "magpie-native-ai-pages",
       "repository": "https://github.com/yetone/magpie",
-      "commit": "b1623bb44948fb85f0f71183df6efdd46fe45637",
+      "commit": "a85d2670652ace250746018cb8bddaab17e942f1",
       "license": "MIT",
       "scope": "Native MyGo provider connections, account import/export and preferences, complete model settings and local gateway administration. WinOne groups infrequent policies in provider settings, prioritizes daily model selection and initial connection recovery, and shares dialog and row geometry. Vendor reports remain separate from user overrides. Use the original model catalog, gateway request handling, provider routing strategies and complete paste parsers; retain Host data, credential and process ownership without the removed management applications. The embedded gateway excludes the standalone DeepSeek chat routes and lazily initializes their archived resources so unused page code is removed by the Go linker. Update 2026-11-28: original caller-account pins, per-key balance credentials, remote addresses, pace-drain routing, request-text privacy, billing timezone, Claude egress and Codex reset eligibility. Private balance tokens use existing Windows protection and stable Host slot projection. Update 2026-12-05: native plugin discovery, explicit installation and provider binding, shared code with private per-provider auth, and plugin-owned API authorization prompts including anonymous text inputs; no upstream plugin pages or page services.",
       "sourceFiles": [
@@ -102,7 +102,7 @@
       ],
       "notices": [
         {
-          "file": "licenses/upstream-magpie-b1623bb44948fb85f0f71183df6efdd46fe45637-0-LICENSE.txt",
+          "file": "licenses/upstream-magpie-a85d2670652ace250746018cb8bddaab17e942f1-0-LICENSE.txt",
           "sha256": "79d2c8444715d4bc453ec4f8a0aaf2051a4c1ee5ac08f5bd2e5848aef87c7572"
         }
       ],
@@ -145,7 +145,7 @@
         },
         {
           "path": "apps/desktop-mygo/i18n/ai-upstream.zh-CN.json",
-          "sha256": "89b3f42a206fbb9f7821807f14a53eb32ee3ea0e1104f0a3135cb63fa7589554"
+          "sha256": "fde8543ca0a627bedee7167a5cfa36a13914a1afc90aebdeba23be1474bf4fe5"
         },
         {
           "path": "build/generate-native-magpie-connect.mjs",
@@ -177,11 +177,11 @@
         },
         {
           "path": "modules/ai-magpie/models.go",
-          "sha256": "6e3f9958cb2d17a83b911bfc3a3338a05f2557df0469bc186293c920463d1993"
+          "sha256": "8d2bb31c80f9408ee8372e874fe37d03eb8c1e06742184a5d22ecaf0667f0fc8"
         },
         {
           "path": "build/prepare-ai-discovery.mjs",
-          "sha256": "05983a2472e441adca3b0c0d7dbae1498c847930f8e18a818e217a27637db551"
+          "sha256": "309b24c6630dbee22f4e31321eb06e1a191d41515d4e91590b3900ae1c02d5a2"
         },
         {
           "path": "apps/desktop-mygo/pages/aiservices/accounts.go",
@@ -281,7 +281,7 @@
         },
         {
           "path": "internal/ai/model_discovery_rules.go",
-          "sha256": "377a9cdbaa5d4ab32995be53bba0a7649ad53aeed013d8226fb370d54bc23dca"
+          "sha256": "b6932a91844ab54e7f4d7a05753ee56274221ac032c164c6b0e18e883778e694"
         },
         {
           "path": "internal/ai/account_migration_windows.go",
@@ -297,7 +297,7 @@
         },
         {
           "path": "build/prepare-ai-accounts.ps1",
-          "sha256": "f099198bfb85eec6768fb27aa871dd94d01dcc85a02501998787e8dfc3d3d564"
+          "sha256": "44db9a8af42d6cea3c95ad82ac130e260588ed5ca9d773872b6f78e7e0d892a2"
         },
         {
           "path": "apps/desktop-mygo/pages/aiservices/proxy_probe.go",
@@ -415,7 +415,7 @@
     {
       "name": "mygo-winone-shell-file-drop",
       "repository": "https://github.com/egoist/mygo",
-      "commit": "b3a88da8dcda6ffe2c9d1f5ca23e7de428f52c78",
+      "commit": "4081b485cd993be3d50e98555af06a2401ce3bd4",
       "license": "MIT",
       "scope": "Windows Shell cross-integrity file drop, Markdown table wrapping, Ctrl+Insert in selectable paragraphs and offscreen fill preparation during MyGo's asynchronous D3D11 initialization.",
       "sourceFiles": [
@@ -427,7 +427,7 @@
       ],
       "notices": [
         {
-          "file": "licenses/desktop-go-github.com-egoist-mygo-v1.0.0-beta.17.0.20261228060740-b3a88da8dcda-LICENSE.txt",
+          "file": "licenses/desktop-go-github.com-egoist-mygo-v1.0.0-beta.19.0.20261231014907-4081b485cd99-LICENSE.txt",
           "sha256": "f0b56f4ab53beb6e18c5e155219c2e2b6000b5475c0ae3ddb3af3894fd9349b4"
         }
       ],
@@ -442,7 +442,7 @@
         },
         {
           "path": "third_party/mygo-winone/source.json",
-          "sha256": "ebd01d3158c3b9ae1c47dee601a0650a82091139edd730d9e04514dd0a012b1a"
+          "sha256": "e25a9b9181c204117766e56995679b80c6ca1dfb56b9f3a50b69eca69c22fdea"
         },
         {
           "path": "third_party/mygo-winone/copy_shortcut.go",
@@ -497,9 +497,9 @@
     {
       "name": "windows-capture-recording",
       "repository": "https://github.com/NiiightmareXD/windows-capture",
-      "commit": "c7d106448eb9d9b251345c39047711e1cd408ae2",
+      "commit": "42afe0c1453becb74ca6d4de52a64f2a29fe2a5f",
       "license": "MIT",
-      "scope": "windows-capture 2.0.1 WGC runtime; MediaStreamSource event/deferral and profile setup adapted with a bounded queue, pooled IBuffer ownership, real VFR duration, pause clock and safe file publication.",
+      "scope": "windows-capture 2.1.0 WGC runtime; MediaStreamSource event/deferral and profile setup adapted with a bounded queue, pooled IBuffer ownership, real VFR duration, pause clock and safe file publication.",
       "sourceFiles": [
         "src/capture.rs",
         "src/encoder.rs",
@@ -508,14 +508,14 @@
       ],
       "notices": [
         {
-          "file": "licenses/windows-capture-2.0.1-LICENCE.txt",
+          "file": "licenses/recording-windows-capture-2.1.0-LICENCE.txt",
           "sha256": "e11eff681f6f0eb76dbea5787b100d646e4eb5d711e50cb5c9032595f6ca6a68"
         }
       ],
       "files": [
         {
           "path": "modules/recording/src/capture.rs",
-          "sha256": "8e349b8a2f10246abad54833cfbb0ce7a1be829270c69e32d35f8942fef15ee7"
+          "sha256": "8ecfc2774fc6c1eb0e9d4ceff8bc482089e554eef5e6d84b7e71fbe6d847cf8e"
         },
         {
           "path": "modules/recording/src/encoder.rs",
@@ -544,11 +544,11 @@
       "files": [
         {
           "path": "modules/recording/Cargo.toml",
-          "sha256": "54bc780df78f028fb385dc4fb2ec88b14df323541b28fb81c7a8ebf7c4eb86f9"
+          "sha256": "43a6f4e08dc5dc72afcfa4586c48b20c170fb0ff64f8aea0e83169361267d228"
         },
         {
           "path": "modules/recording/Cargo.lock",
-          "sha256": "6aa7ea97cb67fdb0efbd33757312d18f73e45e035a861c4cc8e9649e387dc42f"
+          "sha256": "b8f14dda5ddc3bcdbb5b93d0e2d9d842fd45e90e22a0bd3051cdfeeb9b3a6a43"
         }
       ]
     },
@@ -635,9 +635,9 @@
     {
       "name": "croc-interconnect",
       "repository": "https://github.com/schollz/croc",
-      "commit": "8a806c36956533f9c003c55f16e31fcf14133f8e",
+      "commit": "e233c0a1ae68eba29a0dcd7a33e2b6234b020bc2",
       "license": "MIT",
-      "scope": "Direct reuse of croc v11.5.5 transfer, store client, encryption and original tests. WinOne adapts progress, input prompts and process lifecycle only.",
+      "scope": "Direct reuse of croc v11.7.5 transfer, store client, encryption and original tests. WinOne adapts progress, input prompts and process lifecycle only.",
       "sourceFiles": [
         "src/",
         "internal/",
@@ -647,47 +647,52 @@
       "notices": [
         {
           "sourceFile": "LICENSE",
-          "file": "licenses/interconnect-github.com-schollz-croc-v11-v11.5.5-LICENSE.txt",
-          "sha256": "0de8a5845e8f6b92e1d27461d164466f39557ccbc986b07d906571a3c4e851b6"
+          "file": "licenses/interconnect-github.com-schollz-croc-v11-v11.7.5-LICENSE.txt",
+          "sha256": "8dc6526e85f2d9b696c10659617aefd3a2cfe97b44562e79cca7d0f19ee16e0a"
         },
         {
           "sourceFile": "internal/cli/LICENSE",
-          "file": "licenses/interconnect-github.com-schollz-croc-v11-v11.5.5-internal-cli-LICENSE.txt",
-          "sha256": "66a52994aa33d761e82814ef647fe43f32051f7631e51cf62c0dc34441d84d9d"
+          "file": "licenses/interconnect-github.com-schollz-croc-v11-v11.7.5-internal-cli-LICENSE.txt",
+          "sha256": "da277af11b85227490377fbcac6afccc68be560c4fff36ac05ca62de55345fd7"
         },
         {
           "sourceFile": "internal/tailcat/LICENSE",
-          "file": "licenses/interconnect-github.com-schollz-croc-v11-v11.5.5-internal-tailcat-LICENSE.txt",
-          "sha256": "a7ec3a027e22a28126dc3ad95ffc301dbc46a92cb6d66af2e2635c1abf9bc863"
+          "file": "licenses/interconnect-github.com-schollz-croc-v11-v11.7.5-internal-tailcat-LICENSE.txt",
+          "sha256": "a7ca6186a7963a0a60740f6047760eecd7a0234e8c38bd7e1e0bbcb324bda45b"
         },
         {
           "sourceFile": "packaging/distributions/debian/copyright",
-          "file": "licenses/interconnect-github.com-schollz-croc-v11-v11.5.5-packaging-distributions-debian-copyright.txt",
-          "sha256": "9515e7b6e1b75164c697076bb927c6501fe5a1d3baf393f6273ad4f68baa0b10"
+          "file": "licenses/interconnect-github.com-schollz-croc-v11-v11.7.5-packaging-distributions-debian-copyright.txt",
+          "sha256": "61a3fcf7d0451fa13e66de2673e54a76b23f8a7fa4470a8bad20ad1bc4787806"
         },
         {
           "sourceFile": "packaging/distributions/fedora/license-report.json",
-          "file": "licenses/interconnect-github.com-schollz-croc-v11-v11.5.5-packaging-distributions-fedora-license-report.json.txt",
-          "sha256": "edefdb7a6634f162f6ee31433a0a3ef4f7ceb25acafb4b6154e28aebbf0b99d3"
+          "file": "licenses/interconnect-github.com-schollz-croc-v11-v11.7.5-packaging-distributions-fedora-license-report.json.txt",
+          "sha256": "a662465fdf30cfdc178b2151ee3c35e932659a82599b7644af61687c04688179"
         },
         {
           "sourceFile": "src/codephrase/wordlists/LICENSE.txt",
-          "file": "licenses/interconnect-github.com-schollz-croc-v11-v11.5.5-src-codephrase-wordlists-LICENSE.txt.txt",
-          "sha256": "cbd5af318286b74656f145dff5091907cc23d6d8c9ad09e0291ec2497792ba41"
+          "file": "licenses/interconnect-github.com-schollz-croc-v11-v11.7.5-src-codephrase-wordlists-LICENSE.txt.txt",
+          "sha256": "9e5f1b3c610b9c2da5c313bf81d577a7d1acec686bdb0384edefa6df0f90cd94"
+        },
+        {
+          "sourceFile": "src/codephrase/wordlists/google-LICENSE.md",
+          "file": "licenses/interconnect-croc-codephrase-google-LICENSE.md.txt",
+          "sha256": "28a336d4f14838b169fda9c4c26ede12ebe79abee9ae3e890bfa3ade865735c6"
         }
       ],
       "files": [
         {
           "path": "third_party/croc/go.mod",
-          "sha256": "736493b2362a5727c818d7c1b885cb4a4e693cfc885b661873be7c2ee77160f8"
+          "sha256": "f91d76796dd11388d0465a95171ffdd27abb5d55a3b63e69205f66d96c321c5b"
         },
         {
           "path": "third_party/croc/go.sum",
-          "sha256": "9f4759b93d1c839c190641686718976cc410e3ee20a9453dab5362b263d11d78"
+          "sha256": "ca8dc156a79343433d3db60d1c4f47ce1d4e35b17c1e93ba74e43d7f9d857857"
         },
         {
           "path": "third_party/croc/internal/cli/app.go",
-          "sha256": "297f6dde968ca998e362408e7da776a57ac735e6bd8cf05d90698c9cc6907f12"
+          "sha256": "f3c70ffb9b247980dd2eea01c83ba6fade7ddec4fb46916bb68dc747b7c339e7"
         },
         {
           "path": "third_party/croc/internal/cli/args.go",
@@ -703,11 +708,11 @@
         },
         {
           "path": "third_party/croc/internal/cli/command.go",
-          "sha256": "376ac8b88cd0ab044b9e4ba0eb3e119eaa6e18d6d93da2d26b562f8d00d6ff43"
+          "sha256": "950dfbe9e9696932955042c411a2253dde5694f28ef6bea2f6714e5ec98c5c4b"
         },
         {
           "path": "third_party/croc/internal/cli/context.go",
-          "sha256": "001770e27fe9af22bcf980ad029fdf3535063d7006d66e0f7f068078ca0ef094"
+          "sha256": "7123be1337ef4a2f8694ee7f7b8ed38b37947a8ecb406006aedd527ed010194b"
         },
         {
           "path": "third_party/croc/internal/cli/errors.go",
@@ -715,35 +720,35 @@
         },
         {
           "path": "third_party/croc/internal/cli/fish.go",
-          "sha256": "1b5dbe6ce39bf12636b5b840e3c6a677b4ad25f2458686cb767448cda6aef879"
+          "sha256": "af432683a4c78301b0837c20f860637d4a5f3a33956517e2a4d8309063aa72d3"
         },
         {
           "path": "third_party/croc/internal/cli/flag.go",
-          "sha256": "048fa634d4565dff17bb78a6d776876c6761102d2ca1e0ea06af2f9d3bc774ef"
+          "sha256": "76e8058101741c99820c028466f4c654dbb76acdfdd8cd32bf97e0c9f19e153c"
         },
         {
           "path": "third_party/croc/internal/cli/flag_bool.go",
-          "sha256": "b40fd8205f1291021adc2a386c053c1f5abc0c8e25c96727d814bcb89e2d44e3"
+          "sha256": "4cf2f33abe523f961b3f2e529e6c1505fdb4e9db4a2da628afe524d9cd46ba8b"
         },
         {
           "path": "third_party/croc/internal/cli/flag_duration.go",
-          "sha256": "0cd2887b47506fc2f4d22cc9042ad99ce1c057a01b4435163a98eed5961a83cd"
+          "sha256": "5b8a5d1b69c14c655a70539b66d3868f7dae07c05ef44909573b7f24cf5e80b5"
         },
         {
           "path": "third_party/croc/internal/cli/flag_int.go",
-          "sha256": "f76782a856f36c09fe7c2b101d7653f69d2ecc4b45aac385fc395fb007dafcac"
+          "sha256": "2945f7283d961367b04c37a766ed0a4e4e03608b58546b8e067f0aae7d2b15a6"
         },
         {
           "path": "third_party/croc/internal/cli/flag_string.go",
-          "sha256": "d5685e054c4d8c3e0253f7b504e0e40e447fc1a0832bef24577f20c66f5dd66a"
+          "sha256": "ed7e39fe5bb2c36d87f9fb081965769da562b0c41fb9417fea0a82d258f784d5"
         },
         {
           "path": "third_party/croc/internal/cli/flag_string_slice.go",
-          "sha256": "11810aa5ff2da837491f745a69eb2f05c6dc18850744d0dc86acec6f1345ba16"
+          "sha256": "3a1d5a57a834db21a262114dce9a1ffaec5b2d85e798179cf0792b213627c3fc"
         },
         {
           "path": "third_party/croc/internal/cli/funcs.go",
-          "sha256": "9bcad94caeb33f29f17f553455a92631c3e90463041c5db4f6f1d31650dd9169"
+          "sha256": "d9348696533e9bf270cac9ff1d16e84ee4d464dcc7613ac9e1e7ff502d093914"
         },
         {
           "path": "third_party/croc/internal/cli/help.go",
@@ -763,7 +768,7 @@
         },
         {
           "path": "third_party/croc/internal/cli/parse.go",
-          "sha256": "3614bad5adbf0b3ff9c1a7f86fb0ed9ad0fe83d2be8d0045ee92386abafc4c3a"
+          "sha256": "840ab20c8de49057f08c769b05a488a9cabacc7b7c709ef2d506582303819c29"
         },
         {
           "path": "third_party/croc/internal/cli/README.md",
@@ -787,7 +792,7 @@
         },
         {
           "path": "third_party/croc/internal/tailcat/croc_compat_test.go",
-          "sha256": "94c8c57ac8fb47d849ffcf47885e6b98bcf54897dc4f2500b6778c41720031fb"
+          "sha256": "7a3d8e4e87c972261687e8350bbdbdedc25e70870b31ca39fcea31d7a156f814"
         },
         {
           "path": "third_party/croc/internal/tailcat/croc_status.go",
@@ -827,7 +832,7 @@
         },
         {
           "path": "third_party/croc/internal/tailcat/UPSTREAM.md",
-          "sha256": "3b040aa109503b979e05f000eceb3e0bdd93d0bab588d862dd3f317c483b7791"
+          "sha256": "2fed469784b65fcf5c150d9e15fee719dc1a11b6a135dca96a29df337fff99b0"
         },
         {
           "path": "third_party/croc/internal/tailcat/wire.go",
@@ -843,7 +848,7 @@
         },
         {
           "path": "third_party/croc/README.md",
-          "sha256": "c0cfc78850255c7194d4dcce5ed7422b4b2841bd27675c2a5a7144edb0ef6845"
+          "sha256": "03c10d4761fee7f79db082ad87ff1d2d57cb58ae056b21790e582074fc4cae92"
         },
         {
           "path": "third_party/croc/SECURITY.md",
@@ -851,11 +856,11 @@
         },
         {
           "path": "third_party/croc/src/cli/cli.go",
-          "sha256": "893937909bc9127e24dabcbe5cc13dc65019b17d45cda815f8cf16b558d08b25"
+          "sha256": "4a17a87a73b812dfd4a06172c09389c857039690080aa1aed2d454e7d7c8ca91"
         },
         {
           "path": "third_party/croc/src/cli/cli_test.go",
-          "sha256": "2238f962d75cf890371572de88ac255d6ac3db1af5734685d54b6009a74c0a87"
+          "sha256": "e6aec2431f32813bd75db558ae57708bb6f594fdf1d8b6e99a78bd1d393b56b0"
         },
         {
           "path": "third_party/croc/src/cli/relay_only_build_test.go",
@@ -863,7 +868,7 @@
         },
         {
           "path": "third_party/croc/src/cli/ssh.go",
-          "sha256": "f7556ea723e441692619be6c02877378eb6c1bb84cec83d6cc96968a8425cae6"
+          "sha256": "9506de9389fe524781bbe359d1360ffc13aece65407e11501d901699683ede04"
         },
         {
           "path": "third_party/croc/src/cli/ssh_test.go",
@@ -871,7 +876,7 @@
         },
         {
           "path": "third_party/croc/src/cli/store.go",
-          "sha256": "e4539e4035be4204dd8c721fd3eca5804bb805f19df3f8c260ef43290ff0c79c"
+          "sha256": "b016ba600ad9ed9ca35f4515758daef7fd7e2c3b8d4e24c0fba60299d6eaf508"
         },
         {
           "path": "third_party/croc/src/cli/store_test.go",
@@ -887,27 +892,27 @@
         },
         {
           "path": "third_party/croc/src/cli/update.go",
-          "sha256": "f648f72b92b9d7fbb57e1638d62baba1ed054703fdf5900e33fef00b624428ee"
+          "sha256": "ba76c2ab25ab0dd5ebef55042a675332860b53219adf0b8577118edd66317043"
         },
         {
           "path": "third_party/croc/src/cli/update_test.go",
-          "sha256": "0faa132f800b4aa458737217ef30f142d126e153028ab14a136561722244ca44"
+          "sha256": "ab6f86c0c713c30baa453db1c8d4f5769be42dfa1966be3743526ad7ce62429f"
         },
         {
           "path": "third_party/croc/src/cli/updatecheck.go",
-          "sha256": "9f7b7e7aeb014002323bc6c35a95bb33bb22a689dc25e3d36d035e2bf402ea57"
+          "sha256": "d0d90db4f1659c874d127d564087460eb853f49400a662ca2756f3b46d03d62b"
         },
         {
           "path": "third_party/croc/src/cli/updatecheck_test.go",
-          "sha256": "b4ede265576b8a73a53f9c1f4aa704d3cc330c42a481a2243df61219c48f0153"
+          "sha256": "72277d19203870db1ad1d8e939a4d4f01c3466393bc09bb6f450508a405ee8c1"
         },
         {
           "path": "third_party/croc/src/codephrase/codephrase.go",
-          "sha256": "3de5962a7fb70c6ea604fae5b0509f4777d1861102a0b6fe42137c8b8e03d80a"
+          "sha256": "31fcbb105ac138c7274448f43f5f7611b5a83b52185758e49e55d7f03fc45928"
         },
         {
           "path": "third_party/croc/src/codephrase/codephrase_test.go",
-          "sha256": "9d67b20ce19ff1706390b3b130f96a088c52a13932bbab164c31dc66e056035a"
+          "sha256": "265423e8680cf221b3d315bb22530ebfefe8e34c5c954119d42e2fc8e2b6a03e"
         },
         {
           "path": "third_party/croc/src/codephrase/wordlists/eff-short-wordlist-1.txt",
@@ -919,15 +924,15 @@
         },
         {
           "path": "third_party/croc/src/codephrase/wordlists/README.md",
-          "sha256": "c10a8b760115c0453353973265eda841ce03d49755bbf98ea3c2c2388c4abdc7"
+          "sha256": "7ffb03dc7f858b419ca89be4f00f3125ccfa1cb61f32c78f4b047a684ecd17ef"
         },
         {
           "path": "third_party/croc/src/comm/comm.go",
-          "sha256": "5a975012dab7d650ca835fd0d0d5735a17ca890bb0bd51fbf340daf687a3d574"
+          "sha256": "797b223f0572ea5649abd8eb8f1d2cc9d1ed333d981f69a027e71c9494446601"
         },
         {
           "path": "third_party/croc/src/comm/comm_test.go",
-          "sha256": "8050ea1cac3e8c76f6daab45aa41508b8cd53e28af2d91bdac30fccabdc1feff"
+          "sha256": "4a29b15dd8141735a28173b961551738da2ba3e089b50f448542b0012347a570"
         },
         {
           "path": "third_party/croc/src/compress/compress.go",
@@ -943,7 +948,7 @@
         },
         {
           "path": "third_party/croc/src/croc/chunk_queue.go",
-          "sha256": "6f4b8182d6fb67d5c09d5e77df80803756f6f6422f09150c771b3d231ae41dcc"
+          "sha256": "6bc17c7c8d42f0e00dd332ccc357bea329aee7dab7aa48ff395cb39694a52946"
         },
         {
           "path": "third_party/croc/src/croc/chunk_queue_test.go",
@@ -951,15 +956,15 @@
         },
         {
           "path": "third_party/croc/src/croc/client_state.go",
-          "sha256": "0c3cf99bd5f220ce705f298b8e7b7ecfbc153a70cddf21c17a8b98d4e22268ae"
+          "sha256": "74f90f5c3a5a1b1f6608d0e13a4c8a27a12940f36a0934eecd676dd8e2409082"
         },
         {
           "path": "third_party/croc/src/croc/croc.go",
-          "sha256": "23e14df889e416d34b64d939672b3077edf9b411c9df58f8809f76cdaed56444"
+          "sha256": "92a0a372d531f4804a298518cac863d7922c0d5d653b474f1402c68479741330"
         },
         {
           "path": "third_party/croc/src/croc/croc_test.go",
-          "sha256": "2e6a88479f94fbb182a27b81d5db148a3b833563e0b87612e1102676e2488cb5"
+          "sha256": "e30ca5deb4c4c41be5e46daee6b25c6afa3e3abd01e0295960084eaed71b4977"
         },
         {
           "path": "third_party/croc/src/croc/ctx.go",
@@ -967,7 +972,7 @@
         },
         {
           "path": "third_party/croc/src/croc/file_manifest.go",
-          "sha256": "d2cdde04acd388f5fa1308db35e416ff25916b248d23e3520122814c327e1f88"
+          "sha256": "c5d13c1c4ea7dcd20ed87916e02833ae109f5d2c48196e787708f49c6fb935d3"
         },
         {
           "path": "third_party/croc/src/croc/file_manifest_test.go",
@@ -975,7 +980,7 @@
         },
         {
           "path": "third_party/croc/src/croc/file_preparation.go",
-          "sha256": "53c123d9aafec37eaa242232a7b9dffdde72e2886bab83fc9cca4f8d8f36d4f7"
+          "sha256": "0c951fd56fc748067d63ddfb53572db1cbf121a988f25851c4e214eb624077c4"
         },
         {
           "path": "third_party/croc/src/croc/local_relay.go",
@@ -987,27 +992,27 @@
         },
         {
           "path": "third_party/croc/src/croc/overwrite_test.go",
-          "sha256": "03baac3917d7f87fa24f5a7946f9eae9281a9c73e68152ac222b0d31bc9bd84c"
+          "sha256": "79eed2fe8abbdb6e7181a85d4c5f83b9719f72fa743ead4c91d5e860e810f175"
         },
         {
           "path": "third_party/croc/src/croc/progressive_hash.go",
-          "sha256": "d185f1a05d2afe32db64d5aabe9615d4a1c61987918306c9c553978d1cfef2da"
+          "sha256": "442455f933810f6555defb5e97fe27722b8222fd25b15212d7cd8da0a5de994b"
         },
         {
           "path": "third_party/croc/src/croc/progressive_hash_test.go",
-          "sha256": "7a4608124ed1772e421de61af3b4cf7440aca1ffcadd01b826287d4277387fd5"
+          "sha256": "75ab6f2798703279cc56aab7fd862ec76dfd7ab7240f7975768be2005ae29e4c"
         },
         {
           "path": "third_party/croc/src/croc/receive_hash_test.go",
-          "sha256": "15b6f090ef9c25016c9451dc68520bfd56f23b88c488aacff8b1f9ca1084bef4"
+          "sha256": "3d8c4806b8b313030f3fbc94e27a3a7774f60f2ffb96a6d9f342b8ab758c4788"
         },
         {
           "path": "third_party/croc/src/croc/relay_dial.go",
-          "sha256": "5bedb17b6a0e10754eb847012229cf44d6aef8120f597c82b4b030a4b80795bb"
+          "sha256": "a87c2a5fdbd253328e0edc20ddf9f72d3793d2b73c762c93a7f7554878c36bc7"
         },
         {
           "path": "third_party/croc/src/croc/relay_dial_test.go",
-          "sha256": "cc186a7bbf639979479242f11db856c035f67b3c31cf893e38f101cf60a946dc"
+          "sha256": "dc8ec49a29d31d2a07146b1876946923d7fc9beda04d362dace4ffe5d380bec0"
         },
         {
           "path": "third_party/croc/src/croc/relay_only_build_test.go",
@@ -1015,15 +1020,15 @@
         },
         {
           "path": "third_party/croc/src/croc/security_casefold_verify_test.go",
-          "sha256": "50acbf6c7a1caa2305c18b6552795f1615d2de667f2fe1294be9800ef380be78"
+          "sha256": "e8ba98e0945e14f7ff77bd574ca5defcbaf3f9ce631e8c9651b185731e1cf3af"
         },
         {
           "path": "third_party/croc/src/croc/sender_output.go",
-          "sha256": "78a372182fcaf02a092e15c7224a8b1796ef62ea4183ff50b5063b10bfeded83"
+          "sha256": "747b7f50bc774f3dd21f73d6b8763356a46011817a54a01253b3477d6ff9bd89"
         },
         {
           "path": "third_party/croc/src/croc/sender_output_test.go",
-          "sha256": "b414ab92dd808390b58a7a5d4d1fd11ecc8563d60acaab6d6e0d832d5c175348"
+          "sha256": "b99315ca226f49000c1d86e45e742437a1c92df783a6b35e469a051b7f260096"
         },
         {
           "path": "third_party/croc/src/croc/sending_text_test.go",
@@ -1035,7 +1040,7 @@
         },
         {
           "path": "third_party/croc/src/croc/staged_transport.go",
-          "sha256": "a9abfd22240b9a6d8f68c50cbdb7ef59dabea6c7657af107863d77d81badc7db"
+          "sha256": "9396952d7ae61a06b452484f7e5518150d1042bcc444cd55b296e037138d40a5"
         },
         {
           "path": "third_party/croc/src/croc/staged_transport_test.go",
@@ -1055,7 +1060,7 @@
         },
         {
           "path": "third_party/croc/src/croc/tailcat_negotiation.go",
-          "sha256": "20a32cd7e09a188cf6b98cd48fccd451dace719ea4479ee6069c6ffb59b6c404"
+          "sha256": "a838df030ad0e2259f0ae0eb5b17f315281f3c5e2f4395274d574f924bccad25"
         },
         {
           "path": "third_party/croc/src/croc/tailcat_negotiation_test.go",
@@ -1075,15 +1080,15 @@
         },
         {
           "path": "third_party/croc/src/croc/tailcat_transfer_test.go",
-          "sha256": "74335568350e3fc69c602cdfa22b6d7625b13c823640d290db1a4e637b16106d"
+          "sha256": "31ac33c54e9f6503399d5ece5629b105c576d77c07deca0b4a7baa74ab269075"
         },
         {
           "path": "third_party/croc/src/croc/terminal_display.go",
-          "sha256": "4948d9ea43bc7e6e4af71543f4fa72b134fb4bcdde5b79ff1dd49b9b1d0857af"
+          "sha256": "3b0254be9ab3a68d572284c38889a134d109072fafbf999fcaf86589450fe2c7"
         },
         {
           "path": "third_party/croc/src/croc/terminal_display_test.go",
-          "sha256": "8abfd1b97b75d07b32ccd0b16f6e6fb5b69bf9a60e6287befdb17fde8e208aa9"
+          "sha256": "03e25ef9b8328b948611a09ae360680e8974977f697b456d6ef1005eeee2826d"
         },
         {
           "path": "third_party/croc/src/croc/winone_progress.go",
@@ -1115,7 +1120,7 @@
         },
         {
           "path": "third_party/croc/src/diskusage/diskusage_windows.go",
-          "sha256": "61c38bc779d53ff628ea29c8933d6ecb4d5b5d1b4361ee75ee654714f5258ffe"
+          "sha256": "4abaffe1ed469fe55c11935b6d8f2a2f0a0951f338ebccedc0be5495811c8732"
         },
         {
           "path": "third_party/croc/src/diskusage/statfs_openbsd.go",
@@ -1127,15 +1132,15 @@
         },
         {
           "path": "third_party/croc/src/docs/SSH_SHARING.md",
-          "sha256": "4018510866cb8b376fafff399c7dcb4fcff6257240937d66610de356e206e784"
+          "sha256": "3149e3fd3108b6a5cf66225484c2813ccf6dcbc588c6b5c888b85243ffd5d809"
         },
         {
           "path": "third_party/croc/src/docs/STORED_TRANSFERS.md",
-          "sha256": "9800c216dbeeef571cdc5ad062bd3d14f0fb13cb1fc497bf7928ec61cfb9ed7e"
+          "sha256": "af8a1594cd57b94f6bc92a2c67ab7e826fdc48fa1a221cb1dbc10fc6fa8958e7"
         },
         {
           "path": "third_party/croc/src/docs/TESTING.md",
-          "sha256": "8dfcad6f07799e485f653c1607413ea458e585b0c2c09dd2b1af42caa2f52fc2"
+          "sha256": "1e327da3339de58d8b580f76d9f6e17223e9dc05986715e6438a3a53cb177476"
         },
         {
           "path": "third_party/croc/src/install/bash_autocomplete",
@@ -1147,11 +1152,11 @@
         },
         {
           "path": "third_party/croc/src/install/default.txt",
-          "sha256": "22e4c3eb0230431e04ec865492a313952750c443503cebdcaca4bd3a7ae11397"
+          "sha256": "5660833a8d6726da83aca9a5e1c9d72cb7fbd5c3dd55926faffad990a780e7b0"
         },
         {
           "path": "third_party/croc/src/install/installer_test.go",
-          "sha256": "309de36b31cb02e0dfca4f31080247af70c4ba9465e37d13e911ebaf8b9d78f1"
+          "sha256": "bacaec78eb02401eca43387f24bbc75fd6c2d1e766fc9d16eb9e12231587e603"
         },
         {
           "path": "third_party/croc/src/install/Makefile",
@@ -1187,15 +1192,15 @@
         },
         {
           "path": "third_party/croc/src/message/message.go",
-          "sha256": "3a85bd46eb8dce1fdfd689dfd132e20bc5479037027a3f423f1f37a21d9b8bef"
+          "sha256": "4366776eb53fa1772ba8bb3eb359af716afbb018fd92a7cf52cf4845afc19c08"
         },
         {
           "path": "third_party/croc/src/message/message_test.go",
-          "sha256": "1ea9c2931c4ec927a156dd7b03332dd5de8da73d1a082a0136d2751c1de1918c"
+          "sha256": "3df0a55f87ff304ad9ec6122bd02fe8c0f79b410dbdbaacfc94992451eb237d4"
         },
         {
           "path": "third_party/croc/src/mnemonicode/mnemonicode.go",
-          "sha256": "8bb5abfcadcc5222f9ed37a7a01b17c251424694924a6eeecd49e08f776a2ff7"
+          "sha256": "4bbdef47a96b64218e211d460dfdc093171d97046e039496985d95c49db54f71"
         },
         {
           "path": "third_party/croc/src/mnemonicode/mnemonicode_test.go",
@@ -1215,7 +1220,7 @@
         },
         {
           "path": "third_party/croc/src/pakekey/pakekey.go",
-          "sha256": "21edb9a5746149d52d979e6abca7cf8b55fede186372520bb62574fb787e55e7"
+          "sha256": "a4eca769022d8824cd8f0120845c0576869d48b7aab84c513351260bfccf0345"
         },
         {
           "path": "third_party/croc/src/pakekey/pakekey_test.go",
@@ -1223,11 +1228,11 @@
         },
         {
           "path": "third_party/croc/src/publicrelay/publicrelay.go",
-          "sha256": "e9c0ffdcf9d94d9d9beb6289f89ac30153eaf1664f5353ed93eba8aafbeb7e85"
+          "sha256": "12ad9199c657b35d30cb561f12f11023a526903811938a3e6f9d7446f2fc7c65"
         },
         {
           "path": "third_party/croc/src/publicrelay/publicrelay_test.go",
-          "sha256": "68ce29758b8393a2175bfc3b065b71c704a20ab979422c086d5602c257bd6545"
+          "sha256": "3733fec68cf268ad4d7f2b92d0e97c36a072df85eab792168865dcae848e1e0d"
         },
         {
           "path": "third_party/croc/src/publicrelay/umami.go",
@@ -1239,19 +1244,19 @@
         },
         {
           "path": "third_party/croc/src/receivefs/path.go",
-          "sha256": "1e2177f7da9410563a04f754bd2ad4a5af0f2d1c56a68f51ce8e5fd7e1a107a3"
+          "sha256": "15071d9df11ccc383f1940870b0cddc05045c3c1ef062a5d03a9162d461e1408"
         },
         {
           "path": "third_party/croc/src/receivefs/path_test.go",
-          "sha256": "cabf56afb8c984661b2e9d569c9ba685ba52a4901386dccc382250f2c592b0a5"
+          "sha256": "6021e8457c451179218f2f04970a61ed51d09af282f5dbcde7694b23fe1f005e"
         },
         {
           "path": "third_party/croc/src/receivefs/root.go",
-          "sha256": "9ad11c64a05f9ed5fbff7810bb838ba95877eae7adabbcda322f5f2b94f60c3d"
+          "sha256": "e9772405a5a23fe02f1c227a6eba7bb90a5d69a509895961652bd3f8f1bb2e41"
         },
         {
           "path": "third_party/croc/src/receivefs/root_test.go",
-          "sha256": "36ed3d2e93579635f08da53ad996682cf8a802a006e96479eb2148da221656c0"
+          "sha256": "5db67294afe089f05e3e90401ee87bad5a6bf05e53dc7ff7a2a466687f2a7d6f"
         },
         {
           "path": "third_party/croc/src/redact/redact.go",
@@ -1267,7 +1272,7 @@
         },
         {
           "path": "third_party/croc/src/sshshare/client.go",
-          "sha256": "eb3168b82a6a03e783c564106b6865260fecbdeb0841da8c0c0098fe2278aa14"
+          "sha256": "036e11fa4490e4b2d5a2fe8c9334a2cbd95e8fb0af1736248ba23e48b9d711d2"
         },
         {
           "path": "third_party/croc/src/sshshare/client_input.go",
@@ -1287,11 +1292,11 @@
         },
         {
           "path": "third_party/croc/src/sshshare/client_test.go",
-          "sha256": "21649e2606c5fc522e1a855a4e1b3dcfdf624d46539103dcf253043a1ff5c5a9"
+          "sha256": "572ce7e6ba336fce5ee25a3b91d2c946edfdf2e4c75b5b858e4112d62c0c4ad2"
         },
         {
           "path": "third_party/croc/src/sshshare/host.go",
-          "sha256": "7f53a0680f49361dd4706fccd6a7a8799170a31798f94b3615f0553705561200"
+          "sha256": "b22de91b5a42b377042f8de721335bca561a7630a9432d13dc7f748bab81aaad"
         },
         {
           "path": "third_party/croc/src/sshshare/host_deps.go",
@@ -1299,7 +1304,7 @@
         },
         {
           "path": "third_party/croc/src/sshshare/host_test.go",
-          "sha256": "23f326af3afbeb9676e8fc6796a4de27919129292514b7bc87b8780cb3f7bc25"
+          "sha256": "e8413d8d9e53eb9491733672ea0a293448e0114c97b8e99c74bb9dc89d91955f"
         },
         {
           "path": "third_party/croc/src/sshshare/local_terminal_other.go",
@@ -1363,7 +1368,7 @@
         },
         {
           "path": "third_party/croc/src/store/limits_test.go",
-          "sha256": "405825f8e19e3a7049fdc96e1022a548b565e85215d7fd66d03242e0b65c0446"
+          "sha256": "a58742b475c600f12ac509a0162cc47c48097338ff270cf9197b31b1257a4b0d"
         },
         {
           "path": "third_party/croc/src/store/lock_unix.go",
@@ -1375,7 +1380,7 @@
         },
         {
           "path": "third_party/croc/src/store/service.go",
-          "sha256": "18c85982c9e873ab9767c65768eb0da99f14ad08aa058b2538ef6760fc0f2bf8"
+          "sha256": "bb66817a7d2383f7f642f84735e2887e0f81410a4aeaa106ae9df460e7832d92"
         },
         {
           "path": "third_party/croc/src/store/service_test.go",
@@ -1383,7 +1388,7 @@
         },
         {
           "path": "third_party/croc/src/storeclient/client.go",
-          "sha256": "e3c7769b644069e094d4c8c4e0a853629d881169611a608ed8574bae99e1c448"
+          "sha256": "7b6caeb9e7698edd3ff1d12bd2ff43ae9ebef23dd2a7a72666ac6eabc7d5d2cd"
         },
         {
           "path": "third_party/croc/src/storeclient/client_http_test.go",
@@ -1391,7 +1396,7 @@
         },
         {
           "path": "third_party/croc/src/storeclient/client_test.go",
-          "sha256": "ddb6779064d6043085f3708f3573f26a7c3a5bf400d638204eb03d9363954fae"
+          "sha256": "30701f8e5688d2e235013fbe04e70d1580c51563f603da80647799b6a47d041b"
         },
         {
           "path": "third_party/croc/src/storecrypto/storecrypto.go",
@@ -1399,7 +1404,7 @@
         },
         {
           "path": "third_party/croc/src/storecrypto/storecrypto_test.go",
-          "sha256": "1763eb6922c01fe8c3ca259587268d4d5004fe8f0322cff67e7d1995df1492de"
+          "sha256": "7924707572fc056e94ed6926ba493b2ce71e7b903eb7f54f1ff932e25009bf77"
         },
         {
           "path": "third_party/croc/src/tailcattransport/bundle_supported.go",
@@ -1431,11 +1436,11 @@
         },
         {
           "path": "third_party/croc/src/tcp/admission.go",
-          "sha256": "ad7e63650e7f628eba7244999646266df4eb3324ca7d09e9a84b56523d139200"
+          "sha256": "f9434ec292ca51b9cbaf5556b4d3146d6972c3bab5d24a716503a52389905efb"
         },
         {
           "path": "third_party/croc/src/tcp/admission_test.go",
-          "sha256": "7f22c6f269ba6f37390896f38ca609d2f4ab2d8065ebf33ed834f36edc6053f4"
+          "sha256": "f4ab6ed778329e60251a50ad37757ff7a2e872445cc79da350656ed3696879b9"
         },
         {
           "path": "third_party/croc/src/tcp/assets/local_relay.png",
@@ -1455,7 +1460,7 @@
         },
         {
           "path": "third_party/croc/src/tcp/ctx.go",
-          "sha256": "cbf42ca80adfd96e490e6b5f85c2dec0bde37cf0cdf576be83ffbef33999756e"
+          "sha256": "c90514bfb0732b4e03bc5cd1d8504f7f9acee5e810eb18b712d31c2e8c7bd9f3"
         },
         {
           "path": "third_party/croc/src/tcp/defaults.go",
@@ -1467,7 +1472,7 @@
         },
         {
           "path": "third_party/croc/src/tcp/options.go",
-          "sha256": "a3a970f613cb922db66dd9cac992ad114db4c0d2a230c1e397469859e6c62c64"
+          "sha256": "6d8d6f4a09f8503ae7385908ebd3344889845784655c3c97e4551a83a28a858f"
         },
         {
           "path": "third_party/croc/src/tcp/pending_handshakes.go",
@@ -1479,11 +1484,11 @@
         },
         {
           "path": "third_party/croc/src/tcp/tcp.go",
-          "sha256": "1abe00cb57552e7c9da1c6ad30469068565302975077d6f6b696ea79b3ed4238"
+          "sha256": "c156f2f400ba955e4e5125999af01d3f9a38c38295b5e6fcca07ae095d1acf3c"
         },
         {
           "path": "third_party/croc/src/tcp/tcp_test.go",
-          "sha256": "43398ccf791dd92af413dc0966a6ee3a1e4bb80391b7e5be212b6317ede7eb9c"
+          "sha256": "acc37831da2ae7c37f9b1aee19eaa0fa670f49804565efc46be63f40876e6492"
         },
         {
           "path": "third_party/croc/src/termui/progress.go",
@@ -1491,7 +1496,7 @@
         },
         {
           "path": "third_party/croc/src/termui/termui.go",
-          "sha256": "1db98e03b8d0625445476294a731be1d270c6362b63832c5b6c3ebd4a3a99608"
+          "sha256": "6c6635ee61565a45de7e41941932dae83b2821c1e64fff93167a0f33beee4e3a"
         },
         {
           "path": "third_party/croc/src/termui/termui_test.go",
@@ -1499,7 +1504,7 @@
         },
         {
           "path": "third_party/croc/src/utils/ctx.go",
-          "sha256": "cb98d59efb36cf6a5de5e4765cdd0c449ff206b3d793c603487d6814a8862671"
+          "sha256": "28908ebd9807a4b9a32b14a8299323d327c395362a42e675951a40f91f051fac"
         },
         {
           "path": "third_party/croc/src/utils/imohash_v2_test.go",
@@ -1507,15 +1512,15 @@
         },
         {
           "path": "third_party/croc/src/utils/utils.go",
-          "sha256": "65533018d813398ed176022651269821cc03f30e59d3dd3047401c7f1d646897"
+          "sha256": "25db9d23ab5f1c4c054b69d1e7181700bad0f1b135bafc5b682f3e4e48840c68"
         },
         {
           "path": "third_party/croc/src/utils/utils_test.go",
-          "sha256": "4a4457995713dce2e2f3806e98357a34b7702370c88a1a34cd355c2309a16c48"
+          "sha256": "dbe54b710a815d383d17aa41979a120b7de8b52ebd5ac0b6fb52940c8c2719f1"
         },
         {
           "path": "third_party/croc/src/version/version.go",
-          "sha256": "ed41572fdfde74be552ff7442227c6e5a0c3933dc1bb264a584ac91f79aad4a2"
+          "sha256": "b452751f6d94c11e33b3ba2dbcccfead56501ae7d4776b453ea64fd4b48ae76f"
         },
         {
           "path": "third_party/croc/src/webassets/assets.go",
@@ -1523,7 +1528,7 @@
         },
         {
           "path": "third_party/croc/src/webassets/assets_test.go",
-          "sha256": "fa296c3c965316f100e9819910e087ea32ba6ba5073c242d1a90614ba45e42a3"
+          "sha256": "92fa5e21001b3d98b1fbc57e8deb5928a3f2cf250bd434f5ec7d11a6e3dccd36"
         },
         {
           "path": "third_party/croc/src/webassets/dist/.gitkeep",
@@ -1531,7 +1536,7 @@
         },
         {
           "path": "third_party/croc/src/webcli/webcli.go",
-          "sha256": "59749c5e20a2e3fef7becc1253489fde415a37ab7599386dfee06763b47f46a0"
+          "sha256": "426de6202f5763ee421698c18d6c89499286614f27d9a316e1e229d1fc201014"
         },
         {
           "path": "third_party/croc/src/webcli/webcli_test.go",
@@ -1539,26 +1544,442 @@
         },
         {
           "path": "third_party/croc/src/webrelay/webrelay.go",
-          "sha256": "220d1b313d7e9f0278e89c5238412381bd009bb1142ee01b45be04a4d82463f3"
+          "sha256": "c25f36df0ef738f294bd51f3f38c68c121b7f551e51eeed584af6424aee92d58"
         },
         {
           "path": "third_party/croc/src/webrelay/webrelay_test.go",
-          "sha256": "6721caf49d8ae4641133b83e3c9fd21c3c011a67f462bfc14395140bab8799bc"
+          "sha256": "1ba4eb587a9ac62fb6564df9c196a3d8f6bcb2d350ee97c4d55174cef7e311d7"
         },
         {
           "path": "third_party/croc/THIRD_PARTY_NOTICES.md",
-          "sha256": "5a9333cf45638aade28161381a5dc9988ad2048b6a9b0fea6e44167d634fc594"
+          "sha256": "8e9150d7c4e8d4a4aa1ee2348a9af2cd7b4b1920dd4c4034fd3ffab200b2b9cf"
         },
         {
           "path": "third_party/croc/WINONE.md",
-          "sha256": "1afed15e3757165dbd7b5f584c59760caff46804e1ea1dabdd1f4b3996e66e15"
+          "sha256": "cf8138e330f25294347c9271ca7f15d88454fbd32522f8ff40f8dc6bc415deb1"
+        },
+        {
+          "path": "third_party/croc/internal/banner/banner.go",
+          "sha256": "97156c3d43ad88b8f526dac6226e452bd7ae0d03c00fef28c7040fb6a7c2a40e"
+        },
+        {
+          "path": "third_party/croc/internal/banner/banner_test.go",
+          "sha256": "1f23b645d1019c5d38a1ee8bc951269a951c543ac625130ec8dbd98151864b14"
+        },
+        {
+          "path": "third_party/croc/internal/cli/parse_test.go",
+          "sha256": "162e9e0352acd22f9d52d36aadd36b832cc75963b8512715297e41b4563b19ba"
+        },
+        {
+          "path": "third_party/croc/internal/update/archive.go",
+          "sha256": "3792c19e48aedf6890f0b22b98c9181bf5dd0d8215d0d2138545cd817904483a"
+        },
+        {
+          "path": "third_party/croc/internal/update/paths.go",
+          "sha256": "1baa1459f52f2fc7002b962be73c3b531b2fc45165cb19be4a36e6bb410c6fa7"
+        },
+        {
+          "path": "third_party/croc/internal/update/platform_unix.go",
+          "sha256": "3a3473d13ee0b961fb4a233bd047a7a3e9c9bd20335de744fda24d881e3c6c1a"
+        },
+        {
+          "path": "third_party/croc/internal/update/platform_unix_test.go",
+          "sha256": "4b03b81e9276b2299a180f3e879b0c98819b14cec547bad6622becec9c6fce51"
+        },
+        {
+          "path": "third_party/croc/internal/update/platform_windows.go",
+          "sha256": "614c6255074c19918ee064474ccb9c50d1e3d954a05877e0e727fb460d43c4a0"
+        },
+        {
+          "path": "third_party/croc/internal/update/platform_windows_test.go",
+          "sha256": "a862ff12a19dbce825ac1556db8fef86f86d42ebc33bf4dd581373eaaabdd4cd"
+        },
+        {
+          "path": "third_party/croc/internal/update/release.go",
+          "sha256": "f3f58a7fefdae0e6ac86ece167fb9f6fb4a6d31a21c2811638db355e23747e39"
+        },
+        {
+          "path": "third_party/croc/internal/update/release_test.go",
+          "sha256": "50328f44812583004553a7740e8f39c058452c451f52aae65d30d91197f8b581"
+        },
+        {
+          "path": "third_party/croc/internal/update/testdata/command/main.go",
+          "sha256": "e0300a463e54e1e0913e3f80cfe9d749f788f2f6add154b92f2b761df94badf1"
+        },
+        {
+          "path": "third_party/croc/internal/update/update.go",
+          "sha256": "24091f4f386e838b85eeac11d30a0e36fe171926188675039a72ebd8818277ab"
+        },
+        {
+          "path": "third_party/croc/internal/update/update_test.go",
+          "sha256": "229b8d42b4dd6000d5df1577022e26299db79ac372d4f1a8cc619ecf21b2223b"
+        },
+        {
+          "path": "third_party/croc/src/bundle/bundle.go",
+          "sha256": "c93023f0b443507d6dca0e7c7841e3dfdde8c346c4073e77293c238eb3c3d00a"
+        },
+        {
+          "path": "third_party/croc/src/bundle/bundle_test.go",
+          "sha256": "877a6560670951875769fbbbe601d68f417744adb57de57f1710ae0e32ef6b6b"
+        },
+        {
+          "path": "third_party/croc/src/cli/banner.go",
+          "sha256": "db9ba6e9e2c1d5e44170660a64fa78e9533a9d33a32dcec841bf394cad2c4891"
+        },
+        {
+          "path": "third_party/croc/src/cli/banner_test.go",
+          "sha256": "46d334db67e9cf5c370d6ffa227904b28fa30f234753c068c8bbaf9097aad8c7"
+        },
+        {
+          "path": "third_party/croc/src/cli/pq_test.go",
+          "sha256": "f4923c51e931ce20ba2f04a306e74492c087608cc5d821a8b1d6c4dbce6cc440"
+        },
+        {
+          "path": "third_party/croc/src/cli/receive_link.go",
+          "sha256": "d7bc79a49206dac9d6afb83e7810cb4b191eaa25bf158e3b47fb001359684d76"
+        },
+        {
+          "path": "third_party/croc/src/cli/receive_link_test.go",
+          "sha256": "4075ce7e10fe2968fe0d6ee32951e6756dc05e8a535939df3ba917364cb524fa"
+        },
+        {
+          "path": "third_party/croc/src/cli/sas.go",
+          "sha256": "206c2cad31e815b9669f97d639cf79c58132cabf050f9ebba24cd7d804b5fc03"
+        },
+        {
+          "path": "third_party/croc/src/cli/sas_test.go",
+          "sha256": "9fc841bf79034cb5c9561bb507df753126a18da6deb7b9202f7251fbe9acb5f6"
+        },
+        {
+          "path": "third_party/croc/src/cli/send_folders_test.go",
+          "sha256": "3a345366728b1806fa997b58e5f175fa2cdbc11940d23a5c698a932df2839e28"
+        },
+        {
+          "path": "third_party/croc/src/cli/store_resume_test.go",
+          "sha256": "d8d5fcda3502ea1e9a759b1b5e0774c4ca5246dc6437b2a23397d6ff7d66d9c7"
+        },
+        {
+          "path": "third_party/croc/src/cli/testdata/banner.txt",
+          "sha256": "14cfef4347cf6d8a7733173927b9f826ccb0840a8aee343aaa42d9854f23f356"
+        },
+        {
+          "path": "third_party/croc/src/codephrase/wordlists/google-english-no-swears.txt",
+          "sha256": "b407eaf72beeecb8d51a234492c132688fdd562128d9bf2405199e1c50aef2c3"
+        },
+        {
+          "path": "third_party/croc/src/codephrase/wordlists/google-LICENSE.md",
+          "sha256": "28a336d4f14838b169fda9c4c26ede12ebe79abee9ae3e890bfa3ade865735c6"
+        },
+        {
+          "path": "third_party/croc/src/comm/dns.go",
+          "sha256": "6da1e236de9e8b65dad25c907945da26f1b9c23fc43ede2ec45922802665800e"
+        },
+        {
+          "path": "third_party/croc/src/comm/dns_test.go",
+          "sha256": "df49354ea1233ad6b0d0f0470fbd228ba06e1086f1dd94c6d47d9859ba0eb1c2"
+        },
+        {
+          "path": "third_party/croc/src/croc/bundle.go",
+          "sha256": "1241a35f643752f361d012dbfd44b427c86bb3613191606f1ae4fe9eb5352e8f"
+        },
+        {
+          "path": "third_party/croc/src/croc/bundle_test.go",
+          "sha256": "91a3ac53caa17043818e68041987700a387ecaa17ec0492b35f4c7cdc2900dea"
+        },
+        {
+          "path": "third_party/croc/src/croc/empty_file_test.go",
+          "sha256": "5a7466445faedf8d954e2040054ef34baee828a788b6969e0905061ec8c3f2ae"
+        },
+        {
+          "path": "third_party/croc/src/croc/git_transfer_test.go",
+          "sha256": "ad2ba8ee3bdb2cbbfafb08285cf00fc99ed7d09baf39a745a9ec0ea5d865fbd9"
+        },
+        {
+          "path": "third_party/croc/src/croc/local_probe_test.go",
+          "sha256": "a2d2908c380da71544e06f38e3a3c981629fc267f1ec20fca02a369d3e90a45d"
+        },
+        {
+          "path": "third_party/croc/src/croc/no_multiplexing_test.go",
+          "sha256": "386be1535bbf1cae1c59889905296ba413c9894c7f42cc190b73f4f00e8d8a4e"
+        },
+        {
+          "path": "third_party/croc/src/croc/outdir_test.go",
+          "sha256": "8edb4baa90e3bd2a4445c7a63fcd304b1fb02cdc7a50c65b3d29a67d48b9335d"
+        },
+        {
+          "path": "third_party/croc/src/croc/pq.go",
+          "sha256": "da8be0fa7bafe397ef98b788b76f6704bb4a7bb1ff20fda4583a46a3d99d5372"
+        },
+        {
+          "path": "third_party/croc/src/croc/pq_test.go",
+          "sha256": "1ab96a220b23e42ad0f72b606623304c9959032d63f10adc641c97deff356b61"
+        },
+        {
+          "path": "third_party/croc/src/croc/prompt.go",
+          "sha256": "58cbec80150466d7cc885bc4b8ec45afd0f54ca9726d5affd7fe18032e76a765"
+        },
+        {
+          "path": "third_party/croc/src/croc/prompt_test.go",
+          "sha256": "abce8799b11b7e57e5f7ec6691ddb27a1a90c1749c1f40cb0b10013d2d8522ed"
+        },
+        {
+          "path": "third_party/croc/src/croc/receive_destination.go",
+          "sha256": "4ad877f357c3b6460612fc557ecc112bde9a1ca5d63be2ef5811a7f067fcc969"
+        },
+        {
+          "path": "third_party/croc/src/croc/receive_preflight.go",
+          "sha256": "e28b1023daa9f0fd9354e762dbb0566f9b309fec7537876ee90c6da17363d0d4"
+        },
+        {
+          "path": "third_party/croc/src/croc/receive_preflight_test.go",
+          "sha256": "9eddf9fbfa4f91d63c2f18d15dad9b9ade9d579d3d81033c19455c921f4f9856"
+        },
+        {
+          "path": "third_party/croc/src/croc/receiver_probe.go",
+          "sha256": "8d52ce22a18762d1c73e6b898ae79939c0d54d1b7cc17df2a431691d75ed61a2"
+        },
+        {
+          "path": "third_party/croc/src/croc/recipient_ready_test.go",
+          "sha256": "263791c9804e780a078dc62c87ed9982068f55cb248aefa3e27582a3b63f6756"
+        },
+        {
+          "path": "third_party/croc/src/croc/relay_compat_test.go",
+          "sha256": "3e5fca7c04acb426fd465574fe2711c266dd5024c0a971298cc795531794002b"
+        },
+        {
+          "path": "third_party/croc/src/croc/sas.go",
+          "sha256": "8a0429021e39ae475314d7cf38c43487061f89ce9232ead4d1dff97ed785da1f"
+        },
+        {
+          "path": "third_party/croc/src/croc/sas_test.go",
+          "sha256": "2713115fb486dd637fc17ac59c920b67db6150f29e32cf781f9a80374472c00f"
+        },
+        {
+          "path": "third_party/croc/src/croc/sender_total_sent_test.go",
+          "sha256": "af927fee343b2e08310f1aa8abd80cf1247f0ca8f64572cf43efcf9fe1980ba8"
+        },
+        {
+          "path": "third_party/croc/src/croc/symlink.go",
+          "sha256": "f9c5031dfca874db5088dacf747446e128b85d38a4cc67aa4e53857dc93bcfd0"
+        },
+        {
+          "path": "third_party/croc/src/croc/symlink_test.go",
+          "sha256": "cdc14adf836de6ab9d6d87f633bc39d84b6bafe700312e658fc036d4401b7362"
+        },
+        {
+          "path": "third_party/croc/src/croc/throttle_test.go",
+          "sha256": "6faca55bc7456637f30bdabb91f8267e9480026c987130bd88623cd3a0f78b2d"
+        },
+        {
+          "path": "third_party/croc/src/croc/transfer_progress.go",
+          "sha256": "cc5dcccde5e717d4867bae069f636feceac49405ba0ffbc2e704d873492ec0ec"
+        },
+        {
+          "path": "third_party/croc/src/croc/transfer_progress_test.go",
+          "sha256": "1f42d08251bf61196961d13373ebb14f192262e3d9730c76058303bb5d640fd8"
+        },
+        {
+          "path": "third_party/croc/src/diskusage/diskusage_windows_test.go",
+          "sha256": "9ca02f2521fa73e5241dee080298c21573c031d57e9ce082e2fbbdc2a07e472f"
+        },
+        {
+          "path": "third_party/croc/src/docs/CLI_AUDIO_BENCHMARK.json",
+          "sha256": "09270f6a08ad68cd990790f1c094aa432a66deff05108e5443f81c93443df593"
+        },
+        {
+          "path": "third_party/croc/src/docs/CLI_AUDIO_BENCHMARK.md",
+          "sha256": "ea361c5f2a9c41d8f0f3aa8bb66eae338ae0c12215efe68d67fd29ae64f98895"
+        },
+        {
+          "path": "third_party/croc/src/docs/CLI_FOLDER_BENCHMARK.json",
+          "sha256": "824b6f5ce72342bc6b1e37b7304bf08ec130a446eb28433dfd10fade7510cfd1"
+        },
+        {
+          "path": "third_party/croc/src/docs/CLI_FOLDER_BENCHMARK.md",
+          "sha256": "2f842617e50969c18e8694011d359c4c9d7f7f0d8b5cd43c5ac9dcca55e76957"
+        },
+        {
+          "path": "third_party/croc/src/docs/CLI_SSH_BENCHMARK.json",
+          "sha256": "18c84d16db3e8868f911f44de6a7b493d0f535d1aa0755e2fbd38ba4de108088"
+        },
+        {
+          "path": "third_party/croc/src/docs/CLI_SSH_BENCHMARK.md",
+          "sha256": "90c0508d85ccaef937d5f966184733ad084983c6702e039f3ef57ff842d806aa"
+        },
+        {
+          "path": "third_party/croc/src/docs/DASHBEAM_CLI_BENCHMARK.md",
+          "sha256": "6780f044ed274b3de609a195325376f9e1b2e8eeec0aea2b02dd23d7f7e52810"
+        },
+        {
+          "path": "third_party/croc/src/docs/NATIVE_BROWSER_TRANSFERS.md",
+          "sha256": "21d6b416f32353641305a02bd48453c7a6e6ca4ef914995597113ad2476bf2b6"
+        },
+        {
+          "path": "third_party/croc/src/docs/SMALL_FILE_BUNDLES.md",
+          "sha256": "e82e5d465f4f526bfca3b9b494a01da5d7ce74ffdaa8d148a7c01392a870843c"
+        },
+        {
+          "path": "third_party/croc/src/docs/SMALL_FILE_BUNDLES_BENCHMARKS.md",
+          "sha256": "719d82dd4e4e85e483e1f40a84146a08acd89e5767730a34e2bc7fdf98cb9cc3"
+        },
+        {
+          "path": "third_party/croc/src/models/txt.go",
+          "sha256": "02384f3a5d0ecd9ef5b40576a775d248da0f3bcd4f8927fdac3ebb42e6320e5e"
+        },
+        {
+          "path": "third_party/croc/src/models/txt_test.go",
+          "sha256": "b15f43f86757dfabaab1fb355943a1f666cbfddc06b42b17b86e8b3b4ec387ba"
+        },
+        {
+          "path": "third_party/croc/src/pakekey/negotiation.go",
+          "sha256": "5197b94f10f7850d1b647627669dd486322e75b73190b1951255a44d5c2aabf9"
+        },
+        {
+          "path": "third_party/croc/src/pakekey/negotiation_test.go",
+          "sha256": "aded507f4244d84b86e902363c37100f4567f5100127282aa79564c27aab0d76"
+        },
+        {
+          "path": "third_party/croc/src/pakekey/pq.go",
+          "sha256": "d9c1d7ca6b467020958d180efaebf166e34348b405a6f17853000a889d4cb4b8"
+        },
+        {
+          "path": "third_party/croc/src/pakekey/PQ.md",
+          "sha256": "0108a85291c486f63a92e384c7eba4f3d0b43909bd3d042d9794786e4a03c3d5"
+        },
+        {
+          "path": "third_party/croc/src/pakekey/pq_test.go",
+          "sha256": "be6e1e78b808fbf1ab22484d8f1866bbaac55ac858cf93da4edfabbbfa336633"
+        },
+        {
+          "path": "third_party/croc/src/publicrelay/directory.go",
+          "sha256": "5bf2305416a13128d4e3c608c7d205020c50a6e6b5f6db67cb78f8dffaf86fb9"
+        },
+        {
+          "path": "third_party/croc/src/publicrelay/directory_test.go",
+          "sha256": "72049e74fc20984a8473a2a92b825573729c49f058e4638b00261f3f2a363391"
+        },
+        {
+          "path": "third_party/croc/src/receivefs/publication.go",
+          "sha256": "2a7de862a6d03f621f8f384ee5d735b74ced91fe7935ee9b8de4757a61dd0de1"
+        },
+        {
+          "path": "third_party/croc/src/receivefs/publication_darwin.go",
+          "sha256": "74eb84970d721f780d2ff172970ada28582f9ba3eb91d69adb8f3ac6f2c24c54"
+        },
+        {
+          "path": "third_party/croc/src/receivefs/publication_darwin_test.go",
+          "sha256": "f3d1eb7deeeb85afce1ac68a4ebe59d88d08ee547fb6c42dbad46e41ec565e20"
+        },
+        {
+          "path": "third_party/croc/src/receivefs/publication_linux.go",
+          "sha256": "48710b630691d436a8291e23e7d0d797437b870693d5582a4a7ccb28a0a05785"
+        },
+        {
+          "path": "third_party/croc/src/receivefs/publication_other.go",
+          "sha256": "e90a18f7d101b22da1bc7f62c09393d3dbdfb302b173b5c1416b7ad78acf1213"
+        },
+        {
+          "path": "third_party/croc/src/receivefs/publication_rename_test.go",
+          "sha256": "6c3a07e0a880e8e1cda10aaa6fbfe47174465c5cddf8394d61220b55e800ba6f"
+        },
+        {
+          "path": "third_party/croc/src/receivefs/publication_test.go",
+          "sha256": "0323d9bcb5acf3451b518618dea9d38e5530c10445197345abd086b0b1655700"
+        },
+        {
+          "path": "third_party/croc/src/receivefs/publication_unix.go",
+          "sha256": "ac2cdcfb678ca50d27dee57a36069e35ac3fe3f18e2b3769e8d772af77dc7f59"
+        },
+        {
+          "path": "third_party/croc/src/receivefs/publication_unix_test.go",
+          "sha256": "3d26d18d5ad890eb0e117df3ba3263d278303358ae0b51939b42a408d6a94d4a"
+        },
+        {
+          "path": "third_party/croc/src/receivefs/publication_windows.go",
+          "sha256": "681317a8b921556069a6b8faebc0c5af7bc7cd9c6b4ae8946f5a6c44fe1cab22"
+        },
+        {
+          "path": "third_party/croc/src/receivefs/short_name_windows_test.go",
+          "sha256": "f692233764f2ee3749a4dc6202f3c944e7abda7b54004f3bd2dfaa78a91f715c"
+        },
+        {
+          "path": "third_party/croc/src/receivefs/symlink_test.go",
+          "sha256": "9304adbf48a121beeff08acebb829f5757c2715ab20751c6ae6d0fdf7159b6f9"
+        },
+        {
+          "path": "third_party/croc/src/sas/README.md",
+          "sha256": "b920620abd010de092c38c6f8f073e9cfdb52f0885834a268071d8de9347ef22"
+        },
+        {
+          "path": "third_party/croc/src/sas/sas.go",
+          "sha256": "32414a7d4ccb9b3bdf7337e1943b684b2eb225d7d42ee98014a3e0a532925fcb"
+        },
+        {
+          "path": "third_party/croc/src/sas/sas_test.go",
+          "sha256": "bd2339ede1003e2958b1afa8eace96a02144c453ae5fe1a68e8c66b4353c9e2f"
+        },
+        {
+          "path": "third_party/croc/src/sas/testdata/vectors.json",
+          "sha256": "2278fd0de409cc7098572fb77a4b531b38c1e4cc4969046739ac1a7cf40fa0f6"
+        },
+        {
+          "path": "third_party/croc/src/sas/words.json",
+          "sha256": "4f009b4704a3ea877d533c5726e13525c8122ceadbf153048c867adb7529cf23"
+        },
+        {
+          "path": "third_party/croc/src/storecrypto/browser_test.go",
+          "sha256": "bf5b6815d9f952096945cfc48860cb4f66a4aa9b3ce226cc7ae9b2a6414aedd5"
+        },
+        {
+          "path": "third_party/croc/src/storecrypto/testdata/browser-v1.json",
+          "sha256": "e9aecce529c4d881d217d4c4222587a2911dbdcc02a59bbd1a33dd0e9750495c"
+        },
+        {
+          "path": "third_party/croc/src/storecrypto/testdata/manifest-validation.json",
+          "sha256": "9441966b0629be337dd9e40e4137bee57a19aaa654453d5ffbbf6c7b5d029844"
+        },
+        {
+          "path": "third_party/croc/src/tcp/admission_order_test.go",
+          "sha256": "f44dead92771315982193623d5d9bc768d34c841dd9a9c9473ac59385169d697"
+        },
+        {
+          "path": "third_party/croc/src/tcp/handshake_limits_test.go",
+          "sha256": "266ed91ec0995e733947ce52f5442fc8f3e7ee8361dc628d9113ae7d239555d6"
+        },
+        {
+          "path": "third_party/croc/src/tcp/keepalive_test.go",
+          "sha256": "9f3dc59ac6aebab06f6a34dd823f11c2a593e81877f96d6575fd1e8ac8fb0754"
+        },
+        {
+          "path": "third_party/croc/src/tcp/pake_handshake_test.go",
+          "sha256": "ab5613347ab1a150d5ea991418b9248bb6204ce00d938bc8ee766f22969c042c"
+        },
+        {
+          "path": "third_party/croc/src/utils/symlink.go",
+          "sha256": "150402b9e44e32a251e970fa69e8f8fa235f451bc6429429a5730fc79025a7e6"
+        },
+        {
+          "path": "third_party/croc/src/utils/zip_symlink.go",
+          "sha256": "25d97137077bf9f618b477960e5e8835300c2ea021f66e7d4b604acc456e6025"
+        },
+        {
+          "path": "third_party/croc/src/utils/zip_symlink_test.go",
+          "sha256": "ef6e76ab1efd5740a83809c607c0ba98103ae2c6b4f57d6505d48c8535d3b6cb"
+        },
+        {
+          "path": "third_party/croc/src/webrelay/directory.go",
+          "sha256": "5ae16ac4a41cab320eec91834be8b91c28680ba7e4d4ebefb5f807324f5a3c09"
+        },
+        {
+          "path": "third_party/croc/src/webrelay/directory_test.go",
+          "sha256": "15511325c59193c6d99f0dc6a8faab7feefa05c088bfc474e0250c625c7d89fe"
         }
       ]
     },
     {
       "name": "fileshare-interconnect",
       "repository": "https://github.com/tri5m/file-share",
-      "commit": "7228df100f687cd33332331e9c590606623408e4",
+      "commit": "b7831f4548fcf5fd34eb183c60c1df12e298db5c",
       "license": "MIT",
       "scope": "Direct reuse of Rust HTTP engine, upstream tests and browser assets. WinOne adapts management, explicit paths, authentication and awaited shutdown; no transfer engine rewrite.",
       "sourceFiles": [
@@ -1571,8 +1992,8 @@
       ],
       "notices": [
         {
-          "file": "licenses/file-share-7228df1-LICENSE.txt",
-          "sha256": "64cb30e76190137fd577012eec846d32bbcfa8cfec14876f8cab59b0ddc36e75"
+          "file": "licenses/file-share-b7831f4-LICENSE.txt",
+          "sha256": "c90d387c960c9af0e3398160dbb0a22a2f6cee764d1e4181d5eeb4030415b244"
         }
       ],
       "files": [
@@ -1582,11 +2003,11 @@
         },
         {
           "path": "third_party/file-share/public/admin.html",
-          "sha256": "f76925e0f85fa2b8b953ce17f11fd55148e05ac4ff3d8d68d569644ef8ef89f2"
+          "sha256": "183c7adc8db4f04595ff38dd93e75c193f9e2a7b1529ba60372f7a33a9260cc6"
         },
         {
           "path": "third_party/file-share/public/app-core.js",
-          "sha256": "c0a2bb517d1eb56daab65418ab4d5381151f3d4abcb157ead59013bdcf00c060"
+          "sha256": "ab7ea77d9ac7cb4cc338ba0f1d54a471ae74ef9ae12d47ad41f4f4853b5ac32e"
         },
         {
           "path": "third_party/file-share/public/app-utils.js",
@@ -1598,23 +2019,23 @@
         },
         {
           "path": "third_party/file-share/public/client.html",
-          "sha256": "80afebd020f44e2851a0943048463944fea96830b0f49cf5526caecbb5faff73"
+          "sha256": "b0d919bd21d0c3cfec8ef4f83eecb34fd1fa6bded90f8272281a9613c11b5205"
         },
         {
           "path": "third_party/file-share/public/i18n.js",
-          "sha256": "7c2d5acb78dc67a4b5f9b02442cd50983af03ad7ac124d6652d89c7a4c3d0899"
+          "sha256": "ff482389b13cf06f3378f694fe9c018cd5ae0bc3d730b72cb9ab825ffe8fdee6"
         },
         {
           "path": "third_party/file-share/public/styles.css",
-          "sha256": "5fd37afbdeba32b7aca5855b15de5151b264771c3aa673420e497197cb25cf4a"
+          "sha256": "087cddd1fb85961b211dbda0f0b45c62a1a9e103406c896c5c6edfac9bfa2b37"
         },
         {
           "path": "third_party/file-share/src-tauri/Cargo.lock",
-          "sha256": "18cbd8fec276f8081c78aed21b8d9a75cdddb2c57aa5ab0e0ee5e2dea08710ff"
+          "sha256": "4e377a11e57e15fd233c43f445e9f175f11673a40ac6070bbb8121dacfd76947"
         },
         {
           "path": "third_party/file-share/src-tauri/Cargo.toml",
-          "sha256": "8333504d49f50bfb297bcd51804cbb52cd3bbe0e918c4902a49f394b946741a6"
+          "sha256": "a9c2c615646b4ea40d5526ebff52a3c54c5f46eceebc651aca7cfe506f37596c"
         },
         {
           "path": "third_party/file-share/src-tauri/src/access.rs",
@@ -1622,7 +2043,7 @@
         },
         {
           "path": "third_party/file-share/src-tauri/src/assets.rs",
-          "sha256": "140cff0a68e7c1526a5694d0f0e4be849db92136c067987d47a918ab50087cfe"
+          "sha256": "f5013258f782a30a247e2ae27e2da6161e459d49776654b16c1a9296236a27c1"
         },
         {
           "path": "third_party/file-share/src-tauri/src/downloads.rs",
@@ -1630,11 +2051,11 @@
         },
         {
           "path": "third_party/file-share/src-tauri/src/lib.rs",
-          "sha256": "95efcf9f1c72e4111e7f47b91694dc5d9da397af44399f37ecc8297ad64a93cc"
+          "sha256": "ce93273686e5df2562cd464fa507e5431af0a80c3dbcd6958381ec0f67fd0f2e"
         },
         {
           "path": "third_party/file-share/src-tauri/src/localization.rs",
-          "sha256": "52c1b1646c8fc33d7d76536cb0b761c4aba1a632707b155cb2a4313f16490dfc"
+          "sha256": "5ec8aa92ada17d250bf0b5fcb175a64ac9a04c0897957604fd63b879e4c6cf87"
         },
         {
           "path": "third_party/file-share/src-tauri/src/network.rs",
@@ -1642,34 +2063,42 @@
         },
         {
           "path": "third_party/file-share/src-tauri/src/server.rs",
-          "sha256": "cf7dd04f19096c89f436d3637cb91732ccde929c991975ec348b86a5e686393e"
+          "sha256": "51871a365a009810feebd73e6db7d135d16646cbb1cb22a498c8d1bd6075db54"
         },
         {
           "path": "third_party/file-share/WINONE.md",
-          "sha256": "4dec4104725d309d6e635c6ce11db45643c275746807fd45cadf12a3d0c5df62"
+          "sha256": "cdc059a107ecc75881ecd7c67a6fc20620b49c1ee7b8dc105a2ddb8145d07b37"
+        },
+        {
+          "path": "third_party/file-share/public/directory-explorer.js",
+          "sha256": "3e0fad1e1a237158301b823b5da5e20f4c3ecb62c0da97c38a00aed2e7330749"
+        },
+        {
+          "path": "third_party/file-share/src-tauri/src/directories.rs",
+          "sha256": "acf1d0daf4f79956b0249b212e174c0555e204cbba7287fbee6bbea4c40fddbd"
         }
       ]
     },
     {
       "name": "tailcat-interconnect",
       "repository": "https://github.com/tailscale/tailcat",
-      "commit": "15ab9e68bfc6534a61797d7af28cedd42b54a3a5",
+      "commit": "b9491c13c63925af4119aca70bd21b1691ff3d5b",
       "license": "BSD-3-Clause",
-      "scope": "Official v0.7.0 library dependency; forward listener lifecycle adapted from cmd/tailcat/forward.go. WinOne adds process control and a standard HTTP gateway to the existing FileShare service. Transfer and Peer now share one compiled worker with an explicit role argument, keeping one isolated process per task. Tailscale dependencies are unified to 1.104.1.",
+      "scope": "Official v0.8.0 library dependency; forward listener lifecycle adapted from cmd/tailcat/forward.go. WinOne adds process control and a standard HTTP gateway to the existing FileShare service. Transfer and Peer now share one compiled worker with an explicit role argument, keeping one isolated process per task. Tailscale dependencies are unified to 1.106.8.",
       "sourceFiles": [
         "cmd/tailcat/forward.go"
       ],
       "notices": [
         {
           "sourceFile": "LICENSE",
-          "file": "licenses/interconnect-github.com-tailscale-tailcat-v0.7.0-LICENSE.txt",
+          "file": "licenses/interconnect-github.com-tailscale-tailcat-v0.8.0-LICENSE.txt",
           "sha256": "a7ca6186a7963a0a60740f6047760eecd7a0234e8c38bd7e1e0bbcb324bda45b"
         }
       ],
       "files": [
         {
           "path": "modules/interconnect/peer/main.go",
-          "sha256": "1357b30fcb72cde375227b2bac6eaa291d2a28eec69d111ce6d3f42940515000"
+          "sha256": "bc241876460b660a75259511374be655040494c021c987154a3f8b39b5871404"
         },
         {
           "path": "modules/interconnect/peer/main_test.go",
@@ -1944,35 +2373,35 @@
     {
       "name": "Tools3000 complete native capture",
       "repository": "https://github.com/yuan278501381/Tools3000",
-      "commit": "f0e968ba937e7e3df9f3f5a8d627be8b19e398dd",
-      "license": "GPL-3.0 with upstream Windows and WebView2 linking exception",
-      "scope": "Build the pinned C++ capture, markup, scrolling and pin implementation; adapt Host callbacks, output, preferences, lifecycle, existing RapidOCRLite and Rust recording. See docs/native-capture-20261125.md for verification scope. The 2026-11-26 adaptation reuses the mature v1.4.11 window/UIA detector and dropdowns, adds edge snapping, local shortcut routing and explicit recording/scroll start; pin OCR metadata no longer constructs the retired DNN engine.",
+      "commit": "9eec22568b3a52342f5845f402a1e53c6dd6c474",
+      "license": "GPL-3.0 with upstream Windows and runtime linking exception",
+      "scope": "Native capture, annotations, pin windows, scrolling, Core and the Rust display palette. WinOne owns Host callbacks, selection actions, UI tokens, output, process lifetime, RapidOCRLite and recording.",
       "notices": [
         {
-          "file": "licenses/tools3000-v1.4.11-LICENSE.txt",
+          "file": "licenses/tools3000-v1.7.25-LICENSE.txt",
           "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
         },
         {
-          "file": "licenses/tools3000-v1.4.11-LICENSE-EXCEPTION.txt",
-          "sha256": "1804fc4e16618ad931eb3057b84f1065adde9852b432fb5279882a6b61821ebc"
+          "file": "licenses/tools3000-v1.7.25-LICENSE-EXCEPTION.txt",
+          "sha256": "741e1740d973779635c5f0bd8873dc9ff3a5ad96aecfe9e4790ece29acf3aed8"
         }
       ],
       "files": [
         {
           "path": "build/prepare-capture-native.mjs",
-          "sha256": "063fbb14fa80c78623affcbb8c2a8c5e609f8b4d194ef9eb9a1294d56daa443e"
+          "sha256": "79a3aeb64884038375be1e90ac898506384039f121c10b8a324b85e0e49bc19b"
         },
         {
           "path": "build/capture-native-visual.mjs",
-          "sha256": "be9e9703d2285d084f4e2199327449a9fc1f1f847848dba4ed637402a50cbaa1"
+          "sha256": "2dc63de23ab02a161a82c21ccf89314d4b1c063e0c2845af272cc916ec8b52e9"
         },
         {
           "path": "build/prepare-capture-native-resources.ps1",
-          "sha256": "37cfb3736bdd47d13ecdec6142218b97325bae0c35731a38da7467c14df5ef41"
+          "sha256": "5e90dfc17206236bddc9747c93a6512ccf32e0cd9fe4f7e339578adb02c56474"
         },
         {
           "path": "modules/capture-native/CMakeLists.txt",
-          "sha256": "fd83cd3afb1540be9327089617db66db9cfc1d1e0f6a13c356ad7dcdbdf346e8"
+          "sha256": "68f05604bce52c7ee85f3262d0c78e903d55a2d4b9e44bc02be51ed8a6250377"
         },
         {
           "path": "modules/capture-native/number_label.h",
@@ -1988,11 +2417,11 @@
         },
         {
           "path": "third_party/tools3000/source.json",
-          "sha256": "6ac504048f5ccfb3ebdaa50608c1ec2ffcf1526898029ecd210e6aa3ec2cfa42"
+          "sha256": "58a74e937cee5079cd7a9f58cc5be978af2e1eca0a532b42cab65d06528657e2"
         },
         {
           "path": "modules/capture-native/ocr_model_state.h",
-          "sha256": "2fb2746f51cabd580b3ecb2312c4ee2b013f09e9b8fdf22bbce4c4623365c285"
+          "sha256": "20c2bdde4203bf795fec699672d090f579dd5550f9277ae25167d6b9d4fce487"
         },
         {
           "path": "modules/capture-native/selection_snap.h",

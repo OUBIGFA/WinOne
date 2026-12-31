@@ -2,6 +2,7 @@ package cli
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -16,6 +17,8 @@ import (
 	"time"
 
 	"github.com/schollz/croc/v11/internal/cli"
+	"github.com/schollz/croc/v11/src/codephrase"
+	"github.com/schollz/croc/v11/src/comm"
 	"github.com/schollz/croc/v11/src/croc"
 	"github.com/schollz/croc/v11/src/models"
 	"github.com/schollz/croc/v11/src/publicrelay"
@@ -26,6 +29,62 @@ import (
 type blockingCLIReader struct {
 	started chan struct{}
 	release chan struct{}
+}
+
+func TestRunContextVersionHasNoBanner(t *testing.T) {
+	for _, flag := range []string{"--version", "-v"} {
+		t.Run(flag, func(t *testing.T) {
+			output, err := os.CreateTemp(t.TempDir(), "version-output")
+			require.NoError(t, err)
+			t.Cleanup(func() { output.Close() })
+			oldArgs, oldStdout, oldStderr := os.Args, os.Stdout, os.Stderr
+			os.Args = []string{"croc", flag}
+			os.Stdout, os.Stderr = output, output
+			t.Cleanup(func() {
+				os.Args, os.Stdout, os.Stderr = oldArgs, oldStdout, oldStderr
+			})
+
+			require.NoError(t, RunContext(t.Context()))
+			_, err = output.Seek(0, io.SeekStart)
+			require.NoError(t, err)
+			data, err := io.ReadAll(output)
+			require.NoError(t, err)
+			require.Equal(t, "croc version "+Version+"\n", string(data))
+		})
+	}
+}
+
+func TestCurveDefaultAndOverrides(t *testing.T) {
+	for _, test := range []struct {
+		name, explicit, remembered, want string
+	}{
+		{name: "default", want: "p384"},
+		{name: "explicit", explicit: "p521", want: "p521"},
+		{name: "remembered", remembered: "p256", want: "p256"},
+		{name: "explicit beats remembered", explicit: "p384", remembered: "p256", want: "p384"},
+	} {
+		for _, receive := range []bool{false, true} {
+			t.Run(fmt.Sprintf("%s/receive=%v", test.name, receive), func(t *testing.T) {
+				app := newApp()
+				app.Action = func(ctx *cli.Context) error {
+					options := croc.Options{Curve: ctx.String("curve")}
+					remembered := croc.Options{Curve: test.remembered}
+					if receive {
+						applyRememberedReceiveOptions(ctx, &options, remembered)
+					} else {
+						applyRememberedSendOptions(ctx, &options, remembered)
+					}
+					require.Equal(t, test.want, options.Curve)
+					return nil
+				}
+				args := []string{"croc"}
+				if test.explicit != "" {
+					args = append(args, "--curve", test.explicit)
+				}
+				require.NoError(t, app.Run(args))
+			})
+		}
+	}
 }
 
 func (r *blockingCLIReader) Read([]byte) (int, error) {
@@ -330,6 +389,81 @@ func TestRelayRejectsNonPositiveAdmissionLimits(t *testing.T) {
 	}
 }
 
+func TestRelayRejectsInvalidPortsAndTransfers(t *testing.T) {
+	tests := []struct {
+		name string
+		args []string
+		want string
+	}{
+		{name: "negative transfers", args: []string{"--transfers=-1"}, want: "must fit within ports"},
+		{name: "single transfer", args: []string{"--transfers=1"}, want: "at least two ports"},
+		{name: "single explicit port", args: []string{"--ports=9009"}, want: "at least two ports"},
+		{name: "negative port", args: []string{"--port=-1"}, want: "must fit within ports"},
+		{name: "port overflow", args: []string{"--port=65535", "--transfers=2"}, want: "must fit within ports"},
+		{name: "invalid ports entry zero", args: []string{"--ports=0,9010"}, want: "invalid relay port"},
+		{name: "invalid ports entry too large", args: []string{"--ports=9009,65536"}, want: "invalid relay port"},
+		{name: "invalid ports entry non-numeric", args: []string{"--ports=abc,9010"}, want: "invalid relay port"},
+		{name: "duplicate ports", args: []string{"--ports=9009,9009"}, want: "duplicate relay port 9009"},
+		{name: "duplicate ports with leading zero", args: []string{"--ports=9009,09009"}, want: "duplicate relay port 9009"},
+		{name: "duplicate ports later in list", args: []string{"--ports=9009,9010,9009"}, want: "duplicate relay port 9009"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			for _, key := range []string{"CROC_PORT", "CROC_PORTS"} {
+				unsetEnv(t, key)
+			}
+			err := newApp().Run(append([]string{"croc", "relay"}, tt.args...))
+			if err == nil || !strings.Contains(err.Error(), tt.want) {
+				t.Fatalf("error = %v, want substring %q", err, tt.want)
+			}
+		})
+	}
+
+	t.Run("valid upper port boundary", func(t *testing.T) {
+		for _, key := range []string{"CROC_PORT", "CROC_PORTS"} {
+			unsetEnv(t, key)
+		}
+		app := newApp()
+		var got []string
+		for _, command := range app.Commands {
+			if command.Name == "relay" {
+				command.Action = func(c *cli.Context) error {
+					var err error
+					got, err = resolveRelayPorts(c)
+					return err
+				}
+			}
+		}
+		require.NoError(t, app.Run([]string{"croc", "relay", "--port=65534", "--transfers=2"}))
+		require.Equal(t, []string{"65534", "65535"}, got)
+	})
+
+	t.Run("zero port and transfers use flag defaults", func(t *testing.T) {
+		for _, key := range []string{"CROC_PORT", "CROC_PORTS"} {
+			unsetEnv(t, key)
+		}
+		runResolve := func(args ...string) []string {
+			app := newApp()
+			var got []string
+			for _, command := range app.Commands {
+				if command.Name == "relay" {
+					command.Action = func(c *cli.Context) error {
+						var err error
+						got, err = resolveRelayPorts(c)
+						return err
+					}
+				}
+			}
+			require.NoError(t, app.Run(append([]string{"croc", "relay"}, args...)))
+			return got
+		}
+		defaults := runResolve()
+		require.Equal(t, []string{"9009", "9010", "9011", "9012", "9013"}, defaults)
+		require.Equal(t, defaults, runResolve("--transfers=0"))
+		require.Equal(t, defaults, runResolve("--port=0", "--transfers=0"))
+	})
+}
+
 func runRelayWithCapturedMaxRooms(t *testing.T, args []string) int {
 	t.Helper()
 	return runRelayWithCapturedConfig(t, args).maxRoomsOpen
@@ -572,22 +706,21 @@ func TestTransportRejectsInvalidValuesAndIncompatibleCLIOptions(t *testing.T) {
 	}
 }
 
-func TestSendHashDefaultsToXXHash(t *testing.T) {
-	app := newApp()
-	var algorithm string
-	for _, command := range app.Commands {
-		if command.Name == "send" {
-			command.Action = func(ctx *cli.Context) error {
-				algorithm = ctx.String("hash")
-				return nil
-			}
-		}
-	}
-	if err := app.Run([]string{"croc", "send"}); err != nil {
-		t.Fatal(err)
-	}
-	if algorithm != "xxhash" {
-		t.Fatalf("default hash = %q", algorithm)
+func TestSendHashWithRememberedOptions(t *testing.T) {
+	for _, tt := range []struct {
+		name  string
+		saved *croc.Options
+		want  string
+	}{
+		{"default", nil, "xxhash"},
+		{"older config without hash", &croc.Options{}, "xxhash"},
+		{"saved hash", &croc.Options{HashAlgorithm: "imohash"}, "imohash"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			options, err := loadTestSendOptions(t, tt.saved, "send")
+			require.NoError(t, err)
+			require.Equal(t, tt.want, options.HashAlgorithm)
+		})
 	}
 }
 
@@ -743,6 +876,67 @@ func TestParseRelayPorts(t *testing.T) {
 	}
 }
 
+func TestSendCodeGenerators(t *testing.T) {
+	for _, letters := range []bool{false, true} {
+		for _, public := range []bool{false, true} {
+			code, err := generateSendCode(letters, 1, public, publicrelay.FallbackRelays())
+			require.NoError(t, err)
+			if letters {
+				require.Regexp(t, `^[a-z]{8}-[a-z]{8}-[a-z]{8}$`, code)
+			} else {
+				// All generated words must belong to a supported word list.
+				_, err = codephrase.ParseSSH(code + "-" + code)
+				require.NoError(t, err)
+			}
+			if public {
+				index, err := codephrase.RelayIndex(code, len(publicrelay.FallbackRelays()))
+				require.NoError(t, err)
+				require.Equal(t, 1, index)
+			}
+		}
+	}
+}
+
+func TestLettersFlagPreservesSuppliedCode(t *testing.T) {
+	for _, test := range []struct {
+		name, argument, env, remembered, want string
+	}{
+		{name: "environment", env: "env-secret", argument: "argument-secret", want: "env-secret"},
+		{name: "explicit", argument: "argument-secret", remembered: "remembered-secret", want: "argument-secret"},
+		{name: "remembered", remembered: "remembered-secret", want: "remembered-secret"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			app := newApp()
+			for _, command := range app.Commands {
+				if command.Name != "send" {
+					continue
+				}
+				command.Action = func(ctx *cli.Context) error {
+					require.True(t, ctx.Bool("letters"))
+					options := croc.Options{SharedSecret: ctx.String("code")}
+					applyRememberedSendOptions(ctx, &options, croc.Options{SharedSecret: test.remembered})
+					secret := resolveSendSharedSecret(options.SharedSecret, test.env)
+					require.Equal(t, test.want, secret)
+					return nil
+				}
+			}
+			args := []string{"croc", "send", "--letters"}
+			if test.argument != "" {
+				args = append(args, "--code", test.argument)
+			}
+			require.NoError(t, app.Run(args))
+		})
+	}
+}
+
+func TestLettersRejectsStoredMode(t *testing.T) {
+	t.Setenv("CROC_SECRET", "")
+	err := newApp().Run([]string{"croc", "--ignore-stdin", "send", "--store", "--letters", "unused"})
+	require.ErrorContains(t, err, "--letters applies to live-transfer codes")
+	err = newApp().Run([]string{"croc", "--ignore-stdin", "send", "--store", "--letters=false"})
+	require.ErrorContains(t, err, "must specify file")
+}
+
 func TestResolveSendSharedSecret(t *testing.T) {
 	t.Run("uses env secret", func(t *testing.T) {
 		got := resolveSendSharedSecret("generated-secret", "password-example")
@@ -812,15 +1006,25 @@ func TestUsesPublicRelayOnlyForUnmodifiedDefaults(t *testing.T) {
 }
 
 func TestAssignPublicRelayForCode(t *testing.T) {
-	tests := map[string]string{
-		"Word-word-word":    "1.getcroc.com:9009",
-		"poker-hedge-floss": "2.getcroc.com:9009",
-		"acid-acorn-acre":   "3.getcroc.com:9009",
-		"custom-passphrase": "4.getcroc.com:9009",
+	relays := publicrelay.FallbackRelays()
+	codes := []string{
+		"Word-word-word",
+		"poker-hedge-floss",
+		"acid-acorn-acre",
+		"custom-passphrase",
 	}
-	for code, address := range tests {
+	// Exercise assignment to every current pool member, including new relays.
+	for index := range relays {
+		code, err := codephrase.GenerateForRelay(index, len(relays))
+		require.NoError(t, err)
+		codes = append(codes, code)
+	}
+	for _, code := range codes {
+		index, err := codephrase.RelayIndex(code, len(relays))
+		require.NoError(t, err)
+		address := relays[index]
 		options := croc.Options{SharedSecret: code, RelayAddress6: models.DEFAULT_RELAY6}
-		if err := assignPublicRelayForCode(&options); err != nil {
+		if err := assignPublicRelayForCode(&options, publicrelay.FallbackRelays()); err != nil {
 			t.Fatalf("assign %q: %v", code, err)
 		}
 		if options.RelayAddress != address || options.RelayAddress6 != "" || !options.PublicRelay {
@@ -832,21 +1036,21 @@ func TestAssignPublicRelayForCode(t *testing.T) {
 func TestSelectBestPublicRelay(t *testing.T) {
 	probe := func(ctx context.Context, address string, _ time.Duration) (time.Duration, error) {
 		switch address {
-		case publicrelay.Relays()[0]:
+		case publicrelay.FallbackRelays()[0]:
 			select {
 			case <-ctx.Done():
 				return 0, ctx.Err()
 			case <-time.After(30 * time.Millisecond):
 				return 30 * time.Millisecond, nil
 			}
-		case publicrelay.Relays()[1]:
+		case publicrelay.FallbackRelays()[1]:
 			time.Sleep(10 * time.Millisecond)
 			return 10 * time.Millisecond, nil
 		default:
 			return 0, errors.New("unavailable")
 		}
 	}
-	index, err := selectBestPublicRelay(context.Background(), probe)
+	index, err := selectBestPublicRelay(context.Background(), probe, publicrelay.FallbackRelays())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -857,7 +1061,7 @@ func TestSelectBestPublicRelay(t *testing.T) {
 
 func TestSelectBestPublicRelayHonorsCommandCancellation(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
-	startedProbe := make(chan struct{}, len(publicrelay.Relays()))
+	startedProbe := make(chan struct{}, len(publicrelay.FallbackRelays()))
 	probe := func(ctx context.Context, _ string, _ time.Duration) (time.Duration, error) {
 		startedProbe <- struct{}{}
 		<-ctx.Done()
@@ -865,7 +1069,7 @@ func TestSelectBestPublicRelayHonorsCommandCancellation(t *testing.T) {
 	}
 	result := make(chan error, 1)
 	go func() {
-		_, err := selectBestPublicRelay(ctx, probe)
+		_, err := selectBestPublicRelay(ctx, probe, publicrelay.FallbackRelays())
 		result <- err
 	}()
 	<-startedProbe
@@ -949,7 +1153,7 @@ func TestBestPublicRelayCacheUsesAddressAndCurrentPoolOrder(t *testing.T) {
 
 func TestSelectPublicRelayCacheHitBypassesProbes(t *testing.T) {
 	t.Setenv("CROC_CONFIG_DIR", t.TempDir())
-	relays := publicrelay.Relays()
+	relays := publicrelay.FallbackRelays()
 	if err := saveBestPublicRelay(relays[2]); err != nil {
 		t.Fatal(err)
 	}
@@ -957,7 +1161,7 @@ func TestSelectPublicRelayCacheHitBypassesProbes(t *testing.T) {
 	index, err := selectPublicRelay(context.Background(), func(context.Context, string, time.Duration) (time.Duration, error) {
 		probes++
 		return 0, errors.New("probe should not run")
-	})
+	}, publicrelay.FallbackRelays())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -974,14 +1178,14 @@ func TestSelectPublicRelayReplacesInvalidCache(t *testing.T) {
 			if err := os.WriteFile(filepath.Join(configDir, "best-relay"), []byte(cached), 0o600); err != nil {
 				t.Fatal(err)
 			}
-			winner := publicrelay.Relays()[1]
+			winner := publicrelay.FallbackRelays()[1]
 			index, err := selectPublicRelay(context.Background(), func(ctx context.Context, address string, _ time.Duration) (time.Duration, error) {
 				if address == winner {
 					return time.Millisecond, nil
 				}
 				<-ctx.Done()
 				return 0, ctx.Err()
-			})
+			}, publicrelay.FallbackRelays())
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -1005,14 +1209,14 @@ func TestSelectPublicRelayIgnoresCacheWriteFailure(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Setenv("CROC_CONFIG_DIR", configPath)
-	winner := publicrelay.Relays()[0]
+	winner := publicrelay.FallbackRelays()[0]
 	index, err := selectPublicRelay(context.Background(), func(ctx context.Context, address string, _ time.Duration) (time.Duration, error) {
 		if address == winner {
 			return time.Millisecond, nil
 		}
 		<-ctx.Done()
 		return 0, ctx.Err()
-	})
+	}, publicrelay.FallbackRelays())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1035,7 +1239,7 @@ func TestRelayConnectionErrorClearsOnlyGeneratedPublicCache(t *testing.T) {
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			t.Setenv("CROC_CONFIG_DIR", t.TempDir())
-			if err := saveBestPublicRelay(publicrelay.Relays()[0]); err != nil {
+			if err := saveBestPublicRelay(publicrelay.FallbackRelays()[0]); err != nil {
 				t.Fatal(err)
 			}
 			clearBestPublicRelayOnSendError(test.generated, test.err)
@@ -1162,6 +1366,77 @@ func TestApplyRememberedSendOptionsDisableClipboard(t *testing.T) {
 	}
 }
 
+func TestApplyRememberedSendOptionsNoCompressAndZip(t *testing.T) {
+	for _, test := range []struct {
+		name string
+		args []string
+		want bool
+	}{
+		{"inherits remembered no-compress and zip", []string{"croc", "send"}, true},
+		{"explicit false overrides remembered no-compress and zip", []string{"croc", "--no-compress=false", "send", "--zip=false"}, false},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			app := newApp()
+			for _, command := range app.Commands {
+				if command.Name != "send" {
+					continue
+				}
+				command.Action = func(ctx *cli.Context) error {
+					options := croc.Options{NoCompress: ctx.Bool("no-compress"), ZipFolder: ctx.Bool("zip")}
+					applyRememberedSendOptions(ctx, &options, croc.Options{NoCompress: true, ZipFolder: true})
+					if options.NoCompress != test.want {
+						t.Errorf("NoCompress = %v, want %v", options.NoCompress, test.want)
+					}
+					if options.ZipFolder != test.want {
+						t.Errorf("ZipFolder = %v, want %v", options.ZipFolder, test.want)
+					}
+					return nil
+				}
+				if err := app.Run(test.args); err != nil {
+					t.Fatal(err)
+				}
+				return
+			}
+			t.Fatal("send command not found")
+		})
+	}
+}
+
+func TestApplyRememberedSendOptionsAskConfirmQuiet(t *testing.T) {
+	for _, test := range []struct {
+		name       string
+		args       []string
+		remembered croc.Options
+		want       bool
+	}{
+		{"inherits remembered ask confirm quiet", []string{"croc", "send"}, croc.Options{Ask: true, Confirm: true, Quiet: true}, true},
+		{"explicit false overrides remembered true", []string{"croc", "--ask=false", "--confirm=false", "--quiet=false", "send"}, croc.Options{Ask: true, Confirm: true, Quiet: true}, false},
+		{"explicit true overrides remembered false", []string{"croc", "--ask", "--confirm", "--quiet", "send"}, croc.Options{}, true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			app := newApp()
+			for _, command := range app.Commands {
+				if command.Name != "send" {
+					continue
+				}
+				command.Action = func(ctx *cli.Context) error {
+					options := croc.Options{Ask: ctx.Bool("ask"), Confirm: ctx.Bool("confirm"), Quiet: ctx.Bool("quiet")}
+					applyRememberedSendOptions(ctx, &options, test.remembered)
+					if options.Ask != test.want || options.Confirm != test.want || options.Quiet != test.want {
+						t.Errorf("ask=%v confirm=%v quiet=%v, want %v", options.Ask, options.Confirm, options.Quiet, test.want)
+					}
+					return nil
+				}
+				if err := app.Run(test.args); err != nil {
+					t.Fatal(err)
+				}
+				return
+			}
+			t.Fatal("send command not found")
+		})
+	}
+}
+
 func TestApplyRememberedSendOptionsTransport(t *testing.T) {
 	for _, test := range []struct {
 		name       string
@@ -1210,6 +1485,59 @@ func TestApplyRememberedSendOptionsTransport(t *testing.T) {
 	}
 }
 
+func TestApplyRememberedReceiveOptions(t *testing.T) {
+	tests := []struct {
+		name       string
+		args       []string
+		remembered croc.Options
+		want       croc.Options
+	}{
+		{
+			name:       "inherits remembered stdout ask confirm quiet",
+			args:       []string{"croc"},
+			remembered: croc.Options{Stdout: true, Ask: true, Confirm: true, Quiet: true},
+			want:       croc.Options{Stdout: true, Ask: true, Confirm: true, Quiet: true},
+		},
+		{
+			name:       "explicit false overrides remembered true",
+			args:       []string{"croc", "--stdout=false", "--ask=false", "--confirm=false", "--quiet=false"},
+			remembered: croc.Options{Stdout: true, Ask: true, Confirm: true, Quiet: true},
+			want:       croc.Options{},
+		},
+		{
+			name:       "explicit true overrides remembered false",
+			args:       []string{"croc", "--stdout", "--ask", "--confirm", "--quiet"},
+			remembered: croc.Options{},
+			want:       croc.Options{Stdout: true, Ask: true, Confirm: true, Quiet: true},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			app := newApp()
+			var got croc.Options
+			app.Action = func(ctx *cli.Context) error {
+				got = croc.Options{
+					Stdout:  ctx.Bool("stdout"),
+					Ask:     ctx.Bool("ask"),
+					Confirm: ctx.Bool("confirm"),
+					Quiet:   ctx.Bool("quiet"),
+				}
+				applyRememberedReceiveOptions(ctx, &got, tt.remembered)
+				return nil
+			}
+			if err := app.Run(tt.args); err != nil {
+				t.Fatalf("apply remembered receive options: %v", err)
+			}
+			if got.Stdout != tt.want.Stdout || got.Ask != tt.want.Ask || got.Confirm != tt.want.Confirm || got.Quiet != tt.want.Quiet {
+				t.Fatalf("stdout=%v ask=%v confirm=%v quiet=%v, want stdout=%v ask=%v confirm=%v quiet=%v",
+					got.Stdout, got.Ask, got.Confirm, got.Quiet,
+					tt.want.Stdout, tt.want.Ask, tt.want.Confirm, tt.want.Quiet)
+			}
+		})
+	}
+}
+
 func TestWriteTailcatRelayFallbackWarning(t *testing.T) {
 	for _, test := range []struct {
 		name       string
@@ -1229,4 +1557,242 @@ func TestWriteTailcatRelayFallbackWarning(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestApplyRememberedSendOptionsThrottleUpload(t *testing.T) {
+	for _, test := range []struct {
+		name string
+		args []string
+		want string
+	}{
+		{"inherits remembered upload limit", []string{"croc", "send"}, "500k"},
+		{"explicit limit overrides remembered upload limit", []string{"croc", "--throttleUpload", "200k", "send"}, "200k"},
+		{"explicit empty limit clears remembered upload limit", []string{"croc", "--throttleUpload=", "send"}, ""},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			app := newApp()
+			for _, command := range app.Commands {
+				if command.Name != "send" {
+					continue
+				}
+				command.Action = func(ctx *cli.Context) error {
+					options := croc.Options{ThrottleUpload: ctx.String("throttleUpload")}
+					applyRememberedSendOptions(ctx, &options, croc.Options{ThrottleUpload: "500k"})
+					if options.ThrottleUpload != test.want {
+						t.Errorf("ThrottleUpload = %q, want %q", options.ThrottleUpload, test.want)
+					}
+					return nil
+				}
+				if err := app.Run(test.args); err != nil {
+					t.Fatal(err)
+				}
+				return
+			}
+			t.Fatal("send command not found")
+		})
+	}
+}
+
+// Run the same option loading path as a live send against an isolated send.json.
+func loadTestSendOptions(t *testing.T, remembered *croc.Options, args ...string) (croc.Options, error) {
+	t.Helper()
+	t.Setenv("CROC_CONFIG_DIR", t.TempDir())
+	if remembered != nil {
+		data, err := json.Marshal(remembered)
+		require.NoError(t, err)
+		require.NoError(t, os.WriteFile(getSendConfigFile(false), data, 0o600))
+	}
+	app := newApp()
+	var options croc.Options
+	app.Command("send").Action = func(ctx *cli.Context) (err error) {
+		options, err = loadSendOptions(ctx, croc.TransportAuto)
+		return err
+	}
+	err := app.Run(append([]string{"croc"}, args...))
+	return options, err
+}
+
+func TestRememberedSendPorts(t *testing.T) {
+	saved := &croc.Options{RelayPorts: []string{"19100", "19101"}}
+	defaults := []string{"9009", "9010", "9011", "9012", "9013"}
+	for _, test := range []struct {
+		name  string
+		saved *croc.Options
+		args  []string
+		want  []string
+	}{
+		{"defaults", nil, []string{"send"}, defaults},
+		{"older config without ports", &croc.Options{}, []string{"send"}, defaults},
+		{"inherit both", saved, []string{"send"}, saved.RelayPorts},
+		{"override base", saved, []string{"send", "--port=19200"}, []string{"19200", "19201"}},
+		{"override count", saved, []string{"send", "--transfers=2"}, []string{"19100", "19101", "19102"}},
+		{"override both", saved, []string{"send", "--port=65533", "--transfers=2"}, []string{"65533", "65534", "65535"}},
+		{"explicit zeros use defaults", saved, []string{"send", "--port=0", "--transfers=0"}, defaults},
+		{"replace saved settings", saved, []string{"--remember", "send"}, defaults},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			options, err := loadTestSendOptions(t, test.saved, test.args...)
+			require.NoError(t, err)
+			require.Equal(t, test.want, options.RelayPorts)
+		})
+	}
+}
+
+func TestInvalidSendPorts(t *testing.T) {
+	for _, args := range [][]string{
+		{"send", "--transfers=-2"}, {"send", "--port=-1"},
+		{"send", "--port=65535", "--transfers=1"},
+	} {
+		t.Run(strings.Join(args, " "), func(t *testing.T) {
+			_, err := loadTestSendOptions(t, nil, args...)
+			require.ErrorContains(t, err, "must fit within ports")
+		})
+	}
+	_, err := loadTestSendOptions(t, &croc.Options{RelayPorts: []string{"bad"}}, "send")
+	require.ErrorContains(t, err, "invalid remembered base port")
+	_, err = loadTestSendOptions(t, &croc.Options{RelayPorts: []string{"70000", "70001"}}, "send")
+	require.ErrorContains(t, err, "invalid remembered base port")
+}
+
+func TestRememberedSendOptions(t *testing.T) {
+	t.Setenv("CROC_NO_UPDATE_CHECK", "")
+	saved := &croc.Options{
+		NoMultiplexing: true, NoPrompt: true, Stdout: true, IgnoreStdin: true,
+		ShowQrCode: true, ExtendedClipboard: true, NoUpdateCheck: true,
+		MulticastAddress: "239.1.2.3", Exclude: []string{"node_modules"}, ExcludeFile: []string{"a/b.txt"},
+	}
+	for _, test := range []struct {
+		name string
+		args []string
+		want croc.Options
+	}{
+		{"inherit", []string{"send"}, *saved},
+		{"override", []string{
+			"--yes=false", "--stdout=false", "--ignore-stdin=false", "--extended-clipboard=false",
+			"--no-update-check=false", "--multicast", "239.9.9.9", "send", "--no-multi=false",
+			"--qrcode=false", "--exclude", " X, Y ", "--exclude-file", "./a.txt,b.txt",
+		}, croc.Options{MulticastAddress: "239.9.9.9", Exclude: []string{"x", "y"}, ExcludeFile: []string{"a.txt", "b.txt"}}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			got, err := loadTestSendOptions(t, saved, test.args...)
+			require.NoError(t, err)
+			require.Equal(t, test.want.NoMultiplexing, got.NoMultiplexing)
+			require.Equal(t, test.want.NoPrompt, got.NoPrompt)
+			require.Equal(t, test.want.Stdout, got.Stdout)
+			require.Equal(t, test.want.IgnoreStdin, got.IgnoreStdin)
+			require.Equal(t, test.want.ShowQrCode, got.ShowQrCode)
+			require.Equal(t, test.want.ExtendedClipboard, got.ExtendedClipboard)
+			require.Equal(t, test.want.NoUpdateCheck, got.NoUpdateCheck)
+			require.Equal(t, test.want.MulticastAddress, got.MulticastAddress)
+			require.Equal(t, test.want.Exclude, got.Exclude)
+			require.Equal(t, test.want.ExcludeFile, got.ExcludeFile)
+		})
+	}
+	t.Run("explicit no-multi overrides saved false", func(t *testing.T) {
+		options, err := loadTestSendOptions(t, &croc.Options{}, "send", "--no-multi")
+		require.NoError(t, err)
+		require.True(t, options.NoMultiplexing)
+	})
+}
+
+func TestApplyRememberedReceiveOptionsClipboardAndUpdateCheck(t *testing.T) {
+	t.Setenv("CROC_NO_UPDATE_CHECK", "")
+	remembered := croc.Options{DisableClipboard: true, ExtendedClipboard: true, NoUpdateCheck: true, MulticastAddress: "239.1.2.3"}
+	for _, test := range []struct {
+		name string
+		args []string
+		want croc.Options
+	}{
+		{"inherits remembered", []string{"croc"}, remembered},
+		{"explicit false overrides", []string{"croc", "--disable-clipboard=false", "--extended-clipboard=false", "--no-update-check=false", "--multicast", "239.9.9.9"}, croc.Options{MulticastAddress: "239.9.9.9"}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			app := newApp()
+			app.Action = func(ctx *cli.Context) error {
+				options := croc.Options{
+					DisableClipboard:  ctx.Bool("disable-clipboard"),
+					ExtendedClipboard: ctx.Bool("extended-clipboard"),
+					NoUpdateCheck:     ctx.Bool("no-update-check"),
+					MulticastAddress:  ctx.String("multicast"),
+				}
+				applyRememberedReceiveOptions(ctx, &options, remembered)
+				if !reflect.DeepEqual(options, test.want) {
+					t.Errorf("got %+v, want %+v", options, test.want)
+				}
+				return nil
+			}
+			if err := app.Run(test.args); err != nil {
+				t.Fatal(err)
+			}
+		})
+	}
+}
+
+func TestSendHonorsGlobalProxyFlags(t *testing.T) {
+	t.Setenv("CROC_CONFIG_DIR", t.TempDir())
+	t.Setenv("CROC_DO_CHECK", "0")
+	oldSocks5, oldHTTP := comm.Socks5Proxy, comm.HttpProxy
+	t.Cleanup(func() { comm.Socks5Proxy, comm.HttpProxy = oldSocks5, oldHTTP })
+	global := []string{"--socks5", "127.0.0.1:9050", "--connect", "proxy.example:3128"}
+	local := []string{"--socks5", "127.0.0.1:9150", "--connect", "local.example:3128"}
+	for _, command := range []struct{ name, badFlag, badValue, wantErr string }{
+		// both fail right after send() sets the proxy globals, before any network use
+		{"send", "--transport", "bogus", "invalid transport"},
+		{"store", "--downloads", "0", "must be positive"},
+	} {
+		for _, test := range []struct {
+			name                 string
+			env                  bool
+			before, after        []string
+			wantSocks5, wantHTTP string
+		}{
+			{"global", false, global, nil, "127.0.0.1:9050", "proxy.example:3128"},
+			{"local", false, nil, local, "127.0.0.1:9150", "local.example:3128"},
+			{"both", false, global, local, "127.0.0.1:9150", "local.example:3128"},
+			{"env", true, nil, nil, "127.0.0.1:1080", "env.example:3128"},
+			{"env and global", true, global, nil, "127.0.0.1:9050", "proxy.example:3128"},
+		} {
+			t.Run(command.name+"/"+test.name, func(t *testing.T) {
+				socks5Env, httpEnv := "", ""
+				if test.env {
+					socks5Env, httpEnv = "127.0.0.1:1080", "env.example:3128"
+				}
+				t.Setenv("SOCKS5_PROXY", socks5Env)
+				t.Setenv("HTTP_PROXY", httpEnv)
+				comm.Socks5Proxy, comm.HttpProxy = "unset", "unset"
+				args := append([]string{"croc", "--ignore-stdin", "--quiet"}, test.before...)
+				args = append(args, command.name)
+				args = append(args, test.after...)
+				args = append(args, command.badFlag, command.badValue, "payload.txt")
+				err := newApp().Run(args)
+				require.ErrorContains(t, err, command.wantErr)
+				require.Equal(t, test.wantSocks5, comm.Socks5Proxy)
+				require.Equal(t, test.wantHTTP, comm.HttpProxy)
+			})
+		}
+	}
+}
+
+func TestFilterExcluded(t *testing.T) {
+	first := croc.FileInfo{FolderRemote: "./", Name: "first.txt"}
+	last := croc.FileInfo{FolderRemote: "top/", Name: "last.txt"}
+	for _, tt := range []struct {
+		name   string
+		remove croc.FileInfo
+	}{
+		{"filename", croc.FileInfo{FolderRemote: "./", Name: "file.TMP"}},
+		{"parent", croc.FileInfo{FolderRemote: "Top/Build/sub/", Name: "file.txt"}},
+		{"empty folder", croc.FileInfo{FolderRemote: "Top/Build/"}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := filterExcluded(t.Context(), []croc.FileInfo{first, tt.remove, last}, []string{".tmp", "top/build"})
+			require.NoError(t, err)
+			require.Equal(t, []croc.FileInfo{first, last}, got)
+		})
+	}
+
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	_, err := filterExcluded(ctx, []croc.FileInfo{first}, []string{"x"})
+	require.ErrorIs(t, err, context.Canceled)
 }

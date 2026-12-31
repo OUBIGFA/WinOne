@@ -10,7 +10,7 @@
     "source": "third_party/import-notices.json",
     "dependencyLock": "modules/recording/Cargo.lock",
     "notices": "third_party/recording-notices.json",
-    "capture": "windows-capture 2.0.1 (WGC)",
+    "capture": "windows-capture 2.1.0 (WGC)",
     "video": "Windows Media Foundation, bounded MediaStreamSource and pooled COM buffers",
     "gif": "gifski 1.34.0, statically linked without CLI/FFmpeg features",
     "integration": "modules/capture/NativeUI/NativeCaptureRecording.cs",
@@ -181,12 +181,12 @@
   },
   "powertoys": {
     "repository": "https://github.com/microsoft/PowerToys",
-    "commit": "d1362dcd60746b36f718eddf082738987910f6db",
+    "commit": "355381810c104d8da23931306ffb646b14a94d56",
     "patch": "patches/powertoys-build-paths.patch"
   },
   "magpie": {
     "repository": "https://github.com/yetone/magpie",
-    "commit": "b1623bb44948fb85f0f71183df6efdd46fe45637",
+    "commit": "a85d2670652ace250746018cb8bddaab17e942f1",
     "license": "MIT",
     "dependencyLocks": [
       "modules/ai-magpie/upstream.go.mod",
@@ -195,8 +195,8 @@
     "adapter": "modules/ai-magpie",
     "build": "build/build-ai.ps1",
     "verification": "docs/capture-ai-20261215.md",
-    "previousCommit": "e26eb52900a4c2d5a13f188e102abb88e5e3de54",
-    "version": "v0.1.7647"
+    "previousCommit": "b1623bb44948fb85f0f71183df6efdd46fe45637",
+    "version": "v0.1.8101"
   },
   "providerAvatars": {
     "repository": "https://github.com/yetone/magpie",
@@ -216,15 +216,15 @@
     "verification": "docs/互联助手调研与设计.md",
     "transfer": {
       "repository": "https://github.com/schollz/croc",
-      "version": "v11.5.5",
-      "commit": "8a806c36956533f9c003c55f16e31fcf14133f8e",
+      "version": "v11.7.5",
+      "commit": "e233c0a1ae68eba29a0dcd7a33e2b6234b020bc2",
       "source": "third_party/croc",
       "notices": "third_party/interconnect-worker-notices.json"
     },
     "peer": {
       "repository": "https://github.com/tailscale/tailcat",
-      "version": "v0.7.0",
-      "commit": "15ab9e68bfc6534a61797d7af28cedd42b54a3a5",
+      "version": "v0.8.0",
+      "commit": "b9491c13c63925af4119aca70bd21b1691ff3d5b",
       "notices": "third_party/interconnect-worker-notices.json"
     }
   }

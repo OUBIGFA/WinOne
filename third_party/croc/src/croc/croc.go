@@ -2,6 +2,7 @@ package croc
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/cipher"
 	"crypto/rand"
@@ -35,6 +36,7 @@ import (
 	"github.com/skip2/go-qrcode"
 	"golang.org/x/time/rate"
 
+	"github.com/schollz/croc/v11/src/bundle"
 	"github.com/schollz/croc/v11/src/codephrase"
 	"github.com/schollz/croc/v11/src/comm"
 	"github.com/schollz/croc/v11/src/compress"
@@ -51,8 +53,9 @@ import (
 )
 
 var (
-	ipRequest        = []byte("ips?")
-	handshakeRequest = []byte("handshake")
+	ipRequest            = []byte("ips?")
+	handshakeRequest     = []byte("handshake")
+	errLocalProbeExpired = errors.New("local probe exceeded discovery budget")
 )
 
 const defaultAlternateSenderRouteTimeout = 10 * time.Second
@@ -94,15 +97,18 @@ func Debug(debug bool) {
 
 // Options specifies user specific options
 type Options struct {
-	IsSender          bool
-	SharedSecret      string
-	RoomName          string
-	Debug             bool
-	RelayAddress      string
-	RelayAddress6     string
-	PublicRelay       bool
+	IsSender      bool
+	SharedSecret  string
+	RoomName      string
+	Debug         bool
+	RelayAddress  string
+	RelayAddress6 string
+	PublicRelay   bool
+	// RelayCandidates is receiver-only compatibility lookup for unhinted codes.
+	RelayCandidates   []string `json:"-"`
 	RelayPorts        []string
 	RelayPassword     string
+	WebOrigin         string `json:"-"`
 	Stdout            bool
 	NoPrompt          bool
 	NoMultiplexing    bool
@@ -110,12 +116,14 @@ type Options struct {
 	OnlyLocal         bool
 	IgnoreStdin       bool
 	Ask               bool
+	Confirm           bool
 	SendingText       bool
 	NoCompress        bool
-	IP                string
+	IP                string `json:"-"` // Sender address for this receive only.
 	Overwrite         bool
 	Rename            bool
 	Curve             string
+	PAKE              pakekey.Mode `json:",omitempty"`
 	HashAlgorithm     string
 	ThrottleUpload    string
 	ZipFolder         bool
@@ -128,7 +136,24 @@ type Options struct {
 	Quiet             bool
 	DisableClipboard  bool
 	ExtendedClipboard bool
+	NoUpdateCheck     bool
 	Transport         TransportMode `json:",omitempty"`
+
+	// OutDir is the folder a receive writes into; empty means the working
+	// directory. Receive opens it once and resolves every receive read and
+	// write against that handle, so it never changes the process working
+	// directory and a folder later moved into its place is not used.
+	OutDir string `json:"-"`
+
+	// VerifySAS asks a human to compare this session's two words. Required
+	// whenever either peer enables Confirm. Missing callbacks and errors refuse;
+	// callbacks must return when ctx ends. File consent cannot approve SAS.
+	VerifySAS func(ctx context.Context, challenge SASChallenge) (bool, error) `json:"-"`
+
+	// Prompt, when set, answers croc's yes/no questions instead of reading
+	// stdin. It runs on a croc goroutine and must return when ctx ends. An
+	// error other than ctx's counts as no.
+	Prompt func(ctx context.Context, q Question) (bool, error) `json:"-"`
 }
 
 // TransportMode controls how a sender selects the file-data connection after
@@ -186,6 +211,11 @@ type SimpleMessage struct {
 
 // Client holds the state of the croc transfer
 type Client struct {
+	receiveChoices                  map[int]bool
+	warnedSymlinks                  map[symlinkIdentity]struct{}
+	warningOutput                   io.Writer
+	receiveDestinations             map[receiveIdentity]receiveDestination
+	bundles                         bundleClientState
 	Options                         Options
 	Pake                            *pake.Pake
 	Key                             []byte
@@ -232,6 +262,14 @@ type Client struct {
 	pakeCurve                  string
 	pakeKeys                   pakekey.Keys
 	pakeConfirmationPending    bool
+	activePAKE                 pakekey.Mode
+	pakeUpgradeBinding         string
+	pakeUpgradeRequested       bool
+	pqInitiator                *pakekey.PQInitiator
+	pqResponder                *pakekey.PQResponder
+	peerSAS                    bool
+	sasVerified                bool
+	sasPending                 bool
 	nextReconnectRoom          string
 	relayControlAddress        string
 	relayCapability            string
@@ -265,6 +303,7 @@ type Client struct {
 
 	barMu              sync.RWMutex
 	bar                *progressbar.ProgressBar
+	progressDisplay    *transferProgressDisplay
 	longestFilename    int
 	firstSend          bool
 	receiveStatusWidth int
@@ -279,10 +318,6 @@ type Client struct {
 	finishedNum              int
 	numberOfTransferredFiles int
 	numberOfUnchangedFiles   int
-	// filesWrittenByReceiver tracks destination indexes this session opened
-	// or created. --stdout cleanup must not remove a skipped or unchanged file:
-	// FilesToTransferCurrentNum stays at zero when nothing was written.
-	filesWrittenByReceiver   map[int]struct{}
 	preparedHashAlgorithm    string
 	sourceSnapshots          []os.FileInfo
 	remainingPreparationOnce sync.Once
@@ -335,6 +370,14 @@ type FileInfo struct {
 	// declined is set on the receiver when the user refuses to overwrite
 	// or resume the file, so nothing was written for it.
 	declined bool
+	// skipReason is receiver-local; manifest indexes remain unchanged.
+	skipReason error
+
+	// Receiver-local state for the current manifest. Only a matching offer
+	// can inherit a destination from a previous attempt.
+	offeredName     string
+	written         bool
+	completedBefore bool
 }
 
 // RemoteFileRequest requests specific bytes
@@ -349,6 +392,7 @@ type RemoteFileRequest struct {
 
 // SenderInfo lists the files to be transferred
 type SenderInfo struct {
+	BundleLimits           *bundle.Limits `json:",omitempty"`
 	FilesToTransfer        []FileInfo
 	EmptyFoldersToTransfer []FileInfo
 	TotalNumberFolders     int
@@ -372,6 +416,7 @@ const (
 	selectedTransportUnset      = 0
 	selectedTransportRelay      = 2
 	localProbeResponseTimeout   = 500 * time.Millisecond
+	localProbeReadTimeout       = 5 * time.Second
 	// Keep in sync with web/src/protocol/types.ts maxTextTransferBytes.
 	maxTextTransferBytes = 1 << 20
 )
@@ -398,9 +443,9 @@ func New(ops Options) (*Client, error) {
 func newClient(ops Options, transport tailcatDataTransport) (c *Client, err error) {
 	defer func() { err = redact.Error(err, ops.SharedSecret) }()
 	c = new(Client)
+	c.warningOutput = os.Stderr
 	c.startup.start()
-	c.exactHashPending = -1
-	c.exactHashResults = make(map[int]bool)
+	c.resetExactHashes()
 	if transport == nil {
 		transport = defaultTailcatDataTransport()
 	}
@@ -409,6 +454,10 @@ func newClient(ops Options, transport tailcatDataTransport) (c *Client, err erro
 
 	// setup basic info
 	c.Options = ops
+	c.Options.PAKE, err = pakekey.ParseMode(string(ops.PAKE))
+	if err != nil {
+		return nil, err
+	}
 	c.Options.Transport, err = ParseTransportMode(string(c.Options.Transport))
 	if err != nil {
 		return nil, err
@@ -448,39 +497,19 @@ func newClient(ops Options, transport tailcatDataTransport) (c *Client, err erro
 	c.filesReady = make(chan struct{})
 
 	// initialize throttler
-	if len(c.Options.ThrottleUpload) > 1 && c.Options.IsSender {
-		upload := c.Options.ThrottleUpload[:len(c.Options.ThrottleUpload)-1]
+	if c.Options.ThrottleUpload != "" && c.Options.IsSender {
 		var uploadLimit int64
-		uploadLimit, err = strconv.ParseInt(upload, 10, 64)
+		uploadLimit, err = parseUploadLimit(c.Options.ThrottleUpload)
 		if err != nil {
-			panic("Could not parse given Upload Limit")
+			return nil, err
 		}
-		minBurstSize := models.TCP_BUFFER_SIZE
-		var rt rate.Limit
-		switch unit := string(c.Options.ThrottleUpload[len(c.Options.ThrottleUpload)-1:]); unit {
-		case "g", "G":
-			uploadLimit = uploadLimit * 1024 * 1024 * 1024
-		case "m", "M":
-			uploadLimit = uploadLimit * 1024 * 1024
-		case "k", "K":
-			uploadLimit = uploadLimit * 1024
-		default:
-			uploadLimit, err = strconv.ParseInt(c.Options.ThrottleUpload, 10, 64)
-			if err != nil {
-				panic("Could not parse given Upload Limit")
-			}
-		}
-
-		rt = rate.Every(time.Second / time.Duration(uploadLimit))
-		if int(uploadLimit) > minBurstSize {
-			minBurstSize = int(uploadLimit)
-		}
-		c.limiter = rate.NewLimiter(rt, minBurstSize)
+		minBurstSize := max(int(uploadLimit), models.TCP_BUFFER_SIZE)
+		c.limiter = rate.NewLimiter(rate.Limit(uploadLimit), minBurstSize)
 		log.Debugf("Throttling Upload to %#v", c.limiter.Limit())
 	}
 
-	// initialize pake for recipient
-	if !c.Options.IsSender {
+	// initialize SPAKE2 for the recipient; PQ gets a fresh nonce per attempt.
+	if !c.Options.IsSender && c.Options.PAKE != pakekey.ModePQ {
 		c.Pake, err = pakekey.Init(
 			[]byte(c.pakePassphrase),
 			0,
@@ -555,10 +584,19 @@ func (e pakeHandshakeError) Unwrap() error {
 }
 
 type transferAttemptState struct {
-	errc    chan error
-	control *comm.Comm
-	once    sync.Once
-	tailcat tailcatAttemptState
+	sas            sasAttemptState
+	sasDecisions   chan sasDecision
+	bundles        bundleAttemptState
+	ctx            context.Context
+	cancel         context.CancelCauseFunc
+	bundleReceived chan *bundleReceiveUnit
+	dataMu         sync.Mutex
+	dataClosed     bool
+	dataWorkers    sync.WaitGroup
+	errc           chan error
+	control        *comm.Comm
+	once           sync.Once
+	tailcat        tailcatAttemptState
 }
 
 func (a *transferAttemptState) report(err error) {
@@ -566,6 +604,9 @@ func (a *transferAttemptState) report(err error) {
 		return
 	}
 	a.once.Do(func() {
+		if a.cancel != nil {
+			a.cancel(err)
+		}
 		select {
 		case a.errc <- err:
 		default:
@@ -599,6 +640,9 @@ func reconnectBackoff(attempt int) time.Duration {
 }
 
 func isTransferDisconnectError(err error) bool {
+	if _, ok := errors.AsType[bundleCleanupError](err); ok {
+		return false
+	}
 	var disconnect transferDisconnectError
 	return err != nil && errors.As(err, &disconnect)
 }
@@ -607,9 +651,17 @@ func normalizeRelayAddress(address string) string {
 	if address == "" {
 		return ""
 	}
-	host, port, _ := net.SplitHostPort(address)
-	if port == "" {
+	host, port, err := net.SplitHostPort(address)
+	if err != nil {
+		// No port, e.g. "relay.example", "2001:db8::1" or "[2001:db8::1]".
+		// Drop the brackets of a bare IPv6 literal so JoinHostPort does not
+		// wrap it in a second pair.
 		host = address
+		if len(host) > 2 && host[0] == '[' && host[len(host)-1] == ']' {
+			host = host[1 : len(host)-1]
+		}
+	}
+	if port == "" {
 		port = models.DEFAULT_PORT
 	}
 	return net.JoinHostPort(host, port)
@@ -707,7 +759,7 @@ func (c *Client) waitForExternalIP() {
 }
 
 func (c *Client) canRetryTransfer(err error, attempt int) bool {
-	if err == nil || c.lifecycleSnapshot().Successful {
+	if err == nil || c.lifecycleSnapshot().Successful || c.sasPending {
 		return false
 	}
 	if attempt >= maxReconnectAttempts {
@@ -740,11 +792,13 @@ func (c *Client) closeAttempt() {
 		c.CurrentFileIsClosed = true
 	}
 	c.receiveMutex.Unlock()
-	if c.fread != nil {
-		if err := c.fread.Close(); err != nil {
+	c.senderDataMu.Lock()
+	sendFile := c.senderDataFile
+	c.senderDataMu.Unlock()
+	if sendFile != nil {
+		if err := sendFile.Close(); err != nil && !errors.Is(err, os.ErrClosed) {
 			log.Tracef("closing current send file: %v", err)
 		}
-		c.fread = nil
 	}
 }
 
@@ -757,17 +811,27 @@ func (c *Client) resetForReconnectAttempt(attempt int) error {
 	c.resetLifecycle()
 	c.Key = nil
 	c.dataAEAD = nil
+	c.clearPQHandshake()
+	c.activePAKE = ""
+	c.pakeUpgradeBinding = ""
+	c.pakeUpgradeRequested = false
 	c.pakeInitiator = nil
 	c.pakeResponder = nil
 	c.pakeCurve = ""
 	c.pakeKeys = pakekey.Keys{}
 	c.pakeConfirmationPending = false
+	c.peerSAS = false
+	c.sasVerified = false
+	c.sasPending = false
 	c.peerPerFileCompression = false
 	c.peerInlineMetadata = false
 	c.peerProgressiveHash = false
 	c.peerChunkedFileInfo = false
 	c.peerStagedTransport = false
 	c.peerImplicitTailcatReady = false
+	c.resetExactHashes()
+	c.bundles = bundleClientState{}
+	c.receiveChoices = nil
 	c.clearIncomingFileManifest()
 	c.tailcat.peerCapable = false
 	c.tailcat.peerRequired = false
@@ -783,7 +847,7 @@ func (c *Client) resetForReconnectAttempt(attempt int) error {
 	c.TotalSent = 0
 	c.TotalChunksTransferred = 0
 	c.numfinished = 0
-	if !c.Options.IsSender {
+	if !c.Options.IsSender && c.Options.PAKE != pakekey.ModePQ {
 		pakeInstance, err := pakekey.Init(
 			[]byte(c.pakePassphrase),
 			0,
@@ -860,13 +924,14 @@ func isEmptyFolder(folderPath string) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	defer f.Close()
+	return isEmptyDir(f), nil
+}
 
-	_, err = f.Readdirnames(1)
-	if err == io.EOF {
-		return true, nil
-	}
-	return false, nil
+// isEmptyDir reports whether the open directory f has no entries, and closes it.
+func isEmptyDir(f *os.File) bool {
+	defer f.Close()
+	_, err := f.Readdirnames(1)
+	return err == io.EOF
 }
 
 func normalizeReceiveFolder(folder string) (string, error) {
@@ -898,12 +963,8 @@ func normalizeReceiveFilePath(folder, name string) (string, string, error) {
 }
 
 func validateReceiveSymlinkTarget(folder, target string) error {
-	cleanTarget, err := receivefs.Normalize(target, false)
-	if err != nil {
-		return fmt.Errorf("symlink target must be a local path: %w", err)
-	}
-	if _, err = receivefs.Normalize(path.Join(folder, cleanTarget), false); err != nil {
-		return fmt.Errorf("symlink target escapes receive directory: %w", err)
+	if _, err := receivefs.NormalizeSymlinkTarget(folder, target); err != nil {
+		return fmt.Errorf("symlink target must stay inside the receive directory: %w", err)
 	}
 	return nil
 }
@@ -914,14 +975,18 @@ func validateReceiveMetadata(files []FileInfo, emptyFolders []FileInfo) ([]FileI
 	entries := make([]receivefs.Entry, 0, len(files)+len(emptyFolders))
 
 	for i, fi := range files {
+		fi.skipReason = nil
 		cleanFolder, destination, err := normalizeReceiveFilePath(fi.FolderRemote, fi.Name)
 		if err != nil {
 			return nil, nil, err
 		}
 		kind := receivefs.KindFile
-		if fi.Symlink != "" {
+		if fi.Symlink != "" || fi.Mode&os.ModeSymlink != 0 {
 			if err := validateReceiveSymlinkTarget(cleanFolder, fi.Symlink); err != nil {
-				return nil, nil, err
+				if !errors.Is(err, receivefs.ErrAbsoluteSymlinkTarget) {
+					return nil, nil, fmt.Errorf("symlink %q: %w", destination, err)
+				}
+				fi.skipReason = receivefs.ErrAbsoluteSymlinkTarget
 			}
 			kind = receivefs.KindSymlink
 		}
@@ -976,7 +1041,7 @@ func (c *Client) receiveFilesystem() (*receivefs.Root, error) {
 	if c.receiveRoot != nil {
 		return c.receiveRoot, nil
 	}
-	root, err := receivefs.OpenRoot(".")
+	root, err := receivefs.OpenRoot(cmp.Or(c.Options.OutDir, "."))
 	if err != nil {
 		return nil, err
 	}
@@ -1013,7 +1078,13 @@ func gitWalk(ctx context.Context, dir string, gitObj *ignore.GitIgnore, files ma
 			ignoredDir = false // Skip applying ignore rules for root directory
 			return nil
 		}
-		if gitObj.MatchesPath(info.Name()) {
+		// Match the path relative to the .gitignore rather than the base name,
+		// so patterns such as "/dist" and "docs/generated/" behave as in git.
+		relPath, relErr := filepath.Rel(dir, path)
+		if relErr != nil {
+			relPath = info.Name()
+		}
+		if gitObj.MatchesPath(gitIgnorePath(relPath, info.IsDir())) {
 			files[path] = true
 			ignoredDir = true
 			current = path
@@ -1028,6 +1099,17 @@ func gitWalk(ctx context.Context, dir string, gitObj *ignore.GitIgnore, files ma
 		log.Errorf("filepath error")
 	}
 	return err
+}
+
+// gitIgnorePath returns path in the form .gitignore patterns match against:
+// forward slashes, plus a trailing slash for a directory so that directory
+// patterns such as "node_modules/" match it.
+func gitIgnorePath(path string, isDir bool) string {
+	path = filepath.ToSlash(path)
+	if isDir && !strings.HasSuffix(path, "/") {
+		path += "/"
+	}
+	return path
 }
 
 func isChild(parentPath, childPath string) bool {
@@ -1103,7 +1185,8 @@ func GetFilesInfoWithExactExclusionsContext(ctx context.Context, fnames []string
 						err = absErr
 						return
 					}
-					if gitIgnore.MatchesPath(path) {
+					info, statErr := os.Stat(path)
+					if gitIgnore.MatchesPath(gitIgnorePath(filepath.Clean(path), statErr == nil && info.IsDir())) {
 						ignoredPaths[abs] = true
 					}
 				}
@@ -1152,11 +1235,14 @@ func GetFilesInfoWithExactExclusionsContext(ctx context.Context, fnames []string
 			return
 		}
 		if stat.IsDir() && zipfolder {
+			if ignoredPaths[absPath] {
+				continue
+			}
 			if fpath[len(fpath)-1:] != "/" {
 				fpath += "/"
 			}
 			fpath = filepath.Dir(fpath)
-			dest := filepath.Base(fpath) + ".zip"
+			dest := zipArchiveName(absPath)
 			err = utils.ZipDirectoryWithExactExclusionsContext(ctx, dest, fpath, ignoredPaths, exclusions, exactExclusions)
 			if err != nil {
 				return
@@ -1199,13 +1285,6 @@ func GetFilesInfoWithExactExclusionsContext(ctx context.Context, fnames []string
 					if err != nil {
 						return err
 					}
-					absPathWithSeparator := filepath.Dir(absPath)
-					if !strings.HasSuffix(absPathWithSeparator, string(os.PathSeparator)) {
-						absPathWithSeparator += string(os.PathSeparator)
-					}
-					if strings.HasSuffix(absPathWithSeparator, string(os.PathSeparator)+string(os.PathSeparator)) {
-						absPathWithSeparator = strings.TrimSuffix(absPathWithSeparator, string(os.PathSeparator))
-					}
 					relPath, relErr := filepath.Rel(absPath, pathName)
 					if relErr == nil && exactPathExcluded(exactExclusions, relPath) {
 						if info.IsDir() {
@@ -1213,11 +1292,14 @@ func GetFilesInfoWithExactExclusionsContext(ctx context.Context, fnames []string
 						}
 						return nil
 					}
-					remoteFolder := strings.TrimPrefix(filepath.Dir(pathName), absPathWithSeparator)
 					if !info.IsDir() {
+						if isDirectoryLink(pathName, info) {
+							log.Debugf("skipping directory link %s", pathName)
+							return nil
+						}
 						fInfo := FileInfo{
 							Name:         info.Name(),
-							FolderRemote: strings.ReplaceAll(remoteFolder, string(os.PathSeparator), "/") + "/",
+							FolderRemote: remoteFolderPath(filepath.Dir(absPath), filepath.Dir(pathName), string(os.PathSeparator)),
 							FolderSource: filepath.Dir(pathName),
 							Size:         info.Size(),
 							ModTime:      info.ModTime(),
@@ -1239,8 +1321,7 @@ func GetFilesInfoWithExactExclusionsContext(ctx context.Context, fnames []string
 						if isEmptyFolder {
 							emptyFolders = append(emptyFolders, FileInfo{
 								// Name: info.Name(),
-								FolderRemote: strings.ReplaceAll(strings.TrimPrefix(pathName,
-									filepath.Dir(absPath)+string(os.PathSeparator)), string(os.PathSeparator), "/") + "/",
+								FolderRemote: remoteFolderPath(filepath.Dir(absPath), pathName, string(os.PathSeparator)),
 							})
 						}
 					}
@@ -1272,6 +1353,41 @@ func GetFilesInfoWithExactExclusionsContext(ctx context.Context, fnames []string
 		}
 	}
 	return
+}
+
+// zipArchiveName names the archive of a folder after its absolute path. The
+// archive name is also the root folder of its entries, which cannot be "." or
+// ".." as in "croc send --zip .".
+func zipArchiveName(absPath string) string {
+	name := filepath.Base(absPath)
+	if name == string(os.PathSeparator) {
+		// a filesystem root such as "/" or `C:\` has no name of its own
+		name = "root"
+	}
+	return name + ".zip"
+}
+
+// isDirectoryLink reports whether info, from Lstat, is a link to a directory
+// that is not a symlink, such as an NTFS junction. Go reports these as
+// irregular files and filepath.Walk does not enter them; sent as files they
+// arrive empty, or fail to open (Documents\My Music denies reads).
+func isDirectoryLink(path string, info os.FileInfo) bool {
+	if info.Mode()&os.ModeIrregular == 0 {
+		return false
+	}
+	target, err := os.Stat(path)
+	return err == nil && target.IsDir()
+}
+
+// remoteFolderPath returns folderPath relative to parentDir, using forward
+// slashes and a trailing slash, as sent to the receiver. parentDir may be a
+// filesystem root such as "/" or `D:\` that already ends in a separator.
+func remoteFolderPath(parentDir, folderPath, separator string) string {
+	prefix := parentDir
+	if !strings.HasSuffix(prefix, separator) {
+		prefix += separator
+	}
+	return strings.ReplaceAll(strings.TrimPrefix(folderPath, prefix), separator, "/") + "/"
 }
 
 func exactPathExcluded(exclusions []string, candidate string) bool {
@@ -1310,10 +1426,14 @@ func (c *Client) sendCollectFiles(filesInfo []FileInfo) (err error) {
 
 		if fileInfo.Mode&os.ModeSymlink != 0 {
 			log.Debugf("%s is symlink", fileInfo.Name)
-			c.FilesToTransfer[i].Symlink, err = os.Readlink(fullPath)
-			if err != nil {
-				log.Debugf("error getting symlink: %s", err.Error())
+			target, readErr := os.Readlink(fullPath)
+			if readErr != nil {
+				return fmt.Errorf("read symlink %q: %w", fullPath, readErr)
 			}
+			if fileInfo.Symlink != "" && fileInfo.Symlink != target {
+				return fmt.Errorf("symlink target changed while preparing %q", fullPath)
+			}
+			c.FilesToTransfer[i].Symlink = target
 			log.Debugf("%+v", c.FilesToTransfer[i])
 		}
 
@@ -1364,15 +1484,37 @@ func (c *Client) sendCollectFiles(filesInfo []FileInfo) (err error) {
 
 const compressionSampleSize = 256 << 10
 
-// shouldCompressFile samples the beginning of a file. Deflate output within
-// two percent of the input is treated as incompressible, avoiding codec work
-// and slight wire expansion for archives, media, and encrypted files.
+// shouldCompressFile keeps the small-file probe cheap. Large files use the
+// same sample budget spread across five windows, so a quiet intro or a header
+// does not select compression for an otherwise incompressible media file.
 func shouldCompressFile(path string, sample, compressedOutput []byte) (bool, []byte) {
 	file, err := os.Open(path)
 	if err != nil {
 		return true, compressedOutput
 	}
 	defer file.Close()
+	if info, statErr := file.Stat(); statErr == nil && info.Size() > bundle.NativeMaxBytes && len(sample) >= 5 {
+		const windows = 5
+		windowSize := len(sample) / windows
+		compressible := 0
+		for i := range windows {
+			offset := (info.Size() - int64(windowSize)) / (windows - 1) * int64(i)
+			n, readErr := file.ReadAt(sample[:windowSize], offset)
+			if readErr != nil && readErr != io.EOF {
+				return true, compressedOutput
+			}
+			if n == 0 {
+				return true, compressedOutput
+			}
+			compressedOutput = compress.CompressTo(compressedOutput, sample[:n])
+			// Marginal byte savings do not justify decoding a large file on
+			// the receiver. Require five percent in most sampled windows.
+			if len(compressedOutput)*100 < n*95 {
+				compressible++
+			}
+		}
+		return compressible > windows/2, compressedOutput
+	}
 	n, err := file.Read(sample)
 	if err != nil && err != io.EOF {
 		return true, compressedOutput
@@ -1623,8 +1765,18 @@ func (c *Client) senderWaitForHandshake(conn *comm.Comm) error {
 // receiveControlFrame ignores relay keepalives while a pre-transfer control
 // exchange is waiting for its next application frame. A keepalive may be
 // queued immediately after room admission, before the peer's PAKE response.
+// Always consume the whole reply before reporting an expired discovery budget:
+// abandoning a read can leave a late reply or partial frame in the connection
+// that will next be used for compressed transfer messages. An actual read error
+// makes the connection unusable and must abort the transfer.
 func receiveControlFrame(conn *comm.Comm) ([]byte, error) {
-	deadline := time.Now().Add(localProbeResponseTimeout)
+	return receiveControlFrameWithBudget(conn, localProbeResponseTimeout)
+}
+
+func receiveControlFrameWithBudget(conn *comm.Comm, responseBudget time.Duration) ([]byte, error) {
+	started := time.Now()
+	budget := started.Add(responseBudget)
+	deadline := started.Add(localProbeReadTimeout)
 	for {
 		data, err := conn.ReceiveWithDeadline(deadline)
 		if err != nil {
@@ -1633,6 +1785,9 @@ func receiveControlFrame(conn *comm.Comm) ([]byte, error) {
 		if bytes.Equal(data, []byte{1}) {
 			log.Trace("got ping")
 			continue
+		}
+		if time.Now().After(budget) {
+			return nil, errLocalProbeExpired
 		}
 		return data, nil
 	}
@@ -1717,7 +1872,7 @@ func (c *Client) reconnectRelayAttempt(handshake func(*comm.Comm) error) error {
 		c.setConnection(0, conn)
 		c.Options.RoomName = room
 		c.Options.RelayPorts = strings.Split(banner, ",")
-		if c.Options.NoMultiplexing {
+		if c.Options.NoMultiplexing && c.Options.IsSender {
 			c.Options.RelayPorts = []string{c.Options.RelayPorts[0]}
 		}
 		c.ExternalIP = ipaddr
@@ -1742,12 +1897,45 @@ func (c *Client) receiverReconnectRelayAttempt(attempt int) error {
 	return nil
 }
 
-// Send will send the specified file
+// countSendFolders counts the distinct folders needed for the final transfer.
+// A loose file lives in "./", which adds no folder at the destination.
+func countSendFolders(files, emptyFolders []FileInfo) int {
+	folders := make(map[string]struct{})
+	for _, entries := range [][]FileInfo{files, emptyFolders} {
+		for _, entry := range entries {
+			for dir := path.Clean(entry.FolderRemote); dir != "." && dir != "/"; dir = path.Dir(dir) {
+				if _, seen := folders[dir]; seen {
+					break // The ancestors were counted with this folder.
+				}
+				folders[dir] = struct{}{}
+			}
+		}
+	}
+	return len(folders)
+}
+
+// Send sends the selected files and empty folders.
 func (c *Client) Send(filesInfo []FileInfo, emptyFoldersToTransfer []FileInfo, totalNumberFolders int) (err error) {
 	defer func() { err = c.redactError(err) }()
 	go c.stop.done()
 	defer c.stop.Cancel()
 	defer c.closeTailcatBundle()
+	var skipped int
+	warningContext := c.symlinkWarningContext(c.clientContext())
+	filesInfo, skipped, err = prepareSendSymlinks(warningContext, filesInfo)
+	if err != nil {
+		return err
+	}
+	utils.ReportSkippedSymlinks(warningContext, skipped)
+	if skipped > 0 && len(filesInfo) == 0 && len(emptyFoldersToTransfer) == 0 {
+		fmt.Fprintln(c.symlinkWarningOutput(), "No supported files to transfer.")
+		c.updateLifecycle(func(state *transferLifecycle) { state.Successful = true })
+		return nil
+	}
+	// The walk can count folders whose last entry was excluded or skipped.
+	if skipped > 0 || len(c.Options.Exclude) > 0 || len(c.Options.ExcludeFile) > 0 || c.Options.GitIgnore {
+		totalNumberFolders = countSendFolders(filesInfo, emptyFoldersToTransfer)
+	}
 	c.EmptyFoldersToTransfer = emptyFoldersToTransfer
 	c.TotalNumberFolders = totalNumberFolders
 	c.TotalNumberOfContents = len(filesInfo)
@@ -1761,15 +1949,26 @@ func (c *Client) Send(filesInfo []FileInfo, emptyFoldersToTransfer []FileInfo, t
 		hashResult <- prepareErr
 	}()
 	flags := &strings.Builder{}
+	// Public relay codes already determine the rendezvous address on receivers.
 	if !c.Options.PublicRelay && c.Options.RelayAddress != models.DEFAULT_RELAY && !c.Options.OnlyLocal {
-		flags.WriteString("--relay " + c.Options.RelayAddress + " ")
+		flags.WriteString("--relay " + shellQuote(c.Options.RelayAddress) + " ")
 	}
 	if c.Options.RelayPassword != models.DEFAULT_PASSPHRASE {
-		flags.WriteString("--pass " + c.Options.RelayPassword + " ")
+		flags.WriteString("--pass " + shellQuote(c.Options.RelayPassword) + " ")
+	}
+	if c.Options.PAKE == pakekey.ModePQ {
+		flags.WriteString("--pake pq ")
 	}
 	webURL := ""
 	if c.Options.Transport != TransportDERP {
-		webURL = webReceiveURL(c.Options.SharedSecret)
+		relayHint := c.Options.RelayAddress
+		if c.Options.PublicRelay {
+			relayHint = ""
+		}
+		webURL = webReceiveURL(c.Options.WebOrigin, c.Options.SharedSecret, relayHint)
+		if c.Options.PAKE == pakekey.ModePQ {
+			webURL += "&pake=pq"
+		}
 	}
 	clipboardNotice := ""
 	if !c.Options.DisableClipboard {
@@ -1788,7 +1987,7 @@ func (c *Client) Send(filesInfo []FileInfo, emptyFoldersToTransfer []FileInfo, t
 	}
 	if c.Options.Ask {
 		machid, _ := machineid.ID()
-		fmt.Fprintf(os.Stderr, "\rYour machine ID is '%s'\n", machid)
+		fmt.Fprintf(os.Stderr, "\rYour machine ID is '%s'\n", displayMachineID(machid))
 	}
 	// c.spinner.Suffix = " waiting for recipient..."
 	// c.spinner.Start()
@@ -1891,8 +2090,17 @@ func ShowReceiveCommandQrCode(command string) {
 	showReceiveCommandQrCode(command)
 }
 
-func webReceiveURL(code string) string {
-	return "https://getcroc.com/?code=" + url.QueryEscape(code)
+func webReceiveURL(origin, code string, relay ...string) string {
+	origin = strings.TrimSpace(origin)
+	if origin == "" {
+		origin = "https://getcroc.com"
+	}
+	origin = strings.TrimSuffix(origin, "/")
+	link := origin + "/?code=" + url.QueryEscape(code)
+	if len(relay) > 0 && relay[0] != "" {
+		link += "&relay=" + url.QueryEscape(relay[0])
+	}
+	return link
 }
 
 type peerDiscoveryResult struct {
@@ -2012,7 +2220,7 @@ func (c *Client) Receive() (err error) {
 		log.Debug("racing peer discovery with the public relay")
 		route, usingLocal, err = c.connectReceiverRelayControl(c.Options.RelayAddress6, c.Options.RelayAddress)
 	} else {
-		route, err = c.connectRelayControl(c.Options.RelayAddress6, c.Options.RelayAddress)
+		route, err = c.connectReceiverPublicRelayControl(c.stop.ctx, c.Options.RelayAddress6, c.Options.RelayAddress)
 	}
 	if err != nil {
 		err = fmt.Errorf("could not connect to %s: %w", c.Options.RelayAddress, err)
@@ -2023,6 +2231,9 @@ func (c *Client) Receive() (err error) {
 	if usingLocal {
 		c.ExternalIPConnected = route.address
 	}
+	stopClose := context.AfterFunc(c.stop.ctx, route.connection.Close)
+	defer stopClose()
+	defer route.connection.Close()
 	c.setConnection(0, route.connection)
 	c.setRelayControlRoute(route.address, route.capability, usingLocal || isIPset)
 	log.Debugf("receiver connection established: %+v", c.connection(0))
@@ -2036,94 +2247,17 @@ func (c *Client) Receive() (err error) {
 		// ask the sender for their local ips and port
 		// and try to connect to them
 		var ips []string
-		err = func() (err error) {
-			var A *pake.Pake
-			var data []byte
-			A, err = pakekey.Init(
-				[]byte(c.pakePassphrase),
-				0,
-				c.Options.Curve,
-				pakekey.PurposeLocalProbe,
-				c.Options.RoomName,
-			)
-			if err != nil {
-				return err
+		if route.probeAuthenticated {
+			ips = route.localIPs
+		} else {
+			ips, err = c.requestLocalIPs(c.connection(0), receiveControlFrame)
+		}
+		if err != nil {
+			if !errors.Is(err, errLocalProbeExpired) {
+				return fmt.Errorf("local discovery failed: %w", err)
 			}
-			initiator := A.Bytes()
-			dataMessage := SimpleMessage{
-				Bytes:   initiator,
-				Kind:    "pake1",
-				Version: pakekey.ProtocolVersion,
-				Curve:   c.Options.Curve,
-			}
-			data, _ = json.Marshal(dataMessage)
-			if err = c.connection(0).Send(data); err != nil {
-				log.Errorf("dataMessage send error: %v", err)
-				return
-			}
-			data, err = receiveControlFrame(c.connection(0))
-			if err != nil {
-				return
-			}
-			err = json.Unmarshal(data, &dataMessage)
-			if err != nil || dataMessage.Kind != "pake2" {
-				log.Debugf("received invalid local PAKE response (%d bytes)", len(data))
-				return fmt.Errorf("dataMessage %s pake failed", ipRequest)
-			}
-			if dataMessage.Version != pakekey.ProtocolVersion {
-				return incompatiblePakeVersionError{got: dataMessage.Version}
-			}
-			if dataMessage.Curve != c.Options.Curve {
-				return fmt.Errorf("local PAKE curve changed from %s to %s", c.Options.Curve, dataMessage.Curve)
-			}
-			if len(dataMessage.Bytes2) != pakekey.SaltSize {
-				return fmt.Errorf("invalid local PAKE salt length %d", len(dataMessage.Bytes2))
-			}
-			err = A.Update(dataMessage.Bytes)
-			if err != nil {
-				return
-			}
-			var sharedKey []byte
-			sharedKey, err = A.SessionKey()
-			if err != nil {
-				return
-			}
-			keys, err := pakekey.Derive(sharedKey, pakekey.Context{
-				Purpose:   pakekey.PurposeLocalProbe,
-				Room:      c.Options.RoomName,
-				Curve:     c.Options.Curve,
-				Initiator: initiator,
-				Responder: dataMessage.Bytes,
-				Salt:      dataMessage.Bytes2,
-			})
-			if err != nil {
-				return err
-			}
-			kA := keys.EncryptionKey
-
-			// secure ipRequest
-			data, err = encryptLocalProbePayload(kA, ipRequest)
-			if err != nil {
-				return
-			}
-			log.Debug("sending ips?")
-			if err = c.connection(0).Send(data); err != nil {
-				log.Errorf("ips send error: %v", err)
-			}
-			data, err = receiveControlFrame(c.connection(0))
-			if err != nil {
-				return
-			}
-			data, err = decryptLocalProbePayload(kA, data)
-			if err != nil {
-				return
-			}
-			log.Debugf("received encrypted local endpoint list (%d bytes)", len(data))
-			if err = json.Unmarshal(data, &ips); err != nil {
-				log.Debugf("ips unmarshal error: %v", err)
-			}
-			return
-		}()
+			log.Debug("local discovery exceeded its budget; using relay")
+		}
 
 		if len(ips) > 1 {
 			port := ips[0]
@@ -2178,11 +2312,10 @@ func (c *Client) Receive() (err error) {
 	if err = c.connection(0).Send(handshakeRequest); err != nil {
 		log.Errorf("handshake send error: %v", err)
 	}
+	// The sender alone decides how many data connections carry chunks, and it
+	// starts a worker on every one it opens. A receiver that joins fewer rooms
+	// leaves the chunks sent into the others undelivered, so it joins them all.
 	c.Options.RelayPorts = strings.Split(banner, ",")
-	if c.Options.NoMultiplexing {
-		log.Debug("no multiplexing")
-		c.Options.RelayPorts = []string{c.Options.RelayPorts[0]}
-	}
 	log.Debug("exchanged header message")
 	c.setReceiveStatus(receiveStatusWaitingForSender)
 	err = c.transferWithReconnect(func(attempt int) error {
@@ -2194,7 +2327,11 @@ func (c *Client) Receive() (err error) {
 	if err == nil {
 		if c.numberOfTransferredFiles+len(c.EmptyFoldersToTransfer) == 0 {
 			output, colorEnabled := termui.Output(os.Stderr)
-			fmt.Fprint(output, formatNoTransferSummary(c.FilesToTransfer, c.numberOfUnchangedFiles, colorEnabled))
+			var summaryOutput io.Writer = output
+			if len(c.FilesToTransfer) > 0 && c.TotalNumberOfContents == 0 {
+				summaryOutput = c.symlinkWarningOutput()
+			}
+			fmt.Fprint(summaryOutput, formatNoTransferSummary(c.FilesToTransfer, c.numberOfUnchangedFiles, colorEnabled))
 		}
 	} else if !isTransferDisconnectError(err) {
 		c.SendError()
@@ -2203,36 +2340,92 @@ func (c *Client) Receive() (err error) {
 }
 
 func (c *Client) transfer() (err error) {
+	defer c.clearPQHandshake()
 	// connect to the server
 
 	// quit with c.quit <- true
 	c.quit = make(chan bool)
+	attemptContext, cancelAttempt := context.WithCancelCause(c.clientContext())
+	defer cancelAttempt(nil)
 	attempt := &transferAttemptState{
-		errc:    make(chan error, 1),
-		control: c.connection(0),
-		tailcat: tailcatAttemptState{setupDone: make(chan struct{})},
+		ctx: attemptContext, cancel: cancelAttempt,
+		errc:           make(chan error, 1),
+		control:        c.connection(0),
+		tailcat:        tailcatAttemptState{setupDone: make(chan struct{})},
+		bundleReceived: make(chan *bundleReceiveUnit, 1),
+		sasDecisions:   make(chan sasDecision, 1),
 	}
-	defer attempt.closeTailcatPending()
-	defer attempt.cancelTailcatSetup()
+	defer attempt.sas.close()
+	attempt.bundles.attempt = attempt
+	c.bundles.active = &attempt.bundles
+	defer func() {
+		cleanupErr := c.finishTransferAttempt(attempt)
+		if cleanupErr != nil {
+			err = errors.Join(err, cleanupErr)
+			c.updateLifecycle(func(state *transferLifecycle) { state.Successful = false })
+		}
+		if c.bundleState().lifecycle.LastID > 0 {
+			select {
+			case workerErr := <-attempt.errc:
+				if !isTransferDisconnectError(workerErr) && c.ctxErr() == nil {
+					c.updateLifecycle(func(state *transferLifecycle) { state.Successful = false })
+					err = errors.Join(err, workerErr)
+				}
+			default:
+			}
+			err = bundleVisibleError(err)
+		}
+		if display := c.progressDisplaySnapshot(); display != nil {
+			display.close(err == nil && c.lifecycleSnapshot().Successful)
+			c.barMu.Lock()
+			c.progressDisplay = nil
+			c.barMu.Unlock()
+		}
+	}()
 
 	// if recipient, initialize with sending pake information
 	log.Debug("ready")
 	if !c.Options.IsSender && !c.lifecycleSnapshot().ChannelSecured {
-		c.pakeInitiator = append([]byte(nil), c.Pake.Bytes()...)
-		c.pakeCurve = c.Options.Curve
-		err = message.Send(c.connection(0), c.Key, message.Message{
-			Type:     message.TypePAKE,
-			Version:  pakekey.ProtocolVersion,
-			Bytes:    c.pakeInitiator,
-			Bytes2:   []byte(c.Options.Curve),
-			Features: c.pakeFeatures(),
-		})
+		err = c.startPeerPake()
 		if err != nil {
 			return
 		}
 	}
 
-	// listen for incoming messages and process them
+	type controlResult struct {
+		data []byte
+		err  error
+	}
+	frames := make(chan controlResult)
+	readRequests := make(chan struct{})
+	readPending := false
+	readerStop := make(chan struct{})
+	readerDone := make(chan struct{})
+	go func() {
+		defer close(readerDone)
+		for {
+			select {
+			case <-readRequests:
+			case <-readerStop:
+				return
+			}
+			data, receiveErr := attempt.control.Receive()
+			if receiveErr != nil {
+				cancelAttempt(transferDisconnectError{err: receiveErr})
+			}
+			select {
+			case frames <- controlResult{data, receiveErr}:
+			case <-readerStop:
+				return
+			}
+			if receiveErr != nil {
+				return
+			}
+		}
+	}()
+	defer func() { close(readerStop); attempt.control.Close(); <-readerDone }()
+	// The control owner serializes both peer messages and bundle worker results.
+controlLoop:
 	for {
 		if e := c.ctxErr(); e != nil {
 			log.Tracef("transfer: %v", e)
@@ -2241,7 +2434,37 @@ func (c *Client) transfer() (err error) {
 		}
 		var data []byte
 		var done bool
-		data, err = c.connection(0).Receive()
+		if !readPending {
+			readRequests <- struct{}{}
+			readPending = true
+		}
+		select {
+		case frame := <-frames:
+			readPending = false
+			data, err = frame.data, frame.err
+		case decision := <-attempt.sasDecisions:
+			if err = c.processSASDecision(decision, attempt); err != nil {
+				break controlLoop
+			}
+			continue
+		case <-attempt.ctx.Done():
+			err = context.Cause(attempt.ctx)
+			break controlLoop
+		case unit := <-attempt.bundleReceived:
+			if finishErr := c.finishReceivedBundle(unit); finishErr != nil {
+				err = bundleVisibleError(finishErr)
+				if isTransferDisconnectError(finishErr) {
+					select {
+					case err = <-attempt.errc:
+					default:
+					}
+				}
+				break controlLoop
+			}
+			continue
+		case <-c.stop.ctx.Done():
+			err = c.stop.ctx.Err()
+		}
 		if err != nil {
 			log.Debugf("got error receiving: %v", c.redactError(err))
 			if ctxErr := c.ctxErr(); ctxErr != nil {
@@ -2311,10 +2534,12 @@ func (c *Client) transfer() (err error) {
 		)
 		log.Debugf("pathToFile: %s", pathToFile)
 		// close if not closed already
-		if !c.CurrentFileIsClosed {
+		c.receiveMutex.Lock()
+		if !c.CurrentFileIsClosed && c.CurrentFile != nil {
 			c.CurrentFile.Close()
 			c.CurrentFileIsClosed = true
 		}
+		c.receiveMutex.Unlock()
 		root, rootErr := c.receiveFilesystem()
 		if rootErr != nil {
 			return rootErr
@@ -2347,6 +2572,13 @@ func (c *Client) extractReceivedArchives() error {
 	if c.stop != nil && c.stop.ctx != nil {
 		ctx = c.stop.ctx
 	}
+	ctx = c.symlinkWarningContext(ctx)
+	if c.Options.Prompt != nil {
+		ctx = utils.WithOverwritePrompt(ctx, func(ctx context.Context, name string) (bool, error) {
+			choice, err := c.answer(ctx, Question{Kind: QuestionOverwrite, Name: name, Required: true})
+			return choice == "y", err
+		})
+	}
 	root, err := c.receiveFilesystem()
 	if err != nil {
 		return err
@@ -2357,11 +2589,11 @@ func (c *Client) extractReceivedArchives() error {
 		}
 		_, archivePath, pathErr := normalizeReceiveFilePath(file.FolderRemote, file.Name)
 		if pathErr != nil {
-			return errors.New("received archive failed validation or extraction")
+			return fmt.Errorf("received archive path failed validation: %w", pathErr)
 		}
 		archive, openErr := root.Open(archivePath)
 		if openErr != nil {
-			return errors.New("received archive failed validation or extraction")
+			return fmt.Errorf("open received archive %q (archive retained): %w", archivePath, openErr)
 		}
 		archiveInfo, statErr := archive.Stat()
 		if statErr == nil {
@@ -2371,8 +2603,8 @@ func (c *Client) extractReceivedArchives() error {
 		if errors.Is(statErr, context.Canceled) || errors.Is(statErr, context.DeadlineExceeded) {
 			return statErr
 		}
-		if statErr != nil || closeErr != nil {
-			return errors.New("received archive failed validation or extraction")
+		if extractErr := errors.Join(statErr, closeErr); extractErr != nil {
+			return fmt.Errorf("received archive %q failed validation or extraction (archive retained): %w", archivePath, extractErr)
 		}
 		if removeErr := root.Remove(archivePath); removeErr != nil {
 			return fmt.Errorf("remove validated received archive: %w", removeErr)
@@ -2397,7 +2629,9 @@ func (c *Client) createEmptyFolder(i int) (err error) {
 		return
 	}
 	output, colorEnabled := termui.Output(os.Stderr)
-	fmt.Fprintln(output, termui.Filename(c.EmptyFoldersToTransfer[i].FolderRemote, colorEnabled))
+	if c.ensureProgressDisplay(false) == nil {
+		fmt.Fprintln(output, termui.Filename(c.EmptyFoldersToTransfer[i].FolderRemote, colorEnabled))
+	}
 	c.setProgressBar(c.newProgressBar(1, " ", 0))
 	c.finishProgress()
 	return
@@ -2424,6 +2658,9 @@ func (c *Client) processSenderInfo(senderInfo SenderInfo) (done bool, err error)
 		return true, errors.New("file metadata was already finalized")
 	}
 	c.clearReceiveStatus()
+	if err = c.acceptBundleManifest(senderInfo); err != nil {
+		return true, err
+	}
 	c.Options.NoCompress = senderInfo.NoCompress
 	c.peerPerFileCompression = supportsFeature(senderInfo.Features, perFileCompressionFeature)
 	c.Options.HashAlgorithm, err = receiveHashAlgorithm(senderInfo.HashAlgorithm, c.peerProgressiveHash)
@@ -2438,6 +2675,7 @@ func (c *Client) processSenderInfo(senderInfo SenderInfo) (done bool, err error)
 	c.TotalNumberFolders = senderInfo.TotalNumberFolders
 	// a reconnect offers the file list again, keep what the user already declined
 	declined := make(map[string]bool)
+	c.retainReceiveDestinations()
 	for _, fi := range c.FilesToTransfer {
 		if fi.declined {
 			declined[path.Join(fi.FolderRemote, fi.Name)] = true
@@ -2447,8 +2685,12 @@ func (c *Client) processSenderInfo(senderInfo SenderInfo) (done bool, err error)
 	if err != nil {
 		return true, err
 	}
+	c.warnSkippedSymlinks()
 	for i, fi := range c.FilesToTransfer {
 		c.FilesToTransfer[i].declined = declined[path.Join(fi.FolderRemote, fi.Name)]
+	}
+	if err = c.beginReceiveManifest(); err != nil {
+		return true, err
 	}
 	if err = validateSendingTextOffer(senderInfo.SendingText, c.FilesToTransfer, c.EmptyFoldersToTransfer, c.TotalNumberFolders); err != nil {
 		return true, err
@@ -2456,7 +2698,11 @@ func (c *Client) processSenderInfo(senderInfo SenderInfo) (done bool, err error)
 	c.Options.SendingText = senderInfo.SendingText
 	c.TotalNumberOfContents = 0
 	if c.FilesToTransfer != nil {
-		c.TotalNumberOfContents += len(c.FilesToTransfer)
+		for _, file := range c.FilesToTransfer {
+			if file.skipReason == nil {
+				c.TotalNumberOfContents++
+			}
+		}
 	}
 	if c.EmptyFoldersToTransfer != nil {
 		c.TotalNumberOfContents += len(c.EmptyFoldersToTransfer)
@@ -2479,7 +2725,9 @@ func (c *Client) processSenderInfo(senderInfo SenderInfo) (done bool, err error)
 	}
 	totalSize := int64(0)
 	for i, fi := range c.FilesToTransfer {
-		totalSize += fi.Size
+		if fi.skipReason == nil {
+			totalSize += fi.Size
+		}
 		if len(fi.Name) > c.longestFilename {
 			c.longestFilename = len(fi.Name)
 		}
@@ -2503,7 +2751,9 @@ func (c *Client) processSenderInfo(senderInfo SenderInfo) (done bool, err error)
 		fname = "text message"
 		displayName = ""
 	}
-	if !c.Options.NoPrompt || c.Options.Ask || senderInfo.Ask {
+	required := !c.Options.NoPrompt || c.Options.Ask || senderInfo.Ask
+	senderID := displayMachineID(senderInfo.MachineID)
+	if required {
 		output, colorEnabled := termui.Output(os.Stderr)
 		if displayName != "" {
 			fname = quotedFilename(displayName, colorEnabled)
@@ -2511,7 +2761,7 @@ func (c *Client) processSenderInfo(senderInfo SenderInfo) (done bool, err error)
 		choicePrompt := termui.PromptChoices("(Y/n)", colorEnabled)
 		if c.Options.Ask || senderInfo.Ask {
 			machID, _ := machineid.ID()
-			fmt.Fprintf(output, "\rYour machine id is '%s'.\n%s %s (%s) from '%s'? %s ", machID, action, fname, utils.ByteCountDecimal(totalSize), senderInfo.MachineID, choicePrompt)
+			fmt.Fprintf(output, "\rYour machine id is '%s'.\n%s %s (%s) from '%s'? %s ", displayMachineID(machID), action, fname, utils.ByteCountDecimal(totalSize), senderID, choicePrompt)
 		} else {
 			if c.TotalNumberFolders > 0 {
 				fmt.Fprintf(output, "\r%s %s and %s (%s)? %s ", action, fname, folderName, utils.ByteCountDecimal(totalSize), choicePrompt)
@@ -2519,7 +2769,18 @@ func (c *Client) processSenderInfo(senderInfo SenderInfo) (done bool, err error)
 				fmt.Fprintf(output, "\r%s %s (%s)? %s ", action, fname, utils.ByteCountDecimal(totalSize), choicePrompt)
 			}
 		}
-		choice, errInput := utils.GetInputContext(c.clientContext(), "")
+	} else {
+		output, colorEnabled := termui.Output(os.Stderr)
+		if displayName != "" {
+			fname = quotedFilename(displayName, colorEnabled)
+		}
+		fmt.Fprintf(output, "\rReceiving %s (%s) \n", fname, utils.ByteCountDecimal(totalSize))
+	}
+	if required || c.Options.Prompt != nil {
+		choice, errInput := c.answer(c.clientContext(), Question{
+			Kind: QuestionAccept, Name: senderID, Required: required,
+			Files: slices.Clone(c.FilesToTransfer), EmptyFolders: len(c.EmptyFoldersToTransfer),
+		})
 		choice = strings.ToLower(choice)
 		if errors.Is(errInput, context.Canceled) || errors.Is(errInput, context.DeadlineExceeded) {
 			return true, errInput
@@ -2534,12 +2795,6 @@ func (c *Client) processSenderInfo(senderInfo SenderInfo) (done bool, err error)
 			}
 			return true, fmt.Errorf("refused files")
 		}
-	} else {
-		output, colorEnabled := termui.Output(os.Stderr)
-		if displayName != "" {
-			fname = quotedFilename(displayName, colorEnabled)
-		}
-		fmt.Fprintf(output, "\rReceiving %s (%s) \n", fname, utils.ByteCountDecimal(totalSize))
 	}
 	output, _ := termui.Output(os.Stderr)
 	fmt.Fprintf(output, "\nReceiving (%s)\n", c.transferDirection())
@@ -2556,7 +2811,8 @@ func (c *Client) processSenderInfo(senderInfo SenderInfo) (done bool, err error)
 				return
 			}
 		} else {
-			isEmpty, _ := isEmptyFolder(c.EmptyFoldersToTransfer[i].FolderRemote)
+			dir, openErr := root.Open(c.EmptyFoldersToTransfer[i].FolderRemote)
+			isEmpty := openErr == nil && isEmptyDir(dir)
 			if !isEmpty {
 				log.Debug("asking to overwrite")
 				output, colorEnabled := termui.Output(os.Stderr)
@@ -2565,7 +2821,7 @@ func (c *Client) processSenderInfo(senderInfo SenderInfo) (done bool, err error)
 					termui.Warning("overwrite", colorEnabled),
 					termui.PromptChoices("(y/N)", colorEnabled),
 				)
-				choice, inputErr := utils.GetInputContext(c.clientContext(), "")
+				choice, inputErr := c.answer(c.clientContext(), Question{Kind: QuestionOverwrite, Name: c.EmptyFoldersToTransfer[i].FolderRemote, Required: true})
 				if errors.Is(inputErr, context.Canceled) || errors.Is(inputErr, context.DeadlineExceeded) {
 					return false, inputErr
 				}
@@ -2617,16 +2873,16 @@ func (c *Client) processMessagePake(m message.Message, attempt *transferAttemptS
 	if !c.Options.IsSender {
 		c.setReceiveStatus(receiveStatusAuthenticatingCode)
 	}
-	if m.Version != pakekey.ProtocolVersion {
-		return incompatiblePakeVersionError{got: m.Version}
+	if handled, selectErr := c.selectPeerPake(m); handled || selectErr != nil {
+		return selectErr
 	}
-	c.tailcat.peerCapable = supportsFeature(m.Features, tailcatFeature)
-	c.tailcat.peerRequired = supportsFeature(m.Features, tailcatRequiredFeature)
-	c.peerInlineMetadata = supportsFeature(m.Features, inlinePeerMetadataFeature)
-	c.peerProgressiveHash = supportsFeature(m.Features, progressiveFileHashFeature)
-	c.peerChunkedFileInfo = supportsFeature(m.Features, chunkedFileInfoFeature)
-	c.peerStagedTransport = supportsFeature(m.Features, stagedTransportFeature)
-	c.peerImplicitTailcatReady = supportsFeature(m.Features, implicitTailcatReadyFeature)
+	if err := c.requireTransferPakeVersion(m.Version); err != nil {
+		return err
+	}
+	if c.transferPakeMode() == pakekey.ModePQ {
+		return c.processMessagePQ(m)
+	}
+	c.recordPeerFeatures(m.Features)
 	if c.pakeConfirmationPending || c.Key != nil {
 		return pakeHandshakeError{err: fmt.Errorf("unexpected duplicate PAKE payload")}
 	}
@@ -2727,8 +2983,11 @@ func (c *Client) derivePakeKeys(salt []byte) error {
 }
 
 func (c *Client) processMessagePakeConfirm(m message.Message, attempt *transferAttemptState) error {
-	if m.Version != pakekey.ProtocolVersion {
-		return incompatiblePakeVersionError{got: m.Version}
+	if err := c.requireTransferPakeVersion(m.Version); err != nil {
+		return err
+	}
+	if c.transferPakeMode() == pakekey.ModePQ && (len(m.Bytes2) != 0 || len(m.Features) != 0 || m.Num != 0 || m.Message != "") {
+		return pakeHandshakeError{err: fmt.Errorf("invalid PQ key confirmation frame")}
 	}
 	if !c.pakeConfirmationPending || len(c.pakeKeys.EncryptionKey) == 0 || c.Key != nil {
 		return pakeHandshakeError{err: fmt.Errorf("unexpected PAKE confirmation")}
@@ -2740,7 +2999,7 @@ func (c *Client) processMessagePakeConfirm(m message.Message, attempt *transferA
 		}
 		if err := message.Send(c.connection(0), nil, message.Message{
 			Type:    message.TypePAKEConfirm,
-			Version: pakekey.ProtocolVersion,
+			Version: c.transferPakeVersion(),
 			Bytes:   c.pakeKeys.ConfirmationB,
 		}); err != nil {
 			return pakeHandshakeError{err: err}
@@ -2755,10 +3014,15 @@ func (c *Client) processMessagePakeConfirm(m message.Message, attempt *transferA
 		return pakeHandshakeError{err: err}
 	}
 	c.dataAEAD = dataAEAD
+	if attempt != nil {
+		attempt.sas.root = c.pakeKeys.SASRoot
+		attempt.sas.sessionID = c.pakeKeys.SessionID
+	}
 	c.pakeKeys = pakekey.Keys{}
 	c.pakeConfirmationPending = false
+	log.Debugf("peer PAKE confirmed using %s", c.transferPakeMode())
 	c.markStartup("peer-pake-complete")
-	return c.activateSecureChannel(attempt)
+	return c.beginSAS(attempt)
 }
 
 func (c *Client) activateRelayDataChannels(attempt *transferAttemptState) (err error) {
@@ -2811,7 +3075,15 @@ func (c *Client) openRelayDataChannels(attempt *transferAttemptState, indices []
 				errc <- connErr
 				return
 			}
-			if !c.installRelayDataConnection(j+1, dataConn) {
+			attempt.dataMu.Lock()
+			if attempt.dataClosed {
+				attempt.dataMu.Unlock()
+				dataConn.Close()
+				return
+			}
+			installed := c.installRelayDataConnection(j+1, dataConn)
+			attempt.dataMu.Unlock()
+			if !installed {
 				return
 			}
 			log.Debugf("connected to %s", server)
@@ -2819,9 +3091,9 @@ func (c *Client) openRelayDataChannels(attempt *transferAttemptState, indices []
 				log.Debugf("used fast relay admission on data port %d", j)
 			}
 			if startReceive && !c.Options.IsSender {
-				go c.receiveData(j, dataConn, attempt)
+				c.startReceiveData(j, dataConn, attempt)
 			} else if c.Options.IsSender {
-				c.startLateSenderWorker(dataConn)
+				c.startLateSenderWorker(dataConn, attempt)
 			}
 		}(index)
 	}
@@ -2909,13 +3181,31 @@ func (c *Client) processMessage(payload []byte, attempt *transferAttemptState) (
 	}
 
 	// Only PAKE setup and confirmation messages may be unencrypted.
-	if m.Type != message.TypePAKE && m.Type != message.TypePAKEConfirm && c.Key == nil {
+	if m.Type != message.TypePAKE && m.Type != message.TypePAKEConfirm && m.Type != message.TypePAKESelect && c.Key == nil {
 		err = fmt.Errorf("unencrypted communication rejected")
 		done = true
 		return
 	}
 
+	if attempt != nil && attempt.sas.started && !attempt.sas.complete {
+		switch m.Type {
+		case message.TypeSASInit, message.TypeSASReveal, message.TypeSASResult, message.TypeError:
+		default:
+			return true, errors.New("transfer message before SAS verification completed")
+		}
+	}
+
+	if c.bundleState().lifecycle.ActiveID != 0 {
+		switch m.Type {
+		case message.TypeFinished, message.TypeRecipientReady, message.TypeCloseSender, message.TypeCloseRecipient:
+			return false, errors.New("legacy transfer message during active bundle")
+		}
+	}
 	switch m.Type {
+	case message.TypeSASInit, message.TypeSASReveal, message.TypeSASResult:
+		err = c.processSASMessage(m, attempt)
+	case message.TypeBundleRequest, message.TypeBundleOffer, message.TypeBundleReady, message.TypeBundleDone, message.TypeBundleClosed:
+		err = bundleVisibleError(c.processBundleMessage(m, attempt))
 	case message.TypeFinished:
 		err = message.Send(c.connection(0), c.Key, message.Message{
 			Type: message.TypeFinished,
@@ -2924,6 +3214,8 @@ func (c *Client) processMessage(payload []byte, attempt *transferAttemptState) (
 		c.updateLifecycle(func(state *transferLifecycle) { state.Successful = true })
 		c.tailcat.terminal.Store(true)
 		return
+	case message.TypePAKESelect:
+		err = c.processMessagePakeSelect(m)
 	case message.TypePAKE:
 		err = c.processMessagePake(m, attempt)
 		if err != nil {
@@ -2973,6 +3265,10 @@ func (c *Client) processMessage(payload []byte, attempt *transferAttemptState) (
 		if err != nil {
 			return
 		}
+		if remoteFile.FilesToTransferCurrentNum < 0 || remoteFile.FilesToTransferCurrentNum >= len(c.FilesToTransfer) {
+			err = fmt.Errorf("invalid recipient file index %d", remoteFile.FilesToTransferCurrentNum)
+			return
+		}
 		c.peerReconnectVersion = remoteFile.ReconnectVersion
 		c.peerPerFileCompression = supportsFeature(remoteFile.Features, perFileCompressionFeature)
 		if c.peerInlineMetadata {
@@ -2991,11 +3287,12 @@ func (c *Client) processMessage(payload []byte, attempt *transferAttemptState) (
 
 		if c.Options.Ask {
 			output, colorEnabled := termui.Output(os.Stderr)
+			receiverID := displayMachineID(remoteFile.MachineID)
 			fmt.Fprintf(output, "Send to machine '%s'? %s ",
-				remoteFile.MachineID,
+				receiverID,
 				termui.PromptChoices("(Y/n)", colorEnabled),
 			)
-			choice, errInput := utils.GetInputContext(c.clientContext(), "")
+			choice, errInput := c.answer(c.clientContext(), Question{Kind: QuestionSend, Name: receiverID, Required: true})
 			choice = strings.ToLower(choice)
 			if errors.Is(errInput, context.Canceled) || errors.Is(errInput, context.DeadlineExceeded) {
 				done = true
@@ -3077,7 +3374,8 @@ func (c *Client) updateIfSenderChannelSecured() (err error) {
 			HashAlgorithm:          c.Options.HashAlgorithm,
 			ReconnectVersion:       c.reconnectVersion,
 			NextReconnectRoom:      nextReconnectRoom,
-			Features:               []string{perFileCompressionFeature},
+			Features:               c.senderManifestFeatures(),
+			BundleLimits:           c.senderBundleLimits(),
 		})
 		if err != nil {
 			log.Error(err)
@@ -3092,6 +3390,7 @@ func (c *Client) updateIfSenderChannelSecured() (err error) {
 	return
 }
 
+// The control owner holds receiveMutex while installing the next file handle.
 func (c *Client) recipientInitializeFile() (err error) {
 	// start initiating the process to receive a new file
 	log.Debugf("working on file %d", c.FilesToTransferCurrentNum)
@@ -3130,8 +3429,8 @@ func (c *Client) recipientInitializeFile() (err error) {
 		if !truncate {
 			// recipient requests the file and chunks (if empty, then should receive all chunks)
 			// TODO: determine the missing chunks
-			c.CurrentFileChunkRanges = utils.MissingChunks(
-				pathToFile,
+			c.CurrentFileChunkRanges = utils.MissingChunksFile(
+				c.CurrentFile,
 				c.FilesToTransfer[c.FilesToTransferCurrentNum].Size,
 				models.TCP_BUFFER_SIZE/2,
 			)
@@ -3157,7 +3456,7 @@ func (c *Client) recipientInitializeFile() (err error) {
 			return err
 		}
 	}
-	c.markFileWrittenByReceiver(c.FilesToTransferCurrentNum)
+	c.FilesToTransfer[c.FilesToTransferCurrentNum].written = true
 	return
 }
 
@@ -3177,16 +3476,17 @@ func (c *Client) recipientGetFileReady(finished bool) (err error) {
 		return
 	}
 
-	err = c.recipientInitializeFile()
-	if err != nil {
-		return
-	}
-
 	c.receiveMutex.Lock()
-	c.TotalSent = 0
-	c.TotalChunksTransferred = 0
-	c.CurrentFileIsClosed = false
+	err = c.recipientInitializeFile()
+	if err == nil {
+		c.TotalSent = 0
+		c.TotalChunksTransferred = 0
+		c.CurrentFileIsClosed = false
+	}
 	c.receiveMutex.Unlock()
+	if err != nil {
+		return err
+	}
 	machID, _ := machineid.ID()
 	externalIP := ""
 	if c.peerInlineMetadata {
@@ -3267,6 +3567,9 @@ func (c *Client) createEmptyFileAndFinish(fileInfo FileInfo, i int) (err error) 
 			err = errCreate
 			return
 		}
+		if errChmod := emptyFile.Chmod(fileInfo.Mode.Perm()); errChmod != nil {
+			log.Error(errChmod)
+		}
 		emptyFile.Close()
 	}
 	// setup the progressbar
@@ -3279,38 +3582,44 @@ func (c *Client) createEmptyFileAndFinish(fileInfo FileInfo, i int) (err error) 
 	}
 	c.setProgressBar(c.newProgressBar(1, formatDescription(description), 0))
 	c.finishProgress()
-	c.markFileWrittenByReceiver(i)
+	c.FilesToTransfer[i].written = true
 	return
 }
 
-func (c *Client) markFileWrittenByReceiver(index int) {
-	if c.filesWrittenByReceiver == nil {
-		c.filesWrittenByReceiver = make(map[int]struct{})
-	}
-	c.filesWrittenByReceiver[index] = struct{}{}
-}
-
+// In particular, --stdout cleanup must never remove a skipped or unchanged file.
 func (c *Client) receiverWroteFile(index int) bool {
-	if index < 0 || index >= len(c.FilesToTransfer) {
-		return false
-	}
-	_, wrote := c.filesWrittenByReceiver[index]
-	return wrote
+	return index >= 0 && index < len(c.FilesToTransfer) && c.FilesToTransfer[index].written
 }
 
-var receiveFileHash = utils.HashFileCtx
+var receiveFileHash = utils.HashOpenFileCtx
 var receiveOverwriteInput = utils.GetInputContext
 
-func askReceiveOverwrite(ctx context.Context, fileInfo FileInfo, resumable bool) (bool, error) {
+// hashReceiveFile hashes name, a path in the receive folder, through the
+// receive root, so it reads the same file croc writes even if the folder is
+// replaced on disk.
+func (c *Client) hashReceiveFile(ctx context.Context, name string, algorithm string, hash func(context.Context, *os.File, string, ...bool) ([]byte, error)) ([]byte, error) {
+	root, err := c.receiveFilesystem()
+	if err != nil {
+		return nil, err
+	}
+	f, err := root.Open(name)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	return hash(ctx, f, algorithm, !c.Options.SendingText)
+}
+
+func (c *Client) askReceiveOverwrite(ctx context.Context, root *receivefs.Root, fileInfo FileInfo, resumable bool) (bool, error) {
 	action := "Overwrite"
 	promptDetail := ""
 	promptSpacing := " "
 	if resumable {
-		missingRanges := utils.MissingChunks(
-			path.Join(fileInfo.FolderRemote, fileInfo.Name),
-			fileInfo.Size,
-			models.TCP_BUFFER_SIZE/2,
-		)
+		var missingRanges []int64 // nil counts every chunk as missing, as for a file that cannot be opened
+		if existing, err := root.Open(path.Join(fileInfo.FolderRemote, fileInfo.Name)); err == nil {
+			missingRanges = utils.MissingChunksFile(existing, fileInfo.Size, models.TCP_BUFFER_SIZE/2)
+			existing.Close()
+		}
 		missingBytes := utils.ChunkRangesBytes(
 			missingRanges,
 			fileInfo.Size,
@@ -3339,7 +3648,13 @@ func askReceiveOverwrite(ctx context.Context, fileInfo FileInfo, resumable bool)
 		styledChoice,
 		promptSpacing,
 	)
-	choice, inputErr := receiveOverwriteInput(ctx, "")
+	read := receiveOverwriteInput
+	if c.Options.Prompt != nil {
+		read = func(ctx context.Context, _ string) (string, error) {
+			return c.answer(ctx, Question{Kind: QuestionOverwrite, Name: destination, Required: true})
+		}
+	}
+	choice, inputErr := read(ctx, "")
 	if errors.Is(inputErr, context.Canceled) || errors.Is(inputErr, context.DeadlineExceeded) {
 		return false, inputErr
 	}
@@ -3353,127 +3668,57 @@ func askReceiveOverwrite(ctx context.Context, fileInfo FileInfo, resumable bool)
 
 func (c *Client) updateIfRecipientHasFileInfo() (err error) {
 	state := c.lifecycleSnapshot()
+	if c.bundleState().lifecycle.ActiveID != 0 {
+		return nil
+	}
 	if c.Options.IsSender || !state.FileInfoTransferred || state.RecipientRequested {
 		return
 	}
-	// find the next file to transfer and send that number
-	// if the files are the same size, then look for missing chunks
-	finished := true
-	root, err := c.receiveFilesystem()
-	if err != nil {
-		return err
+	if c.bundleSessionEligible() {
+		return c.requestNextBundleUnit()
 	}
-	for i, fileInfo := range c.FilesToTransfer {
-		if _, ok := c.FilesHasFinished[i]; ok {
+	for i, file := range c.FilesToTransfer {
+		if i < c.FilesToTransferCurrentNum {
 			continue
 		}
-		if i < c.FilesToTransferCurrentNum || fileInfo.declined {
-			continue
+		decision, err := c.preflightReceiveFile(i)
+		if err != nil {
+			return err
 		}
-		if c.progressiveHashActive() && !fileInfo.Prepared {
-			log.Debugf("waiting for file %d preparation", i)
+		if decision.pending {
 			return nil
 		}
-		log.Debugf("checking %+v", fileInfo)
-		destination := path.Join(fileInfo.FolderRemote, fileInfo.Name)
-		recipientFileInfo, errRecipientFile := root.Lstat(destination)
-		if errRecipientFile != nil && !os.IsNotExist(errRecipientFile) {
-			return errRecipientFile
+		if !decision.requested {
+			continue
 		}
-		destinationExists := errRecipientFile == nil
-		var fileHash []byte
-		if destinationExists && fileInfo.Size > 0 && fileInfo.Symlink == "" && recipientFileInfo.Mode().IsRegular() && recipientFileInfo.Size() == fileInfo.Size {
-			// the file exists, but is same size, so hash it
-			fileHash, err = receiveFileHash(c.clientContext(), destination, c.Options.HashAlgorithm, !c.Options.SendingText)
-			if err != nil {
-				return fmt.Errorf("hash existing destination %q: %w", destination, err)
+		file = c.FilesToTransfer[i]
+		if file.Size == 0 || file.Symlink != "" {
+			if err := c.createEmptyFileAndFinish(file, i); err != nil {
+				return err
 			}
-		}
-		hashesEqual := destinationExists && fileInfo.Size > 0 && fileInfo.Symlink == "" &&
-			recipientFileInfo.Mode().IsRegular() && recipientFileInfo.Size() == fileInfo.Size &&
-			bytes.Equal(fileHash, fileInfo.Hash)
-		if hashesEqual && c.progressiveHashActive() {
-			known, exactMatch, pending := c.exactHashDecision(i)
-			switch {
-			case known:
-				hashesEqual = exactMatch
-				if !exactMatch {
-					fileHash = nil
-				}
-			case pending:
-				return nil
-			default:
-				if err := c.beginExactHash(i, path.Join(fileInfo.FolderRemote, fileInfo.Name)); err != nil {
-					return err
-				}
-				return nil
-			}
-		}
-		log.Debugf("%s %+x %+x", fileInfo.Name, fileHash, fileInfo.Hash)
-		if !hashesEqual {
-			log.Debugf("hashed %s to %x using %s", fileInfo.Name, fileHash, c.Options.HashAlgorithm)
-			log.Debugf("hashes are not equal %x != %x", fileHash, fileInfo.Hash)
-			// The croc-stdin- exemption is reserved for validated text transfers,
-			// whose destination names are generated by the receiver.
-			isTextArtifact := c.Options.SendingText && strings.HasPrefix(path.Base(fileInfo.Name), "croc-stdin-")
-			if destinationExists && !isTextArtifact && c.Options.Rename {
-				newName := utils.UnusedFilename(fileInfo.FolderRemote, fileInfo.Name)
-				output, colorEnabled := termui.Output(os.Stderr)
-				fmt.Fprintf(output, "Receiving %s as %s\n", quotedFilename(fileInfo.Name, colorEnabled), quotedFilename(newName, colorEnabled))
-				c.FilesToTransfer[i].Name = newName
-				fileInfo.Name = newName
-				destinationExists = false
-			}
-			if destinationExists && !c.Options.Overwrite && !c.Options.Rename && !isTextArtifact {
-				resumable := fileInfo.Size > 0 && fileInfo.Symlink == "" && recipientFileInfo.Mode().IsRegular()
-				overwrite, promptErr := askReceiveOverwrite(c.clientContext(), fileInfo, resumable)
-				if promptErr != nil {
-					return promptErr
-				}
-				if !overwrite {
-					c.FilesToTransfer[i].declined = true
-					continue
-				}
-			}
-			if fileInfo.Size == 0 || fileInfo.Symlink != "" {
-				err = c.createEmptyFileAndFinish(fileInfo, i)
-				if err != nil {
-					return err
-				}
-				c.numberOfTransferredFiles++
-				continue
-			}
-		} else {
-			log.Debugf("hashes are equal %x == %x", fileHash, fileInfo.Hash)
-			c.numberOfUnchangedFiles++
-
-			if !fileInfo.ModTime.IsZero() {
-				if err := root.Chtimes(path.Join(fileInfo.FolderRemote, fileInfo.Name), fileInfo.ModTime, fileInfo.ModTime); err != nil {
-					log.Warnf("chtimes %v: %v", fileInfo.ModTime, err)
-				} else {
-					log.Debugf("chtimes %v", fileInfo.ModTime)
-				}
-			}
-		}
-		if !hashesEqual {
-			finished = false
-			c.FilesToTransferCurrentNum = i
+			c.FilesHasFinished[i] = struct{}{}
 			c.numberOfTransferredFiles++
-			newFolder, _ := filepath.Split(fileInfo.FolderRemote)
-			if newFolder != c.LastFolder && len(c.FilesToTransfer) > 0 && !c.Options.SendingText && newFolder != "./" {
-				output, colorEnabled := termui.Output(os.Stderr)
-				fmt.Fprintf(output, "\r%s\n", termui.Filename(newFolder, colorEnabled))
-			}
-			c.LastFolder = newFolder
-			break
+			continue
 		}
+		c.FilesToTransferCurrentNum = i
+		c.numberOfTransferredFiles++
+		folder, _ := filepath.Split(file.FolderRemote)
+		if folder != c.LastFolder && !c.Options.SendingText && folder != "./" {
+			output, color := termui.Output(os.Stderr)
+			fmt.Fprintf(output, "\r%s\n", termui.Filename(folder, color))
+		}
+		c.LastFolder = folder
+		return c.recipientGetFileReady(false)
 	}
-	c.recipientGetFileReady(finished)
-	return
+	return c.recipientGetFileReady(true)
 }
 
 func (c *Client) fmtPrintUpdate() {
 	c.finishedNum++
+	if display := c.progressDisplaySnapshot(); display != nil {
+		display.completeFile(c.finishedNum)
+		return
+	}
 	if c.TotalNumberOfContents > 1 {
 		output, colorEnabled := termui.Output(os.Stderr)
 		fmt.Fprintln(output, termui.Success(fmt.Sprintf(" %d/%d", c.finishedNum, c.TotalNumberOfContents), colorEnabled))
@@ -3497,30 +3742,15 @@ func (c *Client) updateState(attempt *transferAttemptState) (err error) {
 	if c.Options.IsSender && state.RecipientRequested && !state.FileTransferred {
 		log.Debug("start sending data!")
 
-		if !c.firstSend {
-			output, _ := termui.Output(os.Stderr)
-			fmt.Fprintf(output, "\nSending (%s)\n", c.transferDirection())
-			c.firstSend = true
-			// if there are empty files, show them as already have been transferred now
-			for i := range c.FilesToTransfer {
-				if c.FilesToTransfer[i].Size == 0 {
-					// setup the progressbar and takedown the progress bar for empty files
-					description := fmt.Sprintf("%-*s", c.longestFilename, c.FilesToTransfer[i].Name)
-					if len(c.FilesToTransfer) == 1 {
-						description = c.FilesToTransfer[i].Name
-						// description = ""
-					}
+		c.startSendProgress()
 
-					c.setProgressBar(c.newProgressBar(1, formatDescription(description), 0))
-					c.finishProgress()
-				}
-			}
-		}
 		c.updateLifecycle(func(state *transferLifecycle) { state.FileTransferred = true })
 		c.markTransferStarted()
 		// setup the progressbar
 		c.setBar()
+		c.mutex.Lock()
 		c.TotalSent = 0
+		c.mutex.Unlock()
 		c.CurrentFileIsClosed = false
 		log.Debug("beginning sending comms")
 		pathToFile := path.Join(
@@ -3609,6 +3839,21 @@ func (c *Client) receiveData(i int, dataConn *comm.Comm, attempt *transferAttemp
 			return
 		}
 		c.markStartup("first-decrypted-data-byte")
+		if unit := attempt.bundles.receive.Load(); unit != nil {
+			if unit.compressed {
+				data, err = compress.DecompressTo(decompressedBuffer, data, maxDecompressedChunkSize)
+				if err != nil {
+					attempt.report(err)
+					return
+				}
+				decompressedBuffer = data
+			}
+			if err = unit.accept(data, attempt); err != nil {
+				attempt.report(err)
+				return
+			}
+			continue
+		}
 		if c.currentFileUsesCompression() {
 			data, err = compress.DecompressTo(decompressedBuffer, data, maxDecompressedChunkSize)
 			if err != nil {
@@ -3763,6 +4008,9 @@ func (c *Client) sendData(i int, dataConn *comm.Comm, fread *os.File, queue *req
 			log.Tracef("stopping send %d: %v", i, err)
 			return
 		}
+		if attempt.ctx != nil && attempt.ctx.Err() != nil {
+			return
+		}
 		readingPos, ok := queue.claim()
 		if !ok {
 			return
@@ -3770,6 +4018,9 @@ func (c *Client) sendData(i int, dataConn *comm.Comm, fread *os.File, queue *req
 
 		n, errRead := fread.ReadAt(payload[8:], readingPos)
 		if n == 0 {
+			if attempt.ctx != nil && attempt.ctx.Err() != nil {
+				return
+			}
 			if errRead == nil {
 				errRead = io.ErrUnexpectedEOF
 			}
@@ -3786,6 +4037,10 @@ func (c *Client) sendData(i int, dataConn *comm.Comm, fread *os.File, queue *req
 				r.Cancel()
 				timer.Stop()
 				return
+			case <-attempt.contextDone():
+				r.Cancel()
+				timer.Stop()
+				return
 			}
 		}
 		if n > 0 {
@@ -3793,7 +4048,7 @@ func (c *Client) sendData(i int, dataConn *comm.Comm, fread *os.File, queue *req
 			plain := payload[:8+n]
 			var dataToSend []byte
 			var err error
-			if c.currentFileUsesCompression() {
+			if queue.compressed {
 				compressedBuffer = compress.CompressTo(compressedBuffer, plain)
 				dataToSend, err = crypt.EncryptAEADTo(encryptedBuffer, compressedBuffer, c.dataAEAD)
 			} else {
@@ -3810,7 +4065,11 @@ func (c *Client) sendData(i int, dataConn *comm.Comm, fread *os.File, queue *req
 				}
 				return
 			}
-			c.addProgress(int64(n))
+			if queue.progress != nil {
+				queue.progress(readingPos, n)
+			} else {
+				c.addProgress(int64(n))
+			}
 			c.mutex.Lock()
 			c.TotalSent += int64(n)
 			c.mutex.Unlock()
@@ -3818,6 +4077,9 @@ func (c *Client) sendData(i int, dataConn *comm.Comm, fread *os.File, queue *req
 		}
 
 		if errRead != nil {
+			if attempt.ctx != nil && attempt.ctx.Err() != nil {
+				return
+			}
 			if errRead == io.EOF {
 				break
 			}
@@ -3887,4 +4149,28 @@ func copyToClipboard(str string, quiet bool, extendedClipboard bool) bool {
 // CopyToClipboard copies a croc share value using the platform clipboard helper.
 func CopyToClipboard(value string, quiet bool, extended bool) {
 	copyToClipboard(value, quiet, extended)
+}
+
+// parseUploadLimit parses a --throttleUpload value such as "500k" into bytes
+// per second. The optional suffix k, m or g (any case) multiplies by 1024,
+// 1024^2 or 1024^3.
+func parseUploadLimit(value string) (int64, error) {
+	number := value
+	multiplier := int64(1)
+	switch value[len(value)-1] {
+	case 'k', 'K':
+		multiplier = 1024
+	case 'm', 'M':
+		multiplier = 1024 * 1024
+	case 'g', 'G':
+		multiplier = 1024 * 1024 * 1024
+	}
+	if multiplier != 1 {
+		number = value[:len(value)-1]
+	}
+	limit, err := strconv.ParseInt(number, 10, 64)
+	if err != nil || limit <= 0 || limit > math.MaxInt64/multiplier {
+		return 0, fmt.Errorf("invalid upload limit %q: use a positive whole number with an optional k, m or g suffix, e.g. 500k", value)
+	}
+	return limit * multiplier, nil
 }

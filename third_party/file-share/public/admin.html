@@ -52,9 +52,17 @@
         </div>
       </section>
 
-      <section class="panel list-panel">
+      <nav id="contentTabs" class="content-tabs" role="tablist" aria-label="共享内容">
+        <button class="content-tab active" type="button" role="tab" aria-selected="true" data-content-view="items" data-i18n="sharedList">共享列表</button>
+        <button class="content-tab" type="button" role="tab" aria-selected="false" data-content-view="directories" data-i18n="sharedDirectories">目录共享</button>
+      </nav>
+
+      <section id="itemsPanel" class="panel list-panel content-view-panel">
         <div class="section-head">
-          <h2 data-i18n="sharedList">共享列表</h2>
+          <div class="section-title-group">
+            <h2 data-i18n="sharedList">共享列表</h2>
+            <button id="clearItemsButton" class="clear-list-link" type="button" data-open="clearItemsDialog" data-i18n="clearSharedList" hidden>清空列表</button>
+          </div>
           <div class="list-actions">
             <span id="status" data-i18n="connecting">连接中</span>
             <button class="header-button text-action" data-open="textDialog" data-i18n="publishText">📝 发布文本</button>
@@ -62,6 +70,33 @@
           </div>
         </div>
         <div id="items" class="items"></div>
+      </section>
+
+      <section id="directoriesPanel" class="panel list-panel content-view-panel directory-panel" hidden>
+        <div class="section-head directory-section-head">
+          <div>
+            <h2 data-i18n="sharedDirectories">共享目录</h2>
+            <p class="directory-description" data-i18n="directoryDescription">目录只登记本机路径，文件不会复制到应用目录。Web 端可以浏览和上传到当前目录。</p>
+          </div>
+          <button id="addDirectoryButton" class="header-button directory-action" type="button" data-i18n="addDirectory">📁 添加目录</button>
+        </div>
+        <div class="directory-security-note" role="note">
+          <strong>⚠</strong>
+          <span data-i18n="directorySecurityWarning">共享目录会对同一局域网内的访问者开放，请只共享可信目录。请妥善管理共享范围与访问密码，因使用本功能导致的文件泄露或数据损失均与本软件无关。</span>
+        </div>
+        <form id="directoryPasswordForm" class="directory-password-bar">
+          <div class="directory-password-meta">
+            <strong data-i18n="directoryPasswordTitle">访问密码</strong>
+            <span id="directoryPasswordStatus" class="directory-password-status" data-i18n="directoryPasswordUnset">未设置（Web 端可直接浏览）</span>
+          </div>
+          <div class="directory-password-controls">
+            <input id="directoryPasswordInput" type="password" autocomplete="new-password" placeholder="输入目录访问密码" data-i18n-placeholder="directoryPasswordPlaceholder">
+            <button id="directoryPasswordSave" type="submit" class="secondary" data-i18n="directoryPasswordSave">保存密码</button>
+            <button id="directoryPasswordClear" type="button" class="secondary" hidden data-i18n="directoryPasswordClear">清除密码</button>
+          </div>
+        </form>
+        <div id="adminDirectories" class="directory-list"></div>
+        <div id="directoryEmpty" class="directory-empty" hidden data-i18n="directoryEmpty">暂无共享目录</div>
       </section>
     </main>
 
@@ -83,6 +118,22 @@
         <p data-i18n="usage3">3. 发布文本或共享文件即可分享</p>
         <p data-i18n="usage4">4. 客户端可下载或复制共享内容</p>
       </div>
+    </dialog>
+
+    <dialog id="textPreviewDialog" class="modal text-preview-modal" aria-labelledby="textPreviewTitle">
+      <form method="dialog" class="modal-shell">
+        <div class="modal-head">
+          <h2 id="textPreviewTitle" data-i18n="textPreviewTitle">共享文本</h2>
+          <button class="icon-button" value="cancel" aria-label="关闭" data-i18n-aria-label="close">×</button>
+        </div>
+      </form>
+      <form id="textPreviewForm" class="modal-body text-editor-body">
+        <textarea id="textPreviewContent" class="text-preview-editor" rows="12" aria-labelledby="textPreviewTitle" required></textarea>
+        <p id="textPreviewError" class="text-preview-error" role="alert" hidden></p>
+        <div class="text-preview-footer">
+          <button id="saveTextChanges" type="submit" data-i18n="saveTextChanges" disabled>保存修改</button>
+        </div>
+      </form>
     </dialog>
 
     <dialog id="textDialog" class="modal" data-focus="#textContent">
@@ -135,7 +186,24 @@
       </div>
     </dialog>
 
+    <dialog id="clearItemsDialog" class="modal clear-items-modal" aria-labelledby="clearItemsDialogTitle">
+      <form method="dialog" class="modal-shell">
+        <div class="modal-head">
+          <h2 id="clearItemsDialogTitle" data-i18n="clearSharedListTitle">清空共享列表</h2>
+          <button class="icon-button" value="cancel" aria-label="关闭" data-i18n-aria-label="close">×</button>
+        </div>
+      </form>
+      <div class="modal-body clear-items-body">
+        <p data-i18n="clearSharedListConfirm">确定清空共享列表中的全部文件和文本吗？此操作仅取消分享，不会删除本机磁盘文件，也不会影响目录共享。</p>
+        <div class="clear-items-actions">
+          <button id="cancelClearItems" type="button" class="secondary" data-i18n="cancel">取消</button>
+          <button id="confirmClearItems" type="button" class="danger" data-i18n="clearSharedListSubmit">确认清空</button>
+        </div>
+      </div>
+    </dialog>
+
     <script src="/app-utils.js"></script>
+    <script src="/directory-explorer.js"></script>
     <script src="/app-core.js"></script>
     <script src="/app.js"></script>
   </body>

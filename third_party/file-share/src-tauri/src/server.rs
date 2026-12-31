@@ -9,13 +9,13 @@ use std::{
 use async_stream::stream;
 use axum::{
     body::{Body, Bytes},
-    extract::{DefaultBodyLimit, Multipart, Path as AxumPath, State},
+    extract::{DefaultBodyLimit, Multipart, Path as AxumPath, Query, State},
     http::{
         header::{
             ACCEPT_RANGES, CONTENT_DISPOSITION, CONTENT_LENGTH, CONTENT_RANGE,
             CONTENT_TYPE, RANGE,
         },
-        HeaderMap, HeaderValue, StatusCode,
+        HeaderMap, HeaderValue, Method, StatusCode, Uri,
     },
     response::{sse::KeepAlive, IntoResponse, Response, Sse},
     routing::{get, post},
@@ -37,6 +37,9 @@ use windows_sys::Win32::Storage::FileSystem::{
 };
 
 use crate::assets;
+use crate::directories::{
+    AdminDirectory, DirectoryError, DirectoryEvent, DirectoryManager, PublicDirectory,
+};
 use crate::downloads::{
     broadcast_download_events, download_snapshot, mark_download_started, record_download_bytes,
     update_download_speeds, DownloadProgress, DownloadPublicItem, DownloadSession,
@@ -60,6 +63,7 @@ pub(crate) struct AppState {
     share_stopped: watch::Sender<bool>,
     pub(crate) download_events: broadcast::Sender<Vec<DownloadPublicItem>>,
     pub(crate) downloads: Arc<Mutex<HashMap<String, DownloadProgress>>>,
+    pub(crate) directories: DirectoryManager,
 }
 
 #[derive(Debug, Serialize, Clone)]
@@ -167,6 +171,11 @@ struct TextPayload {
     content: String,
 }
 
+#[derive(Deserialize)]
+struct DirectoryPathQuery {
+    path: Option<String>,
+}
+
 struct PendingUpload {
     temp_path: PathBuf,
     final_path: Option<PathBuf>,
@@ -227,6 +236,22 @@ impl AppError {
     fn not_found(message: impl Into<String>) -> Self {
         Self {
             status: StatusCode::NOT_FOUND,
+            message: message.into(),
+            headers: HeaderMap::new(),
+        }
+    }
+
+    fn forbidden(message: impl Into<String>) -> Self {
+        Self {
+            status: StatusCode::FORBIDDEN,
+            message: message.into(),
+            headers: HeaderMap::new(),
+        }
+    }
+
+    fn unauthorized(message: impl Into<String>) -> Self {
+        Self {
+            status: StatusCode::UNAUTHORIZED,
             message: message.into(),
             headers: HeaderMap::new(),
         }
@@ -300,6 +325,9 @@ pub async fn start(options: StartOptions) -> Result<ServerInfo, String> {
         .await
         .map_err(|error| error.to_string())?;
     let upload_temp_dir = create_upload_temp_dir(&data_dir).map_err(|error| error.to_string())?;
+    let directories = DirectoryManager::load(&data_dir)
+        .await
+        .map_err(|error| error.to_string())?;
 
     let mut lan_addresses = lan_ipv4_addresses();
     if !bind.is_unspecified() {
@@ -330,6 +358,7 @@ pub async fn start(options: StartOptions) -> Result<ServerInfo, String> {
         share_stopped: watch::channel(false).0,
         download_events: download_events_sender,
         downloads: Arc::new(Mutex::new(HashMap::new())),
+        directories,
     };
     let (download_shutdown_tx, mut download_shutdown_rx) = oneshot::channel::<()>();
     let download_state = state.clone();
@@ -390,9 +419,19 @@ fn core_router(state: AppState) -> Router {
         .route("/app.js", get(assets::app_js))
         .route("/app-core.js", get(assets::app_core_js))
         .route("/app-utils.js", get(assets::app_utils_js))
+        .route("/directory-explorer.js", get(assets::directory_explorer_js))
         .route("/i18n.js", get(assets::i18n_js))
         .route("/styles.css", get(assets::styles_css))
         .route("/api/items", get(items))
+        .route("/api/directories/access-info", get(directory_access_info))
+        .route("/api/directories", get(directory_roots))
+        .route("/api/directories/:id/entries", get(directory_entries))
+        .route("/api/directories/:id/download", get(download_directory))
+        .route("/api/directories/:id/events", get(directory_events))
+        .route(
+            "/api/directories/:id/upload",
+            post(directory_upload).layer(DefaultBodyLimit::max(MAX_UPLOAD_BYTES)),
+        )
         .route("/api/share-info", get(share_info))
         .route("/api/events", get(sse_events))
         .route("/api/download-events", get(download_events))
@@ -467,6 +506,52 @@ pub async fn add_admin_local_files(paths: Vec<PathBuf>) -> Result<usize, String>
         .map_err(|error| error.message)
 }
 
+pub async fn list_admin_directories() -> Result<Vec<AdminDirectory>, String> {
+    Ok(running_state().await?.directories.list_admin().await)
+}
+
+pub async fn admin_directory_access() -> Result<crate::directories::DirectoryAccessInfo, String> {
+    Ok(running_state().await?.directories.access_info().await)
+}
+
+pub async fn set_admin_directory_password(
+    password: Option<String>,
+) -> Result<crate::directories::DirectoryAccessInfo, String> {
+    running_state()
+        .await?
+        .directories
+        .set_password(password)
+        .await
+        .map_err(|error| error.message)
+}
+
+pub async fn add_admin_directory(path: PathBuf) -> Result<PublicDirectory, String> {
+    running_state()
+        .await?
+        .directories
+        .add(path)
+        .await
+        .map_err(|error| error.message)
+}
+
+pub async fn remove_admin_directory(id: &str) -> Result<(), String> {
+    running_state()
+        .await?
+        .directories
+        .remove(id)
+        .await
+        .map_err(|error| error.message)
+}
+
+pub async fn admin_directory_path(id: &str) -> Result<PathBuf, String> {
+    running_state()
+        .await?
+        .directories
+        .path(id)
+        .await
+        .map_err(|error| error.message)
+}
+
 pub async fn add_admin_text(content: String) -> Result<(), String> {
     let state = running_state().await?;
     add_text_item(&state, content, "admin")
@@ -478,6 +563,19 @@ pub async fn add_admin_text(content: String) -> Result<(), String> {
 pub async fn remove_admin_item(id: String) -> Result<(), String> {
     let state = running_state().await?;
     remove_item(&state, &id)
+        .await
+        .map_err(|error| error.message)
+}
+
+/// 清空共享列表中的所有文件和文本条目（仅移出共享列表，不删除本机磁盘文件）。
+pub async fn clear_admin_items() -> Result<usize, String> {
+    let state = running_state().await?;
+    clear_items(&state).await.map_err(|error| error.message)
+}
+
+pub async fn update_admin_text(id: String, content: String) -> Result<(), String> {
+    let state = running_state().await?;
+    update_text_item(&state, &id, content)
         .await
         .map_err(|error| error.message)
 }
@@ -538,6 +636,314 @@ async fn items(State(state): State<AppState>) -> AppResult<Json<Vec<PublicItem>>
     Ok(Json(public_items(&read_items(&state).await?)))
 }
 
+async fn directory_access_info(
+    State(state): State<AppState>,
+) -> AppResult<Json<crate::directories::DirectoryAccessInfo>> {
+    Ok(Json(state.directories.access_info().await))
+}
+
+fn query_value(uri: &Uri, key: &str) -> Option<String> {
+    uri.query()?.split('&').find_map(|part| {
+        let (name, value) = part.split_once('=')?;
+        if name != key {
+            return None;
+        }
+        urlencoding::decode(value).ok().map(|value| value.into_owned())
+    })
+}
+
+fn canonical_target(uri: &Uri) -> String {
+    let Some(query) = uri.query() else {
+        return uri.path().to_string();
+    };
+    let filtered = query
+        .split('&')
+        .filter(|part| !part.starts_with("nonce=") && !part.starts_with("signature="))
+        .collect::<Vec<_>>();
+    if filtered.is_empty() {
+        uri.path().to_string()
+    } else {
+        format!("{}?{}", uri.path(), filtered.join("&"))
+    }
+}
+
+async fn authorize_directory_request(
+    state: &AppState,
+    headers: &HeaderMap,
+    method: &Method,
+    uri: &Uri,
+) -> AppResult<()> {
+    let nonce = headers
+        .get("x-directory-nonce")
+        .and_then(|value| value.to_str().ok())
+        .map(ToOwned::to_owned)
+        .or_else(|| query_value(uri, "nonce"))
+        .unwrap_or_default();
+    let signature = headers
+        .get("x-directory-signature")
+        .and_then(|value| value.to_str().ok())
+        .map(ToOwned::to_owned)
+        .or_else(|| query_value(uri, "signature"))
+        .unwrap_or_default();
+    state
+        .directories
+        .verify_request(method.as_str(), &canonical_target(uri), &nonce, &signature)
+        .await
+        .map_err(directory_error)
+}
+
+async fn directory_roots(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    method: Method,
+    uri: Uri,
+) -> AppResult<Json<Vec<PublicDirectory>>> {
+    authorize_directory_request(&state, &headers, &method, &uri).await?;
+    Ok(Json(state.directories.list().await))
+}
+
+async fn directory_entries(
+    State(state): State<AppState>,
+    AxumPath(id): AxumPath<String>,
+    Query(query): Query<DirectoryPathQuery>,
+    headers: HeaderMap,
+    method: Method,
+    uri: Uri,
+) -> AppResult<Json<crate::directories::DirectoryListing>> {
+    authorize_directory_request(&state, &headers, &method, &uri).await?;
+    state
+        .directories
+        .list_entries(&id, query.path.as_deref().unwrap_or(""))
+        .await
+        .map(Json)
+        .map_err(directory_error)
+}
+
+async fn download_directory(
+    State(state): State<AppState>,
+    AxumPath(id): AxumPath<String>,
+    Query(query): Query<DirectoryPathQuery>,
+    headers: HeaderMap,
+    method: Method,
+    uri: Uri,
+) -> AppResult<Response> {
+    authorize_directory_request(&state, &headers, &method, &uri).await?;
+    let resolved = state
+        .directories
+        .resolve(&id, query.path.as_deref().unwrap_or(""))
+        .await
+        .map_err(directory_error)?;
+    let mut file = File::open(&resolved.absolute)
+        .await
+        .map_err(|error| directory_error(DirectoryError::from_io(error, "文件")))?;
+    let metadata = file.metadata().await.map_err(AppError::from)?;
+    if !metadata.is_file() {
+        return Err(AppError::bad_request("目录不能下载"));
+    }
+    let file_size = metadata.len();
+    let name = resolved
+        .absolute
+        .file_name()
+        .and_then(|value| value.to_str())
+        .unwrap_or("download")
+        .to_string();
+    let range = parse_range_header(headers.get(RANGE), file_size)?;
+    let mut response_headers = HeaderMap::new();
+    response_headers.insert(ACCEPT_RANGES, HeaderValue::from_static("bytes"));
+    response_headers.insert(
+        CONTENT_TYPE,
+        HeaderValue::from_str(
+            mime_guess::from_path(&resolved.absolute)
+                .first_raw()
+                .unwrap_or("application/octet-stream"),
+        )
+        .unwrap_or_else(|_| HeaderValue::from_static("application/octet-stream")),
+    );
+    response_headers.insert(
+        CONTENT_DISPOSITION,
+        HeaderValue::from_str(&format!(
+            "attachment; filename=\"{}\"; filename*=UTF-8''{}",
+            ascii_fallback_name(&name),
+            urlencoding::encode(&name)
+        ))
+        .unwrap(),
+    );
+
+    if let Some((start, end)) = range {
+        let length = end - start + 1;
+        file.seek(std::io::SeekFrom::Start(start)).await?;
+        response_headers.insert(CONTENT_LENGTH, HeaderValue::from_str(&length.to_string()).unwrap());
+        response_headers.insert(
+            CONTENT_RANGE,
+            HeaderValue::from_str(&format!("bytes {start}-{end}/{file_size}")).unwrap(),
+        );
+        let stream = stream! {
+            let mut reader = file.take(length);
+            let mut buffer = vec![0u8; DOWNLOAD_BUFFER_BYTES];
+            loop {
+                let read = match reader.read(&mut buffer).await {
+                    Ok(read) => read,
+                    Err(error) => {
+                        yield Err::<Bytes, std::io::Error>(error);
+                        break;
+                    }
+                };
+                if read == 0 { break; }
+                yield Ok::<Bytes, std::io::Error>(Bytes::copy_from_slice(&buffer[..read]));
+            }
+        };
+        return Ok((StatusCode::PARTIAL_CONTENT, response_headers, Body::from_stream(stream)).into_response());
+    }
+
+    response_headers.insert(CONTENT_LENGTH, HeaderValue::from_str(&file_size.to_string()).unwrap());
+    let stream = stream! {
+        let mut reader = file;
+        let mut buffer = vec![0u8; DOWNLOAD_BUFFER_BYTES];
+        loop {
+            let read = match reader.read(&mut buffer).await {
+                Ok(read) => read,
+                Err(error) => {
+                    yield Err::<Bytes, std::io::Error>(error);
+                    break;
+                }
+            };
+            if read == 0 { break; }
+            yield Ok::<Bytes, std::io::Error>(Bytes::copy_from_slice(&buffer[..read]));
+        }
+    };
+    Ok((response_headers, Body::from_stream(stream)).into_response())
+}
+
+async fn directory_upload(
+    State(state): State<AppState>,
+    AxumPath(id): AxumPath<String>,
+    Query(query): Query<DirectoryPathQuery>,
+    headers: HeaderMap,
+    method: Method,
+    uri: Uri,
+    mut multipart: Multipart,
+) -> AppResult<Json<crate::directories::DirectoryListing>> {
+    authorize_directory_request(&state, &headers, &method, &uri).await?;
+    let relative_path = query.path.as_deref().unwrap_or("");
+    let resolved = state
+        .directories
+        .resolve(&id, relative_path)
+        .await
+        .map_err(directory_error)?;
+    let metadata = fs::metadata(&resolved.absolute).await.map_err(AppError::from)?;
+    if !metadata.is_dir() {
+        return Err(AppError::bad_request("当前路径不是目录"));
+    }
+
+    let mut pending_uploads = Vec::new();
+    while let Some(field) = multipart.next_field().await? {
+        if field.name().unwrap_or_default() != "file" {
+            continue;
+        }
+        let filename = field
+            .file_name()
+            .map(safe_name)
+            .unwrap_or_else(|| "file".to_string());
+        let upload = create_upload_temp_file(state.upload_temp_dir.path()).await?;
+        let mut pending = PendingUpload::new(upload.0);
+        let mut file = upload.1;
+        let mut field = field;
+        let mut size = 0_u64;
+        while let Some(chunk) = field.chunk().await? {
+            size += chunk.len() as u64;
+            file.write_all(&chunk).await?;
+        }
+        file.flush().await?;
+        file.sync_all().await?;
+        drop(file);
+
+        if size == 0 {
+            continue;
+        }
+
+        let stored = persist_upload_without_overwrite(
+            &pending.temp_path,
+            &resolved.absolute,
+            &filename,
+        )
+        .await?;
+        pending.final_path = Some(stored);
+        fs::remove_file(&pending.temp_path).await?;
+        pending.temp_path = PathBuf::new();
+        pending_uploads.push(pending);
+    }
+
+    if pending_uploads.is_empty() {
+        return Err(AppError::bad_request(tr("please_select_file", &[])));
+    }
+    for pending in &mut pending_uploads {
+        pending.commit();
+    }
+
+    state
+        .directories
+        .list_entries(&id, relative_path)
+        .await
+        .map(Json)
+        .map_err(directory_error)
+}
+
+async fn directory_events(
+    State(state): State<AppState>,
+    AxumPath(id): AxumPath<String>,
+    Query(query): Query<DirectoryPathQuery>,
+    headers: HeaderMap,
+    method: Method,
+    uri: Uri,
+) -> AppResult<
+    Sse<impl futures_core::Stream<Item = Result<axum::response::sse::Event, std::convert::Infallible>>>,
+> {
+    authorize_directory_request(&state, &headers, &method, &uri).await?;
+    let path = query.path.unwrap_or_default();
+    let mut stopped = state.share_stopped.subscribe();
+    let stream = stream! {
+        let mut last_snapshot: Option<String> = None;
+        let mut interval = tokio::time::interval(Duration::from_secs(1));
+        yield Ok(axum::response::sse::Event::default().data("{}"));
+        loop {
+            tokio::select! {
+                biased;
+                _ = stopped.changed() => {
+                    yield Ok(share_stopped_event());
+                    break;
+                }
+                _ = interval.tick() => {
+                    match state.directories.list_entries(&id, &path).await {
+                        Ok(listing) => {
+                            let snapshot = serde_json::to_string(&listing.entries).unwrap_or_default();
+                            if last_snapshot.as_ref() != Some(&snapshot) {
+                                last_snapshot = Some(snapshot);
+                                yield Ok(axum::response::sse::Event::default().data("{}"));
+                            }
+                        }
+                        Err(error) => {
+                            yield Ok(axum::response::sse::Event::default()
+                                .event("directory-error")
+                                .json_data(serde_json::json!({"error": error.message})).unwrap());
+                        }
+                    }
+                }
+            }
+        }
+    };
+    Ok(Sse::new(stream).keep_alive(KeepAlive::default()))
+}
+
+fn directory_error(error: DirectoryError) -> AppError {
+    match error.code {
+        "directory_unauthorized" => AppError::unauthorized(error.message),
+        "directory_not_found" => AppError::not_found(error.message),
+        "directory_permission_denied" => AppError::forbidden(error.message),
+        "directory_path_invalid" | "directory_not_a_folder" => AppError::bad_request(error.message),
+        _ => AppError::internal(error.message),
+    }
+}
+
 async fn share_info(State(state): State<AppState>) -> AppResult<Json<serde_json::Value>> {
     Ok(Json(serde_json::json!(state.info)))
 }
@@ -548,6 +954,7 @@ async fn sse_events(
     impl futures_core::Stream<Item = Result<axum::response::sse::Event, std::convert::Infallible>>,
 > {
     let mut receiver = state.events.subscribe();
+    let mut directory_receiver = state.directories.subscribe();
     let mut stopped = state.share_stopped.subscribe();
     let initial = public_items(&read_items(&state).await.unwrap_or_default());
     let stream = stream! {
@@ -558,21 +965,41 @@ async fn sse_events(
         }
         yield Ok(axum::response::sse::Event::default().json_data(initial).unwrap());
         loop {
-            let result = tokio::select! {
+            enum EventMessage {
+                Items(Result<Vec<PublicItem>, broadcast::error::RecvError>),
+                Directory(DirectoryEvent),
+            }
+            let message = tokio::select! {
                 biased;
                 _ = stopped.changed() => {
                     yield Ok(share_stopped_event());
                     break;
                 }
-                result = receiver.recv() => result,
+                result = receiver.recv() => EventMessage::Items(result),
+                result = directory_receiver.recv() => match result {
+                    Ok(event) => EventMessage::Directory(event),
+                    Err(broadcast::error::RecvError::Lagged(_)) => continue,
+                    Err(broadcast::error::RecvError::Closed) => continue,
+                },
             };
-            match result {
-                Ok(items) => yield Ok(axum::response::sse::Event::default().json_data(items).unwrap()),
-                Err(broadcast::error::RecvError::Lagged(_)) => {
-                    let snapshot = public_items(&read_items(&state).await.unwrap_or_default());
-                    yield Ok(axum::response::sse::Event::default().json_data(snapshot).unwrap());
+            match message {
+                EventMessage::Directory(event) => {
+                    yield Ok(axum::response::sse::Event::default()
+                        .event("directory-changed")
+                        .json_data(serde_json::json!({
+                            "directoryId": event.directory_id,
+                            "path": event.relative_path,
+                        }))
+                        .unwrap());
                 }
-                Err(broadcast::error::RecvError::Closed) => break,
+                EventMessage::Items(result) => match result {
+                    Ok(items) => yield Ok(axum::response::sse::Event::default().json_data(items).unwrap()),
+                    Err(broadcast::error::RecvError::Lagged(_)) => {
+                        let snapshot = public_items(&read_items(&state).await.unwrap_or_default());
+                        yield Ok(axum::response::sse::Event::default().json_data(snapshot).unwrap());
+                    }
+                    Err(broadcast::error::RecvError::Closed) => break,
+                }
             }
         }
     };
@@ -896,6 +1323,26 @@ async fn download(
     Ok((response_headers, Body::from_stream(stream)).into_response())
 }
 
+async fn update_text_item(state: &AppState, id: &str, content: String) -> AppResult<()> {
+    if content.trim().is_empty() {
+        return Err(AppError::bad_request(tr("empty_text", &[])));
+    }
+    let _guard = state.lock.lock().await;
+    let mut items = read_items_unlocked(state).await?;
+    let item = items.iter_mut().find(|entry| entry.id == id)
+        .ok_or_else(|| AppError::not_found(tr("item_missing", &[])))?;
+    if item.kind != "text" {
+        return Err(AppError::bad_request(tr("text_only_edit", &[])));
+    }
+    item.title = text_title(&content);
+    item.size = content.len() as u64;
+    item.content = Some(content);
+    item.updated_at = now();
+    write_items_unlocked(state, &items).await?;
+    let _ = state.events.send(public_items(&items));
+    Ok(())
+}
+
 async fn remove_item(state: &AppState, id: &str) -> AppResult<()> {
     let _guard = state.lock.lock().await;
     let mut items = read_items_unlocked(&state).await?;
@@ -907,6 +1354,20 @@ async fn remove_item(state: &AppState, id: &str) -> AppResult<()> {
     write_items_unlocked(&state, &items).await?;
     let _ = state.events.send(public_items(&items));
     Ok(())
+}
+
+/// 加锁原子清空共享列表并通过 SSE 广播空列表给所有已连接客户端；不会删除任何本机文件。
+async fn clear_items(state: &AppState) -> AppResult<usize> {
+    let _guard = state.lock.lock().await;
+    let items = read_items_unlocked(state).await?;
+    let removed_count = items.len();
+    if removed_count == 0 {
+        return Ok(0);
+    }
+    let empty: Vec<Item> = Vec::new();
+    write_items_unlocked(state, &empty).await?;
+    let _ = state.events.send(Vec::new());
+    Ok(removed_count)
 }
 
 async fn add_items(state: &AppState, mut new_items: Vec<Item>) -> AppResult<Vec<PublicItem>> {
@@ -1440,6 +1901,7 @@ mod tests {
             share_stopped: watch::channel(false).0,
             download_events,
             downloads: Arc::new(Mutex::new(HashMap::new())),
+            directories: DirectoryManager::empty_for_test(dir),
         }
     }
 
@@ -1495,6 +1957,42 @@ mod tests {
                 assert_eq!(response.headers()[ACCESS_CONTROL_ALLOW_ORIGIN], "*");
             }
         }
+    }
+
+    #[tokio::test]
+    async fn directory_configuration_changes_notify_existing_event_streams() {
+        let dir = test_dir("directory-config-events");
+        fs::create_dir_all(&dir).await.unwrap();
+        let shared = dir.join("shared");
+        fs::create_dir_all(&shared).await.unwrap();
+        let state = test_state(&dir);
+        let response = client_router(state.clone()).oneshot(
+            Request::builder().header("host", "127.0.0.1:5421")
+                    .header("authorization", format!("Bearer {}", state.access.token))
+                .uri("/api/events")
+                .body(Body::empty())
+                .unwrap(),
+        ).await.unwrap();
+        let mut stream = response.into_body().into_data_stream();
+        let initial = std::future::poll_fn(|cx| std::pin::Pin::new(&mut stream).poll_next(cx))
+            .await
+            .unwrap()
+            .unwrap();
+        assert!(String::from_utf8_lossy(&initial).contains("data: []"));
+
+        state.directories.add(shared).await.unwrap();
+        let next = tokio::time::timeout(Duration::from_secs(1), async {
+            loop {
+                let chunk = std::future::poll_fn(|cx| std::pin::Pin::new(&mut stream).poll_next(cx))
+                    .await
+                    .unwrap()
+                    .unwrap();
+                if String::from_utf8_lossy(&chunk).contains("event: directory-changed") {
+                    break chunk;
+                }
+            }
+        }).await.unwrap();
+        assert!(String::from_utf8_lossy(&next).contains("directoryId"));
     }
 
     #[tokio::test]
@@ -1617,6 +2115,66 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn editing_text_persists_and_broadcasts_without_replacing_the_item() {
+        let dir = tempfile::tempdir().unwrap();
+        let state = test_state(dir.path());
+        let original = test_item("editable");
+        add_items(&state, vec![original.clone(), test_item("unchanged")]).await.unwrap();
+        let mut events = state.events.subscribe();
+        let content = "  修改后的中文文本\n第二行 <script>literal</script>\n ";
+
+        update_text_item(&state, &original.id, content.to_string()).await.unwrap();
+
+        let stored = read_items(&state).await.unwrap();
+        assert_eq!(stored.len(), 2);
+        assert_eq!(stored[0].id, original.id);
+        assert_eq!(stored[0].created_at, original.created_at);
+        assert_eq!(stored[0].source, original.source);
+        assert_ne!(stored[0].updated_at, original.updated_at);
+        assert_eq!(stored[0].content.as_deref(), Some(content));
+        assert_eq!(stored[0].size, content.len() as u64);
+        assert_eq!(stored[0].title, text_title(content));
+        assert_eq!(stored[1].content.as_deref(), Some("test"));
+        let broadcast = events.try_recv().unwrap();
+        assert_eq!(broadcast[0].content.as_deref(), Some(content));
+    }
+
+    #[tokio::test]
+    async fn editing_rejects_empty_missing_files_and_http_clients() {
+        let dir = tempfile::tempdir().unwrap();
+        let state = test_state(dir.path());
+        let mut file = test_item("file");
+        file.kind = "file".to_string();
+        add_items(&state, vec![test_item("text"), file]).await.unwrap();
+        let before = fs::read(&state.data_path).await.unwrap();
+        let mut events = state.events.subscribe();
+
+        for (id, content, status) in [
+            ("text", " \n\t", StatusCode::BAD_REQUEST),
+            ("missing", "new text", StatusCode::NOT_FOUND),
+            ("file", "new text", StatusCode::BAD_REQUEST),
+        ] {
+            let error = update_text_item(&state, id, content.to_string()).await.unwrap_err();
+            assert_eq!(error.status, status);
+        }
+        let app = client_router(state.clone());
+        for (method, path) in [
+            (Method::PATCH, "/api/text/text"),
+            (Method::PUT, "/api/text/text"),
+            (Method::PATCH, "/api/items/text"),
+            (Method::PATCH, "/api/text"),
+        ] {
+            let response = app.clone().oneshot(Request::builder().header("host", "127.0.0.1:5421")
+                    .header("authorization", format!("Bearer {}", state.access.token)).method(method).uri(path)
+                .header("content-type", "application/json")
+                .body(Body::from(r#"{"content":"not allowed"}"#)).unwrap()).await.unwrap();
+            assert!(matches!(response.status(), StatusCode::NOT_FOUND | StatusCode::METHOD_NOT_ALLOWED));
+        }
+        assert_eq!(fs::read(&state.data_path).await.unwrap(), before);
+        assert!(matches!(events.try_recv(), Err(broadcast::error::TryRecvError::Empty)));
+    }
+
+    #[tokio::test]
     async fn metadata_update_succeeds_without_sse_subscribers() {
         let dir = test_dir("no-sse-subscriber");
         fs::create_dir_all(&dir).await.unwrap();
@@ -1648,6 +2206,132 @@ mod tests {
         add_local_file_paths(&state, vec![source.clone()]).await.unwrap();
         fs::remove_file(source).await.unwrap();
         assert!(!public_items(&read_items(&state).await.unwrap())[0].exists);
+    }
+
+    #[tokio::test]
+    async fn directory_listing_hides_system_files_and_sorts_directories_first() {
+        let dir = test_dir("directory-listing");
+        fs::create_dir_all(&dir).await.unwrap();
+        let root = dir.join("shared");
+        fs::create_dir_all(root.join("nested")).await.unwrap();
+        fs::create_dir_all(root.join("other-folder")).await.unwrap();
+        fs::write(root.join(".hidden"), b"hidden").await.unwrap();
+        fs::write(root.join(".git"), b"project metadata").await.unwrap();
+        fs::write(root.join(".env"), b"project settings").await.unwrap();
+        fs::write(root.join(".DS_Store"), b"system").await.unwrap();
+        fs::write(root.join(".$mac-temp"), b"system").await.unwrap();
+        fs::write(root.join("Thumbs.db"), b"system").await.unwrap();
+        fs::write(root.join("~$draft.docx"), b"temporary").await.unwrap();
+        fs::write(root.join("normal.txt"), b"file").await.unwrap();
+        fs::write(root.join("nested").join("file.txt"), b"file").await.unwrap();
+        let state = test_state(&dir);
+        let directory = state.directories.add(root).await.unwrap();
+        let app = client_router(state.clone());
+
+        let response = app
+            .clone()
+            .oneshot(
+                Request::builder().header("host", "127.0.0.1:5421")
+                    .header("authorization", format!("Bearer {}", state.access.token))
+                    .uri(format!("/api/directories/{}/entries", directory.id))
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        let body = axum::body::to_bytes(response.into_body(), 1024 * 1024)
+            .await
+            .unwrap();
+        let listing: crate::directories::DirectoryListing = serde_json::from_slice(&body).unwrap();
+        assert!(listing.entries.iter().any(|entry| entry.name == ".hidden"));
+        assert!(listing.entries.iter().any(|entry| entry.name == ".git"));
+        assert!(listing.entries.iter().any(|entry| entry.name == ".env"));
+        assert!(!listing.entries.iter().any(|entry| entry.name == ".DS_Store"));
+        assert!(!listing.entries.iter().any(|entry| entry.name == ".$mac-temp"));
+        assert!(!listing.entries.iter().any(|entry| entry.name == "Thumbs.db"));
+        assert!(!listing.entries.iter().any(|entry| entry.name == "~$draft.docx"));
+        assert!(listing.entries.iter().any(|entry| entry.name == "nested"));
+        assert!(listing.entries.iter().any(|entry| entry.name == "normal.txt"));
+        assert!(fs::metadata(dir.join("shared/.DS_Store")).await.is_ok());
+        let first_file = listing
+            .entries
+            .iter()
+            .position(|entry| entry.kind == "file")
+            .unwrap();
+        assert!(listing.entries[..first_file]
+            .iter()
+            .all(|entry| entry.kind == "directory"));
+
+        let response = app
+            .oneshot(
+                Request::builder().header("host", "127.0.0.1:5421")
+                    .header("authorization", format!("Bearer {}", state.access.token))
+                    .uri(format!("/api/directories/{}/entries?path=../outside", directory.id))
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+    }
+
+    #[tokio::test]
+    async fn directory_listing_limits_large_directories_to_five_hundred_entries() {
+        let dir = test_dir("directory-listing-limit");
+        fs::create_dir_all(&dir).await.unwrap();
+        let root = dir.join("shared");
+        fs::create_dir_all(&root).await.unwrap();
+        for index in 0..501 {
+            fs::write(root.join(format!("file-{index:03}.txt")), b"file")
+                .await
+                .unwrap();
+        }
+
+        let state = test_state(&dir);
+        let directory = state.directories.add(root).await.unwrap();
+        let response = client_router(state.clone()).oneshot(
+            Request::builder().header("host", "127.0.0.1:5421")
+                    .header("authorization", format!("Bearer {}", state.access.token))
+                .uri(format!("/api/directories/{}/entries", directory.id))
+                .body(Body::empty())
+                .unwrap(),
+        ).await.unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        let body = axum::body::to_bytes(response.into_body(), 1024 * 1024)
+            .await
+            .unwrap();
+        let listing: crate::directories::DirectoryListing = serde_json::from_slice(&body).unwrap();
+        assert_eq!(listing.entries.len(), 500);
+        assert!(listing.truncated);
+        assert_eq!(listing.entries.first().unwrap().name, "file-000.txt");
+        assert_eq!(listing.entries.last().unwrap().name, "file-499.txt");
+    }
+
+    #[tokio::test]
+    async fn directory_download_supports_range_requests() {
+        let dir = test_dir("directory-download");
+        fs::create_dir_all(&dir).await.unwrap();
+        let root = dir.join("shared");
+        fs::create_dir_all(&root).await.unwrap();
+        fs::write(root.join("range.txt"), b"0123456789").await.unwrap();
+        let state = test_state(&dir);
+        let directory = state.directories.add(root).await.unwrap();
+        let response = client_router(state.clone()).oneshot(
+            Request::builder().header("host", "127.0.0.1:5421")
+                    .header("authorization", format!("Bearer {}", state.access.token))
+                .uri(format!(
+                    "/api/directories/{}/download?path=range.txt",
+                    directory.id
+                ))
+                .header(RANGE, "bytes=2-5")
+                .body(Body::empty())
+                .unwrap(),
+        ).await.unwrap();
+        assert_eq!(response.status(), StatusCode::PARTIAL_CONTENT);
+        assert_eq!(response.headers()[CONTENT_RANGE], "bytes 2-5/10");
+        let body = axum::body::to_bytes(response.into_body(), 1024).await.unwrap();
+        assert_eq!(&body[..], b"2345");
     }
 
     #[tokio::test]
@@ -1729,6 +2413,46 @@ mod tests {
         let primary: Vec<Item> =
             serde_json::from_slice(&fs::read(&data_path).await.unwrap()).unwrap();
         assert_eq!(primary[0].id, "restored");
+        fs::remove_dir_all(dir).await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn clearing_items_empties_list_broadcasts_and_preserves_local_files() {
+        let dir = test_dir("clear-items");
+        fs::create_dir_all(&dir).await.unwrap();
+        let source_file = dir.join("keep-me.txt");
+        fs::write(&source_file, b"important data").await.unwrap();
+
+        let state = test_state(&dir);
+        let mut events = state.events.subscribe();
+        add_local_file_paths(&state, vec![source_file.clone()])
+            .await
+            .unwrap();
+        let _ = add_text_item(&state, "hello".to_string(), "admin")
+            .await
+            .unwrap();
+        assert_eq!(read_items(&state).await.unwrap().len(), 2);
+
+        let cleared = clear_items(&state).await.unwrap();
+        assert_eq!(cleared, 2);
+        assert!(read_items(&state).await.unwrap().is_empty());
+        assert!(source_file.exists());
+        assert_eq!(fs::read(&source_file).await.unwrap(), b"important data");
+
+        let latest = tokio::time::timeout(Duration::from_secs(1), async {
+            loop {
+                let snapshot = events.recv().await.unwrap();
+                if snapshot.is_empty() {
+                    break snapshot;
+                }
+            }
+        })
+        .await
+        .expect("clearing items should broadcast empty list");
+        assert!(latest.is_empty());
+
+        // Clearing an already empty list is a safe no-op returning 0.
+        assert_eq!(clear_items(&state).await.unwrap(), 0);
         fs::remove_dir_all(dir).await.unwrap();
     }
 }

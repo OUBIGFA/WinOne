@@ -1,7 +1,7 @@
 # FileShare in WinOne
 
-Source: https://github.com/tri5m/file-share/tree/7228df100f687cd33332331e9c590606623408e4
-Version: 1.0.13. License: MIT (original LICENSE retained).
+Source: https://github.com/tri5m/file-share/tree/b7831f4548fcf5fd34eb183c60c1df12e298db5c
+Version: 1.1.0. License: MIT (original LICENSE retained).
 
 The Rust HTTP engine, tests, localization, network discovery and browser assets
 are copied from upstream. The Tauri desktop shell and its updater are replaced

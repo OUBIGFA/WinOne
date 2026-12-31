@@ -19,7 +19,7 @@ $output=Absolute $OutputDirectory;$work=Absolute $WorkDirectory
 & (Join-Path $PSScriptRoot 'assert-temporary-path.ps1') -Path $output
 & (Join-Path $PSScriptRoot 'assert-temporary-path.ps1') -Path $work
 if(Test-Path -LiteralPath (Join-Path $output 'coreclr.dll')){throw 'Choose a fresh capture output; old .NET payload is still present'}
-if(-not $SourceDirectory){$SourceDirectory=Join-Path $root 'dist/resources/sources/Tools3000-v1.4.11'}
+if(-not $SourceDirectory){$SourceDirectory=Join-Path $root 'dist/resources/sources/Tools3000-v1.7.25'}
 if(-not $DependenciesDirectory){$DependenciesDirectory=Join-Path $root 'dist/resources/cache/capture-native/installed'}
 $source=Absolute $SourceDirectory;$dependencies=Absolute $DependenciesDirectory
 $barcodeSource=Absolute 'dist/resources/sources/zxing-cpp-v3.2.2'
@@ -42,8 +42,9 @@ if($LASTEXITCODE){throw 'Native community source verification failed'}
 $objects=if($NativeBuildDirectory){Absolute $NativeBuildDirectory}else{Join-Path $work 'objects'}
 & (Join-Path $PSScriptRoot 'assert-temporary-path.ps1') -Path $objects
 $probeOption=if($BuildProbe -or $RunTests){'ON'}else{'OFF'}
+$rustc=Join-Path (Split-Path (Get-Command $CargoExe -ErrorAction Stop).Source -Parent) 'rustc.exe'
 & $cmake -S (Join-Path $root 'modules/capture-native') -B $objects -G $generator -A x64 `
-    "-DCMAKE_GENERATOR_INSTANCE=$vs" "-DCMAKE_TOOLCHAIN_FILE=$VcpkgToolchain" '-DVCPKG_MANIFEST_MODE=OFF' "-DWINONE_BARCODE_SOURCE=$barcodeSource" `
+    "-DWINONE_RUSTC=$rustc" "-DCMAKE_GENERATOR_INSTANCE=$vs" "-DCMAKE_TOOLCHAIN_FILE=$VcpkgToolchain" '-DVCPKG_MANIFEST_MODE=OFF' "-DWINONE_BARCODE_SOURCE=$barcodeSource" `
     '-DVCPKG_TARGET_TRIPLET=x64-windows-winone' "-DVCPKG_INSTALLED_DIR=$($dependencies.Replace('\','/'))" "-DWINONE_TOOLS3000_SOURCE=$($adapted.Replace('\','/'))" "-DWINONE_BUILD_CAPTURE_PROBE=$probeOption"
 if($LASTEXITCODE){throw 'Native capture configuration failed'}
 $targets=@('WinOne.Capture')
@@ -104,6 +105,6 @@ if($RunTests){
     & (Join-Path $compiled 'WinOne.Capture.RecordingTests.exe') $output
     if($LASTEXITCODE){throw 'Native recording ABI checks failed'}
 }
-$native=@{schemaVersion=1;implementation='Tools3000 C++ + NativeAOT OCR + existing Rust recording';version='v1.4.11';sourceCommit='f0e968ba937e7e3df9f3f5a8d627be8b19e398dd';ocrCompiler='10.0.404';ocrRuntime='10.0.15'}
+$native=@{schemaVersion=1;implementation='Tools3000 C++ + NativeAOT OCR + existing Rust recording';version='v1.7.25';sourceCommit='9eec22568b3a52342f5845f402a1e53c6dd6c474';ocrCompiler='10.0.404';ocrRuntime='10.0.15'}
 $native|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $output 'native-runtime.json') -Encoding utf8
 & (Join-Path $PSScriptRoot 'verify-capture-native.ps1') -CaptureDirectory $output -Report (Join-Path $work 'native-runtime-verification.json')

@@ -356,7 +356,11 @@ try:
         canvas=wait_until(overlay)
         user.SetForegroundWindow(canvas)
         if args.suite=='motion':
-            # Drive the real input timer, with no sleep-based timing assertion.
+            # The spring now advances by elapsed time. Sample at 60 Hz instead
+            # of squeezing sixteen synthetic timer messages into a few ms.
+            def next_frame():
+                time.sleep(1/60)
+                send(canvas,0x113,1,0)
             send(canvas,0x200,0,(230<<16)|350)
             wait_until(lambda:rpc('probe.state')['detectionCandidates']>=2)
             key(canvas,0x09)
@@ -364,7 +368,7 @@ try:
             if not before['hierarchyAnimating']:raise AssertionError('Selection spring was removed')
             frames=0
             while frames<16:
-                send(canvas,0x113,1,0);frames+=1
+                next_frame();frames+=1
                 after=rpc('probe.state')
                 if not after['hierarchyAnimating']:break
             if after['hierarchyAnimating'] or after['displayedDetection']!=after['detected']:
@@ -373,8 +377,8 @@ try:
             # Reverse before settling; no old transition may finish afterward.
             for shift in (False,True,False,True):
                 key(canvas,0x09,shift=shift)
-                for _ in range(2):send(canvas,0x113,1,0)
-            for _ in range(16):send(canvas,0x113,1,0)
+                for _ in range(2):next_frame()
+            for _ in range(16):next_frame()
             final=rpc('probe.state')
             if final['hierarchyAnimating'] or final['displayedDetection']!=final['detected']:
                 raise AssertionError('Rapidly retargeted spring did not reach its latest selection')
@@ -574,7 +578,7 @@ try:
             for index in range(4):
                 if index:
                     secondary('实心' if args.language=='zh-CN' else 'Fill')
-                if index==2:secondary('形状' if args.language=='zh-CN' else 'Shape')
+                if index==2:secondary('圆角方标' if args.language=='zh-CN' else 'Rounded Square Badge')
                 filled=rpc('probe.state')['markupStyle']['fill']
                 send(canvas,0x201,1,(280<<16)|280)
                 send(canvas,0x200,1,(310<<16)|340)
@@ -584,6 +588,8 @@ try:
                 mark=rpc('probe.state')['elements'][-1]
                 if mark['fill']!=filled:raise AssertionError(f'Number fill ignored: wanted {filled}, got {mark["fill"]}')
                 if mark['color']!=[16,185,129,255]:raise AssertionError('Number color ignored')
+                # Keep the next number's hover preview outside the measured badge.
+                send(canvas,0x200,0,(400<<16)|540)
                 final=green_bounds(f'number-final-{index}.png')
                 if any(abs(a-b)>1 for a,b in zip(preview,final)):
                     raise AssertionError(f'Number preview changed after placing: {preview} -> {final}')
@@ -954,7 +960,7 @@ try:
             if rpc('probe.state')['scrolling']:raise AssertionError('Scroll acquisition began before Start')
             click_button(canvas,'开始滚动截图')
             wait_until(lambda:(s:=rpc('probe.state'))['scrolling'] and s['scrollFrames']>=3)
-            controls=rpc('probe.state')['scrollUI'];x,y=controls['buttons'][3]
+            controls=rpc('probe.state')['scrollUI'];x,y=controls['cancel']
             click_point(controls['hwnd'],round(x),round(y))
             canvas=wait_until(overlay)
             if rpc('probe.state')['selection']!=original or rpc('jobs.get',{'id':job['id']})['state']!='running':raise AssertionError('Scrolling cancellation lost the original selection')

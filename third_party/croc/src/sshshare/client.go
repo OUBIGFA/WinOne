@@ -19,6 +19,8 @@ import (
 	"github.com/schollz/croc/v11/internal/tailcat"
 	"github.com/schollz/croc/v11/src/codephrase"
 	"github.com/schollz/croc/v11/src/comm"
+	"github.com/schollz/croc/v11/src/pakekey"
+	"github.com/schollz/croc/v11/src/publicrelay"
 	"github.com/schollz/croc/v11/src/tcp"
 	gossh "golang.org/x/crypto/ssh"
 	"golang.org/x/term"
@@ -37,13 +39,17 @@ type authorization struct {
 	clientAuth []byte
 }
 
-func (a *authorization) close() {
-	clear(a.clientAuth)
-	a.clientAuth = nil
+func (a *authorization) closeControl() {
 	if a.control != nil {
 		a.control.Close()
 		a.control = nil
 	}
+}
+
+func (a *authorization) close() {
+	clear(a.clientAuth)
+	a.clientAuth = nil
+	a.closeControl()
 }
 
 type clientSessionConfig struct {
@@ -126,7 +132,7 @@ func newJoinClient(ctx context.Context, config ClientConfig, deps clientDeps) (*
 		return nil, errors.New("SSH relay password is required")
 	}
 	if config.Curve == "" {
-		config.Curve = "p256"
+		config.Curve = pakekey.DefaultCurve
 	}
 	if config.Input == nil {
 		config.Input = os.Stdin
@@ -156,7 +162,15 @@ func newJoinClient(ctx context.Context, config ClientConfig, deps clientDeps) (*
 	default:
 		return nil, fmt.Errorf("unsupported SSH transport mode %q", config.TransportMode)
 	}
-	relay, err := relayForCode(config.RelayAddress, config.Code)
+	var relays []string
+	if config.RelayAddress == "" {
+		directory, err := publicrelay.DefaultResolver().Resolve(ctx)
+		if err != nil {
+			return nil, err
+		}
+		relays = directory.Addresses
+	}
+	relay, err := relayForCode(config.RelayAddress, config.Code, relays)
 	if err != nil {
 		return nil, err
 	}
@@ -307,7 +321,7 @@ func (c *joinClient) runTransport(transport Transport) joinAttemptResult {
 		result.connected, result.err = c.deps.attachRelay(c.ctx, sessionConfig, auth.offer, auth.control.Connection())
 		return result
 	}
-	auth.close()
+	auth.closeControl()
 	result.attachmentAttempted = true
 	result.connected, result.err = c.deps.attach(c.ctx, sessionConfig, auth.offer, c.clientKey)
 	return result

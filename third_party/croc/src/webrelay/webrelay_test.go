@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
+	"github.com/schollz/croc/v11/src/publicrelay"
 	"github.com/schollz/croc/v11/src/store"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -61,7 +62,13 @@ func startEchoServer(t *testing.T) (host, port string) {
 func TestNormalizeConfigAllowsPublicRelayPortPools(t *testing.T) {
 	config, err := normalizeConfig(Config{})
 	require.NoError(t, err)
-	assert.Equal(t, []string{"1.getcroc.com", "2.getcroc.com", "3.getcroc.com", "4.getcroc.com"}, config.RelayHosts)
+	var hosts []string
+	for _, address := range publicrelay.FallbackRelays() {
+		host, _, err := net.SplitHostPort(address)
+		require.NoError(t, err)
+		hosts = append(hosts, host)
+	}
+	assert.Equal(t, hosts, config.RelayHosts)
 	assert.Equal(
 		t,
 		[]string{"9009", "9010", "9011", "9012", "9013", "9014", "9015", "9016", "9017"},
@@ -291,6 +298,35 @@ func TestGoogleAdSenseConfig(t *testing.T) {
 				assert.Contains(t, recorder.Body.String(), testCase.wantScript)
 			}
 		})
+	}
+}
+
+func TestStoredShareHTMLExcludesThirdPartyScripts(t *testing.T) {
+	handler, err := Handler(Config{
+		RelayHost: "127.0.0.1", AllowedPorts: []string{"9009"}, StaticFiles: testSite(),
+		UmamiURL: "https://analytics.example.test", UmamiWebsiteID: "website-id",
+		GoogleAdSense: "ca-pub-test",
+	})
+	require.NoError(t, err)
+	for _, route := range []string{"/s", "/s/invalid", "/s/AwMDAwMDAwMDAwMDAwMDAw", "/s/missing-key/"} {
+		for _, method := range []string{http.MethodGet, http.MethodHead} {
+			recorder := httptest.NewRecorder()
+			handler.ServeHTTP(recorder, httptest.NewRequest(method, route, nil))
+			require.Equal(t, http.StatusOK, recorder.Code)
+			require.Equal(t, "no-store", recorder.Header().Get("Cache-Control"))
+			require.Equal(t, "no-referrer", recorder.Header().Get("Referrer-Policy"))
+			require.NotContains(t, recorder.Body.String(), "analytics.example.test")
+			require.NotContains(t, recorder.Body.String(), "googlesyndication")
+			if method == http.MethodHead {
+				require.Empty(t, recorder.Body.String())
+			}
+		}
+	}
+	for _, route := range []string{"/", "/blog", "/blog/pake-step-by-step"} {
+		recorder := httptest.NewRecorder()
+		handler.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, route, nil))
+		require.Contains(t, recorder.Body.String(), "analytics.example.test")
+		require.Contains(t, recorder.Body.String(), "googlesyndication")
 	}
 }
 
@@ -566,33 +602,121 @@ func TestWebSocketRoutesByRelayIndex(t *testing.T) {
 	assert.Equal(t, "second", string(response))
 }
 
-func TestWebSocketForwardsBinaryStream(t *testing.T) {
+func dialEchoGateway(t *testing.T, pingInterval time.Duration, onPing func(context.Context, []byte) bool) (context.Context, *websocket.Conn) {
+	t.Helper()
 	host, port := startEchoServer(t)
-	handler, err := Handler(Config{
+	gateway, err := Handler(Config{
 		RelayHost:      host,
 		AllowedPorts:   []string{port},
 		OriginPatterns: []string{"example.test"},
 		StaticFiles:    testSite(),
+		PingInterval:   pingInterval,
 	})
 	require.NoError(t, err)
-	server := httptest.NewServer(handler)
+	done := make(chan struct{})
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		defer close(done)
+		gateway.ServeHTTP(w, r)
+	}))
 	t.Cleanup(server.Close)
 
 	url := "ws" + strings.TrimPrefix(server.URL, "http") + "/ws?relay=0&port=" + port
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
+	t.Cleanup(cancel)
 	connection, _, err := websocket.Dial(ctx, url, &websocket.DialOptions{
-		HTTPHeader: http.Header{"Origin": []string{"https://example.test"}},
+		HTTPHeader:     http.Header{"Origin": []string{"https://example.test"}},
+		OnPingReceived: onPing,
 	})
 	require.NoError(t, err)
-	t.Cleanup(func() { _ = connection.CloseNow() })
+	t.Cleanup(func() {
+		_ = connection.CloseNow()
+		// The handler joins both copy workers and the ping worker before
+		// returning, even if it was waiting for a pong during shutdown.
+		select {
+		case <-done:
+			assert.Empty(t, gateway.(*handler).activeAddresses)
+		case <-ctx.Done():
+			t.Error("gateway did not finish after the client disconnected")
+		}
+	})
+	return ctx, connection
+}
 
+func TestWebSocketForwardsBinaryStream(t *testing.T) {
+	ctx, connection := dialEchoGateway(t, 0, nil)
 	payload := []byte("croc\x05\x00\x00\x00hello")
 	require.NoError(t, connection.Write(ctx, websocket.MessageBinary, payload))
 	messageType, received, err := connection.Read(ctx)
 	require.NoError(t, err)
 	assert.Equal(t, websocket.MessageBinary, messageType)
 	assert.Equal(t, payload, received)
+}
+
+func TestWebSocketPingsIdleConnections(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		pong bool
+	}{
+		{"responding", true},
+		{"missing pong", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			pings := make(chan struct{}, 3)
+			ctx, connection := dialEchoGateway(t, 10*time.Millisecond, func(context.Context, []byte) bool {
+				select {
+				case pings <- struct{}{}:
+				default:
+				}
+				return tc.pong
+			})
+
+			// A reader must be active for the client to process control frames.
+			var data []byte
+			var readErr error
+			readDone := make(chan struct{})
+			go func() {
+				_, data, readErr = connection.Read(ctx)
+				close(readDone)
+			}()
+			for range 3 {
+				select {
+				case <-pings:
+				case <-readDone:
+					t.Fatalf("unexpected read before echo: %q, %v", data, readErr)
+				case <-ctx.Done():
+					t.Fatal("idle connection was not pinged")
+				}
+			}
+
+			require.NoError(t, connection.Write(ctx, websocket.MessageBinary, []byte("after idle")))
+			<-readDone
+			require.NoError(t, readErr)
+			assert.Equal(t, "after idle", string(data))
+		})
+	}
+}
+
+func TestWebSocketClosesDuringPing(t *testing.T) {
+	ping := make(chan struct{}, 1)
+	ctx, connection := dialEchoGateway(t, 10*time.Millisecond, func(context.Context, []byte) bool {
+		select {
+		case ping <- struct{}{}:
+		default:
+		}
+		return false
+	})
+	readDone := make(chan error, 1)
+	go func() {
+		_, _, err := connection.Read(ctx)
+		readDone <- err
+	}()
+	select {
+	case <-ping:
+		_ = connection.CloseNow()
+		require.Error(t, <-readDone)
+	case <-ctx.Done():
+		t.Fatal("did not receive ping before disconnect")
+	}
 }
 
 func TestRejectsUnexpectedOrigin(t *testing.T) {

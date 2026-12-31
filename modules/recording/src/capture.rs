@@ -4,7 +4,8 @@
 use crate::{core::{BufferPool, Config, Frame as OwnedFrame, FramePacer, Packet, Region, VfrFilter, fingerprint}, session::Shared};
 use crossbeam_channel::Sender;
 use std::{sync::{Arc, atomic::Ordering}, time::Instant};
-use windows::Win32::{Foundation::HWND, Graphics::{Gdi::{GetMonitorInfoW, HMONITOR, MONITORINFO}, Direct3D11::{D3D11_BOX, D3D11_MAP_READ, D3D11_MAPPED_SUBRESOURCE, ID3D11DeviceContext, ID3D11Texture2D}}, UI::WindowsAndMessaging::{GetWindowDisplayAffinity, GetWindowThreadProcessId, SetWindowDisplayAffinity, WDA_EXCLUDEFROMCAPTURE, WINDOW_DISPLAY_AFFINITY}};
+use windows::Win32::{Foundation::HWND, Graphics::{Gdi::{GetMonitorInfoW, HMONITOR, MONITORINFO}, Direct3D11::D3D11_MAP_READ}, UI::WindowsAndMessaging::{GetWindowDisplayAffinity, GetWindowThreadProcessId, SetWindowDisplayAffinity, WDA_EXCLUDEFROMCAPTURE, WINDOW_DISPLAY_AFFINITY}};
+use windows_capture::bindings::Windows::Win32::{D3D11_BOX, D3D11_MAPPED_SUBRESOURCE, DXGI_FORMAT_B8G8R8A8_UNORM, ID3D11DeviceContext, ID3D11Texture2D};
 use windows_capture::{capture::{CaptureControl, Context, GraphicsCaptureApiHandler}, d3d11::{SendDirectX, StagingTexture}, frame::Frame, graphics_capture_api::InternalCaptureControl, monitor::Monitor, settings::{ColorFormat, CursorCaptureSettings, DirtyRegionSettings, DrawBorderSettings, MinimumUpdateIntervalSettings, SecondaryWindowSettings, Settings}};
 
 pub fn resolve_monitor(config:&Config)->Result<(Monitor,Region),String>{
@@ -35,7 +36,7 @@ impl GraphicsCaptureApiHandler for Capture {
     fn new(ctx:Context<Flags>)->Result<Self,String>{
         let region=ctx.flags.region;
         let excluded=ExcludedWindows::new(&ctx.flags.config.exclude_windows)?;
-        let staging=StagingTexture::new(&ctx.device,region.width,region.height,windows::Win32::Graphics::Dxgi::Common::DXGI_FORMAT_B8G8R8A8_UNORM).map_err(|e|e.to_string())?;
+        let staging=StagingTexture::new(&ctx.device,region.width,region.height,DXGI_FORMAT_B8G8R8A8_UNORM).map_err(|e|e.to_string())?;
         let pacer=FramePacer::new(ctx.flags.config.frame_rate());
         Ok(Self{flags:ctx.flags,staging:SendDirectX::new(staging),filter:VfrFilter::default(),pacer,_excluded:excluded})
     }
@@ -73,7 +74,7 @@ impl GraphicsCaptureApiHandler for Capture {
 }
 struct Mapped<'a>{context:&'a ID3D11DeviceContext,texture:&'a ID3D11Texture2D,info:D3D11_MAPPED_SUBRESOURCE,rows:u32}
 impl<'a> Mapped<'a>{
-    fn new(context:&'a ID3D11DeviceContext,texture:&'a ID3D11Texture2D,rows:u32)->Result<Self,String>{let mut info=D3D11_MAPPED_SUBRESOURCE::default();unsafe{context.Map(texture,0,D3D11_MAP_READ,0,Some(&mut info))}.map_err(|e|e.to_string())?;Ok(Self{context,texture,info,rows})}
+    fn new(context:&'a ID3D11DeviceContext,texture:&'a ID3D11Texture2D,rows:u32)->Result<Self,String>{let mut info=D3D11_MAPPED_SUBRESOURCE::default();unsafe{context.Map(texture,0,D3D11_MAP_READ.0,0,Some(&mut info))}.ok().map_err(|e|e.to_string())?;Ok(Self{context,texture,info,rows})}
     fn bytes(&self)->&[u8]{unsafe{std::slice::from_raw_parts(self.info.pData.cast(),self.info.RowPitch as usize*self.rows as usize)}}
 }
 impl Drop for Mapped<'_>{fn drop(&mut self){unsafe{self.context.Unmap(self.texture,0)}}}

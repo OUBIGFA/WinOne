@@ -7,7 +7,7 @@
 | 项目 | 固定提交 | 许可证 |
 | --- | --- | --- |
 | [Benisgo/Symbolic11](https://github.com/Benisgo/Symbolic11/tree/b3663c42a6dcc5a44ab0ab0163d5566a05c9ef33) | `b3663c42a6dcc5a44ab0ab0163d5566a05c9ef33`（v1.3） | GPL-3.0；WinOne 根 LICENSE 保留 GPLv3 条款 |
-| [arnobpl/SymlinkCreator](https://github.com/arnobpl/SymlinkCreator/tree/6efc382c3f31c45387c3bb3e0571a0c2650134d1) | `6efc382c3f31c45387c3bb3e0571a0c2650134d1`（v2.0.1 后仅 README 变化） | MIT，Copyright 2019–2026 Arnob Paul |
+| [arnobpl/SymlinkCreator](https://github.com/arnobpl/SymlinkCreator/tree/8800376a2c499d207882d557924453b01b2e17a8) | `8800376a2c499d207882d557924453b01b2e17a8`（v2.0.2） | MIT，Copyright 2019–2026 Arnob Paul |
 | [clayrisser/mklink](https://github.com/clayrisser/mklink/tree/d6eb377348db59f062ec79a186f5212a9dfba03d) | `d6eb377348db59f062ec79a186f5212a9dfba03d` | MIT，Copyright 2017 Jam Risser |
 
 ## 上游用户功能的接入位置

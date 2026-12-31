@@ -97,11 +97,11 @@ func describeModel(p provider.Provider, model catalog.Model, override modelMetad
 	snapshot := modelLimitSnapshot(p, model.ID, override, window)
 	// Current Magpie accepts a model entry so user-typed windows and explicit
 	// thresholds share the same compaction policy used by its native catalog.
-	threshold := provider.CompactFor(snapshot, provider.Entry{ID: p.ID + "/" + model.ID, Context: window, WindowSet: override.ContextWindow > 0 || p.ContextOf(model.ID) > 0}, nil)
+	threshold := provider.CompactFor(&snapshot, provider.Entry{ID: p.ID + "/" + model.ID, Context: window, WindowSet: override.ContextWindow > 0 || p.ContextOf(model.ID) > 0}, nil)
 	if threshold == 0 && override.CompactionPercent <= 0 && override.CompactionThreshold <= 0 {
 		threshold = model.Compact
 	}
-	metadata := modelMetadata{Draws: model.Draws, Films: model.Films, Serves: model.Serves, Searches: model.WebSearch == "native", Levels: slices.Clone(model.Efforts), Efforts: slices.Clone(model.Efforts), Tiers: model.Tiers, Price: model.Price, Rate: model.Rate, RateWas: model.RateWas, ContextWindow: window, ListedContextWindow: provider.ListedWindow(model), MaxContextWindow: model.MaxContext, MaxTokens: provider.OutputWithin(window, p.ReplyLimitIn(model, snapshot)), CompactionThreshold: threshold, CompactionPercent: override.CompactionPercent, Vision: model.ImageInput}
+	metadata := modelMetadata{Draws: model.Draws, Films: model.Films, Serves: model.Serves, Searches: model.WebSearch == "native", Levels: slices.Clone(model.Efforts), Efforts: slices.Clone(model.Efforts), Tiers: model.Tiers, Price: model.Price, Rate: model.Rate, RateWas: model.RateWas, ContextWindow: window, ListedContextWindow: provider.ListedWindow(model), MaxContextWindow: model.MaxContext, MaxTokens: provider.OutputWithin(window, p.ReplyLimitIn(model, &snapshot)), CompactionThreshold: threshold, CompactionPercent: override.CompactionPercent, Vision: model.ImageInput}
 	if model.Reasoning || len(model.Efforts) > 0 {
 		yes := true
 		metadata.Reasoning = &yes

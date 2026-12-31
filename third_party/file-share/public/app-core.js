@@ -44,6 +44,19 @@
     serverCommandSync: null
   };
 
+  let editingTextId = null;
+  let editingTextOriginal = '';
+  let savingText = false;
+
+  function updateTextSaveButton() {
+    const button = $('saveTextChanges');
+    const editor = $('textPreviewContent');
+    if (!button || !editor) return;
+    button.disabled = savingText || state.role !== 'admin' || !state.isTauri || !state.serverRunning
+      || !editor.value.trim() || editor.value === editingTextOriginal;
+    button.textContent = t(savingText ? 'savingText' : 'saveTextChanges');
+  }
+
   function isEditableTarget(target) {
     if (!target) return false;
     return Boolean(target.closest?.('input, textarea, select, [contenteditable="true"]'));
@@ -142,6 +155,10 @@
 
   function render() {
     const root = $('items');
+    const clearButton = $('clearItemsButton');
+    if (clearButton) {
+      clearButton.hidden = !state.items.length;
+    }
     if (!state.items.length) {
       root.innerHTML = `<div class="empty">${t('empty')}</div>`;
       return;
@@ -155,7 +172,7 @@
         ? escapeHtml(previewText(item.content || item.title, 40))
         : escapeHtml(item.title);
       const titleAction = isText
-        ? ''
+        ? `<button class="inline-icon-button text-preview-button" type="button" data-action="view-text" data-id="${item.id}" aria-label="${t('viewText')}" title="${t('viewText')}" aria-haspopup="dialog" aria-controls="textPreviewDialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>`
         : `<button class="inline-icon-button" data-action="copy-link" data-id="${item.id}" aria-label="${t('copyLink')}" title="${t('copyLink')}">🔗</button>`;
       const downloadStatus = state.role === 'admin' && !isText
         ? `<span class="download-status" data-download-status="${item.id}" hidden></span>`
@@ -222,6 +239,7 @@
     const wasRunning = state.serverRunning;
     state.apiBase = `http://127.0.0.1:${info.port}`;
     state.serverRunning = true;
+    window.FileShareDirectories?.setServerRunning(true);
     if (syncDesired) {
       state.serverDesiredRunning = true;
       setServerStopped(false);
@@ -411,6 +429,7 @@
 
   function resetServerUi(animate = true, syncDesired = !state.serverCommandSync) {
     state.serverRunning = false;
+    window.FileShareDirectories?.setServerRunning(false);
     state.apiBase = '';
     state.items = [];
     state.downloadStats = {};
@@ -583,6 +602,9 @@
     events.__manuallyClosed = false;
     events.addEventListener('share-stopped', () => {
       if (state.events === events) handleShareStopped();
+    });
+    events.addEventListener('directory-changed', () => {
+      window.FileShareDirectories?.refreshClientRoots?.();
     });
     events.onopen = () => {
       if (events.__manuallyClosed || state.events !== events) return;
@@ -1262,6 +1284,51 @@
   }
 
   function bindForms() {
+    const textEditorForm = $('textPreviewForm');
+    if (textEditorForm) {
+      const dialog = $('textPreviewDialog');
+      const editor = $('textPreviewContent');
+      const error = $('textPreviewError');
+      editor.addEventListener('input', () => {
+        error.hidden = true;
+        updateTextSaveButton();
+      });
+      dialog.addEventListener('cancel', (event) => {
+        if (savingText) event.preventDefault();
+      });
+      textEditorForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (savingText || state.role !== 'admin' || !state.isTauri || !editingTextId) return;
+        const content = editor.value;
+        if (!content.trim()) {
+          error.textContent = t('textCannotBeEmpty');
+          error.hidden = false;
+          return;
+        }
+        savingText = true;
+        editor.disabled = true;
+        const close = dialog.querySelector('.icon-button');
+        close.disabled = true;
+        error.hidden = true;
+        updateTextSaveButton();
+        try {
+          await window.__TAURI__.core.invoke('update_admin_text', { id: editingTextId, content });
+          const item = state.items.find((entry) => entry.id === editingTextId);
+          if (item) item.content = content;
+          render();
+          dialog.close();
+          showToast(t('textChangesSaved'), 'success');
+        } catch (failure) {
+          error.textContent = failure?.message || String(failure);
+          error.hidden = false;
+        } finally {
+          savingText = false;
+          editor.disabled = false;
+          close.disabled = false;
+          updateTextSaveButton();
+        }
+      });
+    }
     $('refreshShare')?.addEventListener('click', () => window.location.reload());
     document.querySelectorAll('[data-open]').forEach((button) => {
       button.addEventListener('click', () => {
@@ -1376,6 +1443,26 @@
       if (!button) return;
       if (button.disabled) return;
       const { action, id } = button.dataset;
+      if (action === 'view-text') {
+        const item = state.items.find((entry) => entry.id === id && entry.kind === 'text');
+        const dialog = $('textPreviewDialog');
+        const content = $('textPreviewContent');
+        if (!item || !dialog || !content) return;
+        const text = item.content ?? item.title ?? '';
+        if (state.role === 'admin') {
+          editingTextId = item.id;
+          editingTextOriginal = text;
+          content.value = text;
+          content.readOnly = !state.isTauri;
+          $('textPreviewError').hidden = true;
+          updateTextSaveButton();
+        } else {
+          content.textContent = text;
+        }
+        dialog.showModal();
+        content.scrollTop = 0;
+        return;
+      }
       if (action === 'reveal' && state.role === 'admin') {
         const item = state.items.find((entry) => entry.id === id);
         if (!item) return;
@@ -1427,6 +1514,25 @@
         }
       }
     });
+
+    // 管理端一键清空共享列表弹窗确认逻辑
+    $('cancelClearItems')?.addEventListener('click', () => {
+      $('clearItemsDialog')?.close();
+    });
+    $('confirmClearItems')?.addEventListener('click', async () => {
+      if (state.role !== 'admin' || !state.isTauri) return;
+      const confirmButton = $('confirmClearItems');
+      if (confirmButton) confirmButton.disabled = true;
+      try {
+        await window.__TAURI__.core.invoke('clear_admin_items');
+        $('clearItemsDialog')?.close();
+        showToast(t('sharedListCleared'), 'success');
+      } catch (error) {
+        showToast(String(error), 'error');
+      } finally {
+        if (confirmButton) confirmButton.disabled = false;
+      }
+    });
   }
 
   window.FileShareApp = {
@@ -1434,6 +1540,7 @@
       state.role = options.role;
       state.isTauri = Boolean(window.__TAURI_INTERNALS__) || Boolean(window.__TAURI__) || window.location.hostname === 'tauri.localhost';
       state.apiBase = options.apiBase || '';
+      window.FileShareDirectories?.init({ role: state.role, isTauri: state.isTauri, apiBase: state.apiBase });
       bindQrPreview();
       bindForms();
       bindUploads();
@@ -1449,7 +1556,8 @@
       await loadClientShare();
       await loadItems();
       connectEvents();
-    }
+    },
+    showToast
   };
 
   window.__fileshareAdminDropFeedback = {

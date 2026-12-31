@@ -1,5 +1,5 @@
 // WinOne's process/UI adapter. Address encoding, authentication, NAT traversal
-// and encrypted streams are supplied by official Tailcat v0.7.0.
+// and encrypted streams are supplied by official Tailcat v0.8.0.
 package peer
 
 import (
@@ -286,7 +286,7 @@ func (t *task) runNetwork(ctx context.Context) (err error) {
 		t.mu.Lock()
 		t.server = server
 		t.mu.Unlock()
-		// In v0.7.0 Listen, rather than Start, takes a cancellation context.
+		// In v0.8.0 Listen, rather than Start, takes a cancellation context.
 		startup, cancel := context.WithTimeout(ctx, 30*time.Second)
 		listener, err = server.Listen(startup, "tcp", ":"+strconv.Itoa(int(t.spec.RemotePort)))
 		cancel()
