@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "repository": "https://github.com/yetone/magpie",
-  "revision": "a85d2670652ace250746018cb8bddaab17e942f1",
+  "revision": "05f6df746c057d332bb23a04f0bdbd91ecb66694",
   "license": "MIT",
-  "notice": "licenses/upstream-magpie-a85d2670652ace250746018cb8bddaab17e942f1-0-LICENSE.txt",
+  "notice": "licenses/upstream-magpie-05f6df746c057d332bb23a04f0bdbd91ecb66694-0-LICENSE.txt",
   "sourceFiles": {
     "internal/gui/proxycheck.go": "77abbae9f6211f195896f66de0ea78fade0cba52035aacee1606270dcae15d60",
     "internal/gui/proxies.go": "79eef4ec495d96f0cd9f18c10ca9106c5396af045d605b430fd1271bb09b60cb"

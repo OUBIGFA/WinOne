@@ -1,11 +1,11 @@
 {
   "module": "github.com/egoist/mygo",
-  "version": "v1.0.0-beta.19.0.20261231014907-4081b485cd99",
+  "version": "v1.0.0-beta.19.0.20261231035733-cae431d54a1b",
   "repository": "https://github.com/egoist/mygo",
-  "commit": "4081b485cd993be3d50e98555af06a2401ce3bd4",
-  "moduleSum": "h1:nKtxmCvBPJ2f2aM5i8mtiY3fWvw3atoHXoB8O3428KE=",
+  "commit": "cae431d54a1b8b1fa4792b25973b5591806a0312",
+  "moduleSum": "h1:8b1eA846EAnPSoc5IpDa2sI3W80iSAnD6QUUH/y7P8c=",
   "license": "MIT",
-  "notice": "licenses/desktop-go-github.com-egoist-mygo-v1.0.0-beta.19.0.20261231014907-4081b485cd99-LICENSE.txt",
+  "notice": "licenses/desktop-go-github.com-egoist-mygo-v1.0.0-beta.19.0.20261231035733-cae431d54a1b-LICENSE.txt",
   "licenseSHA256": "f0b56f4ab53beb6e18c5e155219c2e2b6000b5475c0ae3ddb3af3894fd9349b4",
   "scope": "Windows Shell cross-integrity file drop, Markdown table wrapping, Ctrl+Insert in selectable paragraphs and offscreen fill preparation during MyGo's asynchronous D3D11 initialization.",
   "patches": [

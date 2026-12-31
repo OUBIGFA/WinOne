@@ -3,7 +3,7 @@ module winone/desktopmygo
 go 1.27.3
 
 require (
-	github.com/egoist/mygo v1.0.0-beta.19.0.20261231014907-4081b485cd99
+	github.com/egoist/mygo v1.0.0-beta.19.0.20261231035733-cae431d54a1b
 	github.com/skip2/go-qrcode v0.0.0-20200617195104-da1b6568686e
 	golang.org/x/sys v0.50.0
 	winone v0.0.0
@@ -36,4 +36,4 @@ replace winone/resultui => ../result-ui
 replace winone/modules/nativeui => ../../modules/nativeui
 
 // Prepared from verified upstream by build/prepare-mygo-filedrop.ps1.
-replace github.com/egoist/mygo => ../../dist/resources/sources/mygo-winone-v1.0.0-beta.19.0.20261231014907-4081b485cd99
+replace github.com/egoist/mygo => ../../dist/resources/sources/mygo-winone-v1.0.0-beta.19.0.20261231035733-cae431d54a1b

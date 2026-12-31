@@ -2,7 +2,7 @@ module winone/modules/nativeui
 
 go 1.27.3
 
-require github.com/egoist/mygo v1.0.0-beta.19.0.20261231014907-4081b485cd99
+require github.com/egoist/mygo v1.0.0-beta.19.0.20261231035733-cae431d54a1b
 
 require (
 	github.com/ebitengine/purego v0.11.1 // indirect
@@ -12,4 +12,4 @@ require (
 )
 
 // Prepared from verified upstream by build/prepare-mygo-filedrop.ps1.
-replace github.com/egoist/mygo => ../../dist/resources/sources/mygo-winone-v1.0.0-beta.19.0.20261231014907-4081b485cd99
+replace github.com/egoist/mygo => ../../dist/resources/sources/mygo-winone-v1.0.0-beta.19.0.20261231035733-cae431d54a1b
