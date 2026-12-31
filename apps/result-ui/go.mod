@@ -5,6 +5,7 @@ go 1.27.3
 require (
 	github.com/egoist/mygo v1.0.0-beta.19.0.20261231014907-4081b485cd99
 	github.com/gorilla/websocket v1.5.3
+	github.com/vinta/pangu/v4 v4.0.0
 	golang.org/x/sys v0.50.0
 	winone v0.0.0-00010101000000-000000000000
 	winone/modules/nativeui v0.0.0

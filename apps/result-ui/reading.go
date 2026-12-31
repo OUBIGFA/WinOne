@@ -144,6 +144,10 @@ func (p *Panel) result(t *ui.Theme) {
 		}
 		// The result's own actions share the right edge of every copy button.
 		text = p.Study.displayAnalysis(text)
+		generated := !p.Recognizing && (p.Mode == "translate" || p.Source == "selection")
+		if generated {
+			text = details.spacing.display(text, details == draft && p.Busy)
+		}
 		ui.Row().Key("result-actions").Style(s.Width(s.Fill), s.MinHeight(iconButtonSize), s.Align(s.Center), s.Gap(4)).Children(func() {
 
 			switch {
@@ -214,7 +218,12 @@ func (p *Panel) result(t *ui.Theme) {
 			}
 			p.draftStatus(t, draft)
 		case p.Result != "":
-			p.markdownView("result-body", p.Study.displayAnalysis(p.Result), markdownResult, false)
+			// OCR actions use the original, but the reading pane owns the result.
+			body := text
+			if !generated {
+				body = p.Study.displayAnalysis(p.Result)
+			}
+			p.markdownView("result-body", body, markdownResult, false)
 		}
 		p.errorFeedback(t, "result")
 		p.speechFeedback(t, "result")
@@ -293,7 +302,7 @@ func (p *Panel) reasoning(t *ui.Theme, message *Message) {
 				message.thinkingScroll = ui.NewScrollState()
 			}
 			if message.thinkingInline == nil || message.thinkingInline.raw != message.Reasoning {
-				message.thinkingInline = &thinkingDocument{message.Reasoning, thinkingTokens(message.Reasoning)}
+				message.thinkingInline = &thinkingDocument{message.Reasoning, thinkingTokens(spaceOutput(message.Reasoning, false))}
 			}
 
 			width, height := bindui.Size()
@@ -353,7 +362,7 @@ func (p *Panel) replyContent(t *ui.Theme, message *Message, key string, working 
 		}
 		p.reasoning(t, message)
 		if message.Text != "" {
-			p.markdownView(key, message.Study.displayAnalysis(message.Text), markdownReply, working)
+			p.markdownView(key, message.spacing.display(message.Study.displayAnalysis(message.Text), working), markdownReply, working)
 		}
 	})
 }
@@ -377,7 +386,7 @@ func (p *Panel) draftStatus(t *ui.Theme, message *Message) {
 
 func (p *Panel) replyActions(t *ui.Theme, message *Message, key string, retry bool) {
 	// Copy and speech must use the same learning content the reader sees.
-	text := message.Study.displayAnalysis(message.Text)
+	text := message.spacing.display(message.Study.displayAnalysis(message.Text), message == p.Pending && p.Busy)
 	// Keep actions after their answer and on a shared right edge. They remain
 	// visible for keyboard users and each callback owns this exact message.
 	ui.Row().Key("actions").Style(s.Width(s.Fill), s.Gap(4)).Children(func() {

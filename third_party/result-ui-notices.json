@@ -3,6 +3,17 @@
   "components": [
     {
       "kind": "go",
+      "name": "github.com/vinta/pangu/v4",
+      "version": "v4.0.0",
+      "notices": [
+        {
+          "file": "licenses/go-github-com-vinta-pangu-v4-LICENSE.txt",
+          "sha256": "391ac4e91c59e204bbc3b284796f0355cdd5d6a607a17830a8237e22bb05ff06"
+        }
+      ]
+    },
+    {
+      "kind": "go",
       "name": "github.com/go-text/typesetting-utils",
       "version": "v0.0.0-20260419141703-4ffe8874dabc",
       "testOnly": true,

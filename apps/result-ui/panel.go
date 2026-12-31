@@ -25,6 +25,7 @@ var assets embed.FS
 var iconCache sync.Map
 
 type Message struct {
+	spacing                                                                   outputSpacing
 	Translation                                                               *learning.VocabularyEntry
 	Study                                                                     *study
 	Role, Text, Model, Provider, ProviderName, ProviderIcon, Reasoning, State string
