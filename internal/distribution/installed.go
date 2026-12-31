@@ -59,22 +59,48 @@ func verifyInstalled(directory, referencePackage string, pending bool) (Manifest
 	if manifestFingerprint(installed) != manifestFingerprint(expected) {
 		return Manifest{}, errors.New("installed manifest does not match reference package")
 	}
+	if err := verifyInstalledFiles(root, expected); err != nil {
+		return Manifest{}, err
+	}
+	return expected, nil
+}
+
+// VerifyExtractedPayload checks a direct NSIS extraction while setup holds the
+// maintenance guard. Trust the manifest digest compiled into the installer,
+// not a second copy of the manifest read from the installation directory.
+func VerifyExtractedPayload(directory, manifestSHA256 string) error {
+	root, err := openUpgradeRoot(directory)
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+	manifest, data, err := readInstalledManifest(root)
+	if err != nil {
+		return fmt.Errorf("manifest.json: %w", err)
+	}
+	if fmt.Sprintf("%x", sha256.Sum256(data)) != manifestSHA256 {
+		return errors.New("manifest.json does not match the installer")
+	}
+	return verifyInstalledFiles(root, manifest)
+}
+
+func verifyInstalledFiles(root *os.Root, expected Manifest) error {
 	for _, record := range expected.Files {
 		file, err := openInstalledFile(root, record.Path)
 		if err != nil {
-			return Manifest{}, fmt.Errorf("inspect %s: %w", record.Path, err)
+			return fmt.Errorf("inspect %s: %w", record.Path, err)
 		}
 		digest := sha256.New()
 		size, readErr := io.Copy(digest, io.LimitReader(file, record.Size+1))
 		closeErr := file.Close()
 		if err = errors.Join(readErr, closeErr); err != nil {
-			return Manifest{}, fmt.Errorf("read %s: %w", record.Path, err)
+			return fmt.Errorf("read %s: %w", record.Path, err)
 		}
 		if size != record.Size || hex.EncodeToString(digest.Sum(nil)) != record.SHA256 {
-			return Manifest{}, fmt.Errorf("installed file differs: %s", record.Path)
+			return fmt.Errorf("installed file differs: %s", record.Path)
 		}
 	}
-	return expected, nil
+	return nil
 }
 
 func readInstalledManifest(root *os.Root) (Manifest, []byte, error) {

@@ -63,7 +63,7 @@ function RunChecked([string]$executable,[string]$arguments,[int]$expectedCode=0)
 $sentinel=Join-Path $case.profile 'keep.txt'
 [IO.File]::WriteAllText($sentinel,'keep',[Text.UTF8Encoding]::new($false))
 if($TestRollback){
-    foreach($point in @(@{name='after-files';code=21},@{name='after-registration';code=22})){
+    foreach($point in @(@{name='after-files';code=21},@{name='after-registration';code=22},@{name='missing-entry';code=23})){
         RunChecked $case.installer ('/S /FAILPOINT='+$point.name+' /D='+$case.installation) $point.code
         if((Test-Path -LiteralPath $case.installation) -and @(Get-ChildItem -LiteralPath $case.installation -Force).Count -gt 0){throw "Rollback retained installation content: $($point.name)"}
         if(Test-Path -LiteralPath $case.shortcut){throw 'Rollback retained shortcut'}

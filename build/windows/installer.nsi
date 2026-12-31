@@ -147,6 +147,8 @@ LangString MaintenanceCloseFailed ${LANG_ENGLISH} "File operations finished, but
 LangString MaintenanceCloseFailed ${LANG_SIMPCHINESE} "文件处理已完成，但维护程序尚未退出；请关闭此窗口后，再重试启动 WinOne 或卸载"
 LangString RolledBack ${LANG_ENGLISH} "Installation failed; Changes from this attempt were removed"
 LangString RolledBack ${LANG_SIMPCHINESE} "安装未完成，本次更改已撤销"
+LangString PayloadFailed ${LANG_ENGLISH} "Setup could not verify the installed files. Check your security software logs and the installer source. Keep protection enabled."
+LangString PayloadFailed ${LANG_SIMPCHINESE} "安装文件校验失败。请查看安全软件日志，核对安装包来源。请保持安全防护开启。"
 LangString ShortcutExists ${LANG_ENGLISH} "A WinOne shortcut already exists; Keep or rename it before installing"
 LangString ShortcutExists ${LANG_SIMPCHINESE} "已有 WinOne 快捷方式；请先另存或重命名"
 LangString RepairUnavailable ${LANG_ENGLISH} "The recovery record does not match this folder or installer; No files were changed"
@@ -371,11 +373,28 @@ targetAccepted:
       StrCpy $WinOneFailureCode 21
       Goto failed
     ${EndIf}
+    ${If} $WinOneFailurePoint == "missing-entry"
+      Rename "$INSTDIR\WinOne.exe" "$PLUGINSDIR\held-entry"
+      IfErrors failed
+    ${EndIf}
   !endif
   Call WinOneCheckGuard
   IfErrors failed
   ClearErrors
   WriteUninstaller "$INSTDIR\Uninstall.exe"
+  IfErrors failed
+  ; A successful File instruction does not guarantee an earlier file still
+  ; exists. Check the complete payload before registration and first launch.
+  SetOutPath "$PLUGINSDIR"
+  File /oname=WinOne.Update.exe "${WINONE_UPDATE_HELPER}"
+  IfErrors verificationFailed
+  ClearErrors
+  ExecWait '"$PLUGINSDIR\WinOne.Update.exe" --verify-extracted "${WINONE_MANIFEST_SHA256}" --installation "$INSTDIR" --report "$PLUGINSDIR\verification.txt"' $0
+  IfErrors verificationFailed
+  ${If} $0 != 0
+    Goto verificationFailed
+  ${EndIf}
+  Call WinOneCheckGuard
   IfErrors failed
   ; Registration is last: failed file installation must not appear complete.
   SetRegView 64
@@ -430,6 +449,15 @@ uninstallRecoveryFailed:
   SetErrorLevel 2
   MessageBox MB_ICONSTOP "$(Failed)$\r$\n$WinOneUpdateError" /SD IDOK
   Abort
+verificationFailed:
+  StrCpy $WinOneFailureCode 23
+  StrCpy $WinOneUpdateError "$(PayloadFailed)"
+  ClearErrors
+  FileOpen $1 "$PLUGINSDIR\verification.txt" r
+  IfErrors failed
+  FileReadUTF16LE $1 $2
+  FileClose $1
+  StrCpy $WinOneUpdateError "$WinOneUpdateError$\r$\n$2"
 failed:
   ${If} $WinOneRepairMode == 1
     Goto recoveryFailed
@@ -468,7 +496,7 @@ failed:
   ; Removing the marker may make the installation root empty.
   RMDir "$INSTDIR"
   SetErrorLevel $WinOneFailureCode
-  MessageBox MB_ICONSTOP "$(RolledBack)" /SD IDOK
+  MessageBox MB_ICONSTOP "$(RolledBack)$\r$\n$WinOneUpdateError" /SD IDOK
   Abort
 recoveryFailed:
   ${If} $WinOneInstallStarted == 1

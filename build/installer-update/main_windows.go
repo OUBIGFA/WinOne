@@ -25,12 +25,16 @@ func main() {
 	progressPID := flag.Uint("progress-pid", 0, "installer status label owner")
 	language := flag.Uint("language", 1033, "installer display language")
 	cleanup := flag.Bool("cleanup-history", false, "reclaim obsolete installer storage while the NSIS maintenance guard is held")
+	verify := flag.String("verify-extracted", "", "check the extracted files against the installer manifest SHA-256")
 	flag.Parse()
 	progress, progressErr := installerProgress(uintptr(*progressWindow), uint32(*progressPID), *language)
 	request.Progress = progress
 	if err := func() error {
 		if progressErr != nil {
 			return progressErr
+		}
+		if *verify != "" {
+			return distribution.VerifyExtractedPayload(request.Installation, *verify)
 		}
 		if *cleanup {
 			return distribution.CleanupInstallerHistory(request)

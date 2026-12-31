@@ -2,11 +2,51 @@ package distribution
 
 import (
 	"archive/zip"
+	"crypto/sha256"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
 	"testing"
 )
+
+func TestVerifyExtractedPayload(t *testing.T) {
+	for _, scenario := range []string{"valid", "missing", "changed", "manifest", "wrong-package"} {
+		t.Run(scenario, func(t *testing.T) {
+			dir, _ := installedFixture(t)
+			manifest := filepath.Join(dir, "manifest.json")
+			data, err := os.ReadFile(manifest)
+			if err != nil {
+				t.Fatal(err)
+			}
+			digest := fmt.Sprintf("%x", sha256.Sum256(data))
+			extra := filepath.Join(dir, "user.txt")
+			if err := os.WriteFile(extra, []byte("keep"), 0600); err != nil {
+				t.Fatal(err)
+			}
+			switch scenario {
+			case "missing":
+				err = os.Rename(filepath.Join(dir, "WinOne.exe"), filepath.Join(dir, "held"))
+			case "changed":
+				// Same length as the fixture. A size check alone must not pass.
+				err = os.WriteFile(filepath.Join(dir, "WinOne.Host.exe"), []byte("WinOne.HOST.exe"), 0600)
+			case "manifest":
+				err = os.WriteFile(manifest, append(data, ' '), 0600)
+			case "wrong-package":
+				digest = fmt.Sprintf("%x", sha256.Sum256(nil))
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err = VerifyExtractedPayload(dir, digest); (err == nil) != (scenario == "valid") {
+				t.Fatalf("%s: %v", scenario, err)
+			}
+			if contents, err := os.ReadFile(extra); err != nil || string(contents) != "keep" {
+				t.Fatal("unrelated file changed", err)
+			}
+		})
+	}
+}
 
 func installedFixture(t *testing.T) (string, string) {
 	t.Helper()
