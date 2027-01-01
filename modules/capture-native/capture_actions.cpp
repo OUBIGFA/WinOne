@@ -1,9 +1,10 @@
 #include "capture_app.h"
+#include "capture/CaptureColorDialog.h"
 #include "capture/PinWindow.h"
 #include "capture/ScrollCaptureOverlay.h"
 #include "capture/InPlaceTranslateEngine.h"
 #include "core/events/MainThreadDispatcher.h"
-#include "core/utils/OutOfProcessFileDialog.h"
+#include "core/logger/Logger.h"
 #include "core/utils/WinUtils.h"
 #include <opencv2/imgcodecs.hpp>
 #include <fstream>
@@ -71,6 +72,25 @@ std::filesystem::path CaptureApp::suggestedPath(std::string_view format) const {
     throw std::runtime_error("无法生成未被使用的文件名");
 }
 
+tools3000::core::FileDialogResult CaptureApp::showCanvasFileDialog(const tools3000::core::FileDialogRequest& request) {
+    // The Shell dialog belongs to a worker process. Without this scope the
+    // overlay treats its activation as focus loss and covers it on the next tick.
+    auto& overlay = upstream::CaptureOverlay::instance();
+    auto& modal = overlay.winoneState().hoverMenu.modalDialogActive;
+    struct RestoreModal {
+        bool& active;
+        bool previous;
+        HWND owner;
+        ~RestoreModal() {
+            upstream::drainPendingEscapeMessages(owner);
+            active = previous;
+        }
+    } restore{modal, modal, request.ownerHwnd};
+    modal = true;
+    overlay.winonePrepareFileDialog();
+    return tools3000::core::OutOfProcessFileDialog::show(request);
+}
+
 std::filesystem::path CaptureApp::chooseSavePath(const std::filesystem::path& suggested, HWND owner) {
     tools3000::core::FileDialogRequest request;
     request.mode = tools3000::core::FileDialogMode::SaveFile;
@@ -80,7 +100,11 @@ std::filesystem::path CaptureApp::chooseSavePath(const std::filesystem::path& su
     request.defaultFileName = suggested.filename().wstring();
     request.initialDirectory = suggested.parent_path();
     request.filters = {{L"PNG", L"*.png"}, {L"JPEG", L"*.jpg;*.jpeg"}, {L"BMP", L"*.bmp"}, {L"WebP", L"*.webp"}};
-    const auto result = tools3000::core::OutOfProcessFileDialog::show(request);
+    const auto started = GetTickCount64();
+    LOG_INFO("WinOne image destination: opening pin={}", owner != nullptr);
+    const auto result = owner ? tools3000::core::OutOfProcessFileDialog::show(request) : showCanvasFileDialog(request);
+    LOG_INFO("WinOne image destination: accepted={} cancelled={} worker={} elapsedMs={}",
+        result.accepted, result.cancelled, result.ranOutOfProcess, GetTickCount64() - started);
     if (result.cancelled) return {};
     if (!result.accepted || result.selectedPath.empty()) throw std::runtime_error("无法打开保存对话框");
     return result.selectedPath;

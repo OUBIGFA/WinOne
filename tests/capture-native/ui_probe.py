@@ -122,7 +122,8 @@ kernel.CloseHandle.argtypes = [w.HANDLE]
 kernel.WriteFile.argtypes = [w.HANDLE,ctypes.c_void_p,w.DWORD,ctypes.POINTER(w.DWORD),ctypes.c_void_p]
 kernel.ReadFile.argtypes = [w.HANDLE,ctypes.c_void_p,w.DWORD,ctypes.POINTER(w.DWORD),ctypes.c_void_p]
 
-fixture = user.CreateWindowExW(0, 'STATIC', 'WinOne private capture fixture — 中文 123', 0x10CF0000,
+# A pinned source window must stay behind the screenshot and its chooser.
+fixture = user.CreateWindowExW(8 if args.suite=='save-dialog' else 0, 'STATIC', 'WinOne private capture fixture — 中文 123', 0x10CF0000,
                              100, 100, 800, 600, None, None, None, None)
 if not fixture:
     raise ctypes.WinError(ctypes.get_last_error())
@@ -137,13 +138,14 @@ if args.suite in ('recording','recording-parent'):
     settings.update(gifAskWhereToSave=False,gifOutputDirectory=str(output/'gifs'))
 if args.suite=='hud':settings.update(videoAskWhereToSave=False,videoOutputDirectory=str(output/'videos'))
 if args.suite=='repeat':settings.update(historyDepth=5)
+if args.suite=='save-dialog':settings.update(askWhereToSave=True)
 if args.suite=='save-failure':
     (output/'saved').write_text('Owned path conflict fixture','utf-8')
 (output/'managed-settings.json').write_text(json.dumps(settings, ensure_ascii=False),'utf-8')
 pipe = '\\\\.\\pipe\\WinOne-Capture-Test-' + uuid.uuid4().hex
 child = None
 owner_process=None
-if args.suite in ('parent-exit','recording-parent'):
+if args.suite in ('parent-exit','recording-parent','dialog-owner-exit'):
     owner_process=subprocess.Popen([sys.executable,'-c','import time;time.sleep(120)'],creationflags=0x08000000)
 events = []
 host_fixture=None
@@ -275,7 +277,40 @@ def file_dialog(title=None):
     user.EnumWindows(check,0)
     return found[0] if len(found)==1 else None
 
-def choose_recording_file(dialog, destination):
+def check_modal_dialog(canvas, dialog):
+    # The isolated desktop does not always activate the Shell window. Deliver
+    # the corresponding loss of activation and allow the focus retries to run.
+    send(canvas,0x0006,0,dialog)  # WM_ACTIVATE / WA_INACTIVE
+    time.sleep(.25)
+    windows=[]
+    @enum_callback
+    def collect(window,_):
+        if user.IsWindowVisible(window):windows.append(window)
+        return True
+    user.EnumWindows(collect,0)
+    if windows.index(dialog)>windows.index(canvas):
+        raise AssertionError('Capture reclaimed the top of the screen over its file dialog')
+    if windows.index(dialog)>windows.index(fixture):
+        raise AssertionError('A pinned source window covered the save dialog')
+    if windows.index(canvas)>windows.index(fixture):
+        raise AssertionError('A pinned source window covered the frozen screenshot')
+    if user.IsWindowEnabled(canvas) or not user.IsWindowEnabled(dialog):
+        raise AssertionError('Only the file chooser should receive input while saving')
+    if not rpc('capture.activate')['active'] or file_dialog()!=dialog:
+        raise AssertionError('Repeated capture shortcut lost the active save dialog')
+    windows.clear()
+    user.EnumWindows(collect,0)
+    if windows.index(dialog)>windows.index(canvas):
+        raise AssertionError('Reactivation covered the file dialog')
+    if rpc('jobs.get',{'id':job['id']})['state']!='running':
+        raise AssertionError('The capture finished before the file dialog returned')
+
+def cancel_file_dialog(canvas, dialog):
+    user.PostMessageW(dialog,0x111,2,0)
+    # The Shell hides its window before the child exits and the owner resumes.
+    wait_until(lambda:not file_dialog() and user.IsWindowEnabled(canvas))
+
+def choose_file(dialog, destination):
     # Target the filename field by its suggested extension, avoiding the
     # unrelated search box and keeping every accepted path in this fixture.
     fields=[]
@@ -284,10 +319,10 @@ def choose_recording_file(dialog, destination):
         name=ctypes.create_unicode_buffer(128);user.GetClassNameW(window,name,len(name))
         text=ctypes.create_unicode_buffer(32768)
         if name.value=='Edit':send(window,0x0D,len(text),ctypes.addressof(text))
-        if name.value=='Edit' and text.value.lower().endswith(('.gif','.mp4')):fields.append(window)
+        if name.value=='Edit' and text.value.lower().endswith(destination.suffix):fields.append(window)
         return True
     user.EnumChildWindows(dialog,find,0)
-    if len(fields)!=1:raise AssertionError(f'Recording filename field is ambiguous: {len(fields)}')
+    if len(fields)!=1:raise AssertionError(f'Save filename field is ambiguous: {len(fields)}')
     destination.parent.mkdir(parents=True,exist_ok=True)
     if args.physical_input:physical_click(fields[0],10,10)
     else:send(dialog,0x28,fields[0],1)
@@ -819,6 +854,16 @@ try:
             expected=rpc('draft.get')['draft']['id']
             click_button(canvas,'另存为')
             dialog=wait_until(file_dialog)
+            check_modal_dialog(canvas,dialog)
+            owner_process.terminate();owner_process.wait(timeout=5)
+            child.wait(timeout=15)
+            if child.returncode or file_dialog():raise AssertionError('Host exit left the save dialog running')
+            child=subprocess.Popen([args.executable,'--pipe',pipe,'--data-dir',str(output),'--parent',str(os.getpid())],stdout=stdout,stderr=stderr,creationflags=0x08000000)
+            wait_until(ready)
+            job=rpc('draft.resume',{'expectedId':expected,'language':'zh-CN'});canvas=wait_until(overlay)
+            events.append({'hostExitDuringSaveRecoveredDraft':True})
+            click_button(canvas,'另存为')
+            dialog=wait_until(file_dialog)
             worker_pid=w.DWORD();user.GetWindowThreadProcessId(dialog,ctypes.byref(worker_pid))
             if worker_pid.value==child.pid:raise AssertionError('File chooser did not use its owned worker')
             kernel.OpenProcess.argtypes=[w.DWORD,w.BOOL,w.DWORD];kernel.OpenProcess.restype=w.HANDLE
@@ -882,10 +927,42 @@ try:
         if args.suite=='save-dialog':
             click_button(canvas,'另存为')
             dialog=wait_until(file_dialog)
-            user.PostMessageW(dialog,0x111,2,0)
-            wait_until(lambda:not file_dialog())
-            if not overlay() or rpc('jobs.get',{'id':job['id']})['state']!='running':raise AssertionError('Cancelling Save As discarded screenshot')
+            check_modal_dialog(canvas,dialog)
+            # A queued Escape intended for the chooser must not close its owner.
+            send(canvas,0x100,0x1B)
+            if overlay()!=canvas or file_dialog()!=dialog:raise AssertionError('Input to the disabled canvas orphaned the file dialog')
+            cancel_file_dialog(canvas,dialog)
+            if overlay()!=canvas or rpc('jobs.get',{'id':job['id']})['state']!='running':raise AssertionError('Cancelling Save As discarded screenshot')
+            if not user.GetWindowLongW(canvas,-20)&8:raise AssertionError('Cancelled save did not restore topmost capture')
             events.append({'saveDialogCancelRetainedScreenshot':True})
+            key(canvas,ord('R'));key(canvas,ord('5'))
+            send(canvas,0x201,1,(235<<16)|215)
+            send(canvas,0x200,1,(335<<16)|315)
+            send(canvas,0x202,0,(335<<16)|315)
+            # "Save" with askWhereToSave uses a different path from "Save As".
+            click_button(canvas,'保存')
+            dialog=wait_until(file_dialog)
+            check_modal_dialog(canvas,dialog)
+            cancel_file_dialog(canvas,dialog)
+            if len(rpc('probe.state')['elements'])!=1:raise AssertionError('Cancelling Save lost the new annotation')
+            events.append({'cancelledSaveRetainedEdit':True})
+            key(canvas,ord('S'),control=True,shift=True,modal=True)
+            dialog=wait_until(file_dialog)
+            check_modal_dialog(canvas,dialog)
+            destination=output/'saved'/'chosen.png'
+            choose_file(dialog,destination)
+            finished=wait_until(lambda:(j if (j:=rpc('jobs.get',{'id':job['id']}))['state']!='running' else None))
+            if finished['state']!='completed' or Path(finished['result']['path'])!=destination or overlay():
+                raise AssertionError('Save As did not complete the active screenshot')
+            from PIL import Image
+            with Image.open(destination) as image:
+                if image.format!='PNG' or image.size!=(460,280):raise AssertionError('Save As lost the selection')
+                # Check the blue rectangle added after cancelling the first dialog.
+                edge=image.convert('RGB').crop((50,65,60,105))
+                if sum(1 for r,g,b in edge.getdata() if b>200 and r<100 and 90<g<180)<40:
+                    raise AssertionError('Save As did not export the new annotation')
+            events.append({'saveDialogAboveCanvasAndFileVerified':True})
+            job=rpc('capture.unified',{'mode':'region','language':'zh-CN'});canvas=wait_until(overlay)
         if args.suite=='save-failure':
             click_button(canvas,'保存')
             wait_until(lambda:rpc('probe.state')['notice'])
@@ -1203,6 +1280,7 @@ try:
             for label in ('GIF','录制视频'):
                 click_button(canvas,label)
                 dialog=wait_until(lambda:file_dialog('保存录制'))
+                if not args.physical_input:check_modal_dialog(canvas,dialog)
                 if args.physical_input and label=='GIF':
                     auxiliary=rpc('probe.modalInput',{'create':True})['hwnd']
                     physical_click(auxiliary,30,15)
@@ -1224,16 +1302,14 @@ try:
                     if rpc('jobs.get',{'id':job['id']})['state']!='running':raise AssertionError('Destination dialog ended capture')
                     time.sleep(.25)
                 events.append({'recordingDestinationRemainedResponsive':label})
-                user.PostMessageW(dialog,0x111,2,0)
-                wait_until(lambda:not file_dialog())
-                wait_until(lambda:user.IsWindowEnabled(canvas))
+                cancel_file_dialog(canvas,dialog)
                 state=rpc('probe.state')
                 if not overlay() or state['recordingMode'] or state['recording'] is not None:raise AssertionError('Cancelling recording destination started or discarded capture')
                 events.append({'recordingDestinationCancelRetainedScreenshot':label})
                 click_button(canvas,label)
                 dialog=wait_until(lambda:file_dialog('保存录制'))
                 destination=output/'saved'/('chosen.gif' if label=='GIF' else 'chosen.mp4')
-                choose_recording_file(dialog,destination)
+                choose_file(dialog,destination)
                 state=wait_until(lambda:(s if (s:=rpc('probe.state'))['recordingMode'] else None))
                 if Path(state['recordingDestination'])!=destination or destination.exists():raise AssertionError('Choosing a destination failed or started recording')
                 left,top,right,bottom=state['primaryToolbar']
@@ -1245,8 +1321,7 @@ try:
                 if not args.physical_input:
                     click_button(canvas,'保存地址')
                     dialog=wait_until(lambda:file_dialog('保存录制'))
-                    user.PostMessageW(dialog,0x111,2,0)
-                    wait_until(lambda:not file_dialog())
+                    cancel_file_dialog(canvas,dialog)
                     state=rpc('probe.state')
                     if Path(state['recordingDestination'])!=destination or not state['recordingMode']:
                         raise AssertionError('Cancelling destination change lost the confirmed recording path')

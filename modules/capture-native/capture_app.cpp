@@ -9,7 +9,6 @@
 #include "core/hotkey/KeyboardHook.h"
 #include "core/logger/Logger.h"
 #include "core/utils/DWriteFontUtils.h"
-#include "core/utils/OutOfProcessFileDialog.h"
 #include "core/utils/WinUtils.h"
 #include <dwrite.h>
 #include <mmsystem.h>
@@ -540,11 +539,21 @@ json CaptureApp::command(std::string method, json parameters) {
         const auto saved = drafts_->read();
         return {{"draft", saved ? json{{"id", saved->id}, {"revision", saved->revision}} : json(nullptr)}};
     }
+    const auto activateCanvas = [] {
+        auto& overlay = upstream::CaptureOverlay::instance();
+        const auto window = overlay.winoneWindow();
+        if (overlay.winoneState().hoverMenu.modalDialogActive) {
+            tools3000::core::OutOfProcessFileDialog::activateCurrent();
+        } else if (window && IsWindowVisible(window)) {
+            SetForegroundWindow(window);
+        }
+        return window != nullptr;
+    };
     if (method == "draft.resume") {
         const auto expected = parameters.at("expectedId").get<std::string>();
         if (!active_.empty()) {
             if (!draft_ || draft_->id != expected) throw std::runtime_error("截图草稿已变化");
-            SetForegroundWindow(upstream::CaptureOverlay::instance().winoneWindow());
+            activateCanvas();
             return job(active_);
         }
         auto created = start([this, expected](auto id) { resumeDraft(id, expected); });
@@ -552,13 +561,11 @@ json CaptureApp::command(std::string method, json parameters) {
     }
     if (method == "capture.activate") {
         if(collecting_&&collectionSuspended_){collectionAction(CollectionWindow::Continue,-1);return {{"active",true}};}
-        const auto window = upstream::CaptureOverlay::instance().winoneWindow();
-        if (window && IsWindowVisible(window)) SetForegroundWindow(window);
-        return {{"active", window != nullptr}};
+        return {{"active", activateCanvas()}};
     }
     if (method == "capture.start" || method == "capture.unified") {
         if(collecting_&&collectionSuspended_){collectionAction(CollectionWindow::Continue,-1);return job(active_);}
-        if (!active_.empty()) { const auto window = upstream::CaptureOverlay::instance().winoneWindow(); if (window && IsWindowVisible(window)) SetForegroundWindow(window); return job(active_); }
+        if (!active_.empty()) { activateCanvas(); return job(active_); }
         const auto mode = parameters.at("mode").get<std::string>();
         if (mode != "region" && mode != "region-native" && mode != "repeat" && mode != "window" && mode != "fullscreen" && mode != "scroll" && mode != "ocr" && mode != "translate")
             throw std::invalid_argument("Unsupported capture mode");

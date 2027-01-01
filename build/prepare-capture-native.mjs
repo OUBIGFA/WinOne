@@ -172,6 +172,11 @@ await adapt('src/capture/CaptureOverlay.h', [
     void setWinOneDelivery(WinOneDelivery callback) { m_winoneDelivery = std::move(callback); }
     void setWinOneCanvasOwner(std::function<bool()> callback) { m_winoneCanvasOwner = std::move(callback); }
     HWND winoneWindow() const { return m_hwnd; }
+    void winonePrepareFileDialog() {
+        stopFocusRetryTimer();
+        m_input.winoneCancelHoverTimers(m_hwnd);
+        if (isOwnedOverlayHwnd(GetCapture())) ReleaseCapture();
+    }
     void winoneShowCanvas(bool show) {
         if (!show) stopFocusRetryTimer();
         showOrHideSecondaryWindows(show);
@@ -256,6 +261,13 @@ await adapt('src/capture/CaptureOverlay.h', [
 ]);
 await adapt('src/capture/CaptureOverlay.cpp', [
     ['RecordScopeMode initialRecordScope) {', 'RecordScopeMode initialRecordScope, const cv::Mat& restoredScreen) {'],
+    // The nested file dialog loop still dispatches queued input, including
+    // messages for secondary viewports. Keep painting and Host timers alive.
+    ['            if (msg == WM_ERASEBKGND) return 1;', `            if (msg == WM_ERASEBKGND) return 1;
+            if (self->m_state.hoverMenu.modalDialogActive &&
+                ((msg >= WM_KEYFIRST && msg <= WM_KEYLAST) ||
+                 (msg >= WM_MOUSEFIRST && msg <= WM_MOUSELAST) ||
+                 msg == WM_CLOSE || msg == WM_ACCESSIBILITY_INVOKE_TOOLBAR)) return 0;`],
     ['if (self->m_state.state.load() == OverlayState::Idle || self->m_state.hoverMenu.modalDialogActive ||',
      'if (!self->isOverlayVisible() || self->m_state.state.load() == OverlayState::Idle || self->m_state.hoverMenu.modalDialogActive ||'],
     ['const auto freezeStarted = std::chrono::steady_clock::now();\n    if (!freezeScreen()) {',
@@ -343,30 +355,83 @@ await adapt('src/capture/WindowElementDetector.h', [
     prepared.set(file, Buffer.from(text.slice(0, first) +
         '    if (filenameLower != L"winone.capture.exe" && filenameLower != L"winone.nativecapture.probe.exe") return {};\n' + text.slice(last)));
 }
+await adapt('src/core/utils/OutOfProcessFileDialog.h', [
+    ['    OutOfProcessFileDialog() = delete;', '    OutOfProcessFileDialog() = delete;\n    static bool activateCurrent();'],
+]);
 await adapt('src/core/utils/OutOfProcessFileDialog.cpp', [
-    // Upstream pumps QS_ALLINPUT and disables the modal owner while waiting.
-    ['    STARTUPINFOW si{};', `    struct OwnedDialogJob { HANDLE handle = CreateJobObjectW(nullptr, nullptr); ~OwnedDialogJob() { if (handle) CloseHandle(handle); } } childJob;
-    JOBOBJECT_EXTENDED_LIMIT_INFORMATION limits{};
-    limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
-    if (!childJob.handle || !SetInformationJobObject(childJob.handle, JobObjectExtendedLimitInformation, &limits, sizeof(limits))) {
-        LOG_ERROR("Cannot protect native file-dialog child lifetime"); return {};
-    }
-    STARTUPINFOW si{};`],
+    ['FileDialogResult OutOfProcessFileDialog::show(const FileDialogRequest& request) {', `bool OutOfProcessFileDialog::activateCurrent() {
+    return bringWorkerDialogToForeground(g_activeDialogWorkerPid.load(std::memory_order_acquire));
+}
+
+FileDialogResult OutOfProcessFileDialog::show(const FileDialogRequest& request) {`],
+    // The worker owns the Shell window locally. Inherit only the owner's
+    // window band, never its HWND or thread input queue.
+    ['struct AnchorCenterPoint {', 'struct AnchorCenterPoint {\n    bool topmost = false;'],
+    ['    pt.valid = true;', '    pt.valid = true;\n    pt.topmost = ownerHwnd && (GetWindowLongPtrW(ownerHwnd, GWL_EXSTYLE) & WS_EX_TOPMOST);'],
+    ['{"anchorValid", anchor.valid},', '{"anchorValid", anchor.valid},\n        {"anchorTopmost", anchor.topmost},'],
+    ['    outAnchor.valid = j.value("anchorValid", false);', '    outAnchor.valid = j.value("anchorValid", false);\n    outAnchor.topmost = j.value("anchorTopmost", false);'],
+    ['            WS_EX_TOOLWINDOW,', '            WS_EX_TOOLWINDOW | (pt.topmost ? WS_EX_TOPMOST : 0),'],
+    // Keep the frozen canvas above pinned source windows throughout the modal loop.
+    [`    //   1. 临时禁用父窗防重入，并若父窗处于 WS_EX_TOPMOST（如全屏截图覆盖层 / 置顶贴图）则临时降级为 NOTOPMOST，
+    //      确保系统文件选择框 100% 浮于最前端可见且不被全屏覆盖层死死遮住；`, '    //   1. Disable the owner without changing its window band.'],
+    [`    const bool wasTopMost = ownsModalWindow &&
+        ((GetWindowLongPtrW(modalOwner, GWL_EXSTYLE) & WS_EX_TOPMOST) != 0);
+
+    if (ownsModalWindow) {
+        if (wasEnabled) {
+            EnableWindow(modalOwner, FALSE);
+        }
+        if (wasTopMost) {
+            SetWindowPos(modalOwner, HWND_NOTOPMOST, 0, 0, 0, 0,
+                         SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
+        }
+    }`, '    if (wasEnabled) EnableWindow(modalOwner, FALSE);'],
+    [`        if (wasTopMost) {
+            SetWindowPos(modalOwner, HWND_TOPMOST, 0, 0, 0, 0,
+                         SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
+        }
+        if (wasEnabled) {`, '        if (wasEnabled) {'],
+    [`        // 三跳跨进程（GPUI -> Tools3000 -> FileDialogWorker）Z-Order 物理托举：
+        // 短暂置顶随即还原 NOTOPMOST，确保系统文件选择框 100% 浮于 GPUI 设置窗正上方绝不藏背！
+        SetWindowPos(ctx.found, HWND_TOPMOST, 0, 0, 0, 0,
+                     SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW);
+        SetWindowPos(ctx.found, HWND_NOTOPMOST, 0, 0, 0, 0,
+                     SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW);
+        BringWindowToTop(ctx.found);`, '        BringWindowToTop(ctx.found);'],
+    // Assign the upstream kill-on-close job before the worker can create a window.
     ['            FALSE,\n            0,\n            nullptr,', '            FALSE,\n            CREATE_SUSPENDED,\n            nullptr,'],
-    ['    AllowSetForegroundWindow(pi.dwProcessId);', `    if (!AssignProcessToJobObject(childJob.handle, pi.hProcess) || ResumeThread(pi.hThread) == static_cast<DWORD>(-1)) {
+    ['    AllowSetForegroundWindow(pi.dwProcessId);', `    AllowSetForegroundWindow(pi.dwProcessId);
+    if (!hJob || ResumeThread(pi.hThread) == static_cast<DWORD>(-1)) {
         TerminateProcess(pi.hProcess, ERROR_CANCELLED); WaitForSingleObject(pi.hProcess, 5000);
+        if (hJob) CloseHandle(hJob);
         CloseHandle(pi.hThread); CloseHandle(pi.hProcess);
         LOG_ERROR("Cannot attach native file-dialog child to its owner"); return {};
+    }`],
+    // A shutdown interrupts the modal wait. Never reopen the chooser in the
+    // capture process on this path, even if the worker is still winding down.
+    ['    HWND modalOwner,\n    DWORD maxWaitMs', '    HWND modalOwner,\n    bool& repostQuit,\n    DWORD maxWaitMs'],
+    ['    bool repostQuit = false;\n', ''],
+    ['    if (repostQuit) {\n        PostQuitMessage', `    if (repostQuit) {
+        TerminateProcess(hProcess, ERROR_CANCELLED);
+        WaitForSingleObject(hProcess, kWorkerTerminateWaitMs);
+        PostQuitMessage`],
+    ['    const bool completed = waitForWorkerPumpingModalMessages(', '    bool quitting = false;\n    const bool completed = waitForWorkerPumpingModalMessages('],
+    ['request.ownerHwnd, maxWaitMs);', 'request.ownerHwnd, quitting, maxWaitMs);'],
+    ['    if (exitCode != 0 || !std::filesystem::exists(outPath, ec)) {', `    if (quitting || exitCode == ERROR_CANCELLED) {
+        FileDialogResult cancelled;
+        cancelled.cancelled = true;
+        cancelled.ranOutOfProcess = true;
+        return cancelled;
     }
-    AllowSetForegroundWindow(pi.dwProcessId);`],
-    ['    if (exitCode != 0 || !std::filesystem::exists(outPath, ec)) {', `    if (exitCode == ERROR_CANCELLED) { FileDialogResult cancelled; cancelled.cancelled = true; return cancelled; }
     if (exitCode != 0 || !std::filesystem::exists(outPath, ec)) {`],
 ]);
 await adapt('src/capture/WindowElementDetector.cpp', [
     ['WindowElementDetector::~WindowElementDetector() {', 'WindowElementDetector::~WindowElementDetector() { shutdown(); }\n\nvoid WindowElementDetector::shutdown() {'],
 ]);
 await adapt('src/capture/CaptureInput.h', [
-    ['    void endDetectionSession();', '    void endDetectionSession();\n    void shutdownDetection() { m_elementDetector.shutdown(); }'],
+    ['    void endDetectionSession();', `    void endDetectionSession();
+    void shutdownDetection() { m_elementDetector.shutdown(); }
+    void winoneCancelHoverTimers(HWND hwnd) { cancelHoverMenuTimers(hwnd); }`],
 ]);
 await adapt('src/core/utils/WinUtils.h', [
     ['    static bool isWindowVisibleOnCurrentDesktop(HWND hwnd);',

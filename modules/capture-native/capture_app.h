@@ -9,6 +9,7 @@
 #include "barcode.h"
 #include "capture/CaptureOverlay.h"
 #include "core/translate/TranslationTypes.h"
+#include "core/utils/OutOfProcessFileDialog.h"
 #include <condition_variable>
 #include <deque>
 #include <map>
@@ -57,6 +58,7 @@ private:
     void showOcrFeedback(const std::wstring& text);
     void hideOcrFeedback();
     std::filesystem::path saveImage(const cv::Mat&, std::filesystem::path destination, bool replace);
+    static tools3000::core::FileDialogResult showCanvasFileDialog(const tools3000::core::FileDialogRequest&);
     std::filesystem::path chooseSavePath(const std::filesystem::path& suggested, HWND owner = nullptr);
     std::filesystem::path suggestedPath(std::string_view format = "png") const;
     void startScrolling(const tools3000::capture::CaptureRegion& region);
