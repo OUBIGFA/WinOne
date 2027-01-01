@@ -1,8 +1,8 @@
 {
   "repository": "https://github.com/yetone/magpie",
-  "revision": "6a1d4acd11827a41a86d3bad23ba49f386cb63e2",
+  "revision": "974065172e2f8d66498a8f1106c5dc065053e8d2",
   "license": "MIT",
-  "notice": "licenses/upstream-magpie-6a1d4acd11827a41a86d3bad23ba49f386cb63e2-0-LICENSE.txt",
+  "notice": "licenses/upstream-magpie-974065172e2f8d66498a8f1106c5dc065053e8d2-0-LICENSE.txt",
   "source": "internal/gui/assets/plugins/gateway/client.js",
   "sourceSHA256": "2ed2765079cb66d2e0586432e7647d054ccba48851f451d5c0315b4569a7855a",
   "output": "apps/desktop-mygo/pages/aiservices/gateway_examples.json",

@@ -1,8 +1,8 @@
 {
   "repository": "https://github.com/yetone/magpie",
-  "revision": "6a1d4acd11827a41a86d3bad23ba49f386cb63e2",
+  "revision": "974065172e2f8d66498a8f1106c5dc065053e8d2",
   "license": "MIT",
-  "notice": "licenses/upstream-magpie-6a1d4acd11827a41a86d3bad23ba49f386cb63e2-0-LICENSE.txt",
+  "notice": "licenses/upstream-magpie-974065172e2f8d66498a8f1106c5dc065053e8d2-0-LICENSE.txt",
   "inputs": {
     "internal/gui/assets/headerpresets.js": "9721a33557c581888bc2ba4f91515a2d000bd6ad3791c077e347c6026f98406e"
   },

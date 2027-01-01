@@ -32,7 +32,7 @@
     {
       "name": "magpie-native-ai-pages",
       "repository": "https://github.com/yetone/magpie",
-      "commit": "6a1d4acd11827a41a86d3bad23ba49f386cb63e2",
+      "commit": "974065172e2f8d66498a8f1106c5dc065053e8d2",
       "license": "MIT",
       "scope": "Native MyGo provider connections, account import/export and preferences, complete model settings and local gateway administration. WinOne groups infrequent policies in provider settings, prioritizes daily model selection and initial connection recovery, and shares dialog and row geometry. Vendor reports remain separate from user overrides. Use the original model catalog, gateway request handling, provider routing strategies and complete paste parsers; retain Host data, credential and process ownership without the removed management applications. The embedded gateway excludes the standalone DeepSeek chat routes and lazily initializes their archived resources so unused page code is removed by the Go linker. Update 2026-11-28: original caller-account pins, per-key balance credentials, remote addresses, pace-drain routing, request-text privacy, billing timezone, Claude egress and Codex reset eligibility. Private balance tokens use existing Windows protection and stable Host slot projection. Update 2026-12-05: native plugin discovery, explicit installation and provider binding, shared code with private per-provider auth, and plugin-owned API authorization prompts including anonymous text inputs; no upstream plugin pages or page services.",
       "sourceFiles": [
@@ -102,7 +102,7 @@
       ],
       "notices": [
         {
-          "file": "licenses/upstream-magpie-6a1d4acd11827a41a86d3bad23ba49f386cb63e2-0-LICENSE.txt",
+          "file": "licenses/upstream-magpie-974065172e2f8d66498a8f1106c5dc065053e8d2-0-LICENSE.txt",
           "sha256": "79d2c8444715d4bc453ec4f8a0aaf2051a4c1ee5ac08f5bd2e5848aef87c7572"
         }
       ],
@@ -281,7 +281,7 @@
         },
         {
           "path": "internal/ai/model_discovery_rules.go",
-          "sha256": "e819fab28374bf82915734a98236514a9940ad4d01711111df3979b40bcd57aa"
+          "sha256": "67806a3410cd26886cc4d5c144c4cf27c5f1e1ac4d3ce359a6573346dea8e026"
         },
         {
           "path": "internal/ai/account_migration_windows.go",

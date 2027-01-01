@@ -209,14 +209,14 @@ try {
    } finally { $env:MAGPIE_TEST_SANDBOX=$priorSandbox }
    if($LASTEXITCODE -ne 0){throw 'Magpie adapter tests failed'}
    $ErrorActionPreference='Continue'
-   # These upstream cases use the in-memory fake transport, not HTTP listeners.
-   & $GoExe test ./internal/gateway -run '^(TestWinOneClaudeLaunchStatus.*|TestResponsesCompactRelayed|TestResponsesCompactRefusedOffResponses)$' -count=1
+   # Exercise turn sharing and plugin request lifetimes without HTTP listeners.
+   & $GoExe test ./internal/gateway -run '^(TestWinOneClaudeLaunchStatus.*|TestResponsesCompactRelayed|TestResponsesCompactRefusedOffResponses|TestResentHistorySharesKeptBytes|TestPrevStoreCountsHeldBytes|TestHoldEndsOnce|TestOnceKept)$' -count=1
    $ErrorActionPreference='Stop'
-   if($LASTEXITCODE -ne 0){throw 'Claude launch/Responses compaction bridge tests failed'}
+   if($LASTEXITCODE -ne 0){throw 'Claude launch, Responses or gateway request lifetime tests failed'}
    $ErrorActionPreference='Continue'
-   & $GoExe test ./internal/provider -run '^(TestWinOneOAuth.*|TestParseKeyBilling|TestTopUpRateOK|TestAntigravityCountsCarbonAtOriginalPrice)$' -count=1
+   & $GoExe test ./internal/provider -run '^(TestWinOneOAuth.*|TestParseKeyBilling|TestTopUpRateOK|TestAntigravityCountsCarbonAtOriginalPrice|TestRequestBodyTakesTheSentBytes|TestRequestBodyNoCopy|TestSentBodyLetGo)$' -count=1
    $ErrorActionPreference='Stop'
-   if($LASTEXITCODE -ne 0){throw 'Magpie OAuth adapter test failed'}
+   if($LASTEXITCODE -ne 0){throw 'Magpie provider or plugin request body tests failed'}
    $ErrorActionPreference='Continue'
    & $GoExe test ./internal/plugin -run '^TestWinOne(AccountSnapshot|AccountRegistry|PluginCommand|CachedProviders)' -count=1 -v
    $ErrorActionPreference='Stop'

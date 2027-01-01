@@ -1,16 +1,16 @@
 {
   "schemaVersion": 1,
   "repository": "https://github.com/yetone/magpie",
-  "revision": "6a1d4acd11827a41a86d3bad23ba49f386cb63e2",
+  "revision": "974065172e2f8d66498a8f1106c5dc065053e8d2",
   "license": "MIT",
-  "notice": "licenses/upstream-magpie-6a1d4acd11827a41a86d3bad23ba49f386cb63e2-0-LICENSE.txt",
+  "notice": "licenses/upstream-magpie-974065172e2f8d66498a8f1106c5dc065053e8d2-0-LICENSE.txt",
   "sourceFiles": {
-    "internal/settings/settings.go": "c6b3147e2a60505d8ec5602e11a8b7461fb5f12f261f2e0fb5d68a91e1fde79a",
+    "internal/settings/settings.go": "458a3ac28d6216ec4db08d5e957a1df79c4f49687410d3eab1f87fd220b7b186",
     "internal/settings/proxies.go": "fece4ce292c85d8f562d3fc0e846e31a2bc4ee0a27da6e994957446d675933cb",
     "LICENSE": "79d2c8444715d4bc453ec4f8a0aaf2051a4c1ee5ac08f5bd2e5848aef87c7572"
   },
   "files": {
-    "internal/ai/magpie_proxy.go": "bda2b5c421bc29fd568f962a65941447531180e0ad1b4309d766ab3e08c36e75"
+    "internal/ai/magpie_proxy.go": "87c270ec57d72375bca8f9fc98645afe5f44300e123f973749c6b32abdcfeca7"
   },
   "adaptations": [
     "Rename the upstream proxy validator and its pure support for the Host, preserving validation and gofmt formatting",
