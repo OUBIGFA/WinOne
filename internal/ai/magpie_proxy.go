@@ -1,4 +1,4 @@
-// Generated from yetone/magpie f7f7387efef31755507354011a6c0d541d3f25a4; MIT.
+// Generated from yetone/magpie 6a1d4acd11827a41a86d3bad23ba49f386cb63e2; MIT.
 // Host uses inline proxies; named references are checked against an empty upstream list.
 // See third_party/magpie-proxy-source.json.
 package ai

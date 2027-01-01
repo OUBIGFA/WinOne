@@ -3,7 +3,7 @@ module winone/resultui
 go 1.27.3
 
 require (
-	github.com/egoist/mygo v1.0.0-beta.20.0.20270101060828-09ddbb783684
+	github.com/egoist/mygo v1.0.0-beta.20.0.20270101094751-7ca55bf3c20e
 	github.com/gorilla/websocket v1.5.3
 	github.com/vinta/pangu/v4 v4.0.0
 	golang.org/x/sys v0.50.0
@@ -31,4 +31,4 @@ replace fyne.io/systray => ../../third_party/systray
 replace winone/modules/nativeui => ../../modules/nativeui
 
 // Prepared from verified upstream by build/prepare-mygo-filedrop.ps1.
-replace github.com/egoist/mygo => ../../dist/resources/sources/mygo-winone-v1.0.0-beta.20.0.20270101060828-09ddbb783684
+replace github.com/egoist/mygo => ../../dist/resources/sources/mygo-winone-v1.0.0-beta.20.0.20270101094751-7ca55bf3c20e

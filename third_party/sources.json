@@ -186,7 +186,7 @@
   },
   "magpie": {
     "repository": "https://github.com/yetone/magpie",
-    "commit": "f7f7387efef31755507354011a6c0d541d3f25a4",
+    "commit": "6a1d4acd11827a41a86d3bad23ba49f386cb63e2",
     "license": "MIT",
     "dependencyLocks": [
       "modules/ai-magpie/upstream.go.mod",
@@ -195,8 +195,8 @@
     "adapter": "modules/ai-magpie",
     "build": "build/build-ai.ps1",
     "verification": "docs/capture-ai-20261215.md",
-    "previousCommit": "05f6df746c057d332bb23a04f0bdbd91ecb66694",
-    "version": "v0.1.8185"
+    "previousCommit": "f7f7387efef31755507354011a6c0d541d3f25a4",
+    "version": "v0.1.8191"
   },
   "providerAvatars": {
     "repository": "https://github.com/yetone/magpie",
