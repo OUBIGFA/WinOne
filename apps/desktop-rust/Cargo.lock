@@ -2256,7 +2256,7 @@ dependencies = [
 
 [[package]]
 name = "winone-desktop"
-version = "0.1.4"
+version = "0.1.5"
 dependencies = [
  "png",
  "raw-window-handle",

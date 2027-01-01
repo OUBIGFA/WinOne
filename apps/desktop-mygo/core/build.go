@@ -4,6 +4,6 @@ package core
 // update check reads. The build sets both (build/build-desktop-mygo.ps1);
 // a development build has no update source.
 var (
-	Version          = "0.1.4"
+	Version          = "0.1.5"
 	UpdateRepository = ""
 )
