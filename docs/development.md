@@ -1,5 +1,22 @@
 # 开发状态
 
+## v0.1.4 依赖跟进（2027-01-01）
+
+本次发布固定使用 `0f53bda7`。MyGo 从 `cae431d54a1b` 更新至 `09ddbb783684`，设置窗和结果窗测试通过。Magpie 从 v0.1.8105 更新至 v0.1.8185（`f7f7387`），账号插件从 `e23fc2f` 更新至 `a221bbf`。来源、许可和 67 个插件清单已核对，网关、供应商和插件离线测试通过。Tools3000 仍为 v1.7.25（`9eec2256`），截图、录制和文字识别组件的原生依赖检查通过。
+
+## 第三方项目月度检查（2027-01）
+
+2027-01-01 按正式版本、稳定标签或来源提交核对下表各项。表中原锁定值与本次核对结果一致，均无需升级。已通过[引入记录](../third_party/import-notices.json)的来源和许可校验。核对范围不含真实联网服务。
+
+| 项目 | 原锁定值与核对结果 | 验证范围 |
+| --- | --- | --- |
+| FileShare、croc | v1.1.0、v11.7.5 | 核对来源及许可，互传模块离线测试通过 |
+| Tailcat、Tailscale | v0.8.0、v1.106.8 | 按稳定标签核对互传依赖锁 |
+| windows-capture、gifski、imagequant | 2.1.0、1.34.0、4.4.1 | 录制依赖声明检查与编译通过 |
+| Edge TTS GEC、edge-tts-go | GEC v2、v0.1.6（`ac5ef46`） | 直接使用的 Go 实现未变。Python 参考项目更新至 7.4.3，保留 Go 实现原有来源及署名。结果窗离线测试通过 |
+| PowerToys、Stroke | v0.103.3622、`cc72a7a` | 置顶与鼠标手势模块的 Go 测试通过 |
+| Symbolic11、SymlinkCreator、mklink | v1.3、v2.0.2、`d6eb377` | 复核[参考来源与许可](../internal/directorylinks/SOURCES.md)，目录链接测试通过 |
+
 ## 结果窗中英混排与本地安装器（2026-12-31）
 
 - 结果窗沿用 OneSub 的 Pangu v4.0.0 方案。译文、划词结果、助手回复和思考内容只在显示时补空格，例如“用WinOne处理1080p视频”显示为“用 WinOne 处理 1080p 视频”。复制和朗读使用排版后的内容。保留 OCR 原文、用户输入、模型上下文、代码、链接地址和原有空白。
@@ -28,6 +45,11 @@
 - MyGo 从 `b3a88da8dcda` 升至 `4081b485cd99`。设置窗、共享原生控件和结果窗使用同一份开发版。
 - Magpie 从 v0.1.7647（`b1623bb`）升至 v0.1.8101（`a85d267`）。Magpie Community Plugins 从 `eb2f1cd` 升至 `e23fc2f`。更新设置快照、供应商读取、模型匹配和代理适配，复核 67 个账号插件及离线测试。
 - Tools3000 从 v1.4.11 升至 v1.7.25（`9eec2256`）。核对原始归档、1,381 个来源文件和新版链接例外。按新版目录接入截图、标注、贴图、滚动、连续采集和录制。保留 WinOne 的 Windows 缩放、独立文件对话框和共享 OCR。扫码保留多轮搜索及缩放补边，最后一次解码使用现有 ZXing，避免引入第二套神经网络运行库。
+
+## 第三方项目版本跟进约定（2026-12-31）
+
+- 将 MyGo、Magpie、Magpie Community Plugins 和 Tools3000 设为每次任务开始时跟进的上游；FileShare、croc、Tailcat、Tailscale、windows-capture、gifski、imagequant、Edge TTS GEC／edge-tts-go、PowerToys、Stroke、Symbolic11、SymlinkCreator 和 mklink 设为每个自然月至少检查一次的清单。
+- 兼容问题先修复并回归，再完成升级；无法排除的外部阻塞按未完成记录。其余更新时间与验证要求写入 [仓库与发布约定](repository.md#上游版本跟进频率)；常驻入口写入 [AGENTS.md](../AGENTS.md#常驻边界)。本轮只修改工作约定，没有检查或升级这些上游，也没有构建安装器。
 
 ## 自绘文档划词与本地安装器（2026-12-30）
 

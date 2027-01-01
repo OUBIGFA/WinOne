@@ -5,7 +5,7 @@
 - main 不包含 Chat、OneBot、闪聊；完整旧版保存在 `codex/archive-full-20261112`。已移除模块的接入要求不再适用，其他功能不因此缩减。AI 服务范围见 [AI 服务与结果窗约定](ai-results.md)。
 - 设置窗口使用 `apps/desktop-mygo`，结果窗使用 `apps/result-ui`，共享原生组件位于 `modules/nativeui`。截图画布与工具栏继续使用现有截图模块，不迁移到 MyGo。旧 Rust/React 桌面路线不作为当前实施要求。
 - 模块提供能力，WinOne 统一设置、调用和呈现；不以独立上游应用、设置窗或编辑器代替产品接入。跨模块变更先明确配置、安装更新、双语和生命周期的共用边界。
-- 修改 MyGo 前端框架前跟进官方默认分支的最新开发版。用 `git ls-remote --symref https://github.com/egoist/mygo.git HEAD` 核对分支和提交，用 `go mod download -json github.com/egoist/mygo@<完整提交哈希>` 核对模块版本、来源和摘要。先审阅上游变更，再统一升级设置窗、结果窗和共享原生组件，同步适配、许可、构建脚本与测试。一次任务锁定同一提交，构建和验收均使用该版本。用户明确指定版本时按指定范围执行。无法升级时记录原因。
+- 修改 MyGo 前端框架前跟进官方默认分支的最新开发版。用 `git ls-remote --symref https://github.com/egoist/mygo.git HEAD` 核对分支和提交，用 `go mod download -json github.com/egoist/mygo@<完整提交哈希>` 核对模块版本、来源和摘要。先审阅上游变更，再统一升级设置窗、结果窗和共享原生组件，同步适配、许可、构建脚本与测试。一次任务锁定同一提交，构建和验收均使用该版本。用户明确指定版本时按指定范围执行。遇到兼容问题先修复并回归，再完成升级。只有存在本轮无法排除的外部阻塞时，才记录原因、影响和已采取的修复；不得把未完成升级记为已升级。
 
 ## 复用与依赖
 

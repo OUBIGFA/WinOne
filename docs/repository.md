@@ -79,6 +79,17 @@ Windows 专项验收与代码签名不作为发布前置条件；本地测试按
 3. 前端依赖运行 `node build/verify-frontend-notices.mjs --update` 后立即不带 `--update` 复验。Rust 子模块使用 `build/verify-diagram-notices.ps1 -Runtime <diagram|selection|recording> -CargoExe <cargo> -Update`，再只读复验；桌面 Rust 继续用 `verify-rust-notices.ps1`（含 SDK 原包核对）。新复制项目使用 `node build/verify-import-notices.mjs` 校验归属、许可全文与源文件摘要。Go/npm 源码依赖继续运行 `build/verify-notices.ps1`；OCR/AI/结果窗按各自清单与实际锁更新，产物阶段的校验只是第二道门，不替代接入时核对。
 4. 升级后保留本地改编说明。移除依赖时只更新已确认不再使用的记录，不删除来源不明的旧资料。
 
+### 上游版本跟进频率
+
+跟进以任务开始时的本地日期为准。选定上游版本后，本次任务固定完整版本或提交；任务期间出现的新提交留到下次任务核对，避免同时移动实现基线。升级仍按上文完成来源、锁文件、许可、适配和验证。
+
+| 频次 | 项目 | 要求 |
+| --- | --- | --- |
+| 每次任务开始 | MyGo、Magpie、Magpie Community Plugins、Tools3000 | 分别检查最新版本或提交。发现更新就升级到最新版，完成受影响的接入、构建和回归后再继续当前任务；没有更新时记录已核对。按当前来源渠道跟进：MyGo 取官方默认分支的最新开发提交，Magpie 与 Magpie Community Plugins 取各自主分支的最新提交，Tools3000 取官方最新版本标签。 |
+| 每个自然月至少一次 | FileShare、croc、Tailcat、Tailscale、windows-capture、gifski、imagequant、Edge TTS GEC／edge-tts-go、PowerToys、Stroke、Symbolic11、SymlinkCreator、mklink | 逐项检查并升级到最新版。当月没有产品任务也要完成检查；没有更新时记录当前版本和已是最新。Tailcat 与 Tailscale、gifski 与 imagequant 等共用依赖按同一组核对兼容性。 |
+
+最新版无法构建、运行或彼此兼容时，应先定位并修复兼容问题，完成受影响的适配、构建和回归，再完成升级。兼容失败本身不能成为保留旧版或跳过升级的理由。只有存在本轮无法排除的外部阻塞时，才记录具体版本、失败位置、影响、已采取的修复和所需条件；继续推进可独立完成的部分，并如实记为未完成，不得记作已升级。每个任务开始时的快速跟进结果并入 `docs/development.md` 的本次任务记录，至少写明项目、原版本、目标版本或提交、改动结果和验证；没有变化时用一行列出四个项目的已核对版本。月度检查在 `docs/development.md` 追加 `## 第三方项目月度检查（YYYY-MM）`，逐项记录日期、项目、上游最新版本或提交、原锁定版本、升级或无需升级的结论，以及来源锁、许可和受影响验证的结果。
+
 ## AI 产物的存放与资料保护
 
 - 按顶部目录表存放 AI 生成内容；可复用资源优先使用现有位置，新增时记录用途和调用方式。该表不是用户资料白名单：来源不明的文件保留，不因位置、名称、类型或未登记而移动、覆盖、删除。
