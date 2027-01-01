@@ -234,7 +234,11 @@ shared/ai/plugins/devin/README.md
 shared/ai/plugins/devin/index.mjs
 shared/ai/plugins/devin/package.json
 shared/ai/plugins/doubao-work/README.md
+shared/ai/plugins/doubao-work/acp.mjs
 shared/ai/plugins/doubao-work/cdp.mjs
+shared/ai/plugins/doubao-work/cli-login.mjs
+shared/ai/plugins/doubao-work/cli-run.mjs
+shared/ai/plugins/doubao-work/cli.mjs
 shared/ai/plugins/doubao-work/doubao.mjs
 shared/ai/plugins/doubao-work/index.mjs
 shared/ai/plugins/doubao-work/openai.mjs

@@ -32,7 +32,7 @@
     {
       "name": "magpie-native-ai-pages",
       "repository": "https://github.com/yetone/magpie",
-      "commit": "05f6df746c057d332bb23a04f0bdbd91ecb66694",
+      "commit": "f7f7387efef31755507354011a6c0d541d3f25a4",
       "license": "MIT",
       "scope": "Native MyGo provider connections, account import/export and preferences, complete model settings and local gateway administration. WinOne groups infrequent policies in provider settings, prioritizes daily model selection and initial connection recovery, and shares dialog and row geometry. Vendor reports remain separate from user overrides. Use the original model catalog, gateway request handling, provider routing strategies and complete paste parsers; retain Host data, credential and process ownership without the removed management applications. The embedded gateway excludes the standalone DeepSeek chat routes and lazily initializes their archived resources so unused page code is removed by the Go linker. Update 2026-11-28: original caller-account pins, per-key balance credentials, remote addresses, pace-drain routing, request-text privacy, billing timezone, Claude egress and Codex reset eligibility. Private balance tokens use existing Windows protection and stable Host slot projection. Update 2026-12-05: native plugin discovery, explicit installation and provider binding, shared code with private per-provider auth, and plugin-owned API authorization prompts including anonymous text inputs; no upstream plugin pages or page services.",
       "sourceFiles": [
@@ -102,7 +102,7 @@
       ],
       "notices": [
         {
-          "file": "licenses/upstream-magpie-05f6df746c057d332bb23a04f0bdbd91ecb66694-0-LICENSE.txt",
+          "file": "licenses/upstream-magpie-f7f7387efef31755507354011a6c0d541d3f25a4-0-LICENSE.txt",
           "sha256": "79d2c8444715d4bc453ec4f8a0aaf2051a4c1ee5ac08f5bd2e5848aef87c7572"
         }
       ],
@@ -281,7 +281,7 @@
         },
         {
           "path": "internal/ai/model_discovery_rules.go",
-          "sha256": "c2815cfb092cec5372300e282011781c1589c3068e88c8861ad7569421823728"
+          "sha256": "43373f829158d0aa6381bc3ed043e8a5a5e896757fd5f8b9f63c0f30bdaa06fb"
         },
         {
           "path": "internal/ai/account_migration_windows.go",
@@ -415,7 +415,7 @@
     {
       "name": "mygo-winone-shell-file-drop",
       "repository": "https://github.com/egoist/mygo",
-      "commit": "cae431d54a1b8b1fa4792b25973b5591806a0312",
+      "commit": "09ddbb7836849073ffff5d39723215419da866bb",
       "license": "MIT",
       "scope": "Windows Shell cross-integrity file drop, Markdown table wrapping, Ctrl+Insert in selectable paragraphs and offscreen fill preparation during MyGo's asynchronous D3D11 initialization.",
       "sourceFiles": [
@@ -427,7 +427,7 @@
       ],
       "notices": [
         {
-          "file": "licenses/desktop-go-github.com-egoist-mygo-v1.0.0-beta.19.0.20261231035733-cae431d54a1b-LICENSE.txt",
+          "file": "licenses/desktop-go-github.com-egoist-mygo-v1.0.0-beta.20.0.20270101060828-09ddbb783684-LICENSE.txt",
           "sha256": "f0b56f4ab53beb6e18c5e155219c2e2b6000b5475c0ae3ddb3af3894fd9349b4"
         }
       ],
@@ -442,7 +442,7 @@
         },
         {
           "path": "third_party/mygo-winone/source.json",
-          "sha256": "08f6fc9a142ccb31edeffb6799a902a3e343ac2dd6e2bea7a9ae761be0178b91"
+          "sha256": "e5239007727255c2ec421d1c70e961ff69704641cdffc5b747290678720ed8e7"
         },
         {
           "path": "third_party/mygo-winone/copy_shortcut.go",
